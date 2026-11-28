@@ -1,4 +1,4 @@
-import { type CSSProperties, lazy, type ReactNode, Suspense, useSyncExternalStore } from 'react';
+import { lazy, type ReactNode, Suspense, useSyncExternalStore } from 'react';
 
 import Link from '@docusaurus/Link';
 
@@ -14,19 +14,6 @@ interface IFlowProps {
 const Canvas = lazy(() => import('./Canvas'));
 
 const DESKTOP_QUERY = '(min-width: 768px)';
-
-// clip-based, never display:none: the list stays the accessible view behind the aria-hidden canvas
-const visuallyHidden: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  margin: -1,
-  padding: 0,
-  overflow: 'hidden',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
 
 const subscribeToDesktopQuery = (onChange: () => void): (() => void) => {
   const query = window.matchMedia(DESKTOP_QUERY);
@@ -45,13 +32,9 @@ const isDesktopOnServer = (): boolean => false;
 const renderList = (
   nodes: readonly IFlowNode[],
   parentId?: string,
-  style?: CSSProperties
+  className = styles.list
 ): ReactNode => (
-  <ol
-    className={styles.list}
-    style={style}
-    {...(parentId === undefined && { 'data-flow-list': '' })}
-  >
+  <ol className={className} {...(parentId === undefined && { 'data-flow-list': '' })}>
     {nodes
       .filter((node) => node.parentId === parentId)
       .map(({ explanation, id, label, linkTo, role }) => (
@@ -81,7 +64,11 @@ export const Flow = ({ definition }: IFlowProps): ReactNode => {
           <Canvas definition={definition} />
         </Suspense>
       )}
-      {renderList(definition.nodes, undefined, showsCanvas ? visuallyHidden : undefined)}
+      {renderList(
+        definition.nodes,
+        undefined,
+        showsCanvas ? `${styles.list} ${styles.visuallyHidden}` : styles.list
+      )}
     </figure>
   );
 };
