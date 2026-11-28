@@ -1,0 +1,5 @@
+/* Infima renders tables as display: block, which shrinks the comparison to its content width */
+.comparison {
+  display: table;
+  width: 100%;
+}
