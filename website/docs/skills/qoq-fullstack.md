@@ -6,7 +6,7 @@ description: A chief of staff for one feature that spans several repos — a bus
 
 # qoq-fullstack
 
-A second Claude Code plugin in the `qoq-agent-skills` marketplace, new in v7.1.0. It coordinates **one feature across several repos** — an API and a UI, two APIs and a front end, any set of [qoq](./qoq/index.md)-based JavaScript/TypeScript repos in one parent folder. Installing it also installs `qoq`:
+A second Claude Code plugin in the `qoq-agent-skills` marketplace, new in v7.1.0. It coordinates **one feature across several repos** — an API and a UI, two APIs and a front end, any set of [qoq](./qoq/index.md)-based JavaScript/TypeScript repos in one parent folder. Installing it also installs `qoq`, and with it qoq's own dependencies — so add the same marketplaces `qoq` needs first:
 
 ```text
 /plugin install qoq-fullstack@qoq-agent-skills

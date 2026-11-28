@@ -58,6 +58,16 @@ test('CLAUDE.md holds one docs-site block whose release bullet names master', ()
   assert.match(block, /Every release tag pushes[^\n]*to `master`/);
 });
 
+test('CLAUDE.md ties the marketing flows to the skills in the diagrams section', () => {
+  const claude = read('CLAUDE.md');
+  const section = claude.slice(
+    claude.indexOf('## The `qoq` skill and its diagrams'),
+    claude.indexOf('<!-- docs-site -->')
+  );
+
+  assert.match(section, /`website\/src\/flows\/[^\n]*same commit/);
+});
+
 test('qoq.config.js lints the website through qoq.website.js and knips its workspace', () => {
   const config = read('qoq.config.js');
 

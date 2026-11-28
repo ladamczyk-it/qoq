@@ -110,6 +110,8 @@ Prose wins on a disagreement. But a stale diagram or a design note for a rule
 that no longer exists is worse than none: it's what a person reaches for, and
 they have no reason to doubt it. Landing on one side only isn't finished.
 
+The marketing flows in `website/src/flows/*.ts` (rendered on `/`, `/delivery`, `/fullstack`) show each skill's stable concepts, with no counts; a change to a skill's flow updates the matching file in the same commit.
+
 <!-- docs-site -->
 
 ## Docs site

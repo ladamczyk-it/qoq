@@ -56,8 +56,11 @@ The skill ships as the **`qoq`** plugin in the **`qoq-agent-skills`** [plugin ma
 
 ```text
 /plugin marketplace add ladamczyk-it/qoq
+/plugin marketplace add DietrichGebert/ponytail
 /plugin install qoq@qoq-agent-skills
 ```
+
+Installing `qoq` also installs the two plugins it depends on: [`mattpocock-skills`](https://github.com/mattpocock/skills) from Claude Code's official marketplace, and [`ponytail`](https://github.com/DietrichGebert/ponytail).
 
 Either way, the agents are installed by the skill itself rather than by the installer: the first run copies `agents/*.md` into the project's `.claude/agents/`, because an agent file sitting inside a skill directory is registered by nothing. It also deletes the copies of agents the skill has stopped shipping, so nothing stays dispatchable against a contract that no longer exists — and an agent you've edited yourself is reported as `kept (edited here)` and left alone.
 
