@@ -18,7 +18,8 @@ export const FlowNode = ({
     )}
     <div className={`${styles.canvasNode} ${styles[data.role]}`} data-role={data.role}>
       {data.role === 'frame' ? (
-        <Link className={styles.label} to={data.linkTo}>
+        // out of the tab order: the canvas is aria-hidden, and the list already holds this link
+        <Link className={styles.label} tabIndex={-1} to={data.linkTo}>
           {data.label}
         </Link>
       ) : (
