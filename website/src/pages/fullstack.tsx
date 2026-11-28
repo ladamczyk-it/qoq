@@ -28,7 +28,12 @@ const INSTALL_COMMANDS = [
 
 const Fullstack = (): ReactNode => (
   <Layout>
-    <PageMetadata description={DESCRIPTION} keywords={KEYWORDS} title={TITLE} />
+    <PageMetadata
+      description={DESCRIPTION}
+      image="/img/og/fullstack.png"
+      keywords={KEYWORDS}
+      title={TITLE}
+    />
     <main className="container margin-vert--lg">
       <h1>{TITLE}</h1>
       <p>

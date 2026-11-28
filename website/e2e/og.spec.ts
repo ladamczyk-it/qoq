@@ -3,6 +3,8 @@ import { type APIRequestContext, expect, test } from '@playwright/test';
 const PAGES = [
   { path: '/', image: '/img/og/home.png' },
   { path: '/delivery', image: '/img/og/delivery.png' },
+  { path: '/fullstack', image: '/img/og/fullstack.png' },
+  { path: '/why', image: '/img/og/why.png' },
 ];
 
 // read from the server-rendered HTML: hydration drops and re-adds the page's own head tags
@@ -56,3 +58,13 @@ for (const { path, image } of PAGES) {
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toStrictEqual([1200, 630]);
   });
 }
+
+test('the four pages have pairwise distinct og:image values', async ({ request }) => {
+  const ogImages = await Promise.all(
+    PAGES.map(({ path }) => metaContent(request, path, 'og:image'))
+  );
+
+  expect(ogImages).toHaveLength(4);
+  expect(ogImages).not.toContain(undefined);
+  expect(new Set(ogImages).size).toBe(4);
+});

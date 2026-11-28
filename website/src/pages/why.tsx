@@ -120,7 +120,12 @@ const INSTALL_COMMANDS = [
 
 const Why = (): ReactNode => (
   <Layout>
-    <PageMetadata description={DESCRIPTION} keywords={KEYWORDS} title={TITLE} />
+    <PageMetadata
+      description={DESCRIPTION}
+      image="/img/og/why.png"
+      keywords={KEYWORDS}
+      title={TITLE}
+    />
     <Head>
       <script type="application/ld+json">{JSON.stringify(FAQ_PAGE)}</script>
     </Head>
