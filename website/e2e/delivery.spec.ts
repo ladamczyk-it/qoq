@@ -133,3 +133,130 @@ test.describe('delivery flow list on a phone', () => {
     await expect(page.locator('[data-flow-list]')).toBeVisible();
   });
 });
+
+test.describe('delivery flow canvas on a desktop', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('shows the canvas after load', async ({ page }) => {
+    const response = await page.goto('/delivery');
+
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('[data-flow-canvas]')).toBeVisible();
+  });
+
+  test('renders one canvas node per flow node', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(page.locator('[data-flow-canvas] .react-flow__node')).toHaveCount(
+      delivery.nodes.length
+    );
+
+    for (const { id } of delivery.nodes) {
+      await expect(
+        page.locator(`[data-flow-canvas] .react-flow__node[data-id="${id}"]`)
+      ).toHaveCount(1);
+    }
+  });
+
+  test('hides the canvas from assistive technology', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(page.locator('[data-flow-canvas]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('keeps the flow list attached', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(page.locator('[data-flow-canvas]')).toBeVisible();
+    await expect(page.locator('[data-flow-list]')).toBeAttached();
+  });
+
+  test('does not move a node dragged by 100px', async ({ page }) => {
+    await page.goto('/delivery');
+
+    const node = page.locator(`.react-flow__node[data-id="${delivery.nodes[0].id}"]`);
+    const before = await node.boundingBox();
+
+    if (before === null) throw new Error('the node has no bounding box');
+
+    const centerX = before.x + before.width / 2;
+    const centerY = before.y + before.height / 2;
+
+    await page.mouse.move(centerX, centerY);
+    await page.mouse.down();
+    await page.mouse.move(centerX + 100, centerY, { steps: 10 });
+    await page.mouse.up();
+
+    expect(await node.boundingBox()).toStrictEqual(before);
+  });
+
+  test('does not zoom or pan the canvas on a mouse-wheel scroll', async ({ page }) => {
+    await page.goto('/delivery');
+
+    const viewport = page.locator('[data-flow-canvas] .react-flow__viewport');
+
+    await expect(viewport).toBeAttached();
+
+    const transformBefore = await viewport.evaluate(
+      (element) => getComputedStyle(element).transform
+    );
+
+    await page.locator('[data-flow-canvas]').hover();
+    // both directions: at a zoom limit one of them would leave the transform unchanged even if wheel zoom were on
+    await page.mouse.wheel(0, 300);
+    await page.mouse.wheel(0, -300);
+
+    // two animation frames: a wheel zoom applies its transform within the frame after the event
+    await page.evaluate(
+      async () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        })
+    );
+
+    expect(await viewport.evaluate((element) => getComputedStyle(element).transform)).toBe(
+      transformBefore
+    );
+  });
+
+  test('scrolls the page on a mouse-wheel scroll over the canvas', async ({ page }) => {
+    await page.goto('/delivery');
+
+    const canvas = page.locator('[data-flow-canvas]');
+
+    await canvas.hover();
+
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+
+    await page.mouse.wheel(0, 300);
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrollBefore);
+  });
+});
+
+test.describe('delivery flow canvas on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('does not render the canvas', async ({ page }) => {
+    await page.goto('/delivery');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.locator('[data-flow-list]')).toBeVisible();
+    await expect(page.locator('[data-flow-canvas]')).toHaveCount(0);
+  });
+});
+
+test('delivery page logs no hydration error', async ({ page }) => {
+  const errors: string[] = [];
+
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto('/delivery');
+  await page.waitForLoadState('networkidle');
+
+  // React 19's production build reports hydration mismatches as minified errors #418, #423 and #425
+  expect(errors.filter((error) => /hydrat|#4(?:18|23|25)\b/iu.test(error))).toStrictEqual([]);
+});
