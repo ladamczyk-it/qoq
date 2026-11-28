@@ -1,0 +1,79 @@
+import { type APIResponse, expect, test } from '@playwright/test';
+
+test('delivery page responds', async ({ page }) => {
+  const response = await page.goto('/delivery');
+
+  expect(response?.status()).toBe(200);
+});
+
+// the 404 page also renders one h1 and its own title, so these two first prove /delivery itself was served
+test('delivery page has one h1', async ({ page }) => {
+  const response = await page.goto('/delivery');
+
+  expect(response?.status()).toBe(200);
+
+  await expect(page.locator('h1')).toHaveCount(1);
+});
+
+// read from the server-rendered HTML: mid-hydration the browser's title briefly falls back to the bare site title
+const titleOf = async (response: APIResponse): Promise<string | undefined> =>
+  /<title[^>]*>([^<]*)<\/title>/u.exec(await response.text())?.[1];
+
+test('delivery page title differs from the home page title', async ({ request }) => {
+  const home = await request.get('/');
+  const delivery = await request.get('/delivery');
+
+  const deliveryTitle = await titleOf(delivery);
+
+  expect(delivery.status()).toBe(200);
+  expect(deliveryTitle).toBeTruthy();
+  expect(deliveryTitle).not.toBe(await titleOf(home));
+});
+
+test('delivery page has a non-empty meta description', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /\S/u);
+});
+
+test('delivery page has HowTo structured data', async ({ page }) => {
+  await page.goto('/delivery');
+
+  // polled: hydration removes and re-adds the page's own <Head> tags, so a single read can miss them
+  await expect
+    .poll(async () => {
+      const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();
+
+      return scripts.map((script) => (JSON.parse(script) as { '@type'?: unknown })['@type']);
+    })
+    .toContain('HowTo');
+});
+
+test('delivery page shows the ponytail marketplace command', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('body')).toContainText(
+    '/plugin marketplace add DietrichGebert/ponytail'
+  );
+});
+
+test('delivery page shows the qoq marketplace command', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('body')).toContainText('/plugin marketplace add ladamczyk-it/qoq');
+});
+
+test('delivery page shows the qoq install command', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('body')).toContainText('/plugin install qoq@qoq-agent-skills');
+});
+
+test('delivery page links "Read the docs" to the qoq skill docs', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.getByRole('link', { name: 'Read the docs' })).toHaveAttribute(
+    'href',
+    '/docs/skills/qoq/'
+  );
+});
