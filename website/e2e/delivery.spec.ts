@@ -1,5 +1,7 @@
 import { type APIResponse, expect, test } from '@playwright/test';
 
+import { delivery } from '../src/flows/delivery';
+
 test('delivery page responds', async ({ page }) => {
   const response = await page.goto('/delivery');
 
@@ -76,4 +78,58 @@ test('delivery page links "Read the docs" to the qoq skill docs', async ({ page 
     'href',
     '/docs/skills/qoq/'
   );
+});
+
+test.describe('delivery flow list without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('contains the flow list', async ({ page }) => {
+    const response = await page.goto('/delivery');
+
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('[data-flow-list]')).toHaveCount(1);
+  });
+
+  test('has one list item per flow node', async ({ page }) => {
+    await page.goto('/delivery');
+
+    for (const { id } of delivery.nodes) {
+      await expect(page.locator(`li[data-node-id="${id}"]`)).toHaveCount(1);
+    }
+  });
+
+  test("shows each node's label inside its list item", async ({ page }) => {
+    await page.goto('/delivery');
+
+    for (const { id, label } of delivery.nodes) {
+      await expect(page.locator(`li[data-node-id="${id}"]`)).toContainText(label);
+    }
+  });
+
+  test("links each node's list item to its linkTo", async ({ page }) => {
+    await page.goto('/delivery');
+
+    for (const { id, linkTo } of delivery.nodes) {
+      await expect(
+        page.locator(`li[data-node-id="${id}"] a[href="${linkTo}"]`).first()
+      ).toBeAttached();
+    }
+  });
+});
+
+test('every delivery flow linkTo responds 200', async ({ request }) => {
+  for (const { linkTo } of delivery.nodes) {
+    expect((await request.get(linkTo)).status(), linkTo).toBe(200);
+  }
+});
+
+test.describe('delivery flow list on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('shows the flow list', async ({ page }) => {
+    const response = await page.goto('/delivery');
+
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('[data-flow-list]')).toBeVisible();
+  });
 });

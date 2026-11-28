@@ -1,0 +1,56 @@
+.flow {
+  margin: 0 0 var(--ifm-spacing-vertical);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ifm-spacing-vertical);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.node {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ifm-spacing-vertical) / 4);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  padding: var(--ifm-spacing-vertical) var(--ifm-spacing-horizontal);
+  background: var(--ifm-background-surface-color);
+}
+
+.label {
+  font-weight: var(--ifm-font-weight-bold);
+}
+
+.explanation {
+  color: var(--ifm-color-emphasis-700);
+  font-size: var(--ifm-font-size-small, 0.875rem);
+}
+
+.gate {
+  border-color: var(--ifm-color-success);
+  border-left-width: 4px;
+}
+
+.agent {
+  border-color: var(--ifm-color-primary);
+  border-radius: calc(var(--ifm-global-radius) * 3);
+  box-shadow: var(--ifm-global-shadow-lw);
+}
+
+.artifact {
+  border-style: dashed;
+  border-color: var(--ifm-color-info);
+}
+
+.step {
+  border-color: var(--ifm-color-emphasis-500);
+}
+
+.frame {
+  border-color: var(--ifm-color-emphasis-400);
+  background: transparent;
+}

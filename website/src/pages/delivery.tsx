@@ -7,6 +7,9 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import { TerminalWindow } from '@internal/docusaurus-theme/TerminalWindow';
 import Layout from '@theme/Layout';
 
+import { Flow } from '../components/Flow';
+import { delivery } from '../flows/delivery';
+
 const TITLE = 'qoq delivery loop: plan, execute, gate every ticket';
 
 const DESCRIPTION =
@@ -106,6 +109,7 @@ const Delivery = (): ReactNode => {
             </li>
           ))}
         </ol>
+        <Flow definition={delivery} />
         <h2>Install</h2>
         <TerminalWindow
           label={`Install commands: ${INSTALL_COMMANDS.join(', ')}`}
