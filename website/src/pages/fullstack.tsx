@@ -32,9 +32,9 @@ const Fullstack = (): ReactNode => (
     <main className="container margin-vert--lg">
       <h1>{TITLE}</h1>
       <p>
-        This thread is the chief of staff for one feature across several repos in one parent folder.
-        <code>plan</code> grills the business side only into a Given/When/Then BRD with master
-        milestones, then each repo writes its own <code>qoq plan</code> in its own background
+        qoq-fullstack is the chief of staff for one feature across several repos in one parent
+        folder. <code>plan</code> grills the business side only into a Given/When/Then BRD with
+        master milestones, then each repo writes its own <code>qoq plan</code> in its own background
         session. <code>execute</code> runs every repo's plan in parallel, one session per repo,
         unblocking a repo only when the milestone it depends on is delivered, and each master
         milestone only when its integration check passes. It never writes code or decides anything
