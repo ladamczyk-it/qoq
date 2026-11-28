@@ -9,6 +9,7 @@ import Layout from '@theme/Layout';
 
 import { Flow } from '../components/Flow';
 import { delivery } from '../flows/delivery';
+import { deliveryRun } from '../flows/delivery-run';
 
 const TITLE = 'qoq delivery loop: plan, execute, gate every ticket';
 
@@ -114,7 +115,7 @@ const Delivery = (): ReactNode => {
             </li>
           ))}
         </ol>
-        <Flow definition={delivery} />
+        <Flow definition={delivery} playback={deliveryRun} />
         <h2>Install</h2>
         <TerminalWindow
           label={`Install commands: ${INSTALL_COMMANDS.join(', ')}`}
