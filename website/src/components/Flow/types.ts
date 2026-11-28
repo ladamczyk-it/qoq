@@ -9,7 +9,7 @@ export interface IFlowNode {
   row: number; // 0-based grid cell across it (parallel lanes)
   parentId?: string; // must name a node whose role is 'frame'
 }
-export interface IFlowEdge {
+interface IFlowEdge {
   source: string;
   target: string;
 }
