@@ -34,6 +34,7 @@
     "test:execute": "vitest run",
     "test:skill": "node --test 'skills/*/scripts/*.node-test.mjs'",
     "test:site": "node --test 'scripts/*.node-test.mjs' 'website/scripts/*.node-test.mjs'",
+    "test:e2e": "npm run test:e2e --prefix website",
     "typecheck": "lerna run typecheck"
   },
   "devDependencies": {
