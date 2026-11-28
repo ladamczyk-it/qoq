@@ -1,6 +1,8 @@
-import { type APIResponse, expect, test } from '@playwright/test';
+import { type APIResponse, expect, type Page, test } from '@playwright/test';
 
 import { delivery } from '../src/flows/delivery';
+
+import type { IFlowNode } from '../src/components/Flow/types';
 
 test('delivery page responds', async ({ page }) => {
   const response = await page.goto('/delivery');
@@ -259,4 +261,78 @@ test('delivery page logs no hydration error', async ({ page }) => {
 
   // React 19's production build reports hydration mismatches as minified errors #418, #423 and #425
   expect(errors.filter((error) => /hydrat|#4(?:18|23|25)\b/iu.test(error))).toStrictEqual([]);
+});
+
+const nodeById = (id: string): IFlowNode => {
+  const node = delivery.nodes.find((candidate) => candidate.id === id);
+
+  if (node === undefined) throw new Error(`no delivery node with id ${id}`);
+
+  return node;
+};
+
+// distinct explanations and linkTo values, so a panel showing the wrong node fails every assertion
+const firstNode = nodeById('gate-fix');
+const secondNode = nodeById('sheriff');
+
+const clickCanvasNode = async (page: Page, { id }: IFlowNode): Promise<void> => {
+  await page.locator(`[data-flow-canvas] .react-flow__node[data-id="${id}"]`).click();
+};
+
+test.describe('delivery flow node panel on a desktop', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('shows the panel when a canvas node is clicked', async ({ page }) => {
+    await page.goto('/delivery');
+    await clickCanvasNode(page, firstNode);
+
+    await expect(page.locator('[data-flow-panel]')).toBeVisible();
+  });
+
+  test("shows the clicked node's explanation", async ({ page }) => {
+    await page.goto('/delivery');
+    await clickCanvasNode(page, firstNode);
+
+    await expect(page.locator('[data-flow-panel]')).toContainText(firstNode.explanation);
+  });
+
+  test("links to the clicked node's linkTo", async ({ page }) => {
+    await page.goto('/delivery');
+    await clickCanvasNode(page, firstNode);
+
+    await expect(page.locator('[data-flow-panel]').getByRole('link')).toHaveAttribute(
+      'href',
+      firstNode.linkTo
+    );
+  });
+
+  test('removes the panel when its close button is clicked', async ({ page }) => {
+    await page.goto('/delivery');
+    await clickCanvasNode(page, firstNode);
+    await expect(page.locator('[data-flow-panel]')).toBeVisible();
+
+    await page.locator('[data-flow-panel-close]').click();
+
+    await expect(page.locator('[data-flow-panel]')).toHaveCount(0);
+  });
+
+  test('removes the panel when Escape is pressed', async ({ page }) => {
+    await page.goto('/delivery');
+    await clickCanvasNode(page, firstNode);
+    await expect(page.locator('[data-flow-panel]')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+
+    await expect(page.locator('[data-flow-panel]')).toHaveCount(0);
+  });
+
+  test("shows the second clicked node's explanation", async ({ page }) => {
+    await page.goto('/delivery');
+    await clickCanvasNode(page, firstNode);
+    await expect(page.locator('[data-flow-panel]')).toContainText(firstNode.explanation);
+
+    await clickCanvasNode(page, secondNode);
+
+    await expect(page.locator('[data-flow-panel]')).toContainText(secondNode.explanation);
+  });
 });

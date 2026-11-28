@@ -54,3 +54,23 @@
   border-color: var(--ifm-color-emphasis-400);
   background: transparent;
 }
+
+.panel {
+  position: relative;
+  margin-top: var(--ifm-spacing-vertical);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  padding: var(--ifm-spacing-vertical) var(--ifm-spacing-horizontal);
+  background: var(--ifm-background-surface-color);
+}
+
+.panelClose {
+  position: absolute;
+  top: calc(var(--ifm-spacing-vertical) / 2);
+  right: calc(var(--ifm-spacing-horizontal) / 2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
