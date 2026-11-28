@@ -14,8 +14,8 @@ interface ISize {
   height: number;
 }
 
-export const CELL_WIDTH = 200;
-export const CELL_HEIGHT = 96;
+const CELL_WIDTH = 200;
+const CELL_HEIGHT = 96;
 const FRAME_PADDING = 24;
 const FRAME_TITLE_HEIGHT = 32;
 // the free space a 200×96 cell leaves around its widest (agent) node, kept around a frame too
