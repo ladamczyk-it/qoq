@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 
+import Link from '@docusaurus/Link';
 import { Handle, type NodeProps, type Node } from '@xyflow/react';
+
+import styles from './styles.module.css';
 
 import type { IFlowNodeData } from './layout';
 
@@ -13,7 +16,15 @@ export const FlowNode = ({
     {targetPosition !== undefined && (
       <Handle isConnectable={false} position={targetPosition} type="target" />
     )}
-    <div data-role={data.role}>{data.label}</div>
+    <div className={`${styles.canvasNode} ${styles[data.role]}`} data-role={data.role}>
+      {data.role === 'frame' ? (
+        <Link className={styles.label} to={data.linkTo}>
+          {data.label}
+        </Link>
+      ) : (
+        data.label
+      )}
+    </div>
     {sourcePosition !== undefined && (
       <Handle isConnectable={false} position={sourcePosition} type="source" />
     )}

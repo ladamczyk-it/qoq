@@ -5,6 +5,7 @@ export type TFlowLayoutDirection = 'horizontal';
 
 export interface IFlowNodeData extends Record<string, unknown> {
   label: string;
+  linkTo: string;
   role: TFlowNodeRole;
 }
 
@@ -16,6 +17,9 @@ interface ISize {
 export const CELL_WIDTH = 200;
 export const CELL_HEIGHT = 96;
 const FRAME_PADDING = 24;
+const FRAME_TITLE_HEIGHT = 32;
+// the free space a 200×96 cell leaves around its widest (agent) node, kept around a frame too
+const CELL_GAP = 24;
 
 const sizeByRole: Record<Exclude<TFlowNodeRole, 'frame'>, ISize> = {
   agent: { width: 176, height: 72 },
@@ -35,22 +39,68 @@ const handlesByDirection: Record<
   },
 };
 
-const childrenOf = (definition: IFlowDefinition, parentId: string): IFlowNode[] =>
+interface IGrid {
+  columnStarts: number[];
+  columnWidths: number[];
+  rowStarts: number[];
+  rowHeights: number[];
+  size: ISize;
+}
+
+const childrenOf = (definition: IFlowDefinition, parentId?: string): IFlowNode[] =>
   definition.nodes.filter((node) => node.parentId === parentId);
 
-const sizeOf = (definition: IFlowDefinition, node: IFlowNode): ISize => {
+const sumOf = (extents: number[]): number => extents.reduce((total, extent) => total + extent, 0);
+
+const startsOf = (extents: number[]): number[] =>
+  extents.map((_, index) => sumOf(extents.slice(0, index)));
+
+// innermost first: a frame's size is its children's grid, and a column or row is as wide as its widest member
+const gridOf = (definition: IFlowDefinition, parentId?: string): IGrid => {
+  const cells = childrenOf(definition, parentId).map((node) => ({
+    node,
+    size: sizeOf(definition, node),
+  }));
+  const extentsAlong = (
+    axis: 'column' | 'row',
+    dimension: keyof ISize,
+    cellExtent: number
+  ): number[] =>
+    Array.from({ length: Math.max(0, ...cells.map(({ node }) => node[axis] + 1)) }, (_, index) =>
+      Math.max(
+        cellExtent,
+        ...cells
+          .filter(({ node }) => node[axis] === index)
+          .map(({ size }) => size[dimension] + CELL_GAP)
+      )
+    );
+  const columnWidths = extentsAlong('column', 'width', CELL_WIDTH);
+  const rowHeights = extentsAlong('row', 'height', CELL_HEIGHT);
+
+  return {
+    columnStarts: startsOf(columnWidths),
+    columnWidths,
+    rowStarts: startsOf(rowHeights),
+    rowHeights,
+    size: { width: sumOf(columnWidths), height: sumOf(rowHeights) },
+  };
+};
+
+function sizeOf(definition: IFlowDefinition, node: IFlowNode): ISize {
   if (node.role !== 'frame') {
     return sizeByRole[node.role];
   }
 
-  const children = childrenOf(definition, node.id);
+  const { size } = gridOf(definition, node.id);
 
   return {
-    width:
-      Math.max(0, ...children.map(({ column }) => column + 1)) * CELL_WIDTH + 2 * FRAME_PADDING,
-    height: Math.max(0, ...children.map(({ row }) => row + 1)) * CELL_HEIGHT + 2 * FRAME_PADDING,
+    width: size.width + 2 * FRAME_PADDING,
+    height: size.height + 2 * FRAME_PADDING + FRAME_TITLE_HEIGHT,
   };
-};
+}
+
+// the top-level grid's extent, for the canvas wrapper's aspect ratio
+export const layoutSize = (definition: IFlowDefinition): ISize => gridOf(definition).size;
 
 export const layoutFlow = (
   definition: IFlowDefinition,
@@ -58,20 +108,19 @@ export const layoutFlow = (
 ): Node<IFlowNodeData>[] =>
   definition.nodes.map((node) => {
     const { width, height } = sizeOf(definition, node);
-    const offset = node.parentId === undefined ? 0 : FRAME_PADDING;
-    // ponytail: a frame takes one grid cell's origin, so siblings to its right overlap a frame wider than one cell
-    const centring =
-      node.role === 'frame'
+    const { columnStarts, columnWidths, rowStarts, rowHeights } = gridOf(definition, node.parentId);
+    const offset =
+      node.parentId === undefined
         ? { x: 0, y: 0 }
-        : { x: (CELL_WIDTH - width) / 2, y: (CELL_HEIGHT - height) / 2 };
+        : { x: FRAME_PADDING, y: FRAME_PADDING + FRAME_TITLE_HEIGHT };
 
     return {
       id: node.id,
       type: node.role,
-      data: { label: node.label, role: node.role },
+      data: { label: node.label, linkTo: node.linkTo, role: node.role },
       position: {
-        x: offset + node.column * CELL_WIDTH + centring.x,
-        y: offset + node.row * CELL_HEIGHT + centring.y,
+        x: offset.x + columnStarts[node.column] + (columnWidths[node.column] - width) / 2,
+        y: offset.y + rowStarts[node.row] + (rowHeights[node.row] - height) / 2,
       },
       width,
       height,

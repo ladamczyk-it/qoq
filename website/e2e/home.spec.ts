@@ -1,4 +1,4 @@
-import { type APIResponse, expect, test } from '@playwright/test';
+import { type APIResponse, expect, type Page, test } from '@playwright/test';
 
 import { home } from '../src/flows/home';
 
@@ -118,4 +118,152 @@ test('every home flow linkTo responds 200', async ({ request }) => {
   for (const { linkTo } of home.nodes) {
     expect((await request.get(linkTo)).status(), linkTo).toBe(200);
   }
+});
+
+const boxOfCanvasNode = async (
+  page: Page,
+  id: string
+): Promise<{ x: number; y: number; width: number; height: number }> => {
+  const box = await page
+    .locator(`[data-flow-canvas] .react-flow__node[data-id="${id}"]`)
+    .boundingBox();
+
+  if (box === null) throw new Error(`canvas node ${id} has no bounding box`);
+
+  return box;
+};
+
+const deliveryFrameId = (): string => {
+  const deliveryFrame = frames.find(({ linkTo }) => linkTo === '/delivery');
+
+  if (deliveryFrame === undefined) throw new Error('no home frame links to /delivery');
+
+  return deliveryFrame.id;
+};
+
+// the frame's top-right corner: its centre is covered by its children, its top-left by its title link
+const clickCanvasFrame = async (page: Page, id: string): Promise<void> => {
+  const { width } = await boxOfCanvasNode(page, id);
+
+  await page
+    .locator(`[data-flow-canvas] .react-flow__node[data-id="${id}"]`)
+    .click({ position: { x: width - 8, y: 8 } });
+};
+
+// the zoom is animated: wait until the transform holds across several frames, then read its scale
+const settledViewportScale = async (page: Page): Promise<number> =>
+  page.locator('[data-flow-canvas] .react-flow__viewport').evaluate(
+    async (viewport) =>
+      new Promise<number>((resolve) => {
+        const STABLE_FRAMES = 10;
+        let last = '';
+        let stableFrames = 0;
+
+        const check = (): void => {
+          const { transform } = getComputedStyle(viewport);
+
+          stableFrames = transform === last && transform !== 'none' ? stableFrames + 1 : 0;
+          last = transform;
+
+          if (stableFrames >= STABLE_FRAMES) {
+            resolve(new DOMMatrix(transform).a);
+          } else {
+            requestAnimationFrame(check);
+          }
+        };
+
+        requestAnimationFrame(check);
+      })
+  );
+
+test.describe('home hero flow canvas on a desktop', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('shows three frame nodes', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.locator('[data-flow-canvas] .react-flow__node-frame')).toHaveCount(3);
+  });
+
+  test("draws every non-frame node inside its parent frame's box", async ({ page }) => {
+    await page.goto('/');
+
+    for (const { id, parentId } of home.nodes.filter(({ role }) => role !== 'frame')) {
+      const child = await boxOfCanvasNode(page, id);
+      const parent = await boxOfCanvasNode(page, parentId ?? '');
+
+      expect(child.x, id).toBeGreaterThanOrEqual(parent.x);
+      expect(child.y, id).toBeGreaterThanOrEqual(parent.y);
+      expect(child.x + child.width, id).toBeLessThanOrEqual(parent.x + parent.width);
+      expect(child.y + child.height, id).toBeLessThanOrEqual(parent.y + parent.height);
+    }
+  });
+
+  test("links each canvas frame's title to its linkTo", async ({ page }) => {
+    await page.goto('/');
+
+    for (const { id, label, linkTo } of frames) {
+      await expect(
+        page.locator(`[data-flow-canvas] .react-flow__node[data-id="${id}"] a[href="${linkTo}"]`)
+      ).toHaveText(label);
+    }
+  });
+
+  // the gate frame spans six rows; the reviewer to its right must start past its real width
+  test('draws the node right of the gate frame clear of it', async ({ page }) => {
+    await page.goto('/');
+
+    const gateFrame = await boxOfCanvasNode(page, gateFrameId());
+    const reviewer = await boxOfCanvasNode(page, 'test-reviewer');
+
+    expect(reviewer.x).toBeGreaterThanOrEqual(gateFrame.x + gateFrame.width);
+  });
+
+  test('marks the canvas zoomed to the /delivery frame when it is clicked', async ({ page }) => {
+    await page.goto('/');
+    await clickCanvasFrame(page, deliveryFrameId());
+
+    await expect(page.locator('[data-flow-canvas]')).toHaveAttribute(
+      'data-zoomed-frame',
+      deliveryFrameId()
+    );
+  });
+
+  test('zooms the viewport in when the /delivery frame is clicked', async ({ page }) => {
+    await page.goto('/');
+
+    const scaleBefore = await settledViewportScale(page);
+
+    await clickCanvasFrame(page, deliveryFrameId());
+    await expect(page.locator('[data-flow-canvas]')).toHaveAttribute(
+      'data-zoomed-frame',
+      deliveryFrameId()
+    );
+
+    expect(await settledViewportScale(page)).toBeGreaterThan(scaleBefore);
+  });
+
+  test('clears the zoomed frame when zoom-out is clicked', async ({ page }) => {
+    await page.goto('/');
+    await clickCanvasFrame(page, deliveryFrameId());
+    await expect(page.locator('[data-flow-canvas]')).toHaveAttribute('data-zoomed-frame');
+
+    await page.locator('button[data-flow-zoom-out]').click();
+
+    await expect(page.locator('[data-flow-canvas]')).not.toHaveAttribute('data-zoomed-frame');
+  });
+
+  test('returns the viewport to its initial scale when zoom-out is clicked', async ({ page }) => {
+    await page.goto('/');
+
+    const initialScale = await settledViewportScale(page);
+
+    await clickCanvasFrame(page, deliveryFrameId());
+    await expect(page.locator('[data-flow-canvas]')).toHaveAttribute('data-zoomed-frame');
+    await settledViewportScale(page);
+    await page.locator('button[data-flow-zoom-out]').click();
+    await expect(page.locator('[data-flow-canvas]')).not.toHaveAttribute('data-zoomed-frame');
+
+    expect(await settledViewportScale(page)).toBe(initialScale);
+  });
 });
