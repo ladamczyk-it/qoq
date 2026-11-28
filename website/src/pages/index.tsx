@@ -100,7 +100,12 @@ const Home = (): ReactNode => (
     opener={OPENER}
   >
     <Flow definition={home} />
-    <PageMetadata description={DESCRIPTION} keywords={KEYWORDS} title={TITLE} />
+    <PageMetadata
+      description={DESCRIPTION}
+      image="/img/og/home.png"
+      keywords={KEYWORDS}
+      title={TITLE}
+    />
     <QoqAnimation />
     <section className="container margin-vert--lg">
       <h2>Included tools</h2>

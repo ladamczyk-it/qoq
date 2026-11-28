@@ -90,7 +90,12 @@ const Delivery = (): ReactNode => {
 
   return (
     <Layout>
-      <PageMetadata description={DESCRIPTION} keywords={KEYWORDS} title={TITLE} />
+      <PageMetadata
+        description={DESCRIPTION}
+        image="/img/og/delivery.png"
+        keywords={KEYWORDS}
+        title={TITLE}
+      />
       <Head>
         <script type="application/ld+json">{JSON.stringify(howTo(siteConfig.url))}</script>
       </Head>
