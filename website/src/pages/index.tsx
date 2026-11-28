@@ -5,7 +5,9 @@ import { PageMetadata } from '@docusaurus/theme-common';
 import { HomePage } from '@internal/docusaurus-theme/HomePage';
 import { TerminalWindow } from '@internal/docusaurus-theme/TerminalWindow';
 
+import { Flow } from '../components/Flow';
 import { QoqAnimation } from '../components/QoqAnimation';
+import { home } from '../flows/home';
 
 const TITLE = 'qoq: an AI quality gate for Claude Code and JavaScript/TypeScript projects';
 
@@ -97,6 +99,7 @@ const Home = (): ReactNode => (
     install="npx -y @ladamczyk/qoq-cli --init"
     opener={OPENER}
   >
+    <Flow definition={home} />
     <PageMetadata description={DESCRIPTION} keywords={KEYWORDS} title={TITLE} />
     <QoqAnimation />
     <section className="container margin-vert--lg">
