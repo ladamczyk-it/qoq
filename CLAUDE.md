@@ -81,6 +81,20 @@ out to a temporary worktree, builds it there, and diffs the result against the c
 checkout. It's on-demand, not part of the gate: it isn't wired into `qoq:check` or
 `husky:pre-push` because installing and building a second checkout takes minutes.
 
+The website's Playwright specs (`website/e2e/`, `npm run test:e2e`) that drive a timer or playback
+must assert a pre-action state that differs from the end state, or they stay green when the feature
+does nothing. Call `page.clock.install()`, then `pauseAt`, and advance only with `runFor` (one
+interval per step), or real time fires the interval while `toHaveCount` retries. Show the spec red
+once, e.g. by disabling the action. Worked example: `website/e2e/playback.spec.ts`.
+
+An eslint/stylelint disable takes a `@todo <reason>` comment on the line above the directive, never an
+inline `-- reason`; justify-disable rejects the latter:
+
+```ts
+// @todo one module holds the page-frame, section and hero parts
+/* eslint-disable @eslint-react/no-multi-comp */
+```
+
 ## The `qoq` skill and its diagrams
 
 The skill is `skills/qoq/` — `SKILL.md` routes and holds only what every command
