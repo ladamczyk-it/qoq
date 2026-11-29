@@ -32,13 +32,13 @@ const renderList = (nodes: readonly IFlowNode[], playback: IListPlayback): React
     {nodes.map(({ badge, explanation, eyebrow, id, label, linkTo, role }) => (
       <li
         aria-current={playback.activeNodeId === id ? 'step' : undefined}
-        className={`${styles.node} ${styles[role]}`}
+        className={role === 'gate' ? `${styles.node} ${styles.gate}` : styles.node}
         data-node-id={id}
         data-role={role}
         data-verdict={playback.verdictByNodeId.get(id)}
         key={id}
       >
-        {eyebrow !== undefined && <span data-node-eyebrow="">{eyebrow}</span>}
+        <span data-node-eyebrow="">{eyebrow}</span>
         <Link className={styles.label} to={linkTo}>
           {label}
         </Link>
