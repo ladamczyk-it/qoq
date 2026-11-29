@@ -88,6 +88,14 @@ test('qoq.config.js lints the website through qoq.website.js and knips its works
   assert.match(config, /ignoreDependencies: \['@internal\/docusaurus-theme-docusaurus-theme'\]/);
 });
 
+test('qoq.website.js has one lint block that also covers the e2e specs and the playwright config', async () => {
+  const { websiteEslint } = await import('../qoq.website.js');
+
+  assert.equal(websiteEslint.length, 1);
+  assert.ok(websiteEslint[0].files.includes('website/e2e/**/*.ts'));
+  assert.ok(websiteEslint[0].files.includes('website/playwright.config.ts'));
+});
+
 test('ConfigInspector has no temporary knip ignores and exports no IInspectorVariant', () => {
   const config = read('qoq.config.js');
 

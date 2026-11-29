@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { fullstack } from '../src/flows/fullstack';
+
 import { descriptionOf, titleOf } from './head';
 
 test('fullstack page responds', async ({ page }) => {

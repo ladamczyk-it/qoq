@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { delivery } from '../src/flows/delivery';
+
 import { titleOf } from './head';
 
 test('delivery page responds', async ({ page }) => {
@@ -166,7 +167,9 @@ test('delivery page logs no hydration error', async ({ page }) => {
   const errors: string[] = [];
 
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (message.type() === 'error') {
+      errors.push(message.text());
+    }
   });
   page.on('pageerror', (error) => errors.push(error.message));
 

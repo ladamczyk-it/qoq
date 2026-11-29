@@ -75,30 +75,34 @@ test('prev moves the current step back to the first step node', async ({ page })
 });
 
 test('play reaches the last step caption and stops there', async ({ page }) => {
+  await page.clock.install();
   await openDelivery(page);
 
   await page.locator('[data-playback-play]').click();
 
   const caption = page.locator('[data-playback-caption]');
 
-  await expect(caption).toHaveText(lastStep?.caption ?? '', {
-    timeout: deliveryRun.steps.length * PLAY_INTERVAL_IN_MILLISECONDS * 2,
-  });
+  // one interval per step, each rendered before the next tick fires
+  for (const step of deliveryRun.steps.slice(1)) {
+    await page.clock.runFor(PLAY_INTERVAL_IN_MILLISECONDS);
+    await expect(caption).toHaveText(step.caption);
+  }
 
   // one more interval with nothing to advance to: still on the last step
-  await page.waitForTimeout(PLAY_INTERVAL_IN_MILLISECONDS * 2);
+  await page.clock.runFor(PLAY_INTERVAL_IN_MILLISECONDS * 2);
 
   await expect(caption).toHaveText(lastStep?.caption ?? '');
   await expect(listItem(page, lastStep?.nodeId)).toHaveAttribute('aria-current', 'step');
 });
 
 test('play does not advance under reduced motion', async ({ page }) => {
+  await page.clock.install();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDelivery(page);
 
   await page.locator('[data-playback-next]').click();
   await page.locator('[data-playback-play]').click();
-  await page.waitForTimeout(PLAY_INTERVAL_IN_MILLISECONDS * 2);
+  await page.clock.runFor(PLAY_INTERVAL_IN_MILLISECONDS * 2);
 
   await expect(page.locator('[data-playback-caption]')).toHaveText(firstStep?.caption ?? '');
   await expect(listItem(page, firstStep?.nodeId)).toHaveAttribute('aria-current', 'step');

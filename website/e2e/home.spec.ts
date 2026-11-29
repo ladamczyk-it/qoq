@@ -1,6 +1,7 @@
 import { type APIResponse, expect, test } from '@playwright/test';
 
 import { homePipeline } from '../src/flows/home';
+
 import { descriptionOf } from './head';
 
 // the 404 page also renders one h1, so this first proves / itself was served
@@ -21,7 +22,7 @@ test('home page meta description mentions "AI quality gate"', async ({ request }
 
 test('descriptionOf reads a description whose content attribute is unquoted', async () => {
   const response = {
-    text: async () => '<meta data-rh=true name=description content=Gate-for-Claude />',
+    text: () => Promise.resolve('<meta data-rh=true name=description content=Gate-for-Claude />'),
   } as unknown as APIResponse;
 
   expect(await descriptionOf(response)).toBe('Gate-for-Claude');
