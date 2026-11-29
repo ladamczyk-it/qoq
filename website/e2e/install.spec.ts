@@ -143,14 +143,14 @@ test('/why offers a "CLI only" tab', async ({ page }) => {
   );
 });
 
+test('/fullstack main has no "Read the docs" link', async ({ page }) => {
+  await page.goto('/fullstack');
+
+  await expect(page.locator('[data-install]')).toHaveCount(1);
+  await expect(page.locator('main').getByRole('link', { name: 'Read the docs' })).toHaveCount(0);
+});
+
 for (const path of ['/fullstack', '/why']) {
-  test(`${path} main has no "Read the docs" link`, async ({ page }) => {
-    await page.goto(path);
-
-    await expect(page.locator('[data-install]')).toHaveCount(1);
-    await expect(page.locator('main').getByRole('link', { name: 'Read the docs' })).toHaveCount(0);
-  });
-
   test(`${path} main has no "Install" heading`, async ({ page }) => {
     await page.goto(path);
 

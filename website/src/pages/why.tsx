@@ -6,6 +6,7 @@ import { PageMetadata } from '@docusaurus/theme-common';
 import Layout from '@theme/Layout';
 
 import { InstallBlock } from '../components/InstallBlock';
+import { Hero, HeroAction, HeroActions, PageFrame, Section } from '../components/Section';
 
 import styles from './why.module.css';
 
@@ -21,60 +22,115 @@ const KEYWORDS = [
   'ESLint Prettier Knip in one CLI',
 ];
 
-const ROWS = [
+type TMark = 'no' | 'partial' | 'yes';
+
+interface ICell {
+  mark: TMark;
+  text: string;
+}
+
+const ROWS: {
+  capability: string;
+  claudeCode: ICell;
+  toolchain: ICell;
+  qoq: ICell & { url: string; linkText: string };
+}[] = [
   {
-    capability: "A deterministic PASS/FAIL gate the agent can't talk past",
-    claudeCode: 'Hooks can run a command, but nothing turns its output into a verdict',
-    toolchain: 'Each tool reports on its own; there is no single verdict',
-    qoq: { text: 'qoq fix ends on one PASS/FAIL verdict', url: '/docs/skills/qoq/fix' },
-  },
-  {
-    capability:
-      'Every ticket written test-first, its specs approved by a separate test reviewer before commit',
-    claudeCode: 'Tests are written when asked for, and nobody else reviews them',
-    toolchain: 'Out of scope: a linter has no opinion on whether a test tests anything',
+    capability: 'One PASS/FAIL verdict over every tool',
+    claudeCode: { mark: 'partial', text: 'hooks run the commands you wire' },
+    toolchain: { mark: 'partial', text: 'each tool reports separately' },
     qoq: {
-      text: 'Red → green per criterion, then qoq-test-reviewer',
-      url: '/docs/skills/qoq/execute',
+      mark: 'yes',
+      text: '/qoq fix ends on one verdict',
+      url: '/docs/skills/qoq/fix',
+      linkText: 'fix docs →',
     },
   },
   {
-    capability: 'Spec → milestones → tickets with acceptance criteria as assertions',
-    claudeCode: 'Plan mode drafts a plan, without tickets or assertable criteria',
-    toolchain: 'Out of scope',
-    qoq: { text: 'qoq plan', url: '/docs/skills/qoq/plan' },
-  },
-  {
-    capability: 'Milestone gate: refactor pass, security sweep, spec and standards review',
-    claudeCode: 'Subagents can review, when someone asks for one',
-    toolchain: 'Out of scope',
+    capability: 'Tickets written test-first, specs reviewed before commit',
+    claudeCode: { mark: 'partial', text: 'when you ask for it' },
+    toolchain: { mark: 'no', text: 'out of scope' },
     qoq: {
-      text: 'The refactor pass, then qoq-sheriff and qoq-reviewer',
+      mark: 'yes',
+      text: 'qoq-developer + qoq-test-reviewer',
       url: '/docs/skills/qoq/execute',
+      linkText: 'execute docs →',
     },
   },
   {
-    capability: "Each ticket's delivery outcome recalibrates model tiers for the next plan",
-    claudeCode: 'Out of scope',
-    toolchain: 'Out of scope',
+    capability: 'Spec → milestones → tickets with assertable criteria',
+    claudeCode: { mark: 'partial', text: 'plan mode drafts a plan' },
+    toolchain: { mark: 'no', text: 'out of scope' },
     qoq: {
-      text: 'Every finished ticket reports its outcome to the estimator',
-      url: '/docs/skills/qoq/execute',
+      mark: 'yes',
+      text: 'qoq plan',
+      url: '/docs/skills/qoq/plan',
+      linkText: 'plan docs →',
     },
   },
   {
-    capability: 'One config, every tool, regenerated on every run',
-    claudeCode: 'Out of scope',
-    toolchain: 'A config file per tool, wired together with husky and lint-staged by hand',
-    qoq: { text: 'One qoq.config', url: '/docs/configuration' },
+    capability: 'Milestone gate: refactor, security, spec + standards review',
+    claudeCode: { mark: 'partial', text: 'subagents, when asked' },
+    toolchain: { mark: 'no', text: 'out of scope' },
+    qoq: {
+      mark: 'yes',
+      text: 'refactor, qoq-sheriff, qoq-reviewer',
+      url: '/docs/skills/qoq/review',
+      linkText: 'review docs →',
+    },
   },
   {
-    capability: 'Parallel multi-repo delivery with dependency unblocking',
-    claudeCode: 'One session per repo, coordinated by hand',
-    toolchain: 'Out of scope',
-    qoq: { text: 'qoq-fullstack', url: '/docs/skills/qoq-fullstack' },
+    capability: 'One config, every tool, regenerated each run',
+    claudeCode: { mark: 'no', text: 'out of scope' },
+    toolchain: { mark: 'partial', text: 'a config per tool, wired by hand' },
+    qoq: {
+      mark: 'yes',
+      text: 'one qoq.config',
+      url: '/docs/configuration',
+      linkText: 'configuration →',
+    },
+  },
+  {
+    capability: 'Parallel multi-repo delivery',
+    claudeCode: { mark: 'partial', text: 'one session per repo, by hand' },
+    toolchain: { mark: 'no', text: 'out of scope' },
+    qoq: {
+      mark: 'yes',
+      text: 'qoq-fullstack',
+      url: '/docs/skills/qoq-fullstack',
+      linkText: 'fullstack docs →',
+    },
   },
 ];
+
+const MARKS: Record<TMark, { glyph: string; label: string }> = {
+  yes: { glyph: '✓', label: 'yes' },
+  partial: { glyph: 'partial', label: 'partial' },
+  no: { glyph: '—', label: 'no' },
+};
+
+const renderCell = ({
+  column,
+  cell,
+  className,
+  children,
+}: {
+  column: string;
+  cell: ICell;
+  className?: string;
+  children?: ReactNode;
+}): ReactNode => (
+  <td className={className} data-column={column} data-mark={cell.mark}>
+    <span className={styles[cell.mark]}>
+      <span aria-hidden="true">{MARKS[cell.mark].glyph}</span>
+      <span className={styles.hidden} data-mark-label="">
+        {MARKS[cell.mark].label}
+      </span>
+    </span>
+    {cell.text}
+    {children}
+  </td>
+);
 
 const FAQ = [
   {
@@ -124,44 +180,68 @@ const Why = (): ReactNode => (
     <Head>
       <script type="application/ld+json">{JSON.stringify(FAQ_PAGE)}</script>
     </Head>
-    <main className="container margin-vert--lg">
-      <h1>{TITLE}</h1>
-      <p>
-        Claude Code out of the box can plan, delegate to subagents and run hooks, but nothing in it
-        stops an agent from committing work that fails a check. A hand-wired toolchain checks the
-        code, but leaves the delivery around it to you. qoq is a guarded delivery loop with one CLI
-        as its deterministic gate.
-      </p>
-      <table className={styles.comparison}>
-        <thead>
-          <tr>
-            <th scope="col">Capability</th>
-            <th scope="col">Claude Code out of the box</th>
-            <th scope="col">A hand-wired toolchain</th>
-            <th scope="col">qoq</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ROWS.map(({ capability, claudeCode, toolchain, qoq }) => (
-            <tr key={capability}>
-              <th scope="row">{capability}</th>
-              <td>{claudeCode}</td>
-              <td>{toolchain}</td>
-              <td>
-                <Link to={qoq.url}>{qoq.text}</Link>
-              </td>
-            </tr>
+    <main>
+      <PageFrame>
+        <Hero
+          eyebrow="why qoq"
+          pitch="Claude Code plans, delegates and runs hooks. qoq adds a deterministic gate, a test-first delivery loop around it, and a written record of every verdict."
+          pitchWidth="62ch"
+          title={
+            <>
+              A gate, a loop and <em>a record</em> <br />
+              on top of Claude Code
+            </>
+          }
+        >
+          <HeroActions>
+            <HeroAction to="/docs/">Get started →</HeroAction>
+            <HeroAction to="/docs/skills/qoq/">Read the docs</HeroAction>
+          </HeroActions>
+        </Hero>
+        <Section className={styles.tableSection}>
+          <div className={styles.wrapper} data-comparison-wrapper="">
+            <table className={styles.comparison}>
+              <thead>
+                <tr>
+                  <th scope="col">Capability</th>
+                  <th scope="col">Claude Code on its own</th>
+                  <th scope="col">Hand-wired toolchain</th>
+                  <th className={styles.qoq} scope="col">
+                    qoq
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {ROWS.map(({ capability, claudeCode, toolchain, qoq }) => (
+                  <tr key={capability}>
+                    <th scope="row">{capability}</th>
+                    {renderCell({ cell: claudeCode, column: 'claude-code' })}
+                    {renderCell({ cell: toolchain, column: 'toolchain' })}
+                    {renderCell({
+                      cell: qoq,
+                      className: styles.qoq,
+                      column: 'qoq',
+                      children: <Link to={qoq.url}>{qoq.linkText}</Link>,
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+        <Section>
+          <h2>FAQ</h2>
+          {FAQ.map(({ question, answer }) => (
+            <section key={question}>
+              <h3>{question}</h3>
+              <p>{answer}</p>
+            </section>
           ))}
-        </tbody>
-      </table>
-      <h2>FAQ</h2>
-      {FAQ.map(({ question, answer }) => (
-        <section key={question}>
-          <h3>{question}</h3>
-          <p>{answer}</p>
-        </section>
-      ))}
-      <InstallBlock plugin="qoq" />
+        </Section>
+        <Section>
+          <InstallBlock plugin="qoq" />
+        </Section>
+      </PageFrame>
     </main>
   </Layout>
 );
