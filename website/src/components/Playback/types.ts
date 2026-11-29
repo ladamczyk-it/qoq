@@ -1,4 +1,4 @@
-export interface IPlaybackLine {
+interface IPlaybackLine {
   scope: string; // the bracketed prefix: 'M1 · T1.1', 'M1 gate', or a repo name
   text: string; // the source Log line, trimmed, verbatim otherwise
   verdict?: 'pass' | 'fail';
