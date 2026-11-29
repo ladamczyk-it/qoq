@@ -90,7 +90,7 @@ test('descriptionOf reads a description whose content attribute is unquoted', as
   expect(await descriptionOf(response)).toBe('Gate-for-Claude');
 });
 
-for (const path of ['/delivery']) {
+for (const path of ['/delivery', '/fullstack']) {
   test(`home page links to ${path}`, async ({ page }) => {
     await page.goto('/');
 
@@ -362,5 +362,227 @@ test.describe('home layout at 390px', () => {
     const box = await page.locator(stripItems).first().boundingBox();
 
     expect([Math.round(box?.x ?? 0), Math.round(box?.width ?? 0)]).toStrictEqual([21, 348]);
+  });
+});
+
+const INTRO_TITLE = 'Agents write the code. qoq decides if it ships.';
+const FEATURE = '[data-features] [data-feature]';
+const TOOL_IDS = [
+  'prettier',
+  'eslint',
+  'knip',
+  'jscpd',
+  'stylelint',
+  'structurelint',
+  'skillslint',
+  'justify-disable',
+  'npm',
+];
+const toolLinks = (page: Page) =>
+  page
+    .locator('section[data-section]')
+    .filter({ has: page.locator('h2[data-section-label]', { hasText: 'Included tools' }) })
+    .locator('a');
+const panelText = (page: Page, eyebrow: string): Promise<string | null> =>
+  page.locator(FEATURE).filter({ hasText: eyebrow }).locator('[role="img"]').textContent();
+
+test('home intro holds the "Agents write the code" h2', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('[data-intro] h2')).toHaveText(INTRO_TITLE);
+});
+
+test('home features grid holds exactly four features', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator(FEATURE)).toHaveCount(4);
+});
+
+test('every home feature has exactly one h3', async ({ page }) => {
+  await page.goto('/');
+
+  const counts = await page
+    .locator(FEATURE)
+    .evaluateAll((cells) => cells.map((c) => c.querySelectorAll('h3').length));
+
+  expect(counts).toStrictEqual([1, 1, 1, 1]);
+});
+
+test('every home feature has exactly one terminal panel', async ({ page }) => {
+  await page.goto('/');
+
+  const counts = await page
+    .locator(FEATURE)
+    .evaluateAll((cells) => cells.map((c) => c.querySelectorAll('[role="img"]').length));
+
+  expect(counts).toStrictEqual([1, 1, 1, 1]);
+});
+
+test('home "Per ticket" panel shows the commit 9a002767', async ({ page }) => {
+  await page.goto('/');
+
+  expect(await panelText(page, 'Per ticket')).toContain('9a002767');
+});
+
+test('home qoq-fullstack panel names the three repos', async ({ page }) => {
+  await page.goto('/');
+
+  const text = await panelText(page, 'qoq-fullstack');
+
+  expect(['justify-disable', 'outdated', 'skillslint'].filter((r) => text?.includes(r))).toEqual([
+    'justify-disable',
+    'outdated',
+    'skillslint',
+  ]);
+});
+
+test('home qoq-fullstack panel has no "waits on" line', async ({ page }) => {
+  await page.goto('/');
+
+  expect(await panelText(page, 'qoq-fullstack')).not.toContain('waits on');
+});
+
+test('home "Included tools" is a section label h2', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('h2[data-section-label]', { hasText: 'Included tools' })).toHaveCount(
+    1
+  );
+});
+
+test('home "Included tools" section has exactly nine links', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(toolLinks(page)).toHaveCount(9);
+});
+
+test('home tool links point at their configuration anchors', async ({ page }) => {
+  await page.goto('/');
+
+  const hrefs = await toolLinks(page).evaluateAll((links) =>
+    links.map((a) => a.getAttribute('href'))
+  );
+
+  expect(hrefs).toStrictEqual(TOOL_IDS.map((id) => `/docs/configuration#${id}`));
+});
+
+test('every home tool anchor exists on /docs/configuration', async ({ page }) => {
+  await page.goto('/docs/configuration');
+
+  const found = await page.evaluate(
+    (ids) => ids.filter((id) => document.getElementById(id) !== null),
+    TOOL_IDS
+  );
+
+  expect(found).toStrictEqual(TOOL_IDS);
+});
+
+test('home main does not claim a "PASS/FAIL verdict"', async ({ page }) => {
+  await page.goto('/');
+
+  expect(await page.locator('main').innerText()).not.toContain('PASS/FAIL verdict');
+});
+
+test.describe('home bands at 1280px', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('intro h2 font-size is 40px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-intro] h2', 'font-size')).toBe('40px');
+  });
+
+  test('intro text is centred', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-intro]', 'text-align')).toBe('center');
+  });
+
+  test('intro padding is 72px 48px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-intro]', 'padding')).toBe('72px 48px');
+  });
+
+  test('feature padding is 40px 40px 0px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, FEATURE, 'padding')).toBe('40px 40px 0px');
+  });
+
+  test('feature borders: first has a right border, second none', async ({ page }) => {
+    await page.goto('/');
+
+    const widths = await page
+      .locator(FEATURE)
+      .evaluateAll((cells) => cells.slice(0, 2).map((c) => getComputedStyle(c).borderRightWidth));
+
+    expect(widths).toStrictEqual(['1px', '0px']);
+  });
+
+  test('first two features share a top', async ({ page }) => {
+    await page.goto('/');
+
+    const first = await page.locator(FEATURE).nth(0).boundingBox();
+    const second = await page.locator(FEATURE).nth(1).boundingBox();
+
+    expect(Math.abs((first?.y ?? 0) - (second?.y ?? 99))).toBeLessThanOrEqual(1);
+  });
+
+  test('first feature sits at x 41 and is 599 wide', async ({ page }) => {
+    await page.goto('/');
+
+    const box = await page.locator(FEATURE).first().boundingBox();
+
+    expect([Math.round(box?.x ?? 0), Math.round(box?.width ?? 0)]).toStrictEqual([41, 599]);
+  });
+
+  test('feature h3 font-size is 22px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, `${FEATURE} h3`, 'font-size')).toBe('22px');
+  });
+
+  test('tool pill border-radius is 99px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, 'a[href="/docs/configuration#prettier"]', 'border-radius')).toBe(
+      '99px'
+    );
+  });
+
+  test('tool pill padding is 5px 14px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, 'a[href="/docs/configuration#prettier"]', 'padding')).toBe('5px 14px');
+  });
+});
+
+test.describe('home bands at 390px', () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+
+  test('second feature sits below the first', async ({ page }) => {
+    await page.goto('/');
+
+    const first = await page.locator(FEATURE).nth(0).boundingBox();
+    const second = await page.locator(FEATURE).nth(1).boundingBox();
+
+    expect(second?.y).toBeGreaterThanOrEqual((first?.y ?? 0) + (first?.height ?? 0));
+  });
+
+  test('feature padding is 28px 20px 0px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, FEATURE, 'padding')).toBe('28px 20px 0px');
+  });
+
+  test('page does not scroll sideways', async ({ page }) => {
+    await page.goto('/');
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });
