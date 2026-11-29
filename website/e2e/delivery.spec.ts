@@ -117,6 +117,29 @@ test.describe('delivery flow list without JavaScript', () => {
   });
 });
 
+test('every item in the delivery flow list has a non-empty eyebrow', async ({ page }) => {
+  await page.goto('/delivery');
+
+  const items = page.locator('[data-flow-list] li');
+
+  expect(await items.count()).toBeGreaterThan(0);
+
+  for (const item of await items.all()) {
+    await expect(item.locator('[data-node-eyebrow]')).toHaveText(/\S/u);
+  }
+});
+
+test('the delivery gate items name their gate in the eyebrow', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('li[data-node-id="gate-fix"] [data-node-eyebrow]')).toHaveText(
+    'gate 1'
+  );
+  await expect(
+    page.locator('li[data-node-id="gate-test-reviewer"] [data-node-eyebrow]')
+  ).toHaveText('gate 2');
+});
+
 test('every delivery flow linkTo responds 200', async ({ request }) => {
   for (const { linkTo } of delivery.nodes) {
     expect((await request.get(linkTo)).status(), linkTo).toBe(200);

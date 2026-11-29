@@ -11,8 +11,6 @@ export const homePipeline: IFlowDefinition = {
       role: 'artifact',
       explanation: 'what to build',
       linkTo: '/docs/skills/qoq/plan',
-      column: 0,
-      row: 0,
     },
     {
       id: 'plan',
@@ -21,8 +19,6 @@ export const homePipeline: IFlowDefinition = {
       role: 'step',
       explanation: 'milestones & tickets',
       linkTo: '/docs/skills/qoq/plan',
-      column: 1,
-      row: 0,
     },
     {
       id: 'developer',
@@ -31,8 +27,6 @@ export const homePipeline: IFlowDefinition = {
       role: 'agent',
       explanation: 'test-first',
       linkTo: '/docs/skills/qoq/execute',
-      column: 2,
-      row: 0,
     },
     {
       id: 'gate-fix',
@@ -42,8 +36,6 @@ export const homePipeline: IFlowDefinition = {
       explanation: 'lint, format, dupes',
       linkTo: '/docs/skills/qoq/fix',
       badge: 'PASS',
-      column: 3,
-      row: 0,
     },
     {
       id: 'gate-test-reviewer',
@@ -53,8 +45,6 @@ export const homePipeline: IFlowDefinition = {
       explanation: 'specs test the criteria',
       linkTo: '/docs/skills/qoq/execute',
       badge: 'APPROVED',
-      column: 4,
-      row: 0,
     },
     {
       id: 'milestone-gate',
@@ -63,8 +53,6 @@ export const homePipeline: IFlowDefinition = {
       role: 'gate',
       explanation: 'security, spec, standards',
       linkTo: '/docs/skills/qoq/review',
-      column: 5,
-      row: 0,
     },
     {
       id: 'delivered',
@@ -73,9 +61,6 @@ export const homePipeline: IFlowDefinition = {
       role: 'artifact',
       explanation: 'committed, recorded',
       linkTo: '/docs/skills/qoq/execute',
-      column: 6,
-      row: 0,
     },
   ],
-  edges: [],
 };

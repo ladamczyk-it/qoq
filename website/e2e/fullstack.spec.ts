@@ -82,12 +82,27 @@ test('every fullstack flow linkTo responds 200', async ({ request }) => {
   }
 });
 
-test('the fullstack flow has two nodes sharing a column on different rows', () => {
-  const hasParallelLanes = fullstack.nodes.some((node) =>
-    fullstack.nodes.some((other) => other.column === node.column && other.row !== node.row)
-  );
+test('every item in the fullstack flow list has a non-empty eyebrow', async ({ page }) => {
+  await page.goto('/fullstack');
 
-  expect(hasParallelLanes).toBe(true);
+  const items = page.locator('[data-flow-list] li');
+
+  expect(await items.count()).toBeGreaterThan(0);
+
+  for (const item of await items.all()) {
+    await expect(item.locator('[data-node-eyebrow]')).toHaveText(/\S/u);
+  }
+});
+
+test('every data-node-id on the fullstack page is unique', async ({ page }) => {
+  await page.goto('/fullstack');
+
+  const ids = await page
+    .locator('[data-node-id]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-node-id')));
+
+  expect(ids.length).toBeGreaterThan(0);
+  expect(new Set(ids).size).toBe(ids.length);
 });
 
 test('fullstack page shows the qoq-fullstack install command', async ({ page }) => {
