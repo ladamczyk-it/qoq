@@ -1,4 +1,5 @@
-import { type APIResponse, expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+import { descriptionOf, titleOf } from './head';
 
 interface IFaqPage {
   '@type'?: unknown;
@@ -20,10 +21,6 @@ test('why page has one h1', async ({ page }) => {
   await expect(page.locator('h1')).toHaveCount(1);
 });
 
-// read from the server-rendered HTML: mid-hydration the browser's title briefly falls back to the bare site title
-const titleOf = async (response: APIResponse): Promise<string | undefined> =>
-  /<title[^>]*>([^<]*)<\/title>/u.exec(await response.text())?.[1];
-
 test('why page title differs from the home, delivery and fullstack page titles', async ({
   request,
 }) => {
@@ -37,10 +34,6 @@ test('why page title differs from the home, delivery and fullstack page titles',
     expect(whyTitle, path).not.toBe(await titleOf(await request.get(path)));
   }
 });
-
-// from the server-rendered HTML for the same hydration reason as the title
-const descriptionOf = async (response: APIResponse): Promise<string | undefined> =>
-  /<meta[^>]*name="?description"?[^>]*content="([^"]*)"/u.exec(await response.text())?.[1];
 
 test('why page has a non-empty meta description that differs from the other pages', async ({
   request,

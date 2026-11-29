@@ -1,6 +1,7 @@
-import { type APIResponse, expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { delivery } from '../src/flows/delivery';
+import { titleOf } from './head';
 
 test('delivery page responds', async ({ page }) => {
   const response = await page.goto('/delivery');
@@ -17,17 +18,13 @@ test('delivery page has one h1', async ({ page }) => {
   await expect(page.locator('h1')).toHaveCount(1);
 });
 
-// read from the server-rendered HTML: mid-hydration the browser's title briefly falls back to the bare site title
-const titleOf = async (response: APIResponse): Promise<string | undefined> =>
-  /<title[^>]*>([^<]*)<\/title>/u.exec(await response.text())?.[1];
-
 test('delivery page title differs from the home page title', async ({ request }) => {
   const home = await request.get('/');
-  const delivery = await request.get('/delivery');
+  const deliveryResponse = await request.get('/delivery');
 
-  const deliveryTitle = await titleOf(delivery);
+  const deliveryTitle = await titleOf(deliveryResponse);
 
-  expect(delivery.status()).toBe(200);
+  expect(deliveryResponse.status()).toBe(200);
   expect(deliveryTitle).toBeTruthy();
   expect(deliveryTitle).not.toBe(await titleOf(home));
 });

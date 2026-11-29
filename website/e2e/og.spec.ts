@@ -1,4 +1,10 @@
-import { type APIRequestContext, expect, test } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { expect, test } from '@playwright/test';
+
+import * as head from './head';
+import { metaContent } from './head';
 
 const PAGES = [
   { path: '/', image: '/img/og/home.png' },
@@ -6,27 +12,6 @@ const PAGES = [
   { path: '/fullstack', image: '/img/og/fullstack.png' },
   { path: '/why', image: '/img/og/why.png' },
 ];
-
-// read from the server-rendered HTML: hydration drops and re-adds the page's own head tags
-const metaContent = async (
-  request: APIRequestContext,
-  path: string,
-  key: string
-): Promise<string | undefined> => {
-  const response = await request.get(path);
-
-  expect(response.status()).toBe(200);
-
-  // the build minifies HTML, so attribute values may be unquoted
-  const tags = (await response.text()).match(/<meta\b[^>]*>/gu) ?? [];
-  const tag = tags.find((candidate) =>
-    new RegExp(`(?:property|name)="?${key}[\\s"/>]`, 'u').test(candidate)
-  );
-
-  return tag === undefined
-    ? undefined
-    : /content=(?:"([^"]*)"|([^\s>]+))/u.exec(tag)?.slice(1).find(Boolean);
-};
 
 for (const { path, image } of PAGES) {
   test(`${path} og:image ends with ${image}`, async ({ request }) => {
@@ -67,4 +52,20 @@ test('the four pages have pairwise distinct og:image values', async ({ request }
   expect(ogImages).toHaveLength(4);
   expect(ogImages).not.toContain(undefined);
   expect(new Set(ogImages).size).toBe(4);
+});
+
+test('head.ts exports titleOf, descriptionOf and metaContent', () => {
+  expect(Object.keys(head).sort()).toStrictEqual(['descriptionOf', 'metaContent', 'titleOf']);
+});
+
+test('no e2e file other than head.ts declares titleOf, descriptionOf or metaContent', () => {
+  const offenders = readdirSync(__dirname)
+    .filter((file) => file.endsWith('.ts') && file !== 'head.ts')
+    .filter((file) =>
+      /(?:const|let|function)\s+(?:titleOf|descriptionOf|metaContent)\b/u.test(
+        readFileSync(join(__dirname, file), 'utf8')
+      )
+    );
+
+  expect(offenders).toStrictEqual([]);
 });

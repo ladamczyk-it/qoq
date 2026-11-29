@@ -1,6 +1,7 @@
-import { type APIResponse, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { fullstack } from '../src/flows/fullstack';
+import { descriptionOf, titleOf } from './head';
 
 test('fullstack page responds', async ({ page }) => {
   const response = await page.goto('/fullstack');
@@ -17,38 +18,30 @@ test('fullstack page has one h1', async ({ page }) => {
   await expect(page.locator('h1')).toHaveCount(1);
 });
 
-// read from the server-rendered HTML: mid-hydration the browser's title briefly falls back to the bare site title
-const titleOf = async (response: APIResponse): Promise<string | undefined> =>
-  /<title[^>]*>([^<]*)<\/title>/u.exec(await response.text())?.[1];
-
 test('fullstack page title differs from the home and delivery page titles', async ({ request }) => {
   const home = await request.get('/');
-  const delivery = await request.get('/delivery');
-  const fullstack = await request.get('/fullstack');
+  const deliveryResponse = await request.get('/delivery');
+  const fullstackResponse = await request.get('/fullstack');
 
-  const fullstackTitle = await titleOf(fullstack);
+  const fullstackTitle = await titleOf(fullstackResponse);
 
-  expect(fullstack.status()).toBe(200);
+  expect(fullstackResponse.status()).toBe(200);
   expect(fullstackTitle).toBeTruthy();
   expect(fullstackTitle).not.toBe(await titleOf(home));
-  expect(fullstackTitle).not.toBe(await titleOf(delivery));
+  expect(fullstackTitle).not.toBe(await titleOf(deliveryResponse));
 });
-
-// from the server-rendered HTML for the same hydration reason as the title
-const descriptionOf = async (response: APIResponse): Promise<string | undefined> =>
-  /<meta[^>]*name="?description"?[^>]*content="([^"]*)"/u.exec(await response.text())?.[1];
 
 test('fullstack page has a non-empty meta description that differs from the delivery page', async ({
   request,
 }) => {
-  const delivery = await request.get('/delivery');
-  const fullstack = await request.get('/fullstack');
+  const deliveryResponse = await request.get('/delivery');
+  const fullstackResponse = await request.get('/fullstack');
 
-  const fullstackDescription = await descriptionOf(fullstack);
+  const fullstackDescription = await descriptionOf(fullstackResponse);
 
-  expect(fullstack.status()).toBe(200);
+  expect(fullstackResponse.status()).toBe(200);
   expect(fullstackDescription).toMatch(/\S/u);
-  expect(fullstackDescription).not.toBe(await descriptionOf(delivery));
+  expect(fullstackDescription).not.toBe(await descriptionOf(deliveryResponse));
 });
 
 test.describe('fullstack flow list without JavaScript', () => {
