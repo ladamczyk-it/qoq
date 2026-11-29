@@ -1,7 +1,7 @@
 // node --test scripts/website.node-test.mjs
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -127,4 +127,22 @@ test('a comment beside or directly above const PROMPT names styles.module.css', 
   const beside = lines[at].includes('//') ? lines[at].slice(lines[at].indexOf('//')) : '';
 
   assert.match([...above, beside].join('\n'), /styles\.module\.css/);
+});
+
+const COLOUR_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/;
+const COLOUR_LITERAL_ALLOWED = ['website/src/components/QoqAnimation/styles.module.css'];
+
+test('the colour-literal pattern passes color-mix and fails oklch', () => {
+  assert.doesNotMatch('color-mix(in srgb, var(--x) 15%, transparent)', COLOUR_LITERAL);
+  assert.match('oklch(0.5 0.1 200)', COLOUR_LITERAL);
+});
+
+test('no website module.css outside the allow-list contains a colour literal', () => {
+  const root = fileURLToPath(new URL('../website/src', import.meta.url));
+  const offenders = readdirSync(root, { recursive: true })
+    .map((file) => `website/src/${file}`)
+    .filter((path) => path.endsWith('.module.css') && !COLOUR_LITERAL_ALLOWED.includes(path))
+    .filter((path) => COLOUR_LITERAL.test(read(path)));
+
+  assert.deepEqual(offenders, []);
 });

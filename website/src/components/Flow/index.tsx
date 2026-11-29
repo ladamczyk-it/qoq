@@ -42,7 +42,11 @@ const renderList = (nodes: readonly IFlowNode[], playback: IListPlayback): React
         <Link className={styles.label} to={linkTo}>
           {label}
         </Link>
-        {explanation !== undefined && <span className={styles.explanation}>{explanation}</span>}
+        {explanation !== undefined && (
+          <span className={styles.explanation} data-node-explanation="">
+            {explanation}
+          </span>
+        )}
         {badge !== undefined && <span data-node-badge="">{badge}</span>}
       </li>
     ))}

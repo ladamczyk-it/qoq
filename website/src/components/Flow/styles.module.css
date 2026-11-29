@@ -1,11 +1,10 @@
 .flow {
-  margin: 0 0 var(--ifm-spacing-vertical);
+  margin: 0;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--ifm-spacing-vertical) * 1.25);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -13,15 +12,12 @@
 
 .node {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(var(--ifm-spacing-vertical) / 4);
   min-width: 0;
-  border: 1px solid var(--ifm-color-emphasis-300);
-  border-radius: var(--ifm-global-radius);
-  padding: var(--ifm-spacing-vertical) var(--ifm-spacing-horizontal);
-  background: var(--ifm-background-surface-color);
+  margin: 0 0 14px;
+  border: 1px solid var(--tdc-divider);
+  border-radius: 10px;
+  padding: 16px 12px;
+  background: color-mix(in srgb, var(--ifm-background-surface-color) 72%, transparent);
   overflow-wrap: anywhere;
 }
 
@@ -29,41 +25,48 @@
 .node:not(:last-child)::after {
   content: '';
   position: absolute;
-  bottom: calc(var(--ifm-spacing-vertical) * -1.25);
-  left: var(--ifm-spacing-horizontal);
+  bottom: -15px;
+  left: 24px;
   width: 2px;
-  height: calc(var(--ifm-spacing-vertical) * 1.25);
+  height: 14px;
   background: var(--cv-color-teal);
 }
 
 .node [data-node-eyebrow] {
-  color: var(--ifm-color-emphasis-600);
-  font-size: 0.7rem;
+  display: block;
+  color: var(--tdc-text-muted);
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .node [data-node-badge] {
+  display: inline-block;
+  margin-top: 6px;
   border-radius: 99px;
   padding: 1px 7px;
   background: color-mix(in srgb, var(--ifm-color-success) 15%, transparent);
   color: var(--ifm-color-success);
-  font-size: 0.7rem;
+  font-size: 11px;
 }
 
 .label,
 .label:hover {
+  display: block;
+  margin: 4px 0;
   color: inherit;
-  font-weight: var(--ifm-font-weight-bold);
+  font-size: 15px;
+  font-weight: 700;
+  word-break: keep-all;
   text-decoration: none;
 }
 
-/* the whole card is the link's hit area; the li stays the positioning parent */
+/* the whole card is the link's hit area; the li stays the positioning parent; it spans the li's border box */
 .label::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: var(--ifm-global-radius);
+  inset: -1px;
+  border-radius: 8px;
 }
 
 .label:focus-visible {
@@ -76,8 +79,9 @@
 }
 
 .explanation {
-  color: var(--ifm-color-emphasis-700);
-  font-size: var(--ifm-font-size-small, 0.875rem);
+  display: block;
+  color: var(--tdc-text-muted);
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -86,7 +90,7 @@
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--cv-color-teal) 14%, transparent),
-    var(--ifm-background-surface-color)
+    color-mix(in srgb, var(--ifm-background-surface-color) 72%, transparent)
   );
 }
 
@@ -112,16 +116,21 @@
   .list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-    column-gap: calc(var(--ifm-spacing-horizontal) * 1.5);
-    row-gap: calc(var(--ifm-spacing-vertical) * 1.25);
+    column-gap: 0;
+    row-gap: 14px;
+    align-items: stretch;
+  }
+
+  .node {
+    margin: 0 22px 0 0;
   }
 
   .node:not(:last-child)::after {
     top: 50%;
-    right: calc(var(--ifm-spacing-horizontal) * -1.5);
+    right: -23px;
     bottom: auto;
     left: auto;
-    width: calc(var(--ifm-spacing-horizontal) * 1.5);
+    width: 22px;
     height: 2px;
     background: linear-gradient(90deg, var(--cv-color-teal), transparent);
   }

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 
 test('home page responds', async ({ page }) => {
   const response = await page.goto('/');
@@ -115,4 +115,86 @@ test("a home strip item's label link takes the item's own text colour at 1280px"
   const itemColor = await item.evaluate((element) => getComputedStyle(element).color);
 
   expect(await colorOf('a')).toBe(itemColor);
+});
+
+test.describe('the home strip stage cards at 1280px', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+  });
+
+  const item = (page: Page): Locator => page.locator('main [data-flow-list] li').first();
+
+  test('li padding is 16px 12px', async ({ page }) => {
+    await expect(item(page)).toHaveCSS('padding', '16px 12px');
+  });
+
+  test('li border-radius is 10px', async ({ page }) => {
+    await expect(item(page)).toHaveCSS('border-radius', '10px');
+  });
+
+  test('eyebrow font-size is 11px', async ({ page }) => {
+    await expect(item(page).locator('[data-node-eyebrow]')).toHaveCSS('font-size', '11px');
+  });
+
+  test('eyebrow letter-spacing is 1.1px', async ({ page }) => {
+    await expect(item(page).locator('[data-node-eyebrow]')).toHaveCSS('letter-spacing', '1.1px');
+  });
+
+  test('label font-size is 15px', async ({ page }) => {
+    await expect(item(page).locator('a')).toHaveCSS('font-size', '15px');
+  });
+
+  test('label font-weight is 700', async ({ page }) => {
+    await expect(item(page).locator('a')).toHaveCSS('font-weight', '700');
+  });
+
+  test('explanation font-size is 13px', async ({ page }) => {
+    await expect(item(page).locator('[data-node-explanation]')).toHaveCSS('font-size', '13px');
+  });
+
+  test('explanation line-height is 18.2px', async ({ page }) => {
+    await expect(item(page).locator('[data-node-explanation]')).toHaveCSS('line-height', '18.2px');
+  });
+
+  test('explanation colour equals the eyebrow colour', async ({ page }) => {
+    const colorOf = (selector: string): Promise<string> =>
+      item(page)
+        .locator(selector)
+        .evaluate((element) => getComputedStyle(element).color);
+
+    expect(await colorOf('[data-node-explanation]')).toBe(await colorOf('[data-node-eyebrow]'));
+  });
+
+  test('the gap between the first two items is 22px', async ({ page }) => {
+    const items = page.locator('main [data-flow-list] li');
+    const first = await items.nth(0).boundingBox();
+    const second = await items.nth(1).boundingBox();
+
+    expect((second?.x ?? 0) - (first?.x ?? 0) - (first?.width ?? 0)).toBeCloseTo(22, 0);
+  });
+});
+
+test.describe('the home strip stage cards at 390px', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/');
+  });
+
+  test('the gap between the first two items is 14px', async ({ page }) => {
+    const items = page.locator('main [data-flow-list] li');
+    const first = await items.nth(0).boundingBox();
+    const second = await items.nth(1).boundingBox();
+
+    expect((second?.y ?? 0) - (first?.y ?? 0) - (first?.height ?? 0)).toBeCloseTo(14, 0);
+  });
+
+  test("the first item's ::after is 14px tall", async ({ page }) => {
+    const height = await page
+      .locator('main [data-flow-list] li')
+      .first()
+      .evaluate((element) => getComputedStyle(element, '::after').height);
+
+    expect(height).toBe('14px');
+  });
 });
