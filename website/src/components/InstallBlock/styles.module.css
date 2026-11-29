@@ -1,0 +1,7 @@
+.install {
+  max-width: 560px;
+}
+
+.install :global(.theme-code-block) button {
+  opacity: 1 !important;
+}

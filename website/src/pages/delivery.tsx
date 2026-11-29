@@ -4,10 +4,10 @@ import Head from '@docusaurus/Head';
 import Link from '@docusaurus/Link';
 import { PageMetadata } from '@docusaurus/theme-common';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import { TerminalWindow } from '@internal/docusaurus-theme/TerminalWindow';
 import Layout from '@theme/Layout';
 
 import { Flow } from '../components/Flow';
+import { InstallBlock } from '../components/InstallBlock';
 import { delivery } from '../flows/delivery';
 import { deliveryRun } from '../flows/delivery-run';
 
@@ -80,12 +80,6 @@ const howTo = (siteUrl: string): object => ({
   })),
 });
 
-const INSTALL_COMMANDS = [
-  '/plugin marketplace add DietrichGebert/ponytail',
-  '/plugin marketplace add ladamczyk-it/qoq',
-  '/plugin install qoq@qoq-agent-skills',
-];
-
 const Delivery = (): ReactNode => {
   const { siteConfig } = useDocusaurusContext();
 
@@ -116,18 +110,7 @@ const Delivery = (): ReactNode => {
           ))}
         </ol>
         <Flow definition={delivery} playback={deliveryRun} />
-        <h2>Install</h2>
-        <TerminalWindow
-          label={`Install commands: ${INSTALL_COMMANDS.join(', ')}`}
-          title="Claude Code"
-        >
-          {INSTALL_COMMANDS.map((command) => (
-            <div key={command}>{command}</div>
-          ))}
-        </TerminalWindow>
-        <p>
-          <Link to="/docs/skills/qoq/">Read the docs</Link>
-        </p>
+        <InstallBlock plugin="qoq" />
       </main>
     </Layout>
   );

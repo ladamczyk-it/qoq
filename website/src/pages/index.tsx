@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import Link from '@docusaurus/Link';
 import { PageMetadata } from '@docusaurus/theme-common';
 import { HomePage } from '@internal/docusaurus-theme/HomePage';
-import { TerminalWindow } from '@internal/docusaurus-theme/TerminalWindow';
 
 import { Flow } from '../components/Flow';
+import { InstallBlock } from '../components/InstallBlock';
 import { QoqAnimation } from '../components/QoqAnimation';
 import { homePipeline } from '../flows/home';
 
@@ -86,12 +86,6 @@ const OPENER = (
   </>
 );
 
-const INSTALL_COMMANDS = [
-  '/plugin marketplace add DietrichGebert/ponytail',
-  '/plugin marketplace add ladamczyk-it/qoq',
-  '/plugin install qoq@qoq-agent-skills',
-];
-
 const Home = (): ReactNode => (
   <HomePage
     features={FEATURES}
@@ -125,14 +119,7 @@ const Home = (): ReactNode => (
     </section>
     <section className="container margin-vert--lg">
       <h2>Install the Claude Code plugin</h2>
-      <TerminalWindow
-        label={`Install commands: ${INSTALL_COMMANDS.join(', ')}`}
-        title="Claude Code"
-      >
-        {INSTALL_COMMANDS.map((command) => (
-          <div key={command}>{command}</div>
-        ))}
-      </TerminalWindow>
+      <InstallBlock plugin="qoq" />
       <p>
         <Link to="/why">Why qoq?</Link>
       </p>

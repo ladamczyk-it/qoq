@@ -1,0 +1,111 @@
+import { expect, test } from '@playwright/test';
+
+const COPY = 'button[aria-label="Copy code to clipboard"]';
+const ACTIVE_PANEL = '[data-install] [role=tabpanel]:not([hidden])';
+
+const CLAUDE_CODE_LINES = [
+  '/plugin marketplace add DietrichGebert/ponytail',
+  '/plugin marketplace add ladamczyk-it/qoq',
+  '/plugin install qoq@qoq-agent-skills',
+];
+
+for (const path of ['/', '/delivery']) {
+  test(`${path} has exactly one install block`, async ({ page }) => {
+    await page.goto(path);
+
+    await expect(page.locator('[data-install]')).toHaveCount(1);
+  });
+
+  test(`${path} renders no "Install commands:" element`, async ({ page }) => {
+    await page.goto(path);
+
+    await expect(page.locator('[data-install]')).toHaveCount(1);
+    await expect(page.locator('[aria-label^="Install commands:"]')).toHaveCount(0);
+  });
+}
+
+test.describe('copying', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('on /, the default tab copies the three Claude Code lines', async ({ page }) => {
+    await page.goto('/');
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).waitFor({ state: 'attached' });
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).click();
+
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+
+    expect(copied.replace(/\n$/u, '')).toBe(CLAUDE_CODE_LINES.join('\n'));
+  });
+
+  test('on /, the "CLI only" tab copies the CLI command', async ({ page }) => {
+    await page.goto('/');
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).waitFor({ state: 'attached' });
+    await page.locator('[data-install]').getByRole('tab', { name: 'CLI only' }).click();
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).click();
+
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+
+    expect(copied.replace(/\n$/u, '')).toBe('npx -y @ladamczyk/qoq-cli --init');
+  });
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('/ shows the copy button without hover', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.locator(`${ACTIVE_PANEL} ${COPY}`)).toHaveCSS('opacity', '1');
+  });
+});
+
+test.describe('on a desktop', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('/ keeps the copy button opaque while the pointer is over the code only', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    const button = page.locator(`${ACTIVE_PANEL} ${COPY}`);
+
+    await button.waitFor({ state: 'attached' });
+    await page.locator(`${ACTIVE_PANEL} pre`).hover({ position: { x: 5, y: 5 } });
+
+    await expect(button).toHaveCSS('opacity', '1');
+  });
+
+  test('/delivery caps the install block at 560px', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(page.locator('[data-install]')).toHaveCSS('max-width', '560px');
+  });
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('/delivery still contains the plugin install command', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(page.locator('[data-install]')).toContainText(
+      '/plugin install qoq@qoq-agent-skills'
+    );
+  });
+});
+
+test('/delivery main has no "Read the docs" link', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('[data-install]')).toHaveCount(1);
+  await expect(page.locator('main').getByRole('link', { name: 'Read the docs' })).toHaveCount(0);
+});
+
+test('/delivery main has no "Install" heading', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('[data-install]')).toHaveCount(1);
+  await expect(
+    page.locator('main').getByRole('heading', { name: 'Install', exact: true })
+  ).toHaveCount(0);
+});

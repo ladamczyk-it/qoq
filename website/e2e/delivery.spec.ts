@@ -71,15 +71,6 @@ test('delivery page shows the qoq install command', async ({ page }) => {
   await expect(page.locator('body')).toContainText('/plugin install qoq@qoq-agent-skills');
 });
 
-test('delivery page links "Read the docs" to the qoq skill docs', async ({ page }) => {
-  await page.goto('/delivery');
-
-  await expect(page.getByRole('link', { name: 'Read the docs' })).toHaveAttribute(
-    'href',
-    '/docs/skills/qoq/'
-  );
-});
-
 test.describe('delivery flow list without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
