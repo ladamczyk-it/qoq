@@ -113,15 +113,6 @@ test('fullstack page shows the qoq-fullstack install command', async ({ page }) 
   );
 });
 
-test('fullstack page links "Read the docs" to the qoq-fullstack docs', async ({ page }) => {
-  await page.goto('/fullstack');
-
-  await expect(page.getByRole('link', { name: 'Read the docs' })).toHaveAttribute(
-    'href',
-    '/docs/skills/qoq-fullstack'
-  );
-});
-
 test('fullstack page shows the ponytail marketplace command', async ({ page }) => {
   await page.goto('/fullstack');
 

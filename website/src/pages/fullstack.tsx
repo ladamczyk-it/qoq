@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 
-import Link from '@docusaurus/Link';
 import { PageMetadata } from '@docusaurus/theme-common';
-import { TerminalWindow } from '@internal/docusaurus-theme/TerminalWindow';
 import Layout from '@theme/Layout';
 
 import { Flow } from '../components/Flow';
+import { InstallBlock } from '../components/InstallBlock';
 import { fullstack } from '../flows/fullstack';
 
 const TITLE = 'qoq-fullstack: parallel, guarded delivery across repos';
@@ -18,12 +17,6 @@ const KEYWORDS = [
   'AI quality gate',
   'Claude Code skill',
   'parallel AI agents',
-];
-
-const INSTALL_COMMANDS = [
-  '/plugin marketplace add DietrichGebert/ponytail',
-  '/plugin marketplace add ladamczyk-it/qoq',
-  '/plugin install qoq-fullstack@qoq-agent-skills',
 ];
 
 const Fullstack = (): ReactNode => (
@@ -46,18 +39,7 @@ const Fullstack = (): ReactNode => (
         technical.
       </p>
       <Flow definition={fullstack} />
-      <h2>Install</h2>
-      <TerminalWindow
-        label={`Install commands: ${INSTALL_COMMANDS.join(', ')}`}
-        title="Claude Code"
-      >
-        {INSTALL_COMMANDS.map((command) => (
-          <div key={command}>{command}</div>
-        ))}
-      </TerminalWindow>
-      <p>
-        <Link to="/docs/skills/qoq-fullstack">Read the docs</Link>
-      </p>
+      <InstallBlock plugin="qoq-fullstack" />
     </main>
   </Layout>
 );

@@ -9,7 +9,7 @@ const CLAUDE_CODE_LINES = [
   '/plugin install qoq@qoq-agent-skills',
 ];
 
-for (const path of ['/', '/delivery']) {
+for (const path of ['/', '/delivery', '/fullstack', '/why']) {
   test(`${path} has exactly one install block`, async ({ page }) => {
     await page.goto(path);
 
@@ -35,6 +35,22 @@ test.describe('copying', () => {
     const copied = await page.evaluate(() => navigator.clipboard.readText());
 
     expect(copied.replace(/\n$/u, '')).toBe(CLAUDE_CODE_LINES.join('\n'));
+  });
+
+  test('on /fullstack, the default tab copies three lines ending in the qoq-fullstack install', async ({
+    page,
+  }) => {
+    await page.goto('/fullstack');
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).waitFor({ state: 'attached' });
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).click();
+
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+
+    expect(copied.replace(/\n$/u, '')).toBe(
+      [...CLAUDE_CODE_LINES.slice(0, 2), '/plugin install qoq-fullstack@qoq-agent-skills'].join(
+        '\n'
+      )
+    );
   });
 
   test('on /, the "CLI only" tab copies the CLI command', async ({ page }) => {
@@ -109,3 +125,38 @@ test('/delivery main has no "Install" heading', async ({ page }) => {
     page.locator('main').getByRole('heading', { name: 'Install', exact: true })
   ).toHaveCount(0);
 });
+
+test('/fullstack offers exactly one tab, named "Claude Code"', async ({ page }) => {
+  await page.goto('/fullstack');
+
+  const tabs = page.locator('[data-install] [role=tab]');
+
+  await expect(tabs).toHaveCount(1);
+  await expect(tabs).toHaveText('Claude Code');
+});
+
+test('/why offers a "CLI only" tab', async ({ page }) => {
+  await page.goto('/why');
+
+  await expect(page.locator('[data-install]').getByRole('tab', { name: 'CLI only' })).toHaveCount(
+    1
+  );
+});
+
+for (const path of ['/fullstack', '/why']) {
+  test(`${path} main has no "Read the docs" link`, async ({ page }) => {
+    await page.goto(path);
+
+    await expect(page.locator('[data-install]')).toHaveCount(1);
+    await expect(page.locator('main').getByRole('link', { name: 'Read the docs' })).toHaveCount(0);
+  });
+
+  test(`${path} main has no "Install" heading`, async ({ page }) => {
+    await page.goto(path);
+
+    await expect(page.locator('[data-install]')).toHaveCount(1);
+    await expect(
+      page.locator('main').getByRole('heading', { name: 'Install', exact: true })
+    ).toHaveCount(0);
+  });
+}

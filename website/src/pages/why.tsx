@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import Head from '@docusaurus/Head';
 import Link from '@docusaurus/Link';
 import { PageMetadata } from '@docusaurus/theme-common';
-import { TerminalWindow } from '@internal/docusaurus-theme/TerminalWindow';
 import Layout from '@theme/Layout';
+
+import { InstallBlock } from '../components/InstallBlock';
 
 import styles from './why.module.css';
 
@@ -112,12 +113,6 @@ const FAQ_PAGE = {
   })),
 };
 
-const INSTALL_COMMANDS = [
-  '/plugin marketplace add DietrichGebert/ponytail',
-  '/plugin marketplace add ladamczyk-it/qoq',
-  '/plugin install qoq@qoq-agent-skills',
-];
-
 const Why = (): ReactNode => (
   <Layout>
     <PageMetadata
@@ -166,18 +161,7 @@ const Why = (): ReactNode => (
           <p>{answer}</p>
         </section>
       ))}
-      <h2>Install</h2>
-      <TerminalWindow
-        label={`Install commands: ${INSTALL_COMMANDS.join(', ')}`}
-        title="Claude Code"
-      >
-        {INSTALL_COMMANDS.map((command) => (
-          <div key={command}>{command}</div>
-        ))}
-      </TerminalWindow>
-      <p>
-        <Link to="/docs/">Read the docs</Link>
-      </p>
+      <InstallBlock plugin="qoq" />
     </main>
   </Layout>
 );
