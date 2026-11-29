@@ -1,0 +1,99 @@
+.frame {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  border-right: 1px solid var(--tdc-divider);
+  border-left: 1px solid var(--tdc-divider);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.section {
+  border-bottom: 1px solid var(--tdc-divider);
+  padding: 56px 48px;
+}
+
+.label {
+  margin: 0 0 22px;
+  color: var(--tdc-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* higher specificity than .section, whose padding it replaces */
+.section.hero {
+  padding: 56px 48px 40px;
+}
+
+.section.split {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 48px;
+  align-items: center;
+  padding: 72px 48px;
+}
+
+.eyebrow {
+  color: var(--cv-color-teal);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 12px 0 18px;
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.split .title {
+  font-size: 60px;
+}
+
+.title em {
+  color: var(--cv-color-teal);
+  font-style: normal;
+}
+
+.pitch {
+  margin: 0 0 28px;
+  color: var(--tdc-text-muted);
+  font-size: 19px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.action {
+  float: none;
+  margin-bottom: 0;
+  margin-left: 0;
+}
+
+@media (max-width: 996px) {
+  .section {
+    padding: 32px 20px;
+  }
+
+  .section.hero {
+    padding: 32px 20px;
+  }
+
+  /* minmax(0, …) so the install block's and terminal's min-content can't widen the column */
+  .section.split {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 36px 20px;
+  }
+
+  .title,
+  .split .title {
+    font-size: 38px;
+  }
+}

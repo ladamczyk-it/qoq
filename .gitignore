@@ -39,5 +39,9 @@ plans
 # the docs site's built config-inspector report
 website/static/config-inspector
 
+# Playwright output
+website/test-results
+website/playwright-report
+
 # tools ignore .npmrc; the last matching rule wins, so this stays last
 !website/.npmrc

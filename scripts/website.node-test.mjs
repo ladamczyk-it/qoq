@@ -1,7 +1,7 @@
 // node --test scripts/website.node-test.mjs
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +31,18 @@ test('website/package.json is written the way mergePackageJson writes it', () =>
   assert.equal(pkg.dependencies['@docusaurus/theme-mermaid'], pkg.dependencies['@docusaurus/core']);
 });
 
+test('the website depends on no @xyflow/react', () => {
+  const pkg = JSON.parse(read('website/package.json'));
+  const lock = JSON.parse(read('website/package-lock.json'));
+
+  assert.equal(pkg.dependencies['@xyflow/react'], undefined);
+  assert.equal(pkg.devDependencies['@xyflow/react'], undefined);
+  assert.deepEqual(
+    Object.keys(lock.packages).filter((key) => key.endsWith('node_modules/@xyflow/react')),
+    []
+  );
+});
+
 test('the root description is the README bold opener', () => {
   const opener = read('README.md').match(/^\*\*(A streamlined suite.*)\*\*$/m)[1];
 
@@ -58,12 +70,30 @@ test('CLAUDE.md holds one docs-site block whose release bullet names master', ()
   assert.match(block, /Every release tag pushes[^\n]*to `master`/);
 });
 
+test('CLAUDE.md ties the marketing flows to the skills in the diagrams section', () => {
+  const claude = read('CLAUDE.md');
+  const section = claude.slice(
+    claude.indexOf('## The `qoq` skill and its diagrams'),
+    claude.indexOf('<!-- docs-site -->')
+  );
+
+  assert.match(section, /`website\/src\/flows\/[^\n]*same commit/);
+});
+
 test('qoq.config.js lints the website through qoq.website.js and knips its workspace', () => {
   const config = read('qoq.config.js');
 
   assert.match(config, /import \{ websiteEslint \} from '\.\/qoq\.website\.js'/);
   assert.match(config, /\.\.\.websiteEslint/);
   assert.match(config, /ignoreDependencies: \['@internal\/docusaurus-theme-docusaurus-theme'\]/);
+});
+
+test('qoq.website.js has one lint block that also covers the e2e specs and the playwright config', async () => {
+  const { websiteEslint } = await import('../qoq.website.js');
+
+  assert.equal(websiteEslint.length, 1);
+  assert.ok(websiteEslint[0].files.includes('website/e2e/**/*.ts'));
+  assert.ok(websiteEslint[0].files.includes('website/playwright.config.ts'));
 });
 
 test('ConfigInspector has no temporary knip ignores and exports no IInspectorVariant', () => {
@@ -105,4 +135,22 @@ test('a comment beside or directly above const PROMPT names styles.module.css', 
   const beside = lines[at].includes('//') ? lines[at].slice(lines[at].indexOf('//')) : '';
 
   assert.match([...above, beside].join('\n'), /styles\.module\.css/);
+});
+
+const COLOUR_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/;
+const COLOUR_LITERAL_ALLOWED = ['website/src/components/QoqAnimation/styles.module.css'];
+
+test('the colour-literal pattern passes color-mix and fails oklch', () => {
+  assert.doesNotMatch('color-mix(in srgb, var(--x) 15%, transparent)', COLOUR_LITERAL);
+  assert.match('oklch(0.5 0.1 200)', COLOUR_LITERAL);
+});
+
+test('no website module.css outside the allow-list contains a colour literal', () => {
+  const root = fileURLToPath(new URL('../website/src', import.meta.url));
+  const offenders = readdirSync(root, { recursive: true })
+    .map((file) => `website/src/${file}`)
+    .filter((path) => path.endsWith('.module.css') && !COLOUR_LITERAL_ALLOWED.includes(path))
+    .filter((path) => COLOUR_LITERAL.test(read(path)));
+
+  assert.deepEqual(offenders, []);
 });
