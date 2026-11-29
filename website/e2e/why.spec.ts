@@ -255,6 +255,36 @@ test.describe('why page at 1280px', () => {
     ]);
   });
 
+  test('in dark mode the qoq header cell has the qoq body cells gradient', async ({ page }) => {
+    await page.goto('/why?docusaurus-theme=dark');
+
+    const bodyGradient = await page
+      .locator('td[data-column="qoq"]')
+      .first()
+      .evaluate((cell) => getComputedStyle(cell).backgroundImage);
+
+    expect(bodyGradient).not.toBe('none');
+    await expect(page.locator('thead th', { hasText: /^qoq$/u })).toHaveCSS(
+      'background-image',
+      bodyGradient
+    );
+  });
+
+  test('in dark mode the qoq header cell is teal', async ({ page }) => {
+    await page.goto('/why?docusaurus-theme=dark');
+
+    const teal = await page.locator('table').evaluate((table) => {
+      const probe = document.createElement('span');
+
+      probe.style.color = 'var(--cv-color-teal)';
+      table.append(probe);
+
+      return getComputedStyle(probe).color;
+    });
+
+    await expect(page.locator('thead th', { hasText: /^qoq$/u })).toHaveCSS('color', teal);
+  });
+
   test('a thead th is 12px', async ({ page }) => {
     await page.goto('/why');
 
@@ -355,6 +385,24 @@ test.describe('why page at 1280px', () => {
     const box = await page.locator('main details').first().boundingBox();
 
     expect(Math.abs((box?.width ?? 0) - 599)).toBeLessThanOrEqual(1);
+  });
+
+  test('a FAQ question h3 has its summary line-height', async ({ page }) => {
+    await page.goto('/why');
+
+    const summary = page.locator('main details summary').first();
+    const lineHeight = await summary.evaluate((element) => getComputedStyle(element).lineHeight);
+
+    await expect(summary.locator('h3')).toHaveCSS('line-height', lineHeight);
+  });
+
+  test('a FAQ question h3 has its summary colour', async ({ page }) => {
+    await page.goto('/why');
+
+    const summary = page.locator('main details summary').first();
+    const color = await summary.evaluate((element) => getComputedStyle(element).color);
+
+    await expect(summary.locator('h3')).toHaveCSS('color', color);
   });
 
   test('a FAQ details has 22px 40px padding', async ({ page }) => {

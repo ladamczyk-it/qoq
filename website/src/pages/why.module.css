@@ -161,8 +161,10 @@
 
 .faq summary h3 {
   margin: 0;
+  color: inherit;
   font-size: inherit;
   font-weight: inherit;
+  line-height: inherit;
 }
 
 .faq summary::after {
