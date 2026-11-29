@@ -26,32 +26,26 @@ const isClientOnServer = (): boolean => false;
 
 const NO_PLAYBACK: IListPlayback = { verdictByNodeId: new Map() };
 
-// a plain function, not a component: it recurses into each frame's children
-const renderList = (
-  nodes: readonly IFlowNode[],
-  playback: IListPlayback,
-  parentId?: string,
-  className = styles.list
-): ReactNode => (
-  <ol className={className} {...(parentId === undefined && { 'data-flow-list': '' })}>
-    {nodes
-      .filter((node) => node.parentId === parentId)
-      .map(({ explanation, id, label, linkTo, role }) => (
-        <li
-          aria-current={playback.activeNodeId === id ? 'step' : undefined}
-          className={`${styles.node} ${styles[role]}`}
-          data-node-id={id}
-          data-role={role}
-          data-verdict={playback.verdictByNodeId.get(id)}
-          key={id}
-        >
-          <Link className={styles.label} to={linkTo}>
-            {label}
-          </Link>
-          <span className={styles.explanation}>{explanation}</span>
-          {role === 'frame' && renderList(nodes, playback, id)}
-        </li>
-      ))}
+// a plain function, not a component: it has no state of its own
+const renderList = (nodes: readonly IFlowNode[], playback: IListPlayback): ReactNode => (
+  <ol className={styles.list} data-flow-list="">
+    {nodes.map(({ badge, explanation, eyebrow, id, label, linkTo, role }) => (
+      <li
+        aria-current={playback.activeNodeId === id ? 'step' : undefined}
+        className={`${styles.node} ${styles[role]}`}
+        data-node-id={id}
+        data-role={role}
+        data-verdict={playback.verdictByNodeId.get(id)}
+        key={id}
+      >
+        {eyebrow !== undefined && <span data-node-eyebrow="">{eyebrow}</span>}
+        <Link className={styles.label} to={linkTo}>
+          {label}
+        </Link>
+        <span className={styles.explanation}>{explanation}</span>
+        {badge !== undefined && <span data-node-badge="">{badge}</span>}
+      </li>
+    ))}
   </ol>
 );
 

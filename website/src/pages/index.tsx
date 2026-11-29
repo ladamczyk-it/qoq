@@ -7,7 +7,7 @@ import { TerminalWindow } from '@internal/docusaurus-theme/TerminalWindow';
 
 import { Flow } from '../components/Flow';
 import { QoqAnimation } from '../components/QoqAnimation';
-import { home } from '../flows/home';
+import { homePipeline } from '../flows/home';
 
 const TITLE = 'qoq: an AI quality gate for Claude Code and JavaScript/TypeScript projects';
 
@@ -99,7 +99,6 @@ const Home = (): ReactNode => (
     install="npx -y @ladamczyk/qoq-cli --init"
     opener={OPENER}
   >
-    <Flow definition={home} />
     <PageMetadata
       description={DESCRIPTION}
       image="/img/og/home.png"
@@ -107,6 +106,13 @@ const Home = (): ReactNode => (
       title={TITLE}
     />
     <QoqAnimation />
+    <section className="container margin-vert--lg">
+      <h2>How a ticket ships</h2>
+      <Flow definition={homePipeline} />
+      <p>
+        <Link to="/delivery">See the delivery loop</Link>
+      </p>
+    </section>
     <section className="container margin-vert--lg">
       <h2>Included tools</h2>
       <ul>

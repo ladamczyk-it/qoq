@@ -1,6 +1,6 @@
 import { type APIResponse, expect, test } from '@playwright/test';
 
-import { home } from '../src/flows/home';
+import { homePipeline } from '../src/flows/home';
 
 // the 404 page also renders one h1, so this first proves / itself was served
 test('home page h1 reads "AI quality gate for Claude Code"', async ({ page }) => {
@@ -54,68 +54,83 @@ test('home page keeps the "Included tools" heading', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: 'Included tools' })).toBeVisible();
 });
 
-const frames = home.nodes.filter(({ role }) => role === 'frame');
+const STRIP_IDS = [
+  'spec',
+  'plan',
+  'developer',
+  'gate-fix',
+  'gate-test-reviewer',
+  'milestone-gate',
+  'delivered',
+];
 
-const frameLinkingTo = (linkTo: string): string => {
-  const frame = frames.find((candidate) => candidate.linkTo === linkTo);
+const stripItems = 'main [data-flow-list] > li';
 
-  if (frame === undefined) throw new Error(`no home frame links to ${linkTo}`);
+test('home pipeline strip has exactly seven items', async ({ page }) => {
+  await page.goto('/');
 
-  return `li[data-role="frame"][data-node-id="${frame.id}"]`;
-};
-
-const gateFrameId = (): string => {
-  // the one frame linking to neither page is the gate's
-  const gateFrame = frames.find(({ linkTo }) => !['/delivery', '/fullstack'].includes(linkTo));
-
-  if (gateFrame === undefined) throw new Error('no home gate frame');
-
-  return gateFrame.id;
-};
-
-test.describe('home hero flow list without JavaScript', () => {
-  test.use({ javaScriptEnabled: false });
-
-  test('contains three frames', async ({ page }) => {
-    const response = await page.goto('/');
-
-    expect(response?.status()).toBe(200);
-    await expect(page.locator('li[data-role="frame"]')).toHaveCount(3);
-  });
-
-  test('nests the /delivery frame inside the /fullstack frame', async ({ page }) => {
-    await page.goto('/');
-
-    await expect(
-      page.locator(`${frameLinkingTo('/fullstack')} ${frameLinkingTo('/delivery')}`)
-    ).toHaveCount(1);
-  });
-
-  test('nests the gate frame inside the /delivery frame', async ({ page }) => {
-    await page.goto('/');
-
-    await expect(
-      page.locator(`${frameLinkingTo('/delivery')} li[data-node-id="${gateFrameId()}"]`)
-    ).toHaveCount(1);
-  });
-
-  test("shows each node's label and a link to its linkTo inside its list item", async ({
-    page,
-  }) => {
-    await page.goto('/');
-
-    for (const { id, label, linkTo } of home.nodes) {
-      const item = page.locator(`li[data-node-id="${id}"]`);
-
-      await expect(item).toHaveCount(1);
-      await expect(item).toContainText(label);
-      await expect(item.locator(`a[href="${linkTo}"]`).first()).toBeAttached();
-    }
-  });
+  await expect(page.locator(stripItems)).toHaveCount(7);
 });
 
-test('every home flow linkTo responds 200', async ({ request }) => {
-  for (const { linkTo } of home.nodes) {
+test('home pipeline strip lists the ticket stages in order', async ({ page }) => {
+  await page.goto('/');
+
+  const ids = await page
+    .locator(stripItems)
+    .evaluateAll((items) => items.map((item) => item.getAttribute('data-node-id')));
+
+  expect(ids).toEqual(STRIP_IDS);
+});
+
+test('home pipeline gate-fix item badge reads PASS', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('li[data-node-id="gate-fix"] [data-node-badge]')).toHaveText('PASS');
+});
+
+test('home pipeline gate-test-reviewer item badge reads APPROVED', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('li[data-node-id="gate-test-reviewer"] [data-node-badge]')).toHaveText(
+    'APPROVED'
+  );
+});
+
+test('home pipeline has no badge on any other item', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator(`${stripItems} [data-node-badge]`)).toHaveCount(2);
+});
+
+test('every home pipeline item has an eyebrow', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator(stripItems)).toHaveCount(7);
+  await expect(page.locator(`${stripItems}:not(:has([data-node-eyebrow]))`)).toHaveCount(0);
+});
+
+test('home page has no frame list item', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('li[data-role="frame"]')).toHaveCount(0);
+});
+
+test('home page links to /delivery after the pipeline strip', async ({ page }) => {
+  await page.goto('/');
+
+  const isAfter = await page
+    .locator('main [data-flow-list]')
+    .evaluate((list) =>
+      [...document.querySelectorAll('a[href="/delivery"]')].some(
+        (link) => list.compareDocumentPosition(link) === Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    );
+
+  expect(isAfter).toBe(true);
+});
+
+test('every home pipeline linkTo responds 200', async ({ request }) => {
+  for (const { linkTo } of homePipeline.nodes) {
     expect((await request.get(linkTo)).status(), linkTo).toBe(200);
   }
 });
