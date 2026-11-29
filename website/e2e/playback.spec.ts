@@ -1,19 +1,19 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { delivery } from '../src/flows/delivery';
 import { deliveryRun } from '../src/flows/delivery-run';
 
-// pinned from Playback.tsx, not imported: a spec that reads the interval from the code can't catch it changing
+// pinned from Playback/index.tsx, not imported: a spec that reads the interval from the code can't catch it changing
 const PLAY_INTERVAL_IN_MILLISECONDS = 1500;
 
-// a phone width, so the list is the visible view
-test.use({ viewport: { width: 390, height: 844 } });
+const DESKTOP = { width: 1280, height: 900 };
+const PHONE = { width: 390, height: 844 };
 
-const [firstStep, secondStep] = deliveryRun.steps;
-const lastStep = deliveryRun.steps.at(-1);
+test.use({ viewport: PHONE });
 
-const listItem = (page: Page, nodeId: string | undefined) =>
-  page.locator(`[data-flow-list] li[data-node-id="${nodeId}"]`);
+const lineCount = deliveryRun.lines.length;
+const lastLine = deliveryRun.lines.at(-1);
+
+const lines = (page: Page) => page.locator('[data-playback-line]');
 
 // the controls render client-side only, so waiting for them also waits for hydration
 const openDelivery = async (page: Page): Promise<void> => {
@@ -21,78 +21,102 @@ const openDelivery = async (page: Page): Promise<void> => {
   await expect(page.locator('[data-playback-next]')).toBeVisible();
 };
 
-// one click at a time: each depends on the previous step having rendered
-const clickNext = async (page: Page, times: number): Promise<void> => {
-  if (times === 0) {
-    return;
-  }
+const box = async (page: Page, selector: string) => {
+  const rect = await page.locator(selector).first().boundingBox();
 
-  await page.locator('[data-playback-next]').click();
-  await clickNext(page, times - 1);
+  expect(rect).not.toBeNull();
+
+  return rect as NonNullable<typeof rect>;
 };
 
+const computed = (page: Page, selector: string, property: string): Promise<string> =>
+  page
+    .locator(selector)
+    .evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('every captured line is shown', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(lines(page)).toHaveCount(lineCount);
+  });
+});
+
 test('playback note names the capture date', async ({ page }) => {
-  await openDelivery(page);
+  await page.goto('/delivery');
 
   await expect(page.locator('[data-playback-note]')).toContainText(deliveryRun.capturedOn);
 });
 
-test('next marks the first step node as the current step', async ({ page }) => {
-  await openDelivery(page);
+test('playback note names the qoq version', async ({ page }) => {
+  await page.goto('/delivery');
 
-  await page.locator('[data-playback-next]').click();
-
-  await expect(listItem(page, firstStep?.nodeId)).toHaveAttribute('aria-current', 'step');
+  await expect(page.locator('[data-playback-note]')).toContainText(
+    `qoq v${deliveryRun.qoqVersion}`
+  );
 });
 
-test('next shows the first step caption', async ({ page }) => {
-  await openDelivery(page);
-
-  await page.locator('[data-playback-next]').click();
-
-  await expect(page.locator('[data-playback-caption]')).toHaveText(firstStep?.caption ?? '');
-});
-
-test('second next moves the current step to the second step node', async ({ page }) => {
-  await openDelivery(page);
-
-  await page.locator('[data-playback-next]').click();
-  await page.locator('[data-playback-next]').click();
-
-  await expect(listItem(page, secondStep?.nodeId)).toHaveAttribute('aria-current', 'step');
-  await expect(listItem(page, firstStep?.nodeId)).not.toHaveAttribute('aria-current');
-});
-
-test('prev moves the current step back to the first step node', async ({ page }) => {
-  await openDelivery(page);
-
-  await page.locator('[data-playback-next]').click();
-  await page.locator('[data-playback-next]').click();
-  await page.locator('[data-playback-prev]').click();
-
-  await expect(listItem(page, firstStep?.nodeId)).toHaveAttribute('aria-current', 'step');
-  await expect(listItem(page, secondStep?.nodeId)).not.toHaveAttribute('aria-current');
-});
-
-test('play reaches the last step caption and stops there', async ({ page }) => {
+test('play restarts at exactly one revealed line', async ({ page }) => {
   await page.clock.install();
   await openDelivery(page);
 
   await page.locator('[data-playback-play]').click();
 
-  const caption = page.locator('[data-playback-caption]');
+  await expect(lines(page)).toHaveCount(1);
+});
 
-  // one interval per step, each rendered before the next tick fires
-  for (const step of deliveryRun.steps.slice(1)) {
-    await page.clock.runFor(PLAY_INTERVAL_IN_MILLISECONDS);
-    await expect(caption).toHaveText(step.caption);
+test('play reaches the full count and the last caption, then stops', async ({ page }) => {
+  expect(lastLine).toBeDefined();
+
+  await page.clock.install({ time: 0 });
+  await openDelivery(page);
+  // frozen from here: only runFor moves the clock, so the interval is pinned, not merely awaited
+  await page.clock.pauseAt(60_000);
+
+  await page.locator('[data-playback-play]').click();
+
+  // each line appears exactly one interval after the previous one, not a millisecond sooner
+  for (let revealed = 2; revealed <= lineCount; revealed += 1) {
+    await page.clock.runFor(PLAY_INTERVAL_IN_MILLISECONDS - 1);
+    await expect(lines(page)).toHaveCount(revealed - 1);
+
+    await page.clock.runFor(1);
+    await expect(lines(page)).toHaveCount(revealed);
   }
 
-  // one more interval with nothing to advance to: still on the last step
   await page.clock.runFor(PLAY_INTERVAL_IN_MILLISECONDS * 2);
 
-  await expect(caption).toHaveText(lastStep?.caption ?? '');
-  await expect(listItem(page, lastStep?.nodeId)).toHaveAttribute('aria-current', 'step');
+  await expect(lines(page)).toHaveCount(lineCount);
+  await expect(page.locator('[data-playback-caption]')).toHaveText(lastLine?.text ?? '');
+});
+
+test('next reveals a second line', async ({ page }) => {
+  await page.clock.install();
+  await openDelivery(page);
+  await page.locator('[data-playback-play]').click();
+  await page.locator('[data-playback-play]').click();
+
+  await expect(lines(page)).toHaveCount(1);
+
+  await page.locator('[data-playback-next]').click();
+
+  await expect(lines(page)).toHaveCount(2);
+});
+
+test('prev leaves one of two revealed lines', async ({ page }) => {
+  await page.clock.install();
+  await openDelivery(page);
+  await page.locator('[data-playback-play]').click();
+  await page.locator('[data-playback-play]').click();
+  await page.locator('[data-playback-next]').click();
+
+  await expect(lines(page)).toHaveCount(2);
+
+  await page.locator('[data-playback-prev]').click();
+
+  await expect(lines(page)).toHaveCount(1);
 });
 
 test('play does not advance under reduced motion', async ({ page }) => {
@@ -100,33 +124,101 @@ test('play does not advance under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDelivery(page);
 
-  await page.locator('[data-playback-next]').click();
   await page.locator('[data-playback-play]').click();
   await page.clock.runFor(PLAY_INTERVAL_IN_MILLISECONDS * 2);
 
-  await expect(page.locator('[data-playback-caption]')).toHaveText(firstStep?.caption ?? '');
-  await expect(listItem(page, firstStep?.nodeId)).toHaveAttribute('aria-current', 'step');
+  await expect(lines(page)).toHaveCount(1);
 });
 
-test('every capture step names a node of the delivery flow', () => {
-  const nodeIds = new Set(delivery.nodes.map(({ id }) => id));
+test('caption is a polite live region', async ({ page }) => {
+  await page.goto('/delivery');
 
-  expect(deliveryRun.steps.filter(({ nodeId }) => !nodeIds.has(nodeId))).toStrictEqual([]);
+  await expect(page.locator('[data-playback-caption]')).toHaveAttribute('aria-live', 'polite');
 });
 
-test('a step with a verdict sets it on its gate node once reached', async ({ page }) => {
-  const verdictStepIndex = deliveryRun.steps.findIndex(({ verdict }) => verdict !== undefined);
-  const verdictStep = deliveryRun.steps[verdictStepIndex];
+test('nothing inside the terminal image is a live region', async ({ page }) => {
+  await page.goto('/delivery');
 
-  expect(verdictStep?.verdict).toBeDefined();
+  await expect(page.locator('[data-playback] [role="img"] [aria-live]')).toHaveCount(0);
+});
 
+test('a revealed line with a verdict carries it', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('[data-playback-line][data-verdict="pass"]').first()).toBeVisible();
+});
+
+test('the page does not scroll sideways while playing', async ({ page }) => {
+  await page.clock.install();
+  await openDelivery(page);
+  await page.locator('[data-playback-play]').click();
+
+  for (let tick = 0; tick < lineCount; tick += 1) {
+    await page.clock.runFor(PLAY_INTERVAL_IN_MILLISECONDS);
+
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+  }
+});
+
+test('the heading is a section label', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('[data-playback] h2[data-section-label]')).toHaveText(
+    'Replay a real run'
+  );
+});
+
+test('control labels', async ({ page }) => {
+  await page.clock.install();
   await openDelivery(page);
 
-  const gateItem = listItem(page, verdictStep?.nodeId);
+  await expect(page.locator('[data-playback-play]')).toHaveText('▶ play');
+  await expect(page.locator('[data-playback-prev]')).toHaveText('‹ prev');
+  await expect(page.locator('[data-playback-next]')).toHaveText('next ›');
 
-  await expect(gateItem).not.toHaveAttribute('data-verdict');
+  await page.locator('[data-playback-play]').click();
 
-  await clickNext(page, verdictStepIndex + 1);
+  await expect(page.locator('[data-playback-play]')).toHaveText('❚❚ pause');
+});
 
-  await expect(gateItem).toHaveAttribute('data-verdict', verdictStep?.verdict ?? '');
+test.describe('at desktop width', () => {
+  test.use({ viewport: DESKTOP });
+
+  test('the grid is the replay grid', async ({ page }) => {
+    await openDelivery(page);
+
+    expect(await computed(page, '[data-playback]', 'grid-template-columns')).toMatch(/280px$/u);
+    expect(await computed(page, '[data-playback]', 'column-gap')).toBe('24px');
+  });
+
+  test('terminal and note sit side by side', async ({ page }) => {
+    await openDelivery(page);
+
+    const terminal = await box(page, '[data-playback] [role="img"]');
+    const note = await box(page, '[data-playback-note]');
+
+    expect(note.y).toBeLessThan(terminal.y + terminal.height);
+    expect(note.x).toBeGreaterThanOrEqual(terminal.x + terminal.width);
+  });
+
+  test('note text and play button take the mockup sizes', async ({ page }) => {
+    await openDelivery(page);
+
+    expect(await computed(page, '[data-playback-note]', 'font-size')).toBe('14px');
+    expect(await computed(page, '[data-playback-play]', 'height')).toBe('44px');
+  });
+});
+
+test('at phone width the note stacks below the terminal', async ({ page }) => {
+  await page.goto('/delivery');
+
+  const terminal = await box(page, '[data-playback] [role="img"]');
+  const note = await box(page, '[data-playback-note]');
+
+  expect(note.y).toBeGreaterThanOrEqual(terminal.y + terminal.height);
 });

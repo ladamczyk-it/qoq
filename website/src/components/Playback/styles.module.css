@@ -1,0 +1,82 @@
+.replay {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 24px;
+}
+
+/* the theme's .wrapper sets width/margin on a bare class and pads ≤996px; .replay .term outranks it */
+.replay .term {
+  --tw-font-size: 13.5px;
+  --tw-pad-bottom: 0;
+
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.pre {
+  margin: 0;
+  padding: 18px 20px;
+  font-size: 13.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pre [data-verdict='pass'] {
+  color: var(--ifm-color-success);
+}
+
+.typing {
+  animation: type 0.6s steps(24, end) both;
+}
+
+@keyframes type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  color: var(--tdc-text-muted);
+  font-size: 14px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.controls .button {
+  float: none;
+  margin: 0;
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
+@media screen and (max-width: 996px) {
+  .replay {
+    grid-template-columns: 1fr;
+  }
+}

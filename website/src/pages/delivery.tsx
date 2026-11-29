@@ -8,6 +8,8 @@ import Layout from '@theme/Layout';
 
 import { Flow } from '../components/Flow';
 import { InstallBlock } from '../components/InstallBlock';
+import { Playback } from '../components/Playback';
+import { Section } from '../components/Section';
 import { delivery } from '../flows/delivery';
 import { deliveryRun } from '../flows/delivery-run';
 
@@ -109,7 +111,10 @@ const Delivery = (): ReactNode => {
             </li>
           ))}
         </ol>
-        <Flow definition={delivery} playback={deliveryRun} />
+        <Flow definition={delivery} />
+        <Section>
+          <Playback capture={deliveryRun} heading="Replay a real run" />
+        </Section>
         <InstallBlock plugin="qoq" />
       </main>
     </Layout>
