@@ -145,3 +145,22 @@ test('every fullstack flow linkTo anchor names a heading on its page', async ({ 
     expect(html, linkTo).toMatch(new RegExp(`<h[1-6][^>]*\\sid="?${anchor}[\\s">]`, 'u'));
   }
 });
+
+test('the fullstack plan-a item has no explanation element', async ({ page }) => {
+  await page.goto('/fullstack');
+
+  await expect(page.locator('li[data-node-id="plan-a"] a')).toHaveCount(1);
+  await expect(
+    page.locator('li[data-node-id="plan-a"] > span:not([data-node-eyebrow]):not([data-node-badge])')
+  ).toHaveCount(0);
+});
+
+test('the fullstack integration item explains itself from the mockup', async ({ page }) => {
+  await page.goto('/fullstack');
+
+  await expect(
+    page.locator(
+      'li[data-node-id="integration"] > span:not([data-node-eyebrow]):not([data-node-badge])'
+    )
+  ).toHaveText('once every repo is clean');
+});

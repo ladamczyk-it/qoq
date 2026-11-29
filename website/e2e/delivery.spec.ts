@@ -1,4 +1,4 @@
-import { type APIResponse, expect, test } from '@playwright/test';
+import { type APIResponse, expect, type Locator, type Page, test } from '@playwright/test';
 
 import { delivery } from '../src/flows/delivery';
 
@@ -187,4 +187,34 @@ test('delivery page logs no hydration error', async ({ page }) => {
 
   // React 19's production build reports hydration mismatches as minified errors #418, #423 and #425
   expect(errors.filter((error) => /hydrat|#4(?:18|23|25)\b/iu.test(error))).toStrictEqual([]);
+});
+
+// every li has the eyebrow and badge spans; the explanation is the only other span
+const explanationOf = (page: Page, id: string): Locator =>
+  page.locator(`li[data-node-id="${id}"] > span:not([data-node-eyebrow]):not([data-node-badge])`);
+
+test('the delivery gate-fix item reads eyebrow, label and explanation from the mockup', async ({
+  page,
+}) => {
+  await page.goto('/delivery');
+
+  const item = page.locator('li[data-node-id="gate-fix"]');
+
+  await expect(item.locator('[data-node-eyebrow]')).toHaveText('gate 1');
+  await expect(item.locator('a')).toHaveText('qoq fix');
+  await expect(explanationOf(page, 'gate-fix')).toHaveText("on the ticket's files");
+});
+
+test('the delivery tickets item is labelled Acceptance criteria', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('li[data-node-id="tickets"] a')).toHaveText('Acceptance criteria');
+});
+
+test('the per-milestone delivery stages are gates', async ({ page }) => {
+  await page.goto('/delivery');
+
+  for (const id of ['refactor', 'suite', 'sheriff', 'reviewer']) {
+    await expect(page.locator(`li[data-node-id="${id}"]`)).toHaveAttribute('data-role', 'gate');
+  }
 });

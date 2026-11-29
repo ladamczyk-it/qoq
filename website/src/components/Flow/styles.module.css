@@ -51,8 +51,28 @@
   font-size: 0.7rem;
 }
 
-.label {
+.label,
+.label:hover {
+  color: inherit;
   font-weight: var(--ifm-font-weight-bold);
+  text-decoration: none;
+}
+
+/* the whole card is the link's hit area; the li stays the positioning parent */
+.label::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ifm-global-radius);
+}
+
+.label:focus-visible {
+  outline: none;
+}
+
+.label:focus-visible::before {
+  outline: 2px solid var(--cv-color-teal);
+  outline-offset: 2px;
 }
 
 .explanation {

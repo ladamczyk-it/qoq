@@ -4,7 +4,7 @@ export interface IFlowNode {
   eyebrow: string; // small uppercase line above the label: 'gate 1', 'agent', 'input', 'output'
   label: string; // visible text, server-rendered
   role: TFlowNodeRole; // 'gate' renders teal-bordered
-  explanation: string; // one line, shown in the list and in the side panel
+  explanation?: string; // one short line; the /fullstack lane cards carry none
   linkTo: string; // site path starting with '/', e.g. '/docs/skills/qoq/plan'
   badge?: 'PASS' | 'APPROVED'; // the verdict word that gate's own docs name
 }

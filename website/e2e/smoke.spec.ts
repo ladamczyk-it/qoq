@@ -65,3 +65,54 @@ test('a gate card is bordered differently from an agent card at 1280px', async (
 
   expect(await borderOf('gate')).not.toBe(await borderOf('agent'));
 });
+
+for (const path of ['/delivery', '/fullstack']) {
+  test(`no ${path} flow item's text is longer than 60 characters`, async ({ page }) => {
+    await page.goto(path);
+
+    const items = page.locator('[data-flow-list] li');
+    const texts = await items.evaluateAll((elements) =>
+      elements.map((element) => element.textContent)
+    );
+
+    expect(texts.length).toBeGreaterThan(0);
+
+    for (const text of texts) {
+      expect(text?.length, text ?? '').toBeLessThanOrEqual(60);
+    }
+  });
+}
+
+test('clicking a home strip item away from its label follows its link at 1280px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+
+  const item = page.locator('[data-flow-list] li').first();
+  const href = await item.locator('a').getAttribute('href');
+  const box = await item.boundingBox();
+
+  expect(href).toBeTruthy();
+  expect(box).not.toBeNull();
+
+  await item.click({ position: { x: (box?.width ?? 0) - 4, y: (box?.height ?? 0) - 4 } });
+
+  await expect(page).toHaveURL((url) => url.pathname === href?.split('#')[0]);
+});
+
+test("a home strip item's label link takes the item's own text colour at 1280px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+
+  const item = page.locator('[data-flow-list] li').first();
+  await expect(item).toBeVisible();
+
+  const colorOf = (selector: string): Promise<string> =>
+    item.locator(selector).evaluate((element) => getComputedStyle(element).color);
+  const itemColor = await item.evaluate((element) => getComputedStyle(element).color);
+
+  expect(await colorOf('a')).toBe(itemColor);
+});
