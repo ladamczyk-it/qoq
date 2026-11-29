@@ -1,8 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { delivery } from '../src/flows/delivery';
+import { deliveryPerMilestone, deliveryPerTicket } from '../src/flows/delivery';
 
 import { titleOf } from './head';
+
+const deliveryNodes = [...deliveryPerTicket.nodes, ...deliveryPerMilestone.nodes];
 
 test('delivery page responds', async ({ page }) => {
   const response = await page.goto('/delivery');
@@ -76,13 +78,13 @@ test.describe('delivery flow list without JavaScript', () => {
     const response = await page.goto('/delivery');
 
     expect(response?.status()).toBe(200);
-    await expect(page.locator('[data-flow-list]')).toHaveCount(1);
+    await expect(page.locator('[data-flow-list]')).toHaveCount(2);
   });
 
   test('has one list item per flow node', async ({ page }) => {
     await page.goto('/delivery');
 
-    for (const { id } of delivery.nodes) {
+    for (const { id } of deliveryNodes) {
       await expect(page.locator(`li[data-node-id="${id}"]`)).toHaveCount(1);
     }
   });
@@ -90,7 +92,7 @@ test.describe('delivery flow list without JavaScript', () => {
   test("shows each node's label inside its list item", async ({ page }) => {
     await page.goto('/delivery');
 
-    for (const { id, label } of delivery.nodes) {
+    for (const { id, label } of deliveryNodes) {
       await expect(page.locator(`li[data-node-id="${id}"]`)).toContainText(label);
     }
   });
@@ -98,7 +100,7 @@ test.describe('delivery flow list without JavaScript', () => {
   test("links each node's list item to its linkTo", async ({ page }) => {
     await page.goto('/delivery');
 
-    for (const { id, linkTo } of delivery.nodes) {
+    for (const { id, linkTo } of deliveryNodes) {
       await expect(
         page.locator(`li[data-node-id="${id}"] a[href="${linkTo}"]`).first()
       ).toBeAttached();
@@ -130,7 +132,7 @@ test('the delivery gate items name their gate in the eyebrow', async ({ page }) 
 });
 
 test('every delivery flow linkTo responds 200', async ({ request }) => {
-  for (const { linkTo } of delivery.nodes) {
+  for (const { linkTo } of deliveryNodes) {
     expect((await request.get(linkTo)).status(), linkTo).toBe(200);
   }
 });
@@ -142,7 +144,7 @@ test.describe('delivery flow list on a phone', () => {
     const response = await page.goto('/delivery');
 
     expect(response?.status()).toBe(200);
-    await expect(page.locator('[data-flow-list]')).toBeVisible();
+    await expect(page.locator('[data-flow-list]').first()).toBeVisible();
   });
 });
 
@@ -159,7 +161,7 @@ test.describe('delivery flow on a desktop', () => {
   test('shows the flow list', async ({ page }) => {
     await page.goto('/delivery');
 
-    await expect(page.locator('[data-flow-list]')).toBeVisible();
+    await expect(page.locator('[data-flow-list]').first()).toBeVisible();
   });
 });
 
@@ -231,4 +233,223 @@ test('delivery page has exactly one playback', async ({ page }) => {
   await page.goto('/delivery');
 
   await expect(page.locator('[data-playback]')).toHaveCount(1);
+});
+
+const TITLE = 'qoq delivery loop: plan, execute, gate every ticket | QoQ';
+
+test('delivery page h1 reads the hero title', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('h1')).toHaveText('Plan, execute, gate every ticket');
+});
+
+test('delivery page h1 wraps "gate every ticket" in an em', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('h1 em')).toHaveText('gate every ticket');
+});
+
+test('delivery page title is unchanged', async ({ request }) => {
+  expect(await titleOf(await request.get('/delivery'))).toBe(TITLE);
+});
+
+test.describe('delivery page at 1280px', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('h1 is 48px', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(page.locator('h1')).toHaveCSS('font-size', '48px');
+  });
+
+  test('hero padding is 56px 48px 40px', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(page.locator('[data-hero]')).toHaveCSS('padding', '56px 48px 40px');
+  });
+
+  test('Per milestone label has a 34px top margin', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(page.locator('h2[data-section-label]', { hasText: 'Per milestone' })).toHaveCSS(
+      'margin-top',
+      '34px'
+    );
+  });
+
+  test('first list items share one top', async ({ page }) => {
+    await page.goto('/delivery');
+
+    const items = page.locator('[data-flow-list]').first().locator('li');
+    const tops = await items.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().top)
+    );
+
+    expect(tops).toHaveLength(5);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+  });
+
+  test('first list spans x 89 to 1169', async ({ page }) => {
+    await page.goto('/delivery');
+
+    const items = page.locator('[data-flow-list]').first().locator('li');
+    const first = await items.first().boundingBox();
+    const last = await items.last().boundingBox();
+
+    expect(first?.x).toBeCloseTo(89, 0);
+    expect((last?.x ?? 0) + (last?.width ?? 0)).toBeCloseTo(1169, 0);
+  });
+});
+
+test.describe('delivery page at 390px', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('h1 is 38px', async ({ page }) => {
+    await page.goto('/delivery');
+
+    await expect(page.locator('h1')).toHaveCSS('font-size', '38px');
+  });
+
+  test('first list stacks its items', async ({ page }) => {
+    await page.goto('/delivery');
+
+    const items = page.locator('[data-flow-list]').first().locator('li');
+    const first = await items.nth(0).boundingBox();
+    const second = await items.nth(1).boundingBox();
+
+    expect(second?.y ?? 0).toBeGreaterThan((first?.y ?? 0) + (first?.height ?? 0));
+  });
+
+  test('does not overflow horizontally', async ({ page }) => {
+    await page.goto('/delivery');
+
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+  });
+});
+
+test('delivery page lists the five nodes of each row in order', async ({ page }) => {
+  await page.goto('/delivery');
+
+  const idsOf = (index: number): Promise<(string | null)[]> =>
+    page
+      .locator('[data-flow-list]')
+      .nth(index)
+      .locator('li')
+      .evaluateAll((items) => items.map((item) => item.getAttribute('data-node-id')));
+
+  expect(await idsOf(0)).toStrictEqual([
+    'tickets',
+    'developer',
+    'gate-fix',
+    'gate-test-reviewer',
+    'commit',
+  ]);
+  expect(await idsOf(1)).toStrictEqual(['refactor', 'suite', 'sheriff', 'reviewer', 'delivered']);
+});
+
+test('delivery page puts Per ticket and Per milestone labels around the lists', async ({
+  page,
+}) => {
+  await page.goto('/delivery');
+
+  const order = await page
+    .locator('h2[data-section-label], [data-flow-list]')
+    .evaluateAll((elements) =>
+      elements.map((element) =>
+        element.matches('[data-flow-list]') ? 'list' : element.textContent
+      )
+    );
+
+  expect(order.slice(0, 4)).toStrictEqual(['Per ticket', 'list', 'Per milestone', 'list']);
+});
+
+test('delivery page main has no ol outside the flow lists', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('main ol')).toHaveCount(2);
+  await expect(page.locator('main ol:not([data-flow-list])')).toHaveCount(0);
+});
+
+test('delivery page main holds four sections', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('main section[data-section]')).toHaveCount(4);
+});
+
+test('delivery playback follows the second flow list', async ({ page }) => {
+  await page.goto('/delivery');
+
+  const follows = await page
+    .locator('[data-flow-list]')
+    .nth(1)
+    .evaluate((list) =>
+      Boolean(
+        list.compareDocumentPosition(document.querySelector('[data-playback]')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    );
+
+  expect(follows).toBe(true);
+});
+
+const EXPECTED_STEPS = [
+  'Requirements',
+  'Grilling',
+  'Plan with qoq-architect',
+  'Acceptance criteria',
+  'qoq-developer',
+  'qoq fix',
+  'qoq-test-reviewer',
+  'Commit',
+  'qoq refactor',
+  'Build + tests',
+  'qoq-sheriff',
+  'qoq-reviewer',
+  'Retro',
+  'Delivered',
+];
+
+const howToSteps = async (page: Page): Promise<{ name: string; text: string }[]> => {
+  const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();
+  const howTo = scripts
+    .map(
+      (script) =>
+        JSON.parse(script) as { '@type'?: string; step?: { name: string; text: string }[] }
+    )
+    .find((data) => data['@type'] === 'HowTo');
+
+  return howTo?.step ?? [];
+};
+
+test('delivery HowTo has the 14 stages in order', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect
+    .poll(async () => (await howToSteps(page)).map(({ name }) => name))
+    .toStrictEqual(EXPECTED_STEPS);
+});
+
+test('delivery HowTo qoq fix step keeps its full sentence', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect
+    .poll(async () => (await howToSteps(page)).find(({ name }) => name === 'qoq fix')?.text)
+    .toBe("The ticket's files must pass the qoq CLI's deterministic checks.");
+});
+
+test('every flow label is a HowTo step name', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect
+    .poll(async () => {
+      const names = (await howToSteps(page)).map(({ name }) => name);
+
+      return deliveryNodes.filter(({ label }) => !names.includes(label)).map(({ label }) => label);
+    })
+    .toStrictEqual([]);
 });

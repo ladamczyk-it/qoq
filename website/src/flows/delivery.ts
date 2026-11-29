@@ -1,33 +1,9 @@
 import type { IFlowDefinition } from '../components/Flow/types';
 
-export const delivery: IFlowDefinition = {
+export const deliveryPerTicket: IFlowDefinition = {
   altText:
-    'The qoq delivery loop: requirements are grilled into a plan of milestones and tickets; each ticket is written test-first by qoq-developer, passes Gate 1 and Gate 2 and is committed; each milestone then passes a refactor, the suite, qoq-sheriff and qoq-reviewer, and a retro, before it is delivered.',
+    'What happens to each ticket in the qoq delivery loop: its acceptance criteria are written as assertions, qoq-developer turns them red then green, the ticket passes Gate 1 (qoq fix) and Gate 2 (qoq-test-reviewer), and only then is it committed.',
   nodes: [
-    {
-      id: 'requirements',
-      eyebrow: 'input',
-      label: 'Requirements',
-      role: 'artifact',
-      explanation: 'the spec you bring',
-      linkTo: '/docs/skills/qoq/plan',
-    },
-    {
-      id: 'grilling',
-      eyebrow: 'grill',
-      label: 'Grilling',
-      role: 'step',
-      explanation: 'open questions answered',
-      linkTo: '/docs/skills/qoq/plan',
-    },
-    {
-      id: 'plan',
-      eyebrow: 'agent',
-      label: 'Plan with qoq-architect',
-      role: 'agent',
-      explanation: 'contracts, risks, unknowns',
-      linkTo: '/docs/skills/qoq/plan',
-    },
     {
       id: 'tickets',
       eyebrow: 'ticket',
@@ -68,6 +44,13 @@ export const delivery: IFlowDefinition = {
       explanation: 'hash recorded on the ticket',
       linkTo: '/docs/skills/qoq/execute',
     },
+  ],
+};
+
+export const deliveryPerMilestone: IFlowDefinition = {
+  altText:
+    'What happens to each milestone in the qoq delivery loop once its tickets are in: a refactor pass, the project’s own build and tests, a qoq-sheriff security sweep and a qoq-reviewer spec and standards review, before the milestone is delivered.',
+  nodes: [
     {
       id: 'refactor',
       eyebrow: 'refactor',
@@ -99,14 +82,6 @@ export const delivery: IFlowDefinition = {
       role: 'gate',
       explanation: 'spec + standards',
       linkTo: '/docs/skills/qoq/review',
-    },
-    {
-      id: 'retro',
-      eyebrow: 'retro',
-      label: 'Retro',
-      role: 'step',
-      explanation: 'lessons from retries',
-      linkTo: '/docs/skills/qoq/execute',
     },
     {
       id: 'delivered',
