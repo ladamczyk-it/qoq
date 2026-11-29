@@ -5,7 +5,12 @@ import Layout from '@theme/Layout';
 
 import { Flow } from '../components/Flow';
 import { InstallBlock } from '../components/InstallBlock';
-import { fullstack } from '../flows/fullstack';
+import { Hero, PageFrame, Section, SectionLabel } from '../components/Section';
+import { fullstackInputs, fullstackLanes, fullstackOutputs } from '../flows/fullstack';
+
+import styles from './fullstack.module.css';
+
+const LANES = ['A', 'B', 'C'];
 
 const TITLE = 'qoq-fullstack: parallel, guarded delivery across repos';
 
@@ -27,20 +32,35 @@ const Fullstack = (): ReactNode => (
       keywords={KEYWORDS}
       title={TITLE}
     />
-    <main className="container margin-vert--lg">
-      <h1>{TITLE}</h1>
-      <p>
-        qoq-fullstack is the chief of staff for one feature across several repos in one parent
-        folder. <code>plan</code> grills the business side only into a Given/When/Then BRD with
-        master milestones, then each repo writes its own <code>qoq plan</code> in its own background
-        session. <code>execute</code> runs every repo's plan in parallel, one session per repo,
-        unblocking a repo only when the milestone it depends on is delivered, and each master
-        milestone only when its integration check passes. It never writes code or decides anything
-        technical.
-      </p>
-      <Flow definition={fullstack} />
-      <InstallBlock plugin="qoq-fullstack" />
-    </main>
+    <PageFrame>
+      <Hero
+        eyebrow="qoq-fullstack · many repos"
+        pitch="One feature becomes a business-only BRD. Each repo plans and delivers its share in its own qoq session; a master milestone is delivered only when its integration check passes."
+        title={
+          <>
+            Parallel, <em>guarded delivery</em> across repos
+          </>
+        }
+      />
+      <Section>
+        <SectionLabel>One feature</SectionLabel>
+        <div className={styles.fs} data-fullstack="">
+          <Flow definition={fullstackInputs} />
+          <div className={styles.lanes} data-fullstack-lanes="">
+            {fullstackLanes.map((definition, index) => (
+              <div data-lane="" key={definition.nodes[0].id}>
+                <span data-lane-label="">{`repo ${LANES[index]}`}</span>
+                <Flow definition={definition} />
+              </div>
+            ))}
+          </div>
+          <Flow definition={fullstackOutputs} />
+        </div>
+      </Section>
+      <Section>
+        <InstallBlock plugin="qoq-fullstack" />
+      </Section>
+    </PageFrame>
   </Layout>
 );
 

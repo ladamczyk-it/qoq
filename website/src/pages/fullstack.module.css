@@ -1,0 +1,73 @@
+/* mock.html:75-80 — selectors beat Flow's own list and card classes */
+.fs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.fs [data-flow-list] {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.fs [data-flow-list] > li {
+  margin: 0;
+}
+
+.fs [data-flow-list] > li::after {
+  display: none;
+}
+
+.lanes {
+  display: grid;
+  gap: 12px;
+  border-left: 2px solid var(--cv-color-teal);
+  padding: 0 0 0 18px;
+  border-radius: 12px;
+}
+
+.fs [data-lane] {
+  display: grid;
+  gap: 12px;
+  align-items: center;
+}
+
+.fs [data-lane] [data-flow-list] {
+  gap: 12px;
+}
+
+.fs [data-lane] [data-flow-list] > li {
+  padding: 12px;
+}
+
+.fs [data-lane] [data-flow-list] > li a {
+  font-size: 14px;
+}
+
+.fs [data-lane-label] {
+  color: var(--cv-color-teal);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 997px) {
+  .fs {
+    grid-template-columns: 170px 1fr 190px;
+  }
+
+  .lanes {
+    border-right: 2px solid var(--cv-color-teal);
+    padding: 0 18px;
+  }
+
+  .fs [data-lane] {
+    grid-template-columns: 62px 1fr;
+  }
+
+  .fs [data-lane] [data-flow-list] {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

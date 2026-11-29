@@ -1,8 +1,17 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { expect, test } from '@playwright/test';
 
-import { fullstack } from '../src/flows/fullstack';
+import { fullstackInputs, fullstackLanes, fullstackOutputs } from '../src/flows/fullstack';
 
 import { descriptionOf, titleOf } from './head';
+
+import type { Locator, Page } from '@playwright/test';
+
+const allNodes = [fullstackInputs, ...fullstackLanes, fullstackOutputs].flatMap(
+  ({ nodes }) => nodes
+);
 
 test('fullstack page responds', async ({ page }) => {
   const response = await page.goto('/fullstack');
@@ -53,7 +62,7 @@ test.describe('fullstack flow list without JavaScript', () => {
 
     expect(response?.status()).toBe(200);
 
-    for (const { id, label } of fullstack.nodes) {
+    for (const { id, label } of allNodes) {
       await expect(page.locator(`li[data-node-id="${id}"]`)).toHaveCount(1);
       await expect(page.locator(`li[data-node-id="${id}"]`)).toContainText(label);
     }
@@ -62,7 +71,7 @@ test.describe('fullstack flow list without JavaScript', () => {
   test("links each node's list item to its linkTo", async ({ page }) => {
     await page.goto('/fullstack');
 
-    for (const { id, linkTo } of fullstack.nodes) {
+    for (const { id, linkTo } of allNodes) {
       await expect(
         page.locator(`li[data-node-id="${id}"] a[href="${linkTo}"]`).first()
       ).toBeAttached();
@@ -71,7 +80,7 @@ test.describe('fullstack flow list without JavaScript', () => {
 });
 
 test('every fullstack flow linkTo responds 200', async ({ request }) => {
-  for (const { linkTo } of fullstack.nodes) {
+  for (const { linkTo } of allNodes) {
     expect((await request.get(linkTo)).status(), linkTo).toBe(200);
   }
 });
@@ -123,7 +132,7 @@ test('fullstack page shows the qoq marketplace command', async ({ page }) => {
 
 // a 200 says nothing about the fragment, so each heading anchor is checked on its page
 test('every fullstack flow linkTo anchor names a heading on its page', async ({ request }) => {
-  for (const { linkTo } of fullstack.nodes.filter((node) => node.linkTo.includes('#'))) {
+  for (const { linkTo } of allNodes.filter((node) => node.linkTo.includes('#'))) {
     const [path, anchor] = linkTo.split('#');
     const html = await (await request.get(path)).text();
 
@@ -135,17 +144,253 @@ test('the fullstack plan-a item has no explanation element', async ({ page }) =>
   await page.goto('/fullstack');
 
   await expect(page.locator('li[data-node-id="plan-a"] a')).toHaveCount(1);
-  await expect(
-    page.locator('li[data-node-id="plan-a"] > span:not([data-node-eyebrow]):not([data-node-badge])')
-  ).toHaveCount(0);
+  await expect(page.locator('li[data-node-id="plan-a"] [data-node-explanation]')).toHaveCount(0);
 });
 
 test('the fullstack integration item explains itself from the mockup', async ({ page }) => {
   await page.goto('/fullstack');
 
-  await expect(
-    page.locator(
-      'li[data-node-id="integration"] > span:not([data-node-eyebrow]):not([data-node-badge])'
-    )
-  ).toHaveText('once every repo is clean');
+  await expect(page.locator('li[data-node-id="integration"] [data-node-explanation]')).toHaveText(
+    'once every repo is clean'
+  );
+});
+
+test.describe('fullstack page as the mockup', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  const item = (page: Page, id: string): Locator => page.locator(`li[data-node-id="${id}"]`);
+  const box = async (
+    locator: Locator
+  ): Promise<NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>> => {
+    const result = await locator.boundingBox();
+
+    if (!result) {
+      throw new Error('element has no box');
+    }
+
+    return result;
+  };
+
+  test('has a single h1 with the hero text', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(page.locator('h1')).toHaveText('Parallel, guarded delivery across repos');
+  });
+
+  test('emphasises guarded delivery in the h1', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(page.locator('h1 em')).toHaveText('guarded delivery');
+  });
+
+  test('sets the h1 at 48px', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(page.locator('h1')).toHaveCSS('font-size', '48px');
+  });
+
+  test('has the One feature section label', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(page.locator('h2[data-section-label]')).toHaveText('One feature');
+  });
+
+  test('draws three lanes', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(page.locator('[data-fullstack-lanes] [data-lane]')).toHaveCount(3);
+  });
+
+  test('labels the lanes repo A, B, C in order', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(page.locator('[data-lane] [data-lane-label]')).toHaveText([
+      'repo A',
+      'repo B',
+      'repo C',
+    ]);
+  });
+
+  test('gives each lane one list of four items ending in its hand-off', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const lanes = page.locator('[data-fullstack-lanes] [data-lane]');
+
+    for (const [index, letter] of ['a', 'b', 'c'].entries()) {
+      const lane = lanes.nth(index);
+
+      await expect(lane.locator('[data-flow-list]')).toHaveCount(1);
+      await expect(lane.locator('[data-flow-list] li')).toHaveCount(4);
+      await expect(lane.locator('[data-flow-list] li').last()).toHaveAttribute(
+        'data-node-id',
+        `handoff-${letter}`
+      );
+    }
+  });
+
+  test('labels handoff-a repo-a:M1', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(item(page, 'handoff-a').locator('a')).toHaveText('repo-a:M1');
+  });
+
+  test('explains execute-b as waiting on repo-a:M1', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(item(page, 'execute-b').locator('[data-node-explanation]')).toHaveText(
+      'waits on repo-a:M1'
+    );
+  });
+
+  test('gives execute-a no explanation', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(item(page, 'execute-a').locator('[data-node-explanation]')).toHaveCount(0);
+  });
+
+  test('eyebrows the integration item master gate', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(item(page, 'integration').locator('[data-node-eyebrow]')).toHaveText(
+      'master gate'
+    );
+  });
+
+  test('labels the epic item Epic', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(item(page, 'epic').locator('a')).toHaveText('Epic');
+  });
+
+  test('has no grilling item', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(item(page, 'grilling')).toHaveCount(0);
+  });
+
+  test('puts the integration item once, after the lanes', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(item(page, 'integration')).toHaveCount(1);
+    await expect(
+      page.locator('xpath=//*[@data-fullstack-lanes]/following::li[@data-node-id="integration"]')
+    ).toHaveCount(1);
+  });
+
+  test('makes the epic item 170px wide', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    expect((await box(item(page, 'epic'))).width).toBeCloseTo(170, 0);
+  });
+
+  test('makes the integration item 190px wide', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    expect((await box(item(page, 'integration'))).width).toBeCloseTo(190, 0);
+  });
+
+  test('places the lanes bracket at x 287, 686 wide', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const bracket = await box(page.locator('[data-fullstack-lanes]'));
+
+    expect([bracket.x, bracket.width].map(Math.round)).toEqual([287, 686]);
+  });
+
+  test('draws the bracket with a 2px left border', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(page.locator('[data-fullstack-lanes]')).toHaveCSS('border-left-width', '2px');
+  });
+
+  test('aligns the first lane items at x 381, one below another', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const [a, b, c] = await Promise.all(
+      ['plan-a', 'plan-b', 'plan-c'].map((id) => box(item(page, id)))
+    );
+
+    expect([a?.x, b?.x, c?.x].map((x) => Math.round(x ?? 0))).toEqual([381, 381, 381]);
+    expect(b?.y).toBeGreaterThan(a?.y ?? Infinity);
+    expect(c?.y).toBeGreaterThan(b?.y ?? Infinity);
+  });
+
+  test('pads a lane item 12px', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(item(page, 'plan-a')).toHaveCSS('padding', '12px');
+  });
+
+  test('sets a lane item label at 14px', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(item(page, 'plan-a').locator('a')).toHaveCSS('font-size', '14px');
+  });
+
+  test('puts the integration item right of every lane item', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const integration = await box(item(page, 'integration'));
+    const rightEdges = await Promise.all(
+      ['handoff-a', 'handoff-b', 'handoff-c'].map(async (id) => {
+        const handoff = await box(item(page, id));
+
+        return handoff.x + handoff.width;
+      })
+    );
+
+    expect(integration.x).toBeGreaterThan(Math.max(...rightEdges));
+  });
+
+  test('keeps the PageFrame 1200px wide', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const frame = page.locator('[data-page-frame]');
+
+    expect((await box(frame)).width).toBeCloseTo(1200, 0);
+  });
+
+  test('keeps the intro paragraph out', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const stray = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('main p')].filter(
+          (p) => !p.closest('[data-hero], [data-flow-list], [data-install]')
+        ).length
+    );
+
+    expect(stray).toBe(0);
+  });
+
+  test('declares no width or contain in the page stylesheet', () => {
+    const css = readFileSync(join(__dirname, '../src/pages/fullstack.module.css'), 'utf8');
+
+    expect(css).not.toMatch(/(?:^|[\s;{])(?:width|contain)\s*:/u);
+  });
+});
+
+test.describe('fullstack page at 390px', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('stacks each lane under its label', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const label = await page.locator('[data-lane-label]').first().boundingBox();
+    const plan = await page.locator('li[data-node-id="plan-a"]').boundingBox();
+    const execute = await page.locator('li[data-node-id="execute-a"]').boundingBox();
+
+    expect(plan?.y).toBeGreaterThan((label?.y ?? 0) + (label?.height ?? 0));
+    expect(execute?.y).toBeGreaterThan((plan?.y ?? 0) + (plan?.height ?? 0));
+  });
+
+  test('has no sideways scroll', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });
