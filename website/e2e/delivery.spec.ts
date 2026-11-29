@@ -180,9 +180,8 @@ test('delivery page logs no hydration error', async ({ page }) => {
   expect(errors.filter((error) => /hydrat|#4(?:18|23|25)\b/iu.test(error))).toStrictEqual([]);
 });
 
-// every li has the eyebrow and badge spans; the explanation is the only other span
 const explanationOf = (page: Page, id: string): Locator =>
-  page.locator(`li[data-node-id="${id}"] > span:not([data-node-eyebrow]):not([data-node-badge])`);
+  page.locator(`li[data-node-id="${id}"] > [data-node-explanation]`);
 
 test('the delivery gate-fix item reads eyebrow, label and explanation from the mockup', async ({
   page,
@@ -208,4 +207,28 @@ test('the per-milestone delivery stages are gates', async ({ page }) => {
   for (const id of ['refactor', 'suite', 'sheriff', 'reviewer']) {
     await expect(page.locator(`li[data-node-id="${id}"]`)).toHaveAttribute('data-role', 'gate');
   }
+});
+
+test.describe('delivery flow lists while the replay plays', () => {
+  test('have no aria-current item after pressing next', async ({ page }) => {
+    await page.goto('/delivery');
+    // every line starts revealed, so next is disabled until prev hides one
+    await page.locator('[data-playback-prev]').click();
+    await page.locator('[data-playback-next]').click();
+
+    await expect(page.locator('[data-flow-list] li[aria-current]')).toHaveCount(0);
+  });
+
+  test('have no verdict item after pressing play', async ({ page }) => {
+    await page.goto('/delivery');
+    await page.locator('[data-playback-play]').click();
+
+    await expect(page.locator('[data-flow-list] li[data-verdict]')).toHaveCount(0);
+  });
+});
+
+test('delivery page has exactly one playback', async ({ page }) => {
+  await page.goto('/delivery');
+
+  await expect(page.locator('[data-playback]')).toHaveCount(1);
 });

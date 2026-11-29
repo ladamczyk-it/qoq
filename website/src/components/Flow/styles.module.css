@@ -98,19 +98,6 @@
   color: var(--cv-color-teal);
 }
 
-.node[aria-current='step'] {
-  outline: 2px solid var(--cv-color-teal);
-  outline-offset: 2px;
-}
-
-.node[data-verdict='pass'] {
-  border-color: var(--ifm-color-success);
-}
-
-.node[data-verdict='fail'] {
-  border-color: var(--ifm-color-danger);
-}
-
 /* Docusaurus' own desktop breakpoint */
 @media (min-width: 997px) {
   .list {
