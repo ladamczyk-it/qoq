@@ -5,8 +5,10 @@ import Layout from '@theme/Layout';
 
 import { Flow } from '../components/Flow';
 import { InstallBlock } from '../components/InstallBlock';
+import { Playback } from '../components/Playback';
 import { Hero, PageFrame, Section, SectionLabel } from '../components/Section';
 import { fullstackInputs, fullstackLanes, fullstackOutputs } from '../flows/fullstack';
+import { fullstackRun } from '../flows/fullstack-run';
 
 import styles from './fullstack.module.css';
 
@@ -32,35 +34,42 @@ const Fullstack = (): ReactNode => (
       keywords={KEYWORDS}
       title={TITLE}
     />
-    <PageFrame>
-      <Hero
-        eyebrow="qoq-fullstack · many repos"
-        pitch="One feature becomes a business-only BRD. Each repo plans and delivers its share in its own qoq session; a master milestone is delivered only when its integration check passes."
-        title={
-          <>
-            Parallel, <em>guarded delivery</em> across repos
-          </>
-        }
-      />
-      <Section>
-        <SectionLabel>One feature</SectionLabel>
-        <div className={styles.fs} data-fullstack="">
-          <Flow definition={fullstackInputs} />
-          <div className={styles.lanes} data-fullstack-lanes="">
-            {fullstackLanes.map((definition, index) => (
-              <div data-lane="" key={definition.nodes[0].id}>
-                <span data-lane-label="">{`repo ${LANES[index]}`}</span>
-                <Flow definition={definition} />
-              </div>
-            ))}
+    <main>
+      <PageFrame>
+        <Hero
+          eyebrow="qoq-fullstack · many repos"
+          pitch="One feature becomes a business-only BRD. Each repo plans and delivers its share in its own qoq session; a master milestone is delivered only when its integration check passes."
+          title={
+            <>
+              Parallel, <em>guarded delivery</em> across repos
+            </>
+          }
+        />
+        <Section>
+          <SectionLabel>One feature</SectionLabel>
+          <div className={styles.fs} data-fullstack="">
+            <Flow definition={fullstackInputs} />
+            <div className={styles.lanes} data-fullstack-lanes="">
+              {fullstackLanes.map((definition, index) => (
+                <div data-lane="" key={definition.nodes[0].id}>
+                  <span data-lane-label="">{`repo ${LANES[index]}`}</span>
+                  <Flow definition={definition} />
+                </div>
+              ))}
+            </div>
+            <Flow definition={fullstackOutputs} />
           </div>
-          <Flow definition={fullstackOutputs} />
-        </div>
-      </Section>
-      <Section>
-        <InstallBlock plugin="qoq-fullstack" />
-      </Section>
-    </PageFrame>
+        </Section>
+        <Section>
+          <Playback capture={fullstackRun} heading="Replay a real feature">
+            It had no integration check, so none is shown.
+          </Playback>
+        </Section>
+        <Section>
+          <InstallBlock plugin="qoq-fullstack" />
+        </Section>
+      </PageFrame>
+    </main>
   </Layout>
 );
 

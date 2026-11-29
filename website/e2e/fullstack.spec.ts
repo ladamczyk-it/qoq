@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import { fullstackInputs, fullstackLanes, fullstackOutputs } from '../src/flows/fullstack';
+import { fullstackRun } from '../src/flows/fullstack-run';
 
 import { descriptionOf, titleOf } from './head';
 
@@ -192,7 +193,11 @@ test.describe('fullstack page as the mockup', () => {
   test('has the One feature section label', async ({ page }) => {
     await page.goto('/fullstack');
 
-    await expect(page.locator('h2[data-section-label]')).toHaveText('One feature');
+    await expect(
+      page
+        .locator('[data-section]', { has: page.locator('[data-fullstack]') })
+        .locator('h2[data-section-label]')
+    ).toHaveText('One feature');
   });
 
   test('draws three lanes', async ({ page }) => {
@@ -356,7 +361,7 @@ test.describe('fullstack page as the mockup', () => {
     const stray = await page.evaluate(
       () =>
         [...document.querySelectorAll('main p')].filter(
-          (p) => !p.closest('[data-hero], [data-flow-list], [data-install]')
+          (p) => !p.closest('[data-hero], [data-flow-list], [data-install], [data-playback]')
         ).length
     );
 
@@ -392,5 +397,102 @@ test.describe('fullstack page at 390px', () => {
     );
 
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+// pinned from Playback/index.tsx, not imported: a spec that reads the interval from the code can't catch it changing
+const PLAY_INTERVAL_IN_MILLISECONDS = 1500;
+
+const runLines = fullstackRun.lines;
+const runScopes = runLines.map(({ scope }) => scope);
+
+test.describe('fullstack replay', () => {
+  test('the note names the three repos', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const note = page.locator('[data-playback-note]');
+
+    await expect(note).toContainText('justify-disable');
+    await expect(note).toContainText('outdated');
+    await expect(note).toContainText('skillslint');
+  });
+
+  test('the lines cover all three repo scopes', () => {
+    expect(runScopes).toEqual(
+      expect.arrayContaining(['justify-disable', 'outdated', 'skillslint'])
+    );
+  });
+
+  test('two consecutive lines differ in scope', () => {
+    expect(runScopes.some((scope, index) => index > 0 && scope !== runScopes[index - 1])).toBe(
+      true
+    );
+  });
+
+  test('no line mentions an integration check', () => {
+    expect(runLines.filter(({ text }) => /integration check/iu.test(text))).toEqual([]);
+  });
+
+  test('no line claims a wait', () => {
+    expect(runLines.filter(({ text }) => /waits on|unblocked/iu.test(text))).toEqual([]);
+  });
+
+  test('the last line is the docs-site master milestone', () => {
+    expect(runLines.at(-1)?.scope).toBe('docs-site');
+  });
+
+  test('main says it had no integration check', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(page.locator('main')).toContainText(
+      'It had no integration check, so none is shown.'
+    );
+  });
+
+  test('pressing play reveals lines up to the last line', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.goto('/fullstack');
+    await expect(page.locator('[data-playback-next]')).toBeVisible();
+    await page.clock.pauseAt(60_000);
+
+    await page.locator('[data-playback-play]').click();
+
+    await expect(page.locator('[data-playback-line]')).toHaveCount(1);
+    await expect(page.locator('[data-playback-caption]')).toHaveText(runLines[0]?.text ?? '');
+
+    // one interval per step: each reveal schedules the next timer only after it renders
+    for (let step = 1; step < runLines.length; step += 1) {
+      await page.clock.runFor(PLAY_INTERVAL_IN_MILLISECONDS);
+    }
+
+    await expect(page.locator('[data-playback-line]')).toHaveCount(runLines.length);
+    await expect(page.locator('[data-playback-caption]')).toHaveText(runLines.at(-1)?.text ?? '');
+  });
+
+  test('the replay heading is its section label', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    await expect(page.locator('[data-playback] h2[data-section-label]')).toHaveText(
+      'Replay a real feature'
+    );
+  });
+
+  test('the replay sits between the flow and the install block', async ({ page }) => {
+    await page.goto('/fullstack');
+
+    const order = await page.evaluate(() => {
+      const before = (a: string, b: string): boolean =>
+        Boolean(
+          document.querySelector(a)?.compareDocumentPosition(document.querySelector(b) as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        );
+
+      return [
+        before('[data-fullstack]', '[data-playback]'),
+        before('[data-playback]', '[data-install]'),
+      ];
+    });
+
+    expect(order).toEqual([true, true]);
   });
 });
