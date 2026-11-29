@@ -1,16 +1,78 @@
-import { type APIResponse, expect, test } from '@playwright/test';
+import { type APIResponse, expect, type Page, test } from '@playwright/test';
 
 import { homePipeline } from '../src/flows/home';
 
-import { descriptionOf } from './head';
+import { descriptionOf, titleOf } from './head';
 
 // the 404 page also renders one h1, so this first proves / itself was served
-test('home page h1 reads "AI quality gate for Claude Code"', async ({ page }) => {
+test('home page h1 reads "The AI quality gate for Claude Code"', async ({ page }) => {
   const response = await page.goto('/');
 
   expect(response?.status()).toBe(200);
   await expect(page.locator('h1')).toHaveCount(1);
-  await expect(page.locator('h1')).toHaveText('AI quality gate for Claude Code');
+  await expect(page.locator('h1')).toHaveText('The AI quality gate for Claude Code');
+});
+
+test('home page h1 wraps "AI quality gate" in an em', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('h1 em')).toHaveText('AI quality gate');
+});
+
+test('home hero links "Get started →" to /docs/', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('[data-hero] a[href="/docs/"]')).toHaveText('Get started →');
+});
+
+test('home hero links "How delivery works" to /delivery', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('[data-hero] a[href="/delivery"]')).toHaveText('How delivery works');
+});
+
+test('home hero holds the install block', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('[data-hero] [data-install]')).toHaveCount(1);
+});
+
+test('home hero holds the terminal animation', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('[data-hero] [aria-label^="Animation: qoq --check"]')).toHaveCount(1);
+});
+
+test('home page title is unchanged', async ({ request }) => {
+  expect(await titleOf(await request.get('/'))).toBe(
+    'qoq: an AI quality gate for Claude Code and JavaScript/TypeScript projects | QoQ'
+  );
+});
+
+test('home page meta description does not claim a PASS/FAIL verdict', async ({ request }) => {
+  expect(await descriptionOf(await request.get('/'))).not.toContain('PASS/FAIL');
+});
+
+test('home main has no "Why qoq?" link', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('main').getByRole('link', { name: 'Why qoq?' })).toHaveCount(0);
+});
+
+test('home main has no "See the delivery loop" link', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(
+    page.locator('main').getByRole('link', { name: 'See the delivery loop' })
+  ).toHaveCount(0);
+});
+
+test('home pipeline label "How a ticket ships" is a section label h2', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(
+    page.locator('h2[data-section-label]', { hasText: 'How a ticket ships' })
+  ).toHaveCount(1);
 });
 
 test('home page meta description mentions "AI quality gate"', async ({ request }) => {
@@ -28,7 +90,7 @@ test('descriptionOf reads a description whose content attribute is unquoted', as
   expect(await descriptionOf(response)).toBe('Gate-for-Claude');
 });
 
-for (const path of ['/delivery', '/fullstack', '/why']) {
+for (const path of ['/delivery']) {
   test(`home page links to ${path}`, async ({ page }) => {
     await page.goto('/');
 
@@ -121,20 +183,6 @@ test('home page has no frame list item', async ({ page }) => {
   await expect(page.locator('li[data-role="frame"]')).toHaveCount(0);
 });
 
-test('home page links to /delivery after the pipeline strip', async ({ page }) => {
-  await page.goto('/');
-
-  const isAfter = await page
-    .locator('main [data-flow-list]')
-    .evaluate((list) =>
-      [...document.querySelectorAll('a[href="/delivery"]')].some(
-        (link) => list.compareDocumentPosition(link) === Node.DOCUMENT_POSITION_FOLLOWING
-      )
-    );
-
-  expect(isAfter).toBe(true);
-});
-
 test('every home pipeline linkTo responds 200', async ({ request }) => {
   for (const { linkTo } of homePipeline.nodes) {
     expect((await request.get(linkTo)).status(), linkTo).toBe(200);
@@ -149,5 +197,170 @@ test.describe('home flow on a desktop', () => {
     await page.waitForLoadState('networkidle');
 
     await expect(page.locator('[data-flow-zoom-out]')).toHaveCount(0);
+  });
+});
+
+const style = (page: Page, selector: string, property: string): Promise<string> =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property);
+
+const TERMINAL = '[aria-label^="Animation: qoq --check"]';
+
+test.describe('home layout at 1280px', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('page frame sits at x 40 and is 1200 wide', async ({ page }) => {
+    await page.goto('/');
+
+    const box = await page.locator('[data-page-frame]').boundingBox();
+
+    expect([box?.x, box?.width]).toStrictEqual([40, 1200]);
+  });
+
+  test('page frame has a 1px left border', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-page-frame]', 'border-left-width')).toBe('1px');
+  });
+
+  test('hero padding is 72px 48px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-hero]', 'padding')).toBe('72px 48px');
+  });
+
+  test('install block starts at x 89', async ({ page }) => {
+    await page.goto('/');
+
+    const box = await page.locator('[data-install]').boundingBox();
+
+    expect(box?.x).toBeCloseTo(89, 0);
+  });
+
+  test('animation terminal right edge is at 1191', async ({ page }) => {
+    await page.goto('/');
+
+    const box = await page.locator(TERMINAL).boundingBox();
+
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeCloseTo(1191, 0);
+  });
+
+  test('install block and terminal sit side by side', async ({ page }) => {
+    await page.goto('/');
+
+    const install = await page.locator('[data-install]').boundingBox();
+    const terminal = await page.locator(TERMINAL).boundingBox();
+    const overlaps =
+      (install?.y ?? 0) < (terminal?.y ?? 0) + (terminal?.height ?? 0) &&
+      (terminal?.y ?? 0) < (install?.y ?? 0) + (install?.height ?? 0);
+
+    expect(overlaps).toBe(true);
+  });
+
+  test('h1 font-size is 60px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, 'h1', 'font-size')).toBe('60px');
+  });
+
+  test('h1 letter-spacing is -2.1px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, 'h1', 'letter-spacing')).toBe('-2.1px');
+  });
+
+  test('h1 font-weight is 600', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, 'h1', 'font-weight')).toBe('600');
+  });
+
+  test('hero eyebrow font-size is 13px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-hero-eyebrow]', 'font-size')).toBe('13px');
+  });
+
+  test('hero pitch font-size is 19px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-hero-pitch]', 'font-size')).toBe('19px');
+  });
+
+  test('"Get started →" link is 44px high', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-hero] a[href="/docs/"]', 'height')).toBe('44px');
+  });
+
+  test('"Get started →" link does not float', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-hero] a[href="/docs/"]', 'float')).toBe('none');
+  });
+
+  test('"How a ticket ships" label is 13px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, 'h2[data-section-label]', 'font-size')).toBe('13px');
+  });
+
+  test('"How a ticket ships" label is uppercase', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, 'h2[data-section-label]', 'text-transform')).toBe('uppercase');
+  });
+
+  test('strip last item right edge is at 1191', async ({ page }) => {
+    await page.goto('/');
+
+    const box = await page.locator(stripItems).last().boundingBox();
+
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeCloseTo(1191, 0);
+  });
+
+  test('every section has a 1px bottom border', async ({ page }) => {
+    await page.goto('/');
+
+    const widths = await page
+      .locator('section[data-section]')
+      .evaluateAll((sections) => sections.map((s) => getComputedStyle(s).borderBottomWidth));
+
+    expect(new Set(widths)).toStrictEqual(new Set(['1px']));
+  });
+});
+
+test.describe('home layout at 390px', () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+
+  test('h1 font-size is 38px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, 'h1', 'font-size')).toBe('38px');
+  });
+
+  test('hero padding is 36px 20px', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await style(page, '[data-hero]', 'padding')).toBe('36px 20px');
+  });
+
+  test('terminal is stacked below the install block', async ({ page }) => {
+    await page.goto('/');
+
+    const install = await page.locator('[data-install]').boundingBox();
+    const terminal = await page.locator(TERMINAL).boundingBox();
+
+    expect(terminal?.y).toBeGreaterThan((install?.y ?? 0) + (install?.height ?? 0));
+  });
+
+  test('first strip item is at x 21 and 348 wide', async ({ page }) => {
+    await page.goto('/');
+
+    const box = await page.locator(stripItems).first().boundingBox();
+
+    expect([Math.round(box?.x ?? 0), Math.round(box?.width ?? 0)]).toStrictEqual([21, 348]);
   });
 });

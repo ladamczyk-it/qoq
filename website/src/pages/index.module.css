@@ -1,0 +1,17 @@
+/* the theme's .wrapper is a bare class; this selector is more specific, so bundle order doesn't matter */
+.aside > section {
+  width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 996px) {
+  .aside > section {
+    padding: 0;
+  }
+}
+
+@media (min-width: 997px) {
+  .strip :global([data-flow-list]) {
+    margin-right: -22px;
+  }
+}
