@@ -17,14 +17,24 @@
 .pre {
   margin: 0;
   padding: 18px 20px;
+  background: none;
+  color: inherit;
   font-size: 13.5px;
   line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.pre [data-verdict='pass'] {
+.pre [data-playback-scope] {
+  color: var(--tdc-text-muted);
+}
+
+.pre [data-playback-token='ok'] {
   color: var(--ifm-color-success);
+}
+
+.pre [data-playback-token='hash'] {
+  color: var(--cv-color-teal);
 }
 
 .typing {

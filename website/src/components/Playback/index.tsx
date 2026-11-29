@@ -39,6 +39,30 @@ const isClient = (): boolean => true;
 
 const isClientOnServer = (): boolean => false;
 
+// verdict words and 8-character commit hashes, the only parts of a line the mockup colours
+const TOKEN_PATTERN = /\b(?<ok>PASS|APPROVED|clean)\b|\b(?<hash>[0-9a-f]{8})\b/gu;
+
+const tokenise = (text: string): ReactNode[] => {
+  const nodes: ReactNode[] = [];
+  let end = 0;
+
+  for (const match of text.matchAll(TOKEN_PATTERN)) {
+    const kind = match.groups?.ok === undefined ? 'hash' : 'ok';
+
+    nodes.push(
+      text.slice(end, match.index),
+      <span data-playback-token={kind} key={match.index}>
+        {match[0]}
+      </span>
+    );
+    end = match.index + match[0].length;
+  }
+
+  nodes.push(text.slice(end));
+
+  return nodes;
+};
+
 const buttonClassName = `${buttonStyles.githubButton} ${styles.button}`;
 
 export const Playback = ({ capture, heading, children }: IPlaybackProps): ReactNode => {
@@ -92,7 +116,7 @@ export const Playback = ({ capture, heading, children }: IPlaybackProps): ReactN
               data-verdict={verdict}
               key={`${scope}-${text}`}
             >
-              [{scope}] {text}
+              <span data-playback-scope="">[{scope}]</span> {tokenise(text)}
               {'\n'}
             </span>
           ))}

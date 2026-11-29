@@ -214,6 +214,122 @@ test.describe('at desktop width', () => {
   });
 });
 
+const textsOf = (page: Page, selector: string): Promise<string[]> =>
+  page.locator(selector).evaluateAll((elements) => elements.map((element) => element.textContent));
+
+const lineColor = (page: Page, selector: string): Promise<string> =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((element) => getComputedStyle(element).color);
+
+const colorOfStyled = (page: Page, variable: string): Promise<string> =>
+  page.locator('[data-playback]').evaluate((root, name) => {
+    const probe = document.createElement('span');
+
+    probe.style.color = `var(${name})`;
+    root.append(probe);
+
+    const { color } = getComputedStyle(probe);
+
+    probe.remove();
+
+    return color;
+  }, variable);
+
+test.describe('terminal colours at desktop width', () => {
+  test.use({ viewport: DESKTOP });
+
+  test('every line holds exactly one scope span naming its scope', async ({ page }) => {
+    await page.goto('/delivery');
+
+    const scopes = await page.locator('[data-playback-line]').evaluateAll((elements) =>
+      elements.map((element) => ({
+        expected: `[${element.getAttribute('data-scope')}]`,
+        found: [...element.querySelectorAll('[data-playback-scope]')].map((s) => s.textContent),
+      }))
+    );
+
+    expect(scopes.filter(({ expected, found }) => found.join('|') !== expected)).toEqual([]);
+  });
+
+  test('the scope prefix is muted like the note', async ({ page }) => {
+    await page.goto('/delivery?docusaurus-theme=dark');
+
+    expect(await lineColor(page, '[data-playback-scope]')).toBe(
+      await lineColor(page, '[data-playback-note]')
+    );
+  });
+
+  test('a verdict line is not green as a whole', async ({ page }) => {
+    await page.goto('/delivery?docusaurus-theme=dark');
+
+    expect(await lineColor(page, '[data-verdict="pass"]')).toBe(
+      await lineColor(page, '[data-playback-line]')
+    );
+  });
+
+  test('the ok tokens are the verdict words', async ({ page }) => {
+    await page.goto('/delivery');
+
+    expect(await textsOf(page, '[data-playback-token="ok"]')).toEqual([
+      'PASS',
+      'APPROVED',
+      'PASS',
+      'clean',
+    ]);
+  });
+
+  test('an ok token is success green', async ({ page }) => {
+    await page.goto('/delivery?docusaurus-theme=dark');
+
+    expect(await lineColor(page, '[data-playback-token="ok"]')).toBe(
+      await colorOfStyled(page, '--ifm-color-success')
+    );
+  });
+
+  test('the hash tokens are the commit hashes', async ({ page }) => {
+    await page.goto('/delivery');
+
+    expect(await textsOf(page, '[data-playback-token="hash"]')).toEqual(['9a002767', 'b2b0f2c6']);
+  });
+
+  test('a hash token is teal', async ({ page }) => {
+    await page.goto('/delivery?docusaurus-theme=dark');
+
+    expect(await lineColor(page, '[data-playback-token="hash"]')).toBe(
+      await colorOfStyled(page, '--cv-color-teal')
+    );
+  });
+
+  test('every line reads as its scope, text and newline', async ({ page }) => {
+    await page.goto('/delivery');
+
+    expect(await textsOf(page, '[data-playback-line]')).toEqual(
+      deliveryRun.lines.map(({ scope, text }) => `[${scope}] ${text}\n`)
+    );
+  });
+
+  for (const mode of ['dark', 'light']) {
+    test(`the terminal body is transparent in ${mode} mode`, async ({ page }) => {
+      await page.goto(`/delivery?docusaurus-theme=${mode}`);
+
+      expect(await computed(page, '[data-playback] pre', 'background-color')).toBe(
+        'rgba(0, 0, 0, 0)'
+      );
+    });
+  }
+
+  test('terminal text colour is the same in light as in dark', async ({ page }) => {
+    await page.goto('/delivery?docusaurus-theme=dark');
+    const dark = await lineColor(page, '[data-playback-line]');
+
+    await page.goto('/delivery?docusaurus-theme=light');
+
+    expect(await lineColor(page, '[data-playback-line]')).toBe(dark);
+  });
+});
+
 test('at phone width the note stacks below the terminal', async ({ page }) => {
   await page.goto('/delivery');
 
