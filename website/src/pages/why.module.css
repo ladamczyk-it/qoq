@@ -119,3 +119,83 @@
     min-width: 720px;
   }
 }
+
+/* mock.html:264,65 — the band's padding and the h2 replace the Section's own */
+.faqBand.faqBand {
+  padding: 56px 48px;
+  text-align: center;
+}
+
+.faqBand h2 {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+/* mock.html:91-96 — the ruled two-column grid */
+.faq.faq {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+}
+
+.faq details {
+  border-right: 1px solid var(--tdc-divider);
+  border-bottom: 1px solid var(--tdc-divider);
+  padding: 22px 40px;
+}
+
+.faq details:nth-child(2n) {
+  border-right: 0;
+}
+
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.faq summary h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.faq summary::after {
+  content: '+';
+  color: var(--cv-color-teal);
+  font-size: 20px;
+}
+
+.faq details[open] summary::after {
+  content: '–';
+}
+
+.faq p {
+  margin: 10px 0 0;
+  color: var(--tdc-text-muted);
+  font-size: 15px;
+}
+
+@media (max-width: 996px) {
+  .faqBand.faqBand {
+    padding: 44px 20px;
+  }
+
+  .faqBand h2 {
+    font-size: 30px;
+  }
+
+  .faq.faq {
+    grid-template-columns: 1fr;
+  }
+
+  .faq details {
+    border-right: 0;
+    padding: 22px 20px;
+  }
+}

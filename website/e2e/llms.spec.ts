@@ -49,3 +49,13 @@ test('the docs agent rules keep a Product pages section', () => {
 
   expect(rules).toContain('## Product pages');
 });
+
+test('llms.txt links the why page by the new title', async ({ request }) => {
+  expect(await llmsTxt(request)).toContain(
+    '[A gate, a loop and a record on top of Claude Code](https://qoq.adamczyk.ovh/why)'
+  );
+});
+
+test('llms.txt does not say leave out', async ({ request }) => {
+  expect(await llmsTxt(request)).not.toContain('leave out');
+});

@@ -10,10 +10,10 @@ import { Hero, HeroAction, HeroActions, PageFrame, Section } from '../components
 
 import styles from './why.module.css';
 
-const TITLE = 'Why qoq: what Claude Code and a hand-wired toolchain leave out';
+const TITLE = 'A gate, a loop and a record on top of Claude Code';
 
 const DESCRIPTION =
-  'Why qoq: an AI quality gate and guardrails for AI coding agents, compared with Claude Code out of the box and a hand-wired ESLint, Prettier and Knip toolchain.';
+  'qoq adds an AI quality gate and guardrails for AI coding agents, compared with Claude Code out of the box and a hand-wired ESLint, Prettier and Knip toolchain.';
 
 const KEYWORDS = [
   'AI quality gate',
@@ -136,26 +136,31 @@ const FAQ = [
   {
     question: 'Does qoq replace ESLint?',
     answer:
-      'No. qoq runs ESLint, Prettier, Knip, JSCPD, Stylelint and more behind one CLI with curated presets; the tools themselves stay.',
+      'No. It runs ESLint, Prettier, Knip, JSCPD, Stylelint and more behind one CLI with curated presets; the tools stay.',
   },
   {
-    question: 'Do I need Claude Code to use the CLI?',
+    question: 'Do I need Claude Code for the CLI?',
     answer:
-      'No. The CLI runs on its own, in CI or a git hook. The Claude Code skill is a separate plugin that uses the CLI as its gate.',
+      'No. The CLI runs on its own, in CI or a git hook. The skill is a separate plugin that uses it as its gate.',
   },
   {
     question: 'What does the gate check?',
     answer:
-      'Formatting, lint, dead code, duplication, styles and whatever else your qoq config enables, ending on a single PASS or FAIL.',
+      'Prettier, ESLint, Knip, JSCPD, Stylelint and whatever else your config enables, ending on one PASS or FAIL verdict.',
   },
   {
     question: 'Can it work across several repos?',
     answer:
-      "Yes. The qoq-fullstack skill runs every repo's own qoq plan in parallel and unblocks a repo once the milestone it depends on is delivered.",
+      "Yes. qoq-fullstack plans one feature across several repos and delivers every repo's plan in parallel, one background session per repo.",
   },
   {
     question: 'Is it free?',
     answer: 'Yes. qoq is open source under the MIT license.',
+  },
+  {
+    question: 'Which projects does it support?',
+    answer:
+      'Any JavaScript/TypeScript project on Node 22.15 or newer, with ESLint presets for React, Jest and Vitest.',
   },
 ];
 
@@ -229,13 +234,17 @@ const Why = (): ReactNode => (
             </table>
           </div>
         </Section>
-        <Section>
+        <Section className={styles.faqBand}>
           <h2>FAQ</h2>
-          {FAQ.map(({ question, answer }) => (
-            <section key={question}>
-              <h3>{question}</h3>
+        </Section>
+        <Section className={styles.faq}>
+          {FAQ.map(({ question, answer }, index) => (
+            <details key={question} open={index < 2}>
+              <summary>
+                <h3>{question}</h3>
+              </summary>
               <p>{answer}</p>
-            </section>
+            </details>
           ))}
         </Section>
         <Section>

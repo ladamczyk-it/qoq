@@ -19,7 +19,7 @@ Agent Skills: `/qoq fix|refactor|bump|plan|replan|execute|test|compress|document
 - [qoq: an AI quality gate for Claude Code and JavaScript/TypeScript projects](https://qoq.adamczyk.ovh/): the CLI's checks and the qoq skill's guarded delivery loop.
 - [qoq delivery loop: plan, execute, gate every ticket](https://qoq.adamczyk.ovh/delivery): a spec planned into tickets, each delivered test-first and gated by the CLI before commit.
 - [qoq-fullstack: parallel, guarded delivery across repos](https://qoq.adamczyk.ovh/fullstack): one feature as a business-only BRD, each repo's qoq plan run in parallel behind its gate.
-- [Why qoq: what Claude Code and a hand-wired toolchain leave out](https://qoq.adamczyk.ovh/why): qoq's gate and guardrails compared with Claude Code alone and a hand-wired ESLint, Prettier and Knip setup.
+- [A gate, a loop and a record on top of Claude Code](https://qoq.adamczyk.ovh/why): qoq's gate and guardrails compared with Claude Code alone and a hand-wired ESLint, Prettier and Knip setup.
 
 ## Docs
 

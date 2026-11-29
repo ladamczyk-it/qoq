@@ -50,6 +50,16 @@ test('why page has a non-empty meta description that differs from the other page
   }
 });
 
+test('why page title starts with the new title', async ({ request }) => {
+  expect(await titleOf(await request.get('/why'))).toMatch(
+    /^A gate, a loop and a record on top of Claude Code/u
+  );
+});
+
+test('why page meta description does not say leave out', async ({ request }) => {
+  expect(await descriptionOf(await request.get('/why'))).not.toContain('leave out');
+});
+
 test('comparison table has a "Claude Code on its own" column header', async ({ page }) => {
   await page.goto('/why');
 
@@ -112,6 +122,60 @@ test('every FAQPage question appears as an h3', async ({ page }) => {
   for (const { name } of questions) {
     await expect(page.locator('h3', { hasText: name })).toHaveCount(1);
   }
+});
+
+const FAQ_QUESTIONS = [
+  'Does qoq replace ESLint?',
+  'Do I need Claude Code for the CLI?',
+  'What does the gate check?',
+  'Can it work across several repos?',
+  'Is it free?',
+  'Which projects does it support?',
+];
+
+test('why page has exactly six FAQ details', async ({ page }) => {
+  await page.goto('/why');
+
+  await expect(page.locator('main details')).toHaveCount(6);
+});
+
+test('the six FAQ questions are level 3 headings', async ({ page }) => {
+  await page.goto('/why');
+
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(FAQ_QUESTIONS);
+});
+
+test('the FAQPage question names equal the six h3 texts in order', async ({ page }) => {
+  await page.goto('/why');
+
+  const names = ((await pollFaqPage(page))?.mainEntity ?? []).map(({ name }) => name);
+
+  expect(names).toEqual(await page.locator('main details h3').allTextContents());
+});
+
+test('every FAQ answer is non-empty and has no ellipsis', async ({ page }) => {
+  await page.goto('/why');
+
+  const answers = await page.locator('main details p').allTextContents();
+
+  expect(answers).toHaveLength(6);
+
+  for (const answer of answers) {
+    expect(answer).toMatch(/\S/u);
+    expect(answer).not.toContain('…');
+  }
+});
+
+test('clicking a closed FAQ question shows its answer', async ({ page }) => {
+  await page.goto('/why');
+
+  const item = page.locator('main details').nth(2);
+
+  await expect(item.locator('p')).toBeHidden();
+
+  await item.locator('summary').click();
+
+  await expect(item.locator('p')).toBeVisible();
 });
 
 test('why page shows the qoq install command', async ({ page }) => {
@@ -276,6 +340,44 @@ test.describe('why page at 1280px', () => {
     }
   });
 
+  test('the first two FAQ items share a top', async ({ page }) => {
+    await page.goto('/why');
+
+    const first = await page.locator('main details').nth(0).boundingBox();
+    const second = await page.locator('main details').nth(1).boundingBox();
+
+    expect(Math.abs((first?.y ?? 0) - (second?.y ?? 1000))).toBeLessThanOrEqual(1);
+  });
+
+  test('the first FAQ details is 599 wide', async ({ page }) => {
+    await page.goto('/why');
+
+    const box = await page.locator('main details').first().boundingBox();
+
+    expect(Math.abs((box?.width ?? 0) - 599)).toBeLessThanOrEqual(1);
+  });
+
+  test('a FAQ details has 22px 40px padding', async ({ page }) => {
+    await page.goto('/why');
+
+    await expect(page.locator('main details').first()).toHaveCSS('padding', '22px 40px');
+  });
+
+  test('the FAQ band h2 reads FAQ at 40px', async ({ page }) => {
+    await page.goto('/why');
+
+    const heading = page.locator('main h2', { hasText: /^FAQ$/u });
+
+    await expect(heading).toHaveText('FAQ');
+    await expect(heading).toHaveCSS('font-size', '40px');
+  });
+
+  test('main holds exactly five sections', async ({ page }) => {
+    await page.goto('/why');
+
+    await expect(page.locator('main section[data-section]')).toHaveCount(5);
+  });
+
   test('main no longer says nothing stops an agent from committing', async ({ page }) => {
     await page.goto('/why');
 
@@ -297,6 +399,15 @@ test.describe('why page at 390px', () => {
       }));
 
     expect(scrollWidth).toBeGreaterThan(clientWidth);
+  });
+
+  test('the second FAQ item sits below the first', async ({ page }) => {
+    await page.goto('/why');
+
+    const first = await page.locator('main details').nth(0).boundingBox();
+    const second = await page.locator('main details').nth(1).boundingBox();
+
+    expect(second?.y ?? 0).toBeGreaterThanOrEqual((first?.y ?? 0) + (first?.height ?? 0) - 1);
   });
 
   test('the document does not scroll sideways', async ({ page }) => {
