@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { shotsFor } from './screenshots.mjs';
+import { readFileSync } from 'node:fs';
+
+import { shotsFor, shotUrl } from './screenshots.mjs';
 
 test('shotsFor returns four entries per path', () => {
   assert.equal(shotsFor(['/delivery']).length, 4);
@@ -28,4 +30,21 @@ test('shotsFor slugs nested paths with dashes', () => {
 
 test('shotsFor returns eight entries for two paths', () => {
   assert.equal(shotsFor(['/', '/why']).length, 8);
+});
+
+test('shotUrl appends the docusaurus-theme query to the page URL', () => {
+  assert.equal(
+    shotUrl('/delivery', 'light', 'http://localhost:3000'),
+    'http://localhost:3000/delivery?docusaurus-theme=light'
+  );
+});
+
+test('shotUrl carries the colour mode in the docusaurus-theme search param', () => {
+  const url = new URL(shotUrl('/', 'dark', 'http://localhost:3000'));
+  assert.equal(url.searchParams.get('docusaurus-theme'), 'dark');
+});
+
+test('screenshots.mjs sets no localStorage key', () => {
+  const source = readFileSync(new URL('./screenshots.mjs', import.meta.url), 'utf8');
+  assert.ok(!source.includes('localStorage'));
 });

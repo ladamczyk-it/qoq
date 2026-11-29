@@ -22,6 +22,12 @@ export function shotsFor(paths) {
   });
 }
 
+export function shotUrl(path, colorMode, baseUrl) {
+  const url = new URL(path, baseUrl);
+  url.searchParams.set('docusaurus-theme', colorMode);
+  return url.href;
+}
+
 async function main() {
   const { values, positionals } = parseArgs({
     options: { out: { type: 'string' }, 'base-url': { type: 'string' } },
@@ -36,9 +42,8 @@ async function main() {
   try {
     for (const { path, width, colorMode, file } of shotsFor(positionals)) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
-      await context.addInitScript((mode) => localStorage.setItem('theme', mode), colorMode);
       const page = await context.newPage();
-      await page.goto(new URL(path, baseUrl).href, { waitUntil: 'networkidle' });
+      await page.goto(shotUrl(path, colorMode, baseUrl), { waitUntil: 'networkidle' });
       await page.waitForSelector(`html[data-theme="${colorMode}"]`);
       await page.screenshot({ path: join(values.out, file), fullPage: true });
       await context.close();
