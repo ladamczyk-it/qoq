@@ -1,4 +1,4 @@
-export type TFlowNodeRole = 'artifact' | 'agent' | 'gate' | 'step';
+type TFlowNodeRole = 'artifact' | 'agent' | 'gate' | 'step';
 export interface IFlowNode {
   id: string; // unique across the whole page, not just one definition
   eyebrow: string; // small uppercase line above the label: 'gate 1', 'agent', 'input', 'output'
