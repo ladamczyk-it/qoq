@@ -90,26 +90,6 @@ test('the fullstack flow has two nodes sharing a column on different rows', () =
   expect(hasParallelLanes).toBe(true);
 });
 
-test.describe('fullstack flow canvas on a desktop', () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
-
-  test('renders one canvas node per flow node', async ({ page }) => {
-    const response = await page.goto('/fullstack');
-
-    expect(response?.status()).toBe(200);
-
-    await expect(page.locator('[data-flow-canvas] .react-flow__node')).toHaveCount(
-      fullstack.nodes.length
-    );
-
-    for (const { id } of fullstack.nodes) {
-      await expect(
-        page.locator(`[data-flow-canvas] .react-flow__node[data-id="${id}"]`)
-      ).toHaveCount(1);
-    }
-  });
-});
-
 test('fullstack page shows the qoq-fullstack install command', async ({ page }) => {
   await page.goto('/fullstack');
 

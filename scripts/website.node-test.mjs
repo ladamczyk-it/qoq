@@ -31,6 +31,18 @@ test('website/package.json is written the way mergePackageJson writes it', () =>
   assert.equal(pkg.dependencies['@docusaurus/theme-mermaid'], pkg.dependencies['@docusaurus/core']);
 });
 
+test('the website depends on no @xyflow/react', () => {
+  const pkg = JSON.parse(read('website/package.json'));
+  const lock = JSON.parse(read('website/package-lock.json'));
+
+  assert.equal(pkg.dependencies['@xyflow/react'], undefined);
+  assert.equal(pkg.devDependencies['@xyflow/react'], undefined);
+  assert.deepEqual(
+    Object.keys(lock.packages).filter((key) => key.endsWith('node_modules/@xyflow/react')),
+    []
+  );
+});
+
 test('the root description is the README bold opener', () => {
   const opener = read('README.md').match(/^\*\*(A streamlined suite.*)\*\*$/m)[1];
 

@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
 
 import Link from '@docusaurus/Link';
 
@@ -16,24 +16,6 @@ interface IListPlayback {
   activeNodeId?: string;
   verdictByNodeId: ReadonlyMap<string, IPlaybackStep['verdict']>;
 }
-
-// lazy, so React Flow never loads on the phone path
-const Canvas = lazy(() => import('./Canvas'));
-
-const DESKTOP_QUERY = '(min-width: 768px)';
-
-const subscribeToDesktopQuery = (onChange: () => void): (() => void) => {
-  const query = window.matchMedia(DESKTOP_QUERY);
-
-  query.addEventListener('change', onChange);
-
-  return () => query.removeEventListener('change', onChange);
-};
-
-const isDesktop = (): boolean => window.matchMedia(DESKTOP_QUERY).matches;
-
-// false on the server and during hydration, so the first client render equals the server's list-only HTML
-const isDesktopOnServer = (): boolean => false;
 
 const subscribeToNothing = (): (() => void) => () => undefined;
 
@@ -88,7 +70,6 @@ const listPlaybackAt = (capture: IPlaybackCapture, stepIndex: number): IListPlay
 };
 
 export const Flow = ({ definition, playback }: IFlowProps): ReactNode => {
-  const showsCanvas = useSyncExternalStore(subscribeToDesktopQuery, isDesktop, isDesktopOnServer);
   const showsPlayback = useSyncExternalStore(subscribeToNothing, isClient, isClientOnServer);
   const [playbackStepIndex, setPlaybackStepIndex] = useState(-1);
 
@@ -97,17 +78,7 @@ export const Flow = ({ definition, playback }: IFlowProps): ReactNode => {
 
   return (
     <figure aria-label={definition.altText} className={styles.flow}>
-      {showsCanvas && (
-        <Suspense fallback={null}>
-          <Canvas definition={definition} />
-        </Suspense>
-      )}
-      {renderList(
-        definition.nodes,
-        listPlayback,
-        undefined,
-        showsCanvas ? `${styles.list} ${styles.visuallyHidden}` : styles.list
-      )}
+      {renderList(definition.nodes, listPlayback)}
       {playback !== undefined && showsPlayback && (
         <Playback capture={playback} onStepChange={setPlaybackStepIndex} />
       )}
