@@ -14,7 +14,7 @@ The `qoq` [Claude Code](https://claude.com/claude-code) skill applies the QoQ st
 /plugin install qoq@qoq-agent-skills
 ```
 
-Or `npx skills add ladamczyk-it/qoq --skill qoq`. The plugin bundles every skill in the repository.
+Or `npx skills add ladamczyk-it/qoq`. The plugin bundles every skill in the repository.
 
 ## Versions
 

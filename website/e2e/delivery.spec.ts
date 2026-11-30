@@ -51,14 +51,6 @@ test('delivery page has HowTo structured data', async ({ page }) => {
     .toContain('HowTo');
 });
 
-test('delivery page shows the ponytail marketplace command', async ({ page }) => {
-  await page.goto('/delivery');
-
-  await expect(page.locator('body')).toContainText(
-    '/plugin marketplace add DietrichGebert/ponytail'
-  );
-});
-
 test('delivery page shows the qoq marketplace command', async ({ page }) => {
   await page.goto('/delivery');
 

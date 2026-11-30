@@ -48,7 +48,7 @@ The `qoq` skill installs from the same repository, through the plugin marketplac
 ```
 
 ```bash
-npx skills add ladamczyk-it/qoq --skill qoq
+npx skills add ladamczyk-it/qoq
 ```
 
 See [The qoq skill](./skill.md).

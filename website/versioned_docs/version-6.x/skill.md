@@ -12,7 +12,7 @@ The CLI is a gate. The `qoq` [Claude Code](https://claude.com/claude-code) skill
 /plugin install qoq@qoq-agent-skills
 ```
 
-The plugin was 2.1.0 at 6.0.0; from **6.1.0** its version tracks the packages in lockstep. It also installs with `npx skills add ladamczyk-it/qoq --skill qoq`.
+The plugin was 2.1.0 at 6.0.0; from **6.1.0** its version tracks the packages in lockstep. It also installs with `npx skills add ladamczyk-it/qoq`.
 
 ## Commands
 

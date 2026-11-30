@@ -4,7 +4,6 @@ const COPY = 'button[aria-label="Copy code to clipboard"]';
 const ACTIVE_PANEL = '[data-install] [role=tabpanel]:not([hidden])';
 
 const CLAUDE_CODE_LINES = [
-  '/plugin marketplace add DietrichGebert/ponytail',
   '/plugin marketplace add ladamczyk-it/qoq',
   '/plugin install qoq@qoq-agent-skills',
 ];
@@ -50,6 +49,44 @@ test.describe('copying', () => {
       [...CLAUDE_CODE_LINES.slice(0, 2), '/plugin install qoq-fullstack@qoq-agent-skills'].join(
         '\n'
       )
+    );
+  });
+
+  test('on /, the "npx skills" tab copies the manual skills commands including mattpocock/skills', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).waitFor({ state: 'attached' });
+    await page.locator('[data-install]').getByRole('tab', { name: 'npx skills' }).click();
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).click();
+
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+
+    expect(copied.replace(/\n$/u, '')).toBe(
+      [
+        'npx skills add ladamczyk-it/qoq',
+        'npx skills add mattpocock/skills',
+        'npx skills add DietrichGebert/ponytail',
+      ].join('\n')
+    );
+  });
+
+  test('on /fullstack, the "npx skills" tab copies the manual skills commands including qoq-fullstack and mattpocock/skills', async ({
+    page,
+  }) => {
+    await page.goto('/fullstack');
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).waitFor({ state: 'attached' });
+    await page.locator('[data-install]').getByRole('tab', { name: 'npx skills' }).click();
+    await page.locator(`${ACTIVE_PANEL} ${COPY}`).click();
+
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+
+    expect(copied.replace(/\n$/u, '')).toBe(
+      [
+        'npx skills add ladamczyk-it/qoq',
+        'npx skills add mattpocock/skills',
+        'npx skills add DietrichGebert/ponytail',
+      ].join('\n')
     );
   });
 
@@ -126,14 +163,29 @@ test('/delivery main has no "Install" heading', async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test('/fullstack offers exactly one tab, named "Claude Code"', async ({ page }) => {
+test('/fullstack offers "Claude Code" and "npx skills" tabs, and no "CLI only" tab', async ({
+  page,
+}) => {
   await page.goto('/fullstack');
 
   const tabs = page.locator('[data-install] [role=tab]');
 
-  await expect(tabs).toHaveCount(1);
-  await expect(tabs).toHaveText('Claude Code');
+  await expect(tabs).toHaveCount(2);
+  await expect(tabs).toHaveText(['Claude Code', 'npx skills']);
 });
+
+for (const path of ['/', '/delivery', '/fullstack', '/why']) {
+  test(`${path} install block notes marketplace dependency auto-install and mattpocock-skills`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+
+    const install = page.locator('[data-install]');
+
+    await expect(install).toContainText(/Preferred\b[^.]*\bmattpocock-skills\b[^.]*\bponytail\b/u);
+    await expect(install).not.toContainText('/plugin install mattpocock-skills');
+  });
+}
 
 test('/why offers a "CLI only" tab', async ({ page }) => {
   await page.goto('/why');

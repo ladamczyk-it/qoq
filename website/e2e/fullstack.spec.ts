@@ -117,14 +117,6 @@ test('fullstack page shows the qoq-fullstack install command', async ({ page }) 
   );
 });
 
-test('fullstack page shows the ponytail marketplace command', async ({ page }) => {
-  await page.goto('/fullstack');
-
-  await expect(page.locator('body')).toContainText(
-    '/plugin marketplace add DietrichGebert/ponytail'
-  );
-});
-
 test('fullstack page shows the qoq marketplace command', async ({ page }) => {
   await page.goto('/fullstack');
 

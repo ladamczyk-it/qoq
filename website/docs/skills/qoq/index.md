@@ -30,17 +30,28 @@ The earlier `review` and `gate` commands are gone: `fix` _is_ the gate, and revi
 
 ## Installation
 
-### `skills` CLI
+### Claude Code plugin marketplace (preferred)
 
-Vercel's [`skills`](https://github.com/vercel-labs/skills) CLI pulls the skill straight from the repo into your project's `.claude/skills/`:
+The skill ships as the **`qoq`** plugin in the **`qoq-agent-skills`** [plugin marketplace](https://docs.claude.com/en/docs/claude-code/plugin-marketplaces). Installing through the marketplace is **preferred** because it should install `qoq`'s two plugin dependencies automatically by default — [`mattpocock-skills`](https://github.com/mattpocock/skills) from Claude Code's official marketplace (`claude-plugins-official`) and [`ponytail`](https://github.com/DietrichGebert/ponytail):
 
-```bash
-npx skills add ladamczyk-it/qoq --skill qoq
+```text
+/plugin marketplace add ladamczyk-it/qoq
+/plugin install qoq@qoq-agent-skills
 ```
 
-Add `--global` to install it to your user directory instead, or `--agent claude-code` to target Claude Code explicitly.
+### `skills` CLI (manual)
 
-### `agent-skills-cli`
+Vercel's [`skills`](https://github.com/vercel-labs/skills) CLI pulls individual skills straight from their repositories into your project's `.claude/skills/`. Unlike the Claude Code plugin marketplace, it does **not** install plugin dependencies automatically, so also install [`mattpocock/skills`](https://github.com/mattpocock/skills) and [`ponytail`](https://github.com/DietrichGebert/ponytail):
+
+```bash
+npx skills add ladamczyk-it/qoq
+npx skills add mattpocock/skills
+npx skills add DietrichGebert/ponytail
+```
+
+Add `--global` to install to your user directory instead, or `--agent claude-code` to target Claude Code explicitly.
+
+### `agent-skills-cli` (manual)
 
 [`agent-skills-cli`](https://github.com/Karanjot786/agent-skills-cli) is a universal installer that targets Claude Code and many other agents. Both CLIs expose a `skills` binary, so invoke this one through its `agent-skills` bin to avoid the name clash:
 
@@ -48,19 +59,11 @@ Add `--global` to install it to your user directory instead, or `--agent claude-
 npx -p agent-skills-cli agent-skills add ladamczyk-it/qoq@qoq -a claude
 ```
 
-Add `-g` to install globally to `~/.claude/skills/`.
+Like `npx skills`, it installs only `qoq` without plugin dependencies — install `mattpocock/skills` and `DietrichGebert/ponytail` separately (e.g. via `npx skills add`). Add `-g` to install globally to `~/.claude/skills/`.
 
-### Claude Code plugin marketplace
+### CLI only
 
-The skill ships as the **`qoq`** plugin in the **`qoq-agent-skills`** [plugin marketplace](https://docs.claude.com/en/docs/claude-code/plugin-marketplaces):
-
-```text
-/plugin marketplace add ladamczyk-it/qoq
-/plugin marketplace add DietrichGebert/ponytail
-/plugin install qoq@qoq-agent-skills
-```
-
-Installing `qoq` also installs the two plugins it depends on: [`mattpocock-skills`](https://github.com/mattpocock/skills) from Claude Code's official marketplace, and [`ponytail`](https://github.com/DietrichGebert/ponytail).
+If you only want the deterministic CLI quality gate without Claude Code skills, see [Installation](../../installation.md) (`npx -y @ladamczyk/qoq-cli --init`).
 
 Either way, the agents are installed by the skill itself rather than by the installer: the first run copies `agents/*.md` into the project's `.claude/agents/`, because an agent file sitting inside a skill directory is registered by nothing. It also deletes the copies of agents the skill has stopped shipping, so nothing stays dispatchable against a contract that no longer exists — and an agent you've edited yourself is reported as `kept (edited here)` and left alone.
 
