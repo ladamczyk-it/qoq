@@ -6,10 +6,22 @@ description: A chief of staff for one feature that spans several repos — a bus
 
 # qoq-fullstack
 
-A second Claude Code plugin in the `qoq-agent-skills` marketplace, new in v7.1.0. It coordinates **one feature across several repos** — an API and a UI, two APIs and a front end, any set of [qoq](./qoq/index.md)-based JavaScript/TypeScript repos in one parent folder. Installing it also installs `qoq`, and with it qoq's own dependencies — so add the same marketplaces `qoq` needs first:
+A second Claude Code plugin in the `qoq-agent-skills` marketplace, new in v7.1.0. It coordinates **one feature across several repos** — an API and a UI, two APIs and a front end, any set of [qoq](./qoq/index.md)-based JavaScript/TypeScript repos in one parent folder. Installing it via the **Claude Code plugin marketplace is preferred** because it should install `qoq` along with qoq's own dependencies ([`mattpocock-skills`](https://github.com/mattpocock/skills) from `claude-plugins-official` and [`ponytail`](https://github.com/DietrichGebert/ponytail)) automatically by default — so add the same marketplaces `qoq` needs first:
 
 ```text
+/plugin marketplace add ladamczyk-it/qoq
+/plugin marketplace add DietrichGebert/ponytail
 /plugin install qoq-fullstack@qoq-agent-skills
+```
+
+If `mattpocock-skills` is not installed automatically in your Claude Code setup, also run `/plugin install mattpocock-skills`.
+
+If you install skills manually with [`npx skills`](https://github.com/vercel-labs/skills) instead of the plugin marketplace, dependencies aren't resolved automatically, so install `qoq`, `mattpocock/skills` and `ponytail` alongside `qoq-fullstack`:
+
+```bash
+npx skills add ladamczyk-it/qoq --skill qoq-fullstack --skill qoq
+npx skills add mattpocock/skills
+npx skills add DietrichGebert/ponytail
 ```
 
 This thread is the **chief of staff**. It owns a business-level master plan (the BRD), starts one background Claude session per repo, relays their questions to you, and unblocks work across repos. It never writes code, never plans a repo, and never decides anything technical — a technical decision made here would bind a repo whose conventions this thread hasn't read. Each repo session runs the ordinary `qoq plan` and `qoq execute` on its own code.
