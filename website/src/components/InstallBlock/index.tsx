@@ -43,8 +43,7 @@ export const InstallBlock = ({ plugin }: { plugin: 'qoq' | 'qoq-fullstack' }): R
             <code>mattpocock-skills</code>
           )}{' '}
           (from <code>claude-plugins-official</code>) and <code>ponytail</code> as dependencies by
-          default. If <code>mattpocock-skills</code> isn&apos;t installed automatically, run{' '}
-          <code>/plugin install mattpocock-skills</code>.
+          default.
         </p>
       </TabItem>
       <TabItem label="npx skills" value="npx-skills">

@@ -184,7 +184,7 @@ for (const path of ['/', '/delivery', '/fullstack', '/why']) {
     const install = page.locator('[data-install]');
 
     await expect(install).toContainText(/Preferred\b[^.]*\bmattpocock-skills\b[^.]*\bponytail\b/u);
-    await expect(install).toContainText('/plugin install mattpocock-skills');
+    await expect(install).not.toContainText('/plugin install mattpocock-skills');
   });
 }
 

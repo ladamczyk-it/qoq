@@ -14,8 +14,6 @@ A second Claude Code plugin in the `qoq-agent-skills` marketplace, new in v7.1.0
 /plugin install qoq-fullstack@qoq-agent-skills
 ```
 
-If `mattpocock-skills` is not installed automatically in your Claude Code setup, also run `/plugin install mattpocock-skills`.
-
 If you install skills manually with [`npx skills`](https://github.com/vercel-labs/skills) instead of the plugin marketplace, dependencies aren't resolved automatically, so install `qoq`, `mattpocock/skills` and `ponytail` alongside `qoq-fullstack`:
 
 ```bash

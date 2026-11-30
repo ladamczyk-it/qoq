@@ -40,12 +40,6 @@ The skill ships as the **`qoq`** plugin in the **`qoq-agent-skills`** [plugin ma
 /plugin install qoq@qoq-agent-skills
 ```
 
-If `mattpocock-skills` is not installed automatically in your Claude Code setup, you also need to install it explicitly:
-
-```text
-/plugin install mattpocock-skills
-```
-
 ### `skills` CLI (manual)
 
 Vercel's [`skills`](https://github.com/vercel-labs/skills) CLI pulls individual skills straight from their repositories into your project's `.claude/skills/`. Unlike the Claude Code plugin marketplace, it does **not** install plugin dependencies automatically, so also install [`mattpocock/skills`](https://github.com/mattpocock/skills) and [`ponytail`](https://github.com/DietrichGebert/ponytail):
@@ -66,7 +60,7 @@ Add `--global` to install to your user directory instead, or `--agent claude-cod
 npx -p agent-skills-cli agent-skills add ladamczyk-it/qoq@qoq -a claude
 ```
 
-Like `npx skills`, it installs only `qoq` without plugin dependencies — install `mattpocock-skills` (`/plugin install mattpocock-skills` or `npx skills add mattpocock/skills`) and `ponytail` separately. Add `-g` to install globally to `~/.claude/skills/`.
+Like `npx skills`, it installs only `qoq` without plugin dependencies — install `mattpocock/skills` and `DietrichGebert/ponytail` separately (e.g. via `npx skills add`). Add `-g` to install globally to `~/.claude/skills/`.
 
 ### CLI only
 
