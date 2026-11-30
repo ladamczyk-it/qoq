@@ -10,14 +10,13 @@ A second Claude Code plugin in the `qoq-agent-skills` marketplace, new in v7.1.0
 
 ```text
 /plugin marketplace add ladamczyk-it/qoq
-/plugin marketplace add DietrichGebert/ponytail
 /plugin install qoq-fullstack@qoq-agent-skills
 ```
 
 If you install skills manually with [`npx skills`](https://github.com/vercel-labs/skills) instead of the plugin marketplace, dependencies aren't resolved automatically, so install `qoq`, `mattpocock/skills` and `ponytail` alongside `qoq-fullstack`:
 
 ```bash
-npx skills add ladamczyk-it/qoq --skill qoq-fullstack --skill qoq
+npx skills add ladamczyk-it/qoq
 npx skills add mattpocock/skills
 npx skills add DietrichGebert/ponytail
 ```

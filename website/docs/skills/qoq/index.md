@@ -36,7 +36,6 @@ The skill ships as the **`qoq`** plugin in the **`qoq-agent-skills`** [plugin ma
 
 ```text
 /plugin marketplace add ladamczyk-it/qoq
-/plugin marketplace add DietrichGebert/ponytail
 /plugin install qoq@qoq-agent-skills
 ```
 
@@ -45,7 +44,7 @@ The skill ships as the **`qoq`** plugin in the **`qoq-agent-skills`** [plugin ma
 Vercel's [`skills`](https://github.com/vercel-labs/skills) CLI pulls individual skills straight from their repositories into your project's `.claude/skills/`. Unlike the Claude Code plugin marketplace, it does **not** install plugin dependencies automatically, so also install [`mattpocock/skills`](https://github.com/mattpocock/skills) and [`ponytail`](https://github.com/DietrichGebert/ponytail):
 
 ```bash
-npx skills add ladamczyk-it/qoq --skill qoq
+npx skills add ladamczyk-it/qoq
 npx skills add mattpocock/skills
 npx skills add DietrichGebert/ponytail
 ```

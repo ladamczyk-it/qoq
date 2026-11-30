@@ -6,19 +6,16 @@ import Tabs from '@theme/Tabs';
 
 import styles from './styles.module.css';
 
-const MARKETPLACE_COMMANDS = [
-  '/plugin marketplace add DietrichGebert/ponytail',
-  '/plugin marketplace add ladamczyk-it/qoq',
-];
+const MARKETPLACE_COMMANDS = ['/plugin marketplace add ladamczyk-it/qoq'];
 
 const NPX_SKILLS_COMMANDS: Record<'qoq' | 'qoq-fullstack', readonly string[]> = {
   qoq: [
-    'npx skills add ladamczyk-it/qoq --skill qoq',
+    'npx skills add ladamczyk-it/qoq',
     'npx skills add mattpocock/skills',
     'npx skills add DietrichGebert/ponytail',
   ],
   'qoq-fullstack': [
-    'npx skills add ladamczyk-it/qoq --skill qoq-fullstack --skill qoq',
+    'npx skills add ladamczyk-it/qoq',
     'npx skills add mattpocock/skills',
     'npx skills add DietrichGebert/ponytail',
   ],

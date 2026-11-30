@@ -80,14 +80,13 @@ Installing via the Claude Code plugin marketplace is **preferred** because it sh
 
 ```text
 /plugin marketplace add ladamczyk-it/qoq
-/plugin marketplace add DietrichGebert/ponytail
 /plugin install qoq@qoq-agent-skills
 ```
 
 If you install skills manually with [`npx skills`](https://github.com/vercel-labs/skills) instead of the plugin marketplace, dependencies aren't resolved automatically, so also install `mattpocock/skills` and `ponytail`:
 
 ```sh
-npx skills add ladamczyk-it/qoq --skill qoq
+npx skills add ladamczyk-it/qoq
 npx skills add mattpocock/skills
 npx skills add DietrichGebert/ponytail
 ```

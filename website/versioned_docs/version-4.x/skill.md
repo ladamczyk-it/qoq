@@ -29,7 +29,7 @@ The skill was versioned on its own (`metadata.version` in `SKILL.md`), and so wa
 Or with a skills installer:
 
 ```bash
-npx skills add ladamczyk-it/qoq --skill qoq
+npx skills add ladamczyk-it/qoq
 npx -p agent-skills-cli agent-skills add ladamczyk-it/qoq@qoq -a claude
 ```
 

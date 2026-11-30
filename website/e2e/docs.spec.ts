@@ -1,13 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-test('qoq docs install block adds the ponytail marketplace', async ({ page }) => {
-  await page.goto('/docs/skills/qoq/');
-
-  await expect(page.locator('article')).toContainText(
-    '/plugin marketplace add DietrichGebert/ponytail'
-  );
-});
-
 test('qoq docs name marketplace as preferred and mention mattpocock-skills and ponytail', async ({
   page,
 }) => {
