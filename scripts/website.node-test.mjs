@@ -107,7 +107,7 @@ test('ConfigInspector has no temporary knip ignores and exports no IInspectorVar
   );
 });
 
-test('.templateignore lists the template FILES plus package.json, one per line', () => {
+test('.templateignore lists the template FILES, package.json, and qoq.website.js, one per line', () => {
   assert.equal(
     read('.templateignore'),
     [
@@ -123,6 +123,7 @@ test('.templateignore lists the template FILES plus package.json, one per line',
       'vitest.config.js',
       'rolldown.config.js',
       'package.json',
+      'qoq.website.js',
     ].join('\n') + '\n'
   );
 });

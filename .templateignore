@@ -10,3 +10,4 @@ eslint.config.js
 vitest.config.js
 rolldown.config.js
 package.json
+qoq.website.js
