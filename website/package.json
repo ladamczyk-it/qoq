@@ -11,7 +11,8 @@
     "clear": "docusaurus clear",
     "typecheck": "tsc",
     "test:e2e": "playwright test",
-    "e2e:install": "playwright install chromium"
+    "e2e:install": "playwright install chromium",
+    "indexnow": "node -e \"import('@internal/docusaurus-theme/indexnow').then((m) => m.main(process.argv.slice(1)))\" --"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -19,7 +20,7 @@
     "@docusaurus/preset-classic": "3.10.2",
     "@docusaurus/theme-common": "3.10.2",
     "@docusaurus/theme-mermaid": "3.10.2",
-    "@internal/docusaurus-theme": "2.7.0",
+    "@internal/docusaurus-theme": "2.8.0",
     "@mdx-js/react": "3.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

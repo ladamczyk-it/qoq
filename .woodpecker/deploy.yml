@@ -40,3 +40,15 @@ steps:
       - cp -r website/build/. /usr/build/
     volumes:
       - /home/joke/artifacts/${CI_REPO_NAME}:/usr/build
+
+  # Holds no secret and notifies IndexNow after deploy so crawlers hit live pages and <key>.txt.
+  - name: indexnow
+    image: node:22
+    when:
+      - event: push
+        branch: ${CI_REPO_DEFAULT_BRANCH}
+        evaluate: 'CI_REPO_NAME != "cli-template"'
+    commands:
+      - npm run --prefix website indexnow -- --ci-diff --build-dir build --socket /run/indexnow/indexnow.sock
+    volumes:
+      - /run/indexnow:/run/indexnow
