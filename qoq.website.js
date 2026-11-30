@@ -2,12 +2,7 @@
 export const websiteEslint = [
   {
     template: 'qoq-eslint-v9-ts-react',
-    files: [
-      'website/src/**/*.{ts,tsx}',
-      'website/docusaurus.config.ts',
-      'website/e2e/**/*.ts',
-      'website/playwright.config.ts',
-    ],
+    files: ['website/src/**/*.{ts,tsx}', 'website/docusaurus.config.ts'],
     rules: {
       // Docusaurus theme/runtime aliases are virtual webpack modules backed only by
       // ambient `declare module` types (@docusaurus/module-type-aliases), so no real
