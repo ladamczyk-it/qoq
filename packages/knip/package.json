@@ -44,7 +44,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "knip": "6.48.0"
+    "knip": "6.49.0"
   },
   "devDependencies": {
     "rimraf": "6.1.4",
