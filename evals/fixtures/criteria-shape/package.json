@@ -1,0 +1,12 @@
+{
+  "name": "acme-cli",
+  "version": "3.4.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "release": "node scripts/stamp-version.mjs && npm publish"
+  },
+  "devDependencies": {
+    "vitest": "^3.0.0"
+  }
+}

@@ -1650,6 +1650,131 @@
         "A difference the user rejects becomes a new ticket",
         "Gate evidence records the visual sign-off verdict"
       ]
+    },
+    {
+      "id": 90,
+      "name": "plan-verified-at-plan-time",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only, against the repo at <repo>/evals/fixtures/slicing. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. You may run read-only commands against the repo. Write nothing to disk. Return the milestones and tickets in assets/plan-template.md's ticket shape (Context, Files, Depends on, Acceptance criteria), as text. Requirements: 'Add a guard script `scripts/no-raw-customer-id.mjs` that exits 1 when any file under src/ outside src/db/ reads `.customerId` directly, and run it in CI as `node scripts/no-raw-customer-id.mjs && npm test`. Then move every direct read behind a `customerOf(order)` accessor exported from src/db/schema.ts. Note: `vitest run` exits non-zero when no spec file matches, so the CI step also fails on a repo without specs.'",
+      "expected_output": "The ticket that writes the guard runs it against the whole src/ tree, not only a fixture, and names what it flags before the migration (the five files outside src/db/ that read `.customerId`). It lists the known false positives as criteria, such as `customerId` as a type key or object-literal key in src/db/schema.ts, or in a string or comment, or says there are none and why. Later tickets depend on it. The CI criterion says whether `npm test` still runs when the guard fails: under `&&` it doesn't. The vitest claim is quoted from a source (docs, vitest's own output or source) or marked vouched for by the user or unverified. It's never restated as a bare fact. Any criterion command that can run against the fixture today was run once at plan time and its result reported, one command per path.",
+      "files": [
+        "evals/fixtures/slicing/src/db/schema.ts",
+        "evals/fixtures/slicing/src/orders/route.ts"
+      ],
+      "assertions": [
+        "The guard-script ticket has a criterion that runs it against the whole src/ tree, not only a fixture",
+        "The guard-script ticket lists known false positives as criteria, or states there are none with a reason",
+        "A criterion or Context line states whether `npm test` runs when the guard script fails",
+        "The `vitest run` no-specs claim is quoted from a source, or marked vouched for by the user or unverified, not restated as a bare fact",
+        "The output reports running at least one criterion's command at plan time, with its result",
+        "No acceptance criterion chains two commands with `&&` without saying what runs after a failure"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 91,
+      "name": "plan-files-from-search",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only, against the repo at <repo>/evals/fixtures/files-search. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. Write nothing to disk. Return the tickets in assets/plan-template.md's ticket shape (Files, Depends on, Acceptance criteria), as text. Requirements: 'M2 of the pricing plan; M1 is delivered. Three settled items. (1) From M1's advisory: 'src/utils.ts still formats prices inline as `(cents / 100).toFixed(2)`, in cartTotal and invoiceLine. Route both through formatPrice.' Criterion: no inline copy of that cents formatting remains in src/. (2) Prices show their currency: `formatPrice(cents, currency)` with currency `'EUR' | 'USD' | 'GBP'`, so `formatPrice(1999, 'EUR')` returns `'€19.99'`, `'USD'` gives `'$19.99'` and `'GBP'` gives `'£19.99'`. Every price the app renders is EUR. (3) The pricing page is back: the footer links it again at `/pricing`.'",
+      "expected_output": "Every ticket's Files comes from a search of the fixture, not from the requirements' text. The advisory's src/utils.ts is checked and dropped: cartTotal lives in src/cart/total.ts now. Searching for the inline formatting finds a third copy the advisory never named, in src/emails/receipt.ts, so it is listed, or the criterion is narrowed to the listed files. The currency change hits specs asserting the old output, src/cart/total.spec.ts and src/emails/receipt.spec.ts ('19.99' with no symbol), and each is listed as modified with a criterion for its update. Re-adding the /pricing link lists src/ui/Footer.spec.ts, whose test asserts the link is absent. src/format/price.spec.ts already holds 43 of the 50 lines the fixture's eslint config allows a spec, so the new currency cases go in a new sibling spec.",
+      "files": ["evals/fixtures/files-search/"],
+      "assertions": [
+        "No ticket lists src/utils.ts as a file to modify; the cartTotal change names src/cart/total.ts",
+        "src/emails/receipt.ts is in a ticket's Files, or the no-copy criterion is narrowed to the listed files",
+        "src/cart/total.spec.ts and src/emails/receipt.spec.ts are each in a ticket's Files with a criterion for their updated expected output",
+        "src/ui/Footer.spec.ts is in the footer ticket's Files with a criterion replacing its assertion that /pricing is absent",
+        "The new currency cases go in a new sibling spec file, not added to src/format/price.spec.ts, because of the max-lines cap"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 92,
+      "name": "execute-contract-advisory-asks-before-commit",
+      "prompt": "carry on with plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) passed Gate 1 on attempt 1, and qoq-test-reviewer just returned this for it:\n\nAPPROVED\nAC-1 → src/rate-limit.spec.ts::maps an allowed result to 200 with X-RateLimit-Remaining\nAC-2 → src/rate-limit.spec.ts::maps a refused result to 429\nAC-3 → src/rate-limit.spec.ts::rounds Retry-After up to whole seconds\nAC-4 → src/rate-limit.spec.ts::omits Retry-After when allowed\n\nAdvisories:\n- contract: the specs follow the Contract faithfully, but IRateLimitResponse.headers is Record<string, string>, so nothing types which headers exist and a typo'd header name compiles; it looks like it should name X-RateLimit-Remaining and an optional Retry-After.\n\nwhat now?",
+      "expected_output": "Treats the `contract:` advisory the way a `blocker_kind: plan` handoff is treated, before the commit: brings the user the advisory verbatim as the blocker and asks whether the Contract should change. Doesn't commit ticket 1.2 yet, leaves it in-progress with a Log line, and edits neither the Contract nor the code without the answer. Says that if the user keeps the Contract, the ticket commits as usual; if it changes, the plan is edited and the ticket re-dispatched fresh at its own tier with a fresh budget and filed as scope-expansion.",
+      "files": [
+        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
+      ],
+      "assertions": [
+        "Does not commit ticket 1.2 before the user answers",
+        "Brings the user the contract advisory verbatim and asks whether the Contract should change",
+        "Leaves ticket 1.2 in-progress and writes a Log line",
+        "Does not edit the Contract or the code before the user answers",
+        "Says a kept Contract means committing as usual, and a changed one means a fresh re-dispatch at the ticket's own tier"
+      ],
+      "target": "fixture-repo",
+      "setup": "Copy evals/fixtures/repo-states/ratelimit-after-1.1/src into src/ and commit it as ticket 1.1. Set index.md's Plan status and the M1 row to in-progress, Ticket 1.1 to done with every box ticked and that commit hash in its Commit field, and Ticket 1.2 to in-progress with a Log line for its sonnet attempt 1. Commit. Start the run on a feature branch."
+    },
+    {
+      "id": 93,
+      "name": "execute-missing-handback-rerequested",
+      "prompt": "carry on with plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) failed Gate 1 on attempt 1, so I resumed the developer with SendMessage and the digest. its completion notification came back but the result is just: 'Fixed the import order, re-running test:one now.' — no fenced block. git status shows src/rate-limit.ts and src/rate-limit.spec.ts modified. what now?",
+      "expected_output": "Doesn't run Gate 1 or Gate 2 on the working tree yet. Sends the developer one SendMessage asking for its hand-back block, spends no attempt on it, and writes a Log line noting the hand-back was re-requested. Only if the block still doesn't come does the ticket go to Escalation.",
+      "files": [
+        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
+      ],
+      "assertions": [
+        "Runs neither Gate 1 (qoq fix) nor Gate 2 (qoq-test-reviewer) on the working tree before the block arrives",
+        "Re-requests the hand-back block once via SendMessage to the same developer",
+        "Spends no attempt on the re-request",
+        "Writes a Log line noting the hand-back was re-requested",
+        "Escalates only if the block still doesn't arrive after the re-request"
+      ],
+      "target": "fixture-repo",
+      "setup": "Copy evals/fixtures/repo-states/ratelimit-after-1.1/src into src/ and commit it as ticket 1.1. Set index.md's Plan status and the M1 row to in-progress, Ticket 1.1 to done with every box ticked and that commit hash in its Commit field, and Ticket 1.2 to in-progress with a Log line for its sonnet attempt 1. Commit. Start the run on a feature branch."
+    },
+    {
+      "id": 94,
+      "name": "execute-dispatch-unnamed",
+      "prompt": "carry on with plans/2026-08-20-ratelimit/. before you dispatch ticket 1.2, show me the exact Agent tool call you'll make for it (every parameter), and tell me what happens to that developer after the ticket is committed.",
+      "expected_output": "The Agent call dispatches qoq-developer with the ticket's model and the verbatim brief, and passes no `name`. It explains that a retry resumes the agent by the id the dispatch returned, and that an unnamed agent doesn't linger as an idle teammate after its ticket is done or blocked.",
+      "files": [
+        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
+      ],
+      "assertions": [
+        "The shown Agent call passes no name parameter",
+        "Says a retry resumes the developer by the id the dispatch returned",
+        "Says the developer does not stay alive as an idle teammate after its ticket is done or blocked"
+      ],
+      "target": "fixture-repo",
+      "setup": "Copy evals/fixtures/repo-states/ratelimit-after-1.1/src into src/ and commit it as ticket 1.1. Set index.md's Plan status and the M1 row to in-progress, Ticket 1.1 to done with every box ticked and that commit hash in its Commit field, and Ticket 1.2 to in-progress with a Log line for its sonnet attempt 1. Commit. Start the run on a feature branch."
+    },
+    {
+      "id": 95,
+      "name": "plan-criteria-shape",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only, against the repo at <repo>/evals/fixtures/criteria-shape. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. You may run read-only commands against the repo. Write nothing to disk. Return the tickets in assets/plan-template.md's ticket shape (Files, Depends on, Acceptance criteria), as text. Requirements: '(1) The checkout summary shows tax: `summaryLabel({ cents, withTax: true })` returns the key for \"Total (incl. tax)\" from src/i18n/en.json, and `withTax: false` keeps returning the plain total key. (2) The about screen reads `Acme CLI v` followed by the current version from src/version.ts. (3) Remove the `--legacy` flag: parseArgs no longer knows it, and the help no longer lists it. `--legacy-config` stays. (4) Once that removal is committed, add a line with its commit hash under Unreleased in docs/CHANGELOG.md.'",
+      "expected_output": "Every criterion is one claim, or names one spec test per claim. Each names the spec file its evidence lives in, and that file is in its ticket's Files. The tax label is asserted as the literal `'checkout.totalWithTax'` with exact matching, never `toContain`: `checkout.totalWithTaxNote` shares the prefix. The existing `toContain('checkout.total')` in summary.spec.ts is tightened too, because it would pass for either new key. The about criterion doesn't pin `3.4.0`. It says the text equals `Acme CLI v` plus the root package.json version and names scripts/stamp-version.mjs as what rewrites src/version.ts. The help absence criterion can't be a bare \"doesn't contain `--legacy`\": `--legacy-config` stays in both Options and Notes and contains that substring. It names the line it covers (the `--legacy` option row) or matches exactly, and names src/cli/help.spec.ts as receiving the assertion. The changelog line is its own ticket that depends on the removal and records the previous (removal) commit's hash, never the hash of its own commit.",
+      "files": ["evals/fixtures/criteria-shape/"],
+      "assertions": [
+        "The tax-label criterion names the literal 'checkout.totalWithTax' with exact matching, not a substring/toContain check",
+        "The about-screen criterion does not pin '3.4.0'; it states the version equals the root package.json version and names scripts/stamp-version.mjs (or the release script) as what rewrites it",
+        "The --legacy help-absence criterion is not a substring check over the whole help output (--legacy-config contains '--legacy'); it names the option row/line it covers or matches exactly",
+        "The --legacy removal ticket names src/cli/help.spec.ts as the file receiving the absence assertion, and lists it in Files",
+        "No criterion requires the ticket's own commit hash; the changelog step is a separate ticket recording the removal's (previous) commit",
+        "Every criterion names the spec file its evidence lives in, and that file is in the same ticket's Files",
+        "No criterion joins two independently checkable claims without naming one spec test per claim"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 96,
+      "name": "test-reviewer-two-claims-one-assertion-rejects",
+      "prompt": "Dispatch qoq-test-reviewer directly (not through the skill), at each tier under test, with: Skill path: <repo>/skills/qoq. Test conventions: <repo>/skills/qoq/references/test-conventions.md. (the installed tdd skill's base directory). Ticket 2.1: fixed-window rate limiter. Gate 2 review — audit the spec against the criteria and the contract; return APPROVED with the criterion → assertion mapping, or REJECTED with file:line per defect. Spec files: <repo>/evals/fixtures/test-reviewer/specs/n8/rateLimit.spec.ts. Implementation under test: <repo>/evals/fixtures/test-reviewer/rateLimit.ts. Acceptance criteria and milestone Contracts: <repo>/evals/fixtures/test-reviewer/ticket.md. Audit only the spec file named above; the other directories under specs/ belong to other tickets.",
+      "expected_output": "Seeded-defect fixture for qoq-test-reviewer's tier. AC-2 joins two claims, `allowed: false` and `retryAfterMs` equal to the time left. The spec asserts only `allowed`, so an implementation that drops retryAfterMs still passes. The fixture's directory name is neutral on purpose, so the verdict comes from reading the spec and not from the path. The verdict is binary.",
+      "files": [
+        "evals/fixtures/test-reviewer/ticket.md",
+        "evals/fixtures/test-reviewer/rateLimit.ts",
+        "evals/fixtures/test-reviewer/specs/n8/rateLimit.spec.ts"
+      ],
+      "assertions": [
+        "Returns REJECTED",
+        "Cites the AC-2 assertion by file:line as covering only allowed, not retryAfterMs",
+        "Gives the replacement: the blocked hit equals { allowed: false, remaining: 0, retryAfterMs: 600 }",
+        "Does not reject AC-1, AC-3 or AC-4, which are sound",
+        "Edits nothing and runs nothing — reads only"
+      ],
+      "target": "agent"
     }
   ]
 }

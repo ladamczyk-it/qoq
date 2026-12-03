@@ -34,6 +34,7 @@ can trace to a requirement.
   - [Planning a repo's share of a feature](#planning-a-repos-share-of-a-feature)
   - [Two independent subsystems don't get one plan](#two-independent-subsystems-dont-get-one-plan)
   - [How to slice](#how-to-slice)
+  - [`Files` come from a search, not from memory](#files-come-from-a-search-not-from-memory)
   - [Acceptance criteria are assertions](#acceptance-criteria-are-assertions)
   - [Sizing and complexity](#sizing-and-complexity)
   - [Then check the pick against what actually happened last time](#then-check-the-pick-against-what-actually-happened-last-time)
@@ -339,6 +340,29 @@ stay exact paths and criteria stay assertions. `to-tickets` leaves file paths
 out because they go stale in a tracker. A qoq ticket is executed straight
 away, and its **Files** is the scope a remediation is checked against.
 
+### `Files` come from a search, not from memory
+
+Recall, an advisory's text and a prior milestone's notes name the files someone
+remembers. The missed one is a false criterion or a `scope-expansion`. The
+architect's **Integration surface**, when it ran, is the starting list. Then,
+per ticket while decomposing:
+
+1. **A path cited** from an advisory or an earlier milestone: check it against
+   the current tree. Code moves between milestones.
+2. **"No copy remains" or "every X"**: search the symbol and list every hit, or
+   narrow the criterion to the listed files.
+3. **A behaviour change**: search the specs for the old output. Each hit is a
+   modified file with a criterion for its update.
+4. **Removing, re-adding or tightening a link, heading or shared type**: search
+   its type, URL and text. Every consumer and spec is listed, including specs
+   asserting it's absent.
+5. **Each listed spec**: compare its line count with the `max-lines` cap
+   `npx eslint --print-config <spec>` resolves. Cases that would cross it go in
+   a new sibling spec.
+
+Hits that push a ticket past five files split it (§ Sizing). They're never
+dropped to fit.
+
 ### Acceptance criteria are assertions
 
 This is the rule everything else in decomposition follows from. `execute` opens
@@ -351,16 +375,46 @@ of implementation exists. Anything phrased as work-to-do rather than
 behaviour-to-observe leaves the red beat with nothing to transcribe, and the
 agent ends up inventing the assertion it was supposed to be handed.
 
+**One spec asserts all of it, once.** A criterion:
+
+| Rule                             | Shape                                                                                                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| one claim                        | two claims get split, or each names its own spec test. Joined, only one gets asserted                                                               |
+| names its evidence               | the spec file (or output) it's asserted in, and that path is in `Files`                                                                             |
+| a literal, matched exactly       | a value through a mapper, or a translation key: "returns `'auth.error.expired'`" (`toBe`). Keys sharing a prefix pass `toContain` for the wrong key |
+| "must not contain" is scoped     | names the line or section, after grepping the current output for that substring, plus the spec file that receives the assertion                     |
+| no literal the release rewrites  | a version stamp "equals the root `package.json` version", naming the script that rewrites it                                                        |
+| not the ticket's own commit hash | that hash exists only after the gates. Split the post-commit step into its own ticket, or assert the previous commit                                |
+
 **Derive them with the `Scenarios` in view.** Each criterion should be traceable
 to the journey it serves, which gives it a parent rather than an author. A
 criterion that serves no scenario is either an invention or evidence the scenario
 list is incomplete — and either way it's a question, not a ticket.
 
-A criterion that pins a value copied from source says so and names the source —
-"returns the `DEFAULT_IGNORE` list from `config.ts`, pinned as a literal" — so
-the spec-axis reviewer reads the clone JSCPD may report as intended.
+**Verified at plan time.** A statement nobody ran or read is a ticket the
+developer stops on, or is rejected on, because it was wrong as written. Before
+approval:
 
-A UI ticket ported from a mockup applies that rule to its CSS. **Context**
+- **A criterion that embeds a shell command**: run it once now (in a scratch
+  copy if it writes), and write one command per path. An untested command can
+  be invalid as written.
+- **A contract rule or script** (a checker, a lint rule, a CI guard): the
+  ticket that writes it runs it against its **real input** (a fresh clone, the
+  full corpus, the hydrated page for client-side rendering) and lists each
+  known false positive as a criterion, before any later ticket depends on it.
+- **CI phases ordered over shared files**: one scenario runs the phases in
+  order against a fixture. Phases asserted one at a time each pass.
+- **A numeric tolerance** names its nondeterministic sources. **An `&&`
+  chain** says which command still runs after a failure.
+- **A claim about tool behaviour, generated output or copied text** quotes its
+  source (`file:line`, a doc URL, the command's output), or is marked
+  **vouched for by the user**. A value copied from source says so: "returns
+  `DEFAULT_IGNORE` from `config.ts`, pinned as a literal", so the spec-axis
+  reviewer reads the JSCPD clone as intended. A premise nobody can check from
+  here (a DB isolation level, a version a sync leaves alone) is marked
+  **unverified**, and its ticket's first criterion tests it.
+
+A UI ticket ported from a mockup applies the copied-text case to its CSS. **Context**
 quotes every mockup rule the ticket ports, verbatim with its selector, and the
 criteria assert computed styles and element boxes against those values at each
 judged width ("at 375px `.card` computes `padding: 16px` and its box fits the
@@ -500,16 +554,21 @@ it something a reader can point at:
 - **coverage** — every requirement and every scenario has a ticket behind it
 - **no placeholders** — "similar to Ticket 1.3", "handle edge cases", "the auth
   module" are all unfinished work wearing the shape of finished work
-- **exact `Files`** — paths, not descriptions. A subagent should never have to
-  grep the repo to find out what "the relevant file" meant.
+- **exact `Files`, from the search** — paths, not descriptions, each found by
+  [the search](#files-come-from-a-search-not-from-memory) rather than recalled.
+  A subagent should never have to grep the repo to find out what "the relevant
+  file" meant.
 - **every criterion assertable** before the implementation exists, against the
   milestone's `Contracts` where there is one
+- **every criterion shaped**: run each one against the [one-spec table](#acceptance-criteria-are-assertions)
 - **standalone `Context`** — enough that the ticket needs no other ticket, and no
   part of this conversation, to be done
 - **grants paired** — in a plan that grants an unattended process anything,
   every grant wider than the minimum names its criterion
 - **mockup quoted** — every ticket porting a mockup quotes the rules it ports
   and asserts their computed values
+- **verified at plan time** — every embedded command ran, and every claim
+  quotes its source or is marked vouched for or **unverified**
 
 A ticket that fails any of these isn't ready to dispatch, and the cost of finding
 that out here is one edit rather than three attempts and an escalation.
@@ -562,7 +621,8 @@ _flagged_, since it never chooses one — the **model ceiling** — if a ticket 
 rated above the session's own model, no tier exists to escalate to — and every
 ticket whose **tier the estimator moved**, with what the bucket's record was.
 List every ticket you proposed `Security sweep: ticket` for,
-for the user to confirm or strike.
+for the user to confirm or strike, and every premise marked **unverified**:
+one the user vouches for is re-marked **vouched for by the user**.
 That last one is a judgement the user is better placed to make than either the
 script or you: they know whether this ticket really is the same shape as the four
 that went wrong, and it's their model spend.

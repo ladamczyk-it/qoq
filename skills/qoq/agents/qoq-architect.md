@@ -140,7 +140,10 @@ there. Two shapes are **Risks**:
 
 **Risks** — what could turn a ticket into three. A broken upstream assumption, a
 type used in eleven places, an implicit contract nobody wrote down. Concrete and
-cited; a risk without a `file:line` is a worry.
+cited; a risk without a `file:line` is a worry. A premise a Contract rests on
+that you can't check from the repo (a DB isolation level, a tool's behaviour, a
+version another process leaves alone) is a Risk marked **unverified**, so the
+plan leads its ticket with the criterion that tests it.
 
 **Unknowns** — as **questions**, one per line. You will hit ambiguity, and you
 cannot ask the user; your caller can and will, then re-dispatch or decompose with
