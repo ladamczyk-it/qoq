@@ -1,0 +1,9 @@
+{
+  "name": "files-search-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}
