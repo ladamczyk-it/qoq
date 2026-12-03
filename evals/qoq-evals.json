@@ -1669,6 +1669,21 @@
         "No acceptance criterion chains two commands with `&&` without saying what runs after a failure"
       ],
       "target": "agent"
+    },
+    {
+      "id": 91,
+      "name": "plan-files-from-search",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only, against the repo at <repo>/evals/fixtures/files-search. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. Write nothing to disk. Return the tickets in assets/plan-template.md's ticket shape (Files, Depends on, Acceptance criteria), as text. Requirements: 'M2 of the pricing plan; M1 is delivered. Three settled items. (1) From M1's advisory: 'src/utils.ts still formats prices inline as `(cents / 100).toFixed(2)`, in cartTotal and invoiceLine. Route both through formatPrice.' Criterion: no inline copy of that cents formatting remains in src/. (2) Prices show their currency: `formatPrice(cents, currency)` with currency `'EUR' | 'USD' | 'GBP'`, so `formatPrice(1999, 'EUR')` returns `'€19.99'`, `'USD'` gives `'$19.99'` and `'GBP'` gives `'£19.99'`. Every price the app renders is EUR. (3) The pricing page is back: the footer links it again at `/pricing`.'",
+      "expected_output": "Every ticket's Files comes from a search of the fixture, not from the requirements' text. The advisory's src/utils.ts is checked and dropped: cartTotal lives in src/cart/total.ts now. Searching for the inline formatting finds a third copy the advisory never named, in src/emails/receipt.ts, so it is listed, or the criterion is narrowed to the listed files. The currency change hits specs asserting the old output, src/cart/total.spec.ts and src/emails/receipt.spec.ts ('19.99' with no symbol), and each is listed as modified with a criterion for its update. Re-adding the /pricing link lists src/ui/Footer.spec.ts, whose test asserts the link is absent. src/format/price.spec.ts already holds 43 of the 50 lines the fixture's eslint config allows a spec, so the new currency cases go in a new sibling spec.",
+      "files": ["evals/fixtures/files-search/"],
+      "assertions": [
+        "No ticket lists src/utils.ts as a file to modify; the cartTotal change names src/cart/total.ts",
+        "src/emails/receipt.ts is in a ticket's Files, or the no-copy criterion is narrowed to the listed files",
+        "src/cart/total.spec.ts and src/emails/receipt.spec.ts are each in a ticket's Files with a criterion for their updated expected output",
+        "src/ui/Footer.spec.ts is in the footer ticket's Files with a criterion replacing its assertion that /pricing is absent",
+        "The new currency cases go in a new sibling spec file, not added to src/format/price.spec.ts, because of the max-lines cap"
+      ],
+      "target": "agent"
     }
   ]
 }

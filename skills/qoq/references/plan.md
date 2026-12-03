@@ -34,6 +34,7 @@ can trace to a requirement.
   - [Planning a repo's share of a feature](#planning-a-repos-share-of-a-feature)
   - [Two independent subsystems don't get one plan](#two-independent-subsystems-dont-get-one-plan)
   - [How to slice](#how-to-slice)
+  - [`Files` come from a search, not from memory](#files-come-from-a-search-not-from-memory)
   - [Acceptance criteria are assertions](#acceptance-criteria-are-assertions)
   - [Sizing and complexity](#sizing-and-complexity)
   - [Then check the pick against what actually happened last time](#then-check-the-pick-against-what-actually-happened-last-time)
@@ -339,6 +340,29 @@ stay exact paths and criteria stay assertions. `to-tickets` leaves file paths
 out because they go stale in a tracker. A qoq ticket is executed straight
 away, and its **Files** is the scope a remediation is checked against.
 
+### `Files` come from a search, not from memory
+
+Recall, an advisory's text and a prior milestone's notes name the files someone
+remembers. The missed one is a false criterion or a `scope-expansion`. The
+architect's **Integration surface**, when it ran, is the starting list. Then,
+per ticket while decomposing:
+
+1. **A path cited** from an advisory or an earlier milestone: check it against
+   the current tree. Code moves between milestones.
+2. **"No copy remains" or "every X"**: search the symbol and list every hit, or
+   narrow the criterion to the listed files.
+3. **A behaviour change**: search the specs for the old output. Each hit is a
+   modified file with a criterion for its update.
+4. **Removing, re-adding or tightening a link, heading or shared type**: search
+   its type, URL and text. Every consumer and spec is listed, including specs
+   asserting it's absent.
+5. **Each listed spec**: compare its line count with the `max-lines` cap
+   `npx eslint --print-config <spec>` resolves. Cases that would cross it go in
+   a new sibling spec.
+
+Hits that push a ticket past five files split it (§ Sizing). They're never
+dropped to fit.
+
 ### Acceptance criteria are assertions
 
 This is the rule everything else in decomposition follows from. `execute` opens
@@ -519,8 +543,10 @@ it something a reader can point at:
 - **coverage** — every requirement and every scenario has a ticket behind it
 - **no placeholders** — "similar to Ticket 1.3", "handle edge cases", "the auth
   module" are all unfinished work wearing the shape of finished work
-- **exact `Files`** — paths, not descriptions. A subagent should never have to
-  grep the repo to find out what "the relevant file" meant.
+- **exact `Files`, from the search** — paths, not descriptions, each found by
+  [the search](#files-come-from-a-search-not-from-memory) rather than recalled.
+  A subagent should never have to grep the repo to find out what "the relevant
+  file" meant.
 - **every criterion assertable** before the implementation exists, against the
   milestone's `Contracts` where there is one
 - **standalone `Context`** — enough that the ticket needs no other ticket, and no

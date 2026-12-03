@@ -815,6 +815,19 @@ architect flags these too, since it reads the contracts that rest on them. Two
 domain-specific records, DB isolation and cross-repo version sync, are this rule
 too.
 
+**Why `Files` come from a per-ticket search and not from the architect.** Five
+more retro lessons (ticket-context, qoq 7.3.1 to 7.4.0) recurred across projects
+for the same reason as above. Each was a file nobody searched for: a path an
+advisory cited after the code had moved, a copy outside the remembered call
+sites, a spec asserting the old output or the absence of a re-added link, a spec
+pushed over `max-lines`. The architect's Integration surface already lists the
+callers of what changes, so the search starts from it rather than repeating it.
+But the architect runs once per plan, may be skipped, and doesn't see a ticket's
+criteria. The cited path, the "no copy remains" claim, the old output and the
+line cap only exist once the ticket is written. So the search runs per ticket in
+Phase 3. A hit that pushes a ticket past five files splits it rather than being
+dropped, because a dropped hit is the missed file again.
+
 **Why the skip is one conjunction and not a judgement call.** A skip has to be
 decidable from what the main thread already holds — the requirements and
 `Explore`'s findings — or it's a guess about a pass being guessed away. Single
