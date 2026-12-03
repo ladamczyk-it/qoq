@@ -752,6 +752,28 @@ and useful, because it's the thing that can say "this doesn't fit". That's the
 move `qoq-designer`'s caller already makes; here it happens one step earlier,
 under a citation the reading can't revise.
 
+**Why a criterion has a shape, not only a phrasing.** Seven retro lessons
+(ticket-context, contract and decomposition, qoq 7.2.0–7.4.0) had criteria
+that were assertable but were still asserted wrong. Each lesson below drove
+one row of the table:
+
+- Two joined claims got only one of them asserted.
+- A `toContain` on a translation key passed for a sibling key that shared its
+  prefix.
+- A version literal broke on the next release.
+- A criterion needed the hash of its own commit, which only exists after the
+  gates.
+- A "must not contain" check matched text elsewhere in the output.
+- An absence had no spec file to land in.
+- The evidence lived outside `Files`.
+
+Each project's own lessons already reach its next plan, yet these recurred
+across projects. That's why the shape sits in `plan.md` and isn't left to
+retros. `qoq-test-reviewer` was not changed. Its "every criterion has an
+assertion" rule already rejects a two-claim criterion with only one assertion
+(eval `test-reviewer-two-claims-one-assertion-rejects`), so the table stops the
+defect at plan time and the gate stays a backstop.
+
 **Why the integration surface lists what resolves or overrides a setting.**
 Two retro lessons in a row (ticket-context, qoq 7.2.0) came from framework
 behaviour the ticket never read. One was a lint plugin that resolves a
