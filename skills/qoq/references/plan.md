@@ -356,11 +356,30 @@ to the journey it serves, which gives it a parent rather than an author. A
 criterion that serves no scenario is either an invention or evidence the scenario
 list is incomplete — and either way it's a question, not a ticket.
 
-A criterion that pins a value copied from source says so and names the source —
-"returns the `DEFAULT_IGNORE` list from `config.ts`, pinned as a literal" — so
-the spec-axis reviewer reads the clone JSCPD may report as intended.
+**Verified at plan time.** A statement nobody ran or read is a ticket the
+developer stops on, or is rejected on, because it was wrong as written. Before
+approval:
 
-A UI ticket ported from a mockup applies that rule to its CSS. **Context**
+- **A criterion that embeds a shell command**: run it once now (in a scratch
+  copy if it writes), and write one command per path. An untested command can
+  be invalid as written.
+- **A contract rule or script** (a checker, a lint rule, a CI guard): the
+  ticket that writes it runs it against its **real input** (a fresh clone, the
+  full corpus, the hydrated page for client-side rendering) and lists each
+  known false positive as a criterion, before any later ticket depends on it.
+- **CI phases ordered over shared files**: one scenario runs the phases in
+  order against a fixture. Phases asserted one at a time each pass.
+- **A numeric tolerance** names its nondeterministic sources. **An `&&`
+  chain** says which command still runs after a failure.
+- **A claim about tool behaviour, generated output or copied text** quotes its
+  source (`file:line`, a doc URL, the command's output), or is marked
+  **vouched for by the user**. A value copied from source says so: "returns
+  `DEFAULT_IGNORE` from `config.ts`, pinned as a literal", so the spec-axis
+  reviewer reads the JSCPD clone as intended. A premise nobody can check from
+  here (a DB isolation level, a version a sync leaves alone) is marked
+  **unverified**, and its ticket's first criterion tests it.
+
+A UI ticket ported from a mockup applies the copied-text case to its CSS. **Context**
 quotes every mockup rule the ticket ports, verbatim with its selector, and the
 criteria assert computed styles and element boxes against those values at each
 judged width ("at 375px `.card` computes `padding: 16px` and its box fits the
@@ -510,6 +529,8 @@ it something a reader can point at:
   every grant wider than the minimum names its criterion
 - **mockup quoted** — every ticket porting a mockup quotes the rules it ports
   and asserts their computed values
+- **verified at plan time** — every embedded command ran, and every claim
+  quotes its source or is marked vouched for or **unverified**
 
 A ticket that fails any of these isn't ready to dispatch, and the cost of finding
 that out here is one edit rather than three attempts and an escalation.
@@ -562,7 +583,8 @@ _flagged_, since it never chooses one — the **model ceiling** — if a ticket 
 rated above the session's own model, no tier exists to escalate to — and every
 ticket whose **tier the estimator moved**, with what the bucket's record was.
 List every ticket you proposed `Security sweep: ticket` for,
-for the user to confirm or strike.
+for the user to confirm or strike, and every premise marked **unverified**:
+one the user vouches for is re-marked **vouched for by the user**.
 That last one is a judgement the user is better placed to make than either the
 script or you: they know whether this ticket really is the same shape as the four
 that went wrong, and it's their model spend.

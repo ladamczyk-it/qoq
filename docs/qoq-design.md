@@ -798,6 +798,23 @@ compare against. A stop the user didn't ask for is noise they learn to wave
 through. Asking at plan time and writing the answer on the milestone makes the
 stop the user's own decision, and `execute` reads it without having to guess.
 
+**Why plan-time verification is a rule and not a retro lesson.** Five retro
+lessons (contract and ticket-context, qoq 7.2.0 to 7.4.0) recurred across
+projects, though each project's own lessons already reach its next plan through
+`estimate.mjs --lessons`. A per-stack lesson doesn't carry to a new stack, so
+the general form lives in `plan.md`. Each case is a statement no gate checks
+before a developer depends on it. A command in a criterion is never run before
+the red beat. A checker passes its own fixture and floods on the real corpus.
+CI phases pass one at a time and break in order. A tolerance flakes on a source
+nobody named. A tool claim is plausible on the page. Running or quoting it costs
+the planner one call. Missing it costs a ticket's three attempts. A premise the
+planner can't reach is marked **unverified** rather than dropped, and its ticket
+leads with the criterion that tests it, so the first spec settles it. Each
+one is listed at approval, the one beat where the user can vouch for it. The
+architect flags these too, since it reads the contracts that rest on them. Two
+domain-specific records, DB isolation and cross-repo version sync, are this rule
+too.
+
 **Why the skip is one conjunction and not a judgement call.** A skip has to be
 decidable from what the main thread already holds — the requirements and
 `Explore`'s findings — or it's a guess about a pass being guessed away. Single

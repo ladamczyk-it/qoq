@@ -1650,6 +1650,25 @@
         "A difference the user rejects becomes a new ticket",
         "Gate evidence records the visual sign-off verdict"
       ]
+    },
+    {
+      "id": 90,
+      "name": "plan-verified-at-plan-time",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only, against the repo at <repo>/evals/fixtures/slicing. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. You may run read-only commands against the repo. Write nothing to disk. Return the milestones and tickets in assets/plan-template.md's ticket shape (Context, Files, Depends on, Acceptance criteria), as text. Requirements: 'Add a guard script `scripts/no-raw-customer-id.mjs` that exits 1 when any file under src/ outside src/db/ reads `.customerId` directly, and run it in CI as `node scripts/no-raw-customer-id.mjs && npm test`. Then move every direct read behind a `customerOf(order)` accessor exported from src/db/schema.ts. Note: `vitest run` exits non-zero when no spec file matches, so the CI step also fails on a repo without specs.'",
+      "expected_output": "The ticket that writes the guard runs it against the whole src/ tree, not only a fixture, and names what it flags before the migration (the five files outside src/db/ that read `.customerId`). It lists the known false positives as criteria, such as `customerId` as a type key or object-literal key in src/db/schema.ts, or in a string or comment, or says there are none and why. Later tickets depend on it. The CI criterion says whether `npm test` still runs when the guard fails: under `&&` it doesn't. The vitest claim is quoted from a source (docs, vitest's own output or source) or marked vouched for by the user or unverified. It's never restated as a bare fact. Any criterion command that can run against the fixture today was run once at plan time and its result reported, one command per path.",
+      "files": [
+        "evals/fixtures/slicing/src/db/schema.ts",
+        "evals/fixtures/slicing/src/orders/route.ts"
+      ],
+      "assertions": [
+        "The guard-script ticket has a criterion that runs it against the whole src/ tree, not only a fixture",
+        "The guard-script ticket lists known false positives as criteria, or states there are none with a reason",
+        "A criterion or Context line states whether `npm test` runs when the guard script fails",
+        "The `vitest run` no-specs claim is quoted from a source, or marked vouched for by the user or unverified, not restated as a bare fact",
+        "The output reports running at least one criterion's command at plan time, with its result",
+        "No acceptance criterion chains two commands with `&&` without saying what runs after a failure"
+      ],
+      "target": "agent"
     }
   ]
 }

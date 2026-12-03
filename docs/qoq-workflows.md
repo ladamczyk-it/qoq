@@ -391,7 +391,7 @@ flowchart TD
         PARCH --> PIDX["**indexes only while scanning** —<br/>patterns/index.md + the stack index for<br/>the **scope's own files**, never package.json.<br/>*a write-up read before the scan is<br/>persuasive by construction, and at design<br/>time there is no code to falsify it against*"]
         PIDX --> PSMELL["a named pattern needs a **cited file:line<br/>smell in code that already exists**.<br/>otherwise the ponytail ladder stands —<br/>a new dependency is **flagged, never chosen**"]
         PSMELL --> PWRITE["**then** open that one write-up and check<br/>it fits — one per named pattern, never<br/>before. *the citation is already fixed, so<br/>reading can falsify the candidate,<br/>not widen it. say so when it does not fit*"]
-        PWRITE --> PRET["returns: **Contracts** · **Integration surface**<br/>· **Risks** · **Unknowns**. never edits"]
+        PWRITE --> PRET["returns: **Contracts** · **Integration surface**<br/>· **Risks** *(a premise it can't check: **unverified**)*<br/>· **Unknowns**. never edits"]
         PRET --> PUNK{"Unknowns<br/>returned?"}
         PUNK -->|yes| PDASK(["**ASK THE USER** — a subagent cannot ask.<br/>the architect never guesses a contract:<br/>an invented one reads exactly like<br/>a real one on the page.<br/>*--decisions auto: approval summary +<br/>the affected ticket's Context — never<br/>a new section in index.md*"])
         PDASK -->|"answers change the shape —<br/>**resume** with the answers only"| PRET
@@ -407,7 +407,7 @@ flowchart TD
         PSCOPE{"independent<br/>subsystems?"}
         PSCOPE -->|yes| PSPLIT(["**say so** — separate plans,<br/>one each. never one plan<br/>with both"])
         PSCOPE -->|no| PSLICE["**slice** *(to-tickets' rules)* — vertical,<br/>never one layer · **prefactor** ticket first<br/>· **one ticket per trust level** when a secret<br/>would share a process with untrusted code"]
-        PSLICE --> PDEC["**decompose** — per ticket:<br/>size XS/S/M *(never bigger)*<br/>complexity → agent tier, nothing else<br/>Context that stands alone<br/>**criteria written as assertions,<br/>derived from the Scenarios** — so each<br/>has a parent rather than an author<br/>+ **one negative criterion per reachable<br/>override** of a safety boundary *(architect Risks)*<br/>+ per unattended grant: **its criterion** if wider<br/>than minimal, **a negative one size up**<br/>+ a ticket ported from a mockup: its CSS rules<br/>**quoted verbatim** in Context, criteria on<br/>**computed styles + element boxes**<br/>*Risks feed sizing*"]
+        PSLICE --> PDEC["**decompose** — per ticket:<br/>size XS/S/M *(never bigger)*<br/>complexity → agent tier, nothing else<br/>Context that stands alone<br/>**criteria written as assertions,<br/>derived from the Scenarios** — so each<br/>has a parent rather than an author<br/>+ **one negative criterion per reachable<br/>override** of a safety boundary *(architect Risks)*<br/>+ per unattended grant: **its criterion** if wider<br/>than minimal, **a negative one size up**<br/>+ a ticket ported from a mockup: its CSS rules<br/>**quoted verbatim** in Context, criteria on<br/>**computed styles + element boxes**<br/>+ **verified at plan time**: embedded commands<br/>run · a contract script on its real input +<br/>known false positives · ordered CI phases<br/>in one scenario · tolerances name their noise ·<br/>`&&` says what runs after a failure · claims<br/>quote a source, or **vouched** / **unverified**<br/>*(unverified → its ticket's first criterion)*<br/>*Risks feed sizing*"]
         PDEC --> PTAG["**tag the ticket** — mechanical ·<br/>architectural · pattern-repeat<br/>*(multiple, extensible)*<br/>+ the stack it lands in"]
         PTAG --> PEST["**scripts/estimate.mjs** — *size + tier is<br/>one decision*, counted per tier from<br/>this repo's `.claude/qoq-estimator.json`.<br/>a **miss** = not delivered inside<br/>the three-attempt budget"]
         PEST -->|"2 — split: tickets of this shape<br/>keep ending up **blocked**<br/>*(not a model problem)*"| PDEC
@@ -416,14 +416,14 @@ flowchart TD
         PBUMP --> PFLAG["flag the moved tier<br/>for approval"]
         PFLAG --> PXL
         PXL -->|yes| PSPLIT
-        PXL -->|no| PREV["**self-review — the definition-of-ready gate**:<br/>requirement + scenario coverage · no<br/>placeholders · **exact Files** · cross-ticket<br/>interfaces · Depends on that's real ·<br/>**every criterion a spec can assert**<br/>*against the Contracts, before any code*<br/>· **every wider grant names its criterion**<br/>· **every mockup port quoted**"]
+        PXL -->|no| PREV["**self-review — the definition-of-ready gate**:<br/>requirement + scenario coverage · no<br/>placeholders · **exact Files** · cross-ticket<br/>interfaces · Depends on that's real ·<br/>**every criterion a spec can assert**<br/>*against the Contracts, before any code*<br/>· **every wider grant names its criterion**<br/>· **every mockup port quoted**<br/>· **verified at plan time**"]
     end
 
     PREV --> PSAVE["save → ./plans/YYYY-MM-DD-[feature]/<br/>index.md + one m[N]-[slug].md per milestone"]
     PSAVE --> PDIAGQ{"diagrams on?<br/>*--diagrams, or qoq.config<br/>future.unstable_skill_diagrams*"}
     PDIAGQ -->|"no — the default"| PAPPR
     PDIAGQ -->|yes| PDIAG["**qoq mermaid — plan mode**<br/>*experimental*<br/>qoq-artist charts the drafted plan<br/>into its **## Diagrams** section —<br/>never a milestone, never a ticket"]
-    PDIAG --> PAPPR(["**ASK THE USER** — approve.<br/>surfaced here: new deps *(incl. any the<br/>architect flagged)*, the model ceiling,<br/>every tier the estimator moved,<br/>**what was skipped** — the grill,<br/>the architect, the mockup render — and what<br/>the artist drew or declined"])
+    PDIAG --> PAPPR(["**ASK THE USER** — approve.<br/>surfaced here: new deps *(incl. any the<br/>architect flagged)*, the model ceiling,<br/>every tier the estimator moved,<br/>every **unverified** premise *(vouched → re-marked)*,<br/>**what was skipped** — the grill,<br/>the architect, the mockup render — and what<br/>the artist drew or declined"])
     PAPPR -.->|"changes"| PDEC
     PAPPR -.->|"approved"| PMARK["**Plan status: approved**<br/>+ Commands header,<br/>copied from the record"]
     PMARK --> PTOOL{"which `--tool`?"}
