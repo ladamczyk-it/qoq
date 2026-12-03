@@ -528,7 +528,7 @@ flowchart TD
     EUSE -->|"exit 1 — limit reached"| EPERM(["**ASK THE USER**<br/>dispatch anyway? a yes disarms<br/>the gate for the rest of the run —<br/>the number only climbs"])
     EPERM -->|yes| EDISP
     EPERM -->|no| EPAUSE(["**pause, not blocked** — ticket status<br/>untouched, **no estimate filed**<br/>*(nothing was dispatched to grade)*.<br/>qoq execute [plan] resumes it"])
-    EDISP["dispatch **one qoq-developer** — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · the record's path ·<br/>test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*"]
+    EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · the record's path ·<br/>test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*"]
 
     subgraph EDEV["qoq-developer — red → green, per criterion, on tdd"]
         direction TB
@@ -554,14 +554,18 @@ flowchart TD
     EGATE -->|FAIL| EATT
     EGATE -->|PASS| EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
     EGATE2 -->|"REJECTED — file:line per defect"| EATT
+    EGATE2 -->|"APPROVED + a `contract:` advisory<br/>*(faithful to a Contract that looks wrong)*"| EPLAN
     EGATE2 -->|"APPROVED + the criterion→assertion mapping"| TCOM["**commit** exactly this ticket's files,<br/>**`--no-verify`**. the body quotes every<br/>comments_removed entry verbatim + why.<br/>*nothing reaches history unproven, and no<br/>ticket is finished without proof its tests<br/>are real — the gates just ran, scoped, and a<br/>pre-commit hook would re-run them plus the<br/>knip that gate 1 dropped on purpose*"]
 
     EATT{"**3 attempts spent?**<br/>*shared across BOTH gates —<br/>an attempt is an attempt*"}
     EATT -->|"no — **resume** with the<br/>digest or the verdict **verbatim**<br/>*(fresh, if it's gone: + the last return whole)*"| EDISP
     EATT -->|yes| EESC
-    THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
+    THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>*a kept Contract → commit as usual*<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
     EPLAN -.-> EDISP
-    THAND -->|"on `blocker_kind: model`<br/>or no block"| EESC{"a tier<br/>above?"}
+    EDISP -.->|"return has no block,<br/>or never arrives"| ENOBLK["**one SendMessage** asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/>*never a gate on the tree alone*"]
+    ENOBLK -.->|arrives| TRET
+    ENOBLK -.->|"still none"| EESC
+    THAND -->|"on `blocker_kind: model`"| EESC{"a tier<br/>above?"}
     EESC -->|"yes — **fresh** dispatch with the last<br/>return whole, `blocker` verbatim<br/>*(a resumed agent keeps its model)*"| EDISP
     EESC -->|"no — top rung already"| EBLOCK(["**Status: blocked** — bring the<br/>user the report: bad ticket,<br/>or session model too small"])
 

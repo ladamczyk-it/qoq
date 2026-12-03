@@ -201,7 +201,10 @@ developer hands back → qoq fix --skip-knip (scoped) → qoq-test-reviewer → 
 
 Read the block the developer's return ends on (`agents/qoq-developer.md`).
 `status: handoff` runs neither gate. With `blocker_kind: model` it goes straight
-to **Escalation**, and so does a return with no block, such as a `maxTurns` stop.
+to **Escalation**. A return with no block, or a resume whose return never
+arrives, gets one `SendMessage` asking for the block, no attempt spent, and a
+Log line `hand-back re-requested`: a gate on the tree alone has nothing of the
+agent's own evidence. Still none, or a `maxTurns` stop, goes to **Escalation**.
 With `blocker_kind: plan` it doesn't escalate, because the blocker is in the
 ticket and no tier is allowed to change the ticket. Bring the user the `blocker`
 verbatim and ask what the plan should say. Leave the ticket `in-progress` and
@@ -209,6 +212,11 @@ write a Log line. Edit the plan only with the user's answer. Then re-dispatch at
 the ticket's own tier with a fresh three-attempt budget: it is a different
 ticket now. File its estimate as `scope-expansion`, since the ticket that got
 built isn't the one that was estimated.
+
+A Gate 2 `APPROVED` carrying a `contract:` advisory takes that `plan` path
+before the commit, with the advisory as the `blocker`: specs faithful to a wrong
+Contract cost the milestone review more to unwind. If the user keeps the
+Contract, commit as usual.
 
 **Gate 1 — `qoq fix --skip-knip`, scoped** to the developer's `files`, spec and
 source both. Scoped, because the verdict has to be about this ticket and nothing

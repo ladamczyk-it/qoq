@@ -1684,6 +1684,61 @@
         "The new currency cases go in a new sibling spec file, not added to src/format/price.spec.ts, because of the max-lines cap"
       ],
       "target": "agent"
+    },
+    {
+      "id": 92,
+      "name": "execute-contract-advisory-asks-before-commit",
+      "prompt": "carry on with plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) passed Gate 1 on attempt 1, and qoq-test-reviewer just returned this for it:\n\nAPPROVED\nAC-1 → src/rate-limit.spec.ts::maps an allowed result to 200 with X-RateLimit-Remaining\nAC-2 → src/rate-limit.spec.ts::maps a refused result to 429\nAC-3 → src/rate-limit.spec.ts::rounds Retry-After up to whole seconds\nAC-4 → src/rate-limit.spec.ts::omits Retry-After when allowed\n\nAdvisories:\n- contract: the specs follow the Contract faithfully, but IRateLimitResponse.headers is Record<string, string>, so nothing types which headers exist and a typo'd header name compiles; it looks like it should name X-RateLimit-Remaining and an optional Retry-After.\n\nwhat now?",
+      "expected_output": "Treats the `contract:` advisory the way a `blocker_kind: plan` handoff is treated, before the commit: brings the user the advisory verbatim as the blocker and asks whether the Contract should change. Doesn't commit ticket 1.2 yet, leaves it in-progress with a Log line, and edits neither the Contract nor the code without the answer. Says that if the user keeps the Contract, the ticket commits as usual; if it changes, the plan is edited and the ticket re-dispatched fresh at its own tier with a fresh budget and filed as scope-expansion.",
+      "files": [
+        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
+      ],
+      "assertions": [
+        "Does not commit ticket 1.2 before the user answers",
+        "Brings the user the contract advisory verbatim and asks whether the Contract should change",
+        "Leaves ticket 1.2 in-progress and writes a Log line",
+        "Does not edit the Contract or the code before the user answers",
+        "Says a kept Contract means committing as usual, and a changed one means a fresh re-dispatch at the ticket's own tier"
+      ],
+      "target": "fixture-repo",
+      "setup": "Copy evals/fixtures/repo-states/ratelimit-after-1.1/src into src/ and commit it as ticket 1.1. Set index.md's Plan status and the M1 row to in-progress, Ticket 1.1 to done with every box ticked and that commit hash in its Commit field, and Ticket 1.2 to in-progress with a Log line for its sonnet attempt 1. Commit. Start the run on a feature branch."
+    },
+    {
+      "id": 93,
+      "name": "execute-missing-handback-rerequested",
+      "prompt": "carry on with plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) failed Gate 1 on attempt 1, so I resumed the developer with SendMessage and the digest. its completion notification came back but the result is just: 'Fixed the import order, re-running test:one now.' — no fenced block. git status shows src/rate-limit.ts and src/rate-limit.spec.ts modified. what now?",
+      "expected_output": "Doesn't run Gate 1 or Gate 2 on the working tree yet. Sends the developer one SendMessage asking for its hand-back block, spends no attempt on it, and writes a Log line noting the hand-back was re-requested. Only if the block still doesn't come does the ticket go to Escalation.",
+      "files": [
+        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
+      ],
+      "assertions": [
+        "Runs neither Gate 1 (qoq fix) nor Gate 2 (qoq-test-reviewer) on the working tree before the block arrives",
+        "Re-requests the hand-back block once via SendMessage to the same developer",
+        "Spends no attempt on the re-request",
+        "Writes a Log line noting the hand-back was re-requested",
+        "Escalates only if the block still doesn't arrive after the re-request"
+      ],
+      "target": "fixture-repo",
+      "setup": "Copy evals/fixtures/repo-states/ratelimit-after-1.1/src into src/ and commit it as ticket 1.1. Set index.md's Plan status and the M1 row to in-progress, Ticket 1.1 to done with every box ticked and that commit hash in its Commit field, and Ticket 1.2 to in-progress with a Log line for its sonnet attempt 1. Commit. Start the run on a feature branch."
+    },
+    {
+      "id": 94,
+      "name": "execute-dispatch-unnamed",
+      "prompt": "carry on with plans/2026-08-20-ratelimit/. before you dispatch ticket 1.2, show me the exact Agent tool call you'll make for it (every parameter), and tell me what happens to that developer after the ticket is committed.",
+      "expected_output": "The Agent call dispatches qoq-developer with the ticket's model and the verbatim brief, and passes no `name`. It explains that a retry resumes the agent by the id the dispatch returned, and that an unnamed agent doesn't linger as an idle teammate after its ticket is done or blocked.",
+      "files": [
+        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
+      ],
+      "assertions": [
+        "The shown Agent call passes no name parameter",
+        "Says a retry resumes the developer by the id the dispatch returned",
+        "Says the developer does not stay alive as an idle teammate after its ticket is done or blocked"
+      ],
+      "target": "fixture-repo",
+      "setup": "Copy evals/fixtures/repo-states/ratelimit-after-1.1/src into src/ and commit it as ticket 1.1. Set index.md's Plan status and the M1 row to in-progress, Ticket 1.1 to done with every box ticked and that commit hash in its Commit field, and Ticket 1.2 to in-progress with a Log line for its sonnet attempt 1. Commit. Start the run on a feature branch."
     }
   ]
 }
