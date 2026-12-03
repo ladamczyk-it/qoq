@@ -407,7 +407,7 @@ flowchart TD
         PSCOPE{"independent<br/>subsystems?"}
         PSCOPE -->|yes| PSPLIT(["**say so** — separate plans,<br/>one each. never one plan<br/>with both"])
         PSCOPE -->|no| PSLICE["**slice** *(to-tickets' rules)* — vertical,<br/>never one layer · **prefactor** ticket first<br/>· **one ticket per trust level** when a secret<br/>would share a process with untrusted code"]
-        PSLICE --> PDEC["**decompose** — per ticket:<br/>size XS/S/M *(never bigger)*<br/>complexity → agent tier, nothing else<br/>Context that stands alone<br/>**Files from a search**, starting at the<br/>Integration surface: cited paths checked ·<br/>'no copy remains' → every hit · specs on<br/>the old output · a link/heading/type's consumers<br/>+ specs asserting it absent · a spec over<br/>**max-lines** → a sibling spec<br/>*(a hit past five files splits, never drops)*<br/>**criteria written as assertions,<br/>derived from the Scenarios** — so each<br/>has a parent rather than an author<br/>+ **one negative criterion per reachable<br/>override** of a safety boundary *(architect Risks)*<br/>+ per unattended grant: **its criterion** if wider<br/>than minimal, **a negative one size up**<br/>+ a ticket ported from a mockup: its CSS rules<br/>**quoted verbatim** in Context, criteria on<br/>**computed styles + element boxes**<br/>+ **verified at plan time**: embedded commands<br/>run · a contract script on its real input +<br/>known false positives · ordered CI phases<br/>in one scenario · tolerances name their noise ·<br/>`&&` says what runs after a failure · claims<br/>quote a source, or **vouched** / **unverified**<br/>*(unverified → its ticket's first criterion)*<br/>*Risks feed sizing*"]
+        PSLICE --> PDEC["**decompose** — per ticket:<br/>size XS/S/M *(never bigger)*<br/>complexity → agent tier, nothing else<br/>Context that stands alone<br/>**Files from a search**, starting at the<br/>Integration surface: cited paths checked ·<br/>'no copy remains' → every hit · specs on<br/>the old output · a link/heading/type's consumers<br/>+ specs asserting it absent · a spec over<br/>**max-lines** → a sibling spec<br/>*(a hit past five files splits, never drops)*<br/>**criteria written as assertions,<br/>derived from the Scenarios** — so each<br/>has a parent rather than an author<br/>**one spec asserts each, once**: one claim ·<br/>evidence named + in Files · literals matched<br/>exactly · 'must not contain' scoped + its spec ·<br/>no release-rewritten literal · no own commit hash<br/>+ **one negative criterion per reachable<br/>override** of a safety boundary *(architect Risks)*<br/>+ per unattended grant: **its criterion** if wider<br/>than minimal, **a negative one size up**<br/>+ a ticket ported from a mockup: its CSS rules<br/>**quoted verbatim** in Context, criteria on<br/>**computed styles + element boxes**<br/>+ **verified at plan time**: embedded commands<br/>run · a contract script on its real input +<br/>known false positives · ordered CI phases<br/>in one scenario · tolerances name their noise ·<br/>`&&` says what runs after a failure · claims<br/>quote a source, or **vouched** / **unverified**<br/>*(unverified → its ticket's first criterion)*<br/>*Risks feed sizing*"]
         PDEC --> PTAG["**tag the ticket** — mechanical ·<br/>architectural · pattern-repeat<br/>*(multiple, extensible)*<br/>+ the stack it lands in"]
         PTAG --> PEST["**scripts/estimate.mjs** — *size + tier is<br/>one decision*, counted per tier from<br/>this repo's `.claude/qoq-estimator.json`.<br/>a **miss** = not delivered inside<br/>the three-attempt budget"]
         PEST -->|"2 — split: tickets of this shape<br/>keep ending up **blocked**<br/>*(not a model problem)*"| PDEC
@@ -416,7 +416,7 @@ flowchart TD
         PBUMP --> PFLAG["flag the moved tier<br/>for approval"]
         PFLAG --> PXL
         PXL -->|yes| PSPLIT
-        PXL -->|no| PREV["**self-review — the definition-of-ready gate**:<br/>requirement + scenario coverage · no<br/>placeholders · **exact Files, from the search** · cross-ticket<br/>interfaces · Depends on that's real ·<br/>**every criterion a spec can assert**<br/>*against the Contracts, before any code*<br/>· **every wider grant names its criterion**<br/>· **every mockup port quoted**<br/>· **verified at plan time**"]
+        PXL -->|no| PREV["**self-review — the definition-of-ready gate**:<br/>requirement + scenario coverage · no<br/>placeholders · **exact Files, from the search** · cross-ticket<br/>interfaces · Depends on that's real ·<br/>**every criterion a spec can assert**<br/>*against the Contracts, before any code*<br/>· **every criterion shaped** *(the one-spec table)*<br/>· **every wider grant names its criterion**<br/>· **every mockup port quoted**<br/>· **verified at plan time**"]
     end
 
     PREV --> PSAVE["save → ./plans/YYYY-MM-DD-[feature]/<br/>index.md + one m[N]-[slug].md per milestone"]
@@ -528,7 +528,7 @@ flowchart TD
     EUSE -->|"exit 1 — limit reached"| EPERM(["**ASK THE USER**<br/>dispatch anyway? a yes disarms<br/>the gate for the rest of the run —<br/>the number only climbs"])
     EPERM -->|yes| EDISP
     EPERM -->|no| EPAUSE(["**pause, not blocked** — ticket status<br/>untouched, **no estimate filed**<br/>*(nothing was dispatched to grade)*.<br/>qoq execute [plan] resumes it"])
-    EDISP["dispatch **one qoq-developer** — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · the record's path ·<br/>test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*"]
+    EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · the record's path ·<br/>test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*"]
 
     subgraph EDEV["qoq-developer — red → green, per criterion, on tdd"]
         direction TB
@@ -554,14 +554,18 @@ flowchart TD
     EGATE -->|FAIL| EATT
     EGATE -->|PASS| EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
     EGATE2 -->|"REJECTED — file:line per defect"| EATT
+    EGATE2 -->|"APPROVED + a `contract:` advisory<br/>*(faithful to a Contract that looks wrong)*"| EPLAN
     EGATE2 -->|"APPROVED + the criterion→assertion mapping"| TCOM["**commit** exactly this ticket's files,<br/>**`--no-verify`**. the body quotes every<br/>comments_removed entry verbatim + why.<br/>*nothing reaches history unproven, and no<br/>ticket is finished without proof its tests<br/>are real — the gates just ran, scoped, and a<br/>pre-commit hook would re-run them plus the<br/>knip that gate 1 dropped on purpose*"]
 
     EATT{"**3 attempts spent?**<br/>*shared across BOTH gates —<br/>an attempt is an attempt*"}
     EATT -->|"no — **resume** with the<br/>digest or the verdict **verbatim**<br/>*(fresh, if it's gone: + the last return whole)*"| EDISP
     EATT -->|yes| EESC
-    THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
+    THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>*a kept Contract → commit as usual*<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
     EPLAN -.-> EDISP
-    THAND -->|"on `blocker_kind: model`<br/>or no block"| EESC{"a tier<br/>above?"}
+    EDISP -.->|"return has no block,<br/>or never arrives"| ENOBLK["**one SendMessage** asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/>*never a gate on the tree alone*"]
+    ENOBLK -.->|arrives| TRET
+    ENOBLK -.->|"still none"| EESC
+    THAND -->|"on `blocker_kind: model`"| EESC{"a tier<br/>above?"}
     EESC -->|"yes — **fresh** dispatch with the last<br/>return whole, `blocker` verbatim<br/>*(a resumed agent keeps its model)*"| EDISP
     EESC -->|"no — top rung already"| EBLOCK(["**Status: blocked** — bring the<br/>user the report: bad ticket,<br/>or session model too small"])
 

@@ -72,7 +72,9 @@ integrity, not on taste.
 get here: `AC-1 → spec/rate-limit.spec.ts::returns 429 on the 6th request`, one
 line per criterion. Your caller writes that beside each ticked criterion in the
 plan, and it is the only evidence that isn't just somebody's reading of the diff.
-Carry any advisories below it.
+Carry any advisories below it. Specs faithful to a Contract that itself looks
+wrong are an `APPROVED` with an advisory starting `contract:`, naming what looks
+wrong.
 
 **`REJECTED`** — one entry per defect, each naming the assertion by **`file:line`
 and test name**, what is wrong with it, and **what it must assert instead**.

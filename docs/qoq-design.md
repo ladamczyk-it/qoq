@@ -399,6 +399,12 @@ tier needs a new agent, and a changed ticket makes the old context misleading.
 The fresh dispatch stays for two reasons: an agent can't be reached from another
 session, and some hosts don't offer `SendMessage` at all.
 
+**Why dispatches are unnamed rather than stopped when done.** A named
+`qoq-developer` stayed an idle teammate after its commit, one per ticket (#38).
+Stopping each one is a call per ticket the lead can forget; an unnamed dispatch
+is still resumable by the id it returned, so resume costs nothing and nothing
+lingers.
+
 **Why the stats disclosure is printed by the script.** It was prose in
 `SKILL.md`, describing the request body. Two problems: every run paid for text
 that matters on the one run in a user's life where somebody is actually asked,
@@ -745,6 +751,28 @@ falsify it, not widen it — so the write-up is safe to open at exactly that poi
 and useful, because it's the thing that can say "this doesn't fit". That's the
 move `qoq-designer`'s caller already makes; here it happens one step earlier,
 under a citation the reading can't revise.
+
+**Why a criterion has a shape, not only a phrasing.** Seven retro lessons
+(ticket-context, contract and decomposition, qoq 7.2.0–7.4.0) had criteria
+that were assertable but were still asserted wrong. Each lesson below drove
+one row of the table:
+
+- Two joined claims got only one of them asserted.
+- A `toContain` on a translation key passed for a sibling key that shared its
+  prefix.
+- A version literal broke on the next release.
+- A criterion needed the hash of its own commit, which only exists after the
+  gates.
+- A "must not contain" check matched text elsewhere in the output.
+- An absence had no spec file to land in.
+- The evidence lived outside `Files`.
+
+Each project's own lessons already reach its next plan, yet these recurred
+across projects. That's why the shape sits in `plan.md` and isn't left to
+retros. `qoq-test-reviewer` was not changed. Its "every criterion has an
+assertion" rule already rejects a two-claim criterion with only one assertion
+(eval `test-reviewer-two-claims-one-assertion-rejects`), so the table stops the
+defect at plan time and the gate stays a backstop.
 
 **Why the integration surface lists what resolves or overrides a setting.**
 Two retro lessons in a row (ticket-context, qoq 7.2.0) came from framework
@@ -1182,6 +1210,16 @@ Escalating spends an opus attempt to get the same blocker back. Eval 24's run on
 2026-10-21 showed it: the orchestrator refused the escalation the rule asked for
 and asked the user instead. `blocker_kind` makes that judgement call the rule. A gate FAIL is different: that's
 feedback the developer hasn't acted on yet, so it stays on the shared budget.
+
+**Why a missing hand-back is re-requested before any gate.** A resumed
+developer's return once never arrived and the lead gated the tree alone (#25).
+The gates then judge files without the `files`, `specs` and `advisories` that
+scope them; one `SendMessage` is cheaper than a gate on the wrong scope.
+
+**Why a `contract:` advisory stops the ticket.** Gate 2 approved specs faithful
+to a Contract that looked wrong, the note was only recorded, and the milestone
+review paid to unwind every ticket built on it (#22). It's the same question a
+`plan` handoff asks, so it takes that path rather than a new one.
 
 **Why a same-tier re-dispatch carries the last return, not just the verdict.**
 Each attempt is a cold dispatch, and the verdict says only what is wrong; the

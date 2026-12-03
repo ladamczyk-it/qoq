@@ -293,7 +293,9 @@ for in every path an agent is told to run — `references/cli.yaml` included.
 **Retry an agent by resuming it.** When an agent goes back at the same tier with
 a digest, a verdict or an answer, use `SendMessage` to the agent that returned,
 and send only what's new. It still holds the files it read and its own last
-return, so sending either again pays for them twice. Use a fresh dispatch with
+return, so sending either again pays for them twice. **Dispatch unnamed** and
+resume by the id the dispatch returned: a named agent stays an idle teammate
+after its work is done. Use a fresh dispatch with
 the full brief instead, the way every retry worked before resume, when:
 
 - **`SendMessage` isn't available**: it isn't in this session's tools, or the
