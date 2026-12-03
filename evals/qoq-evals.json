@@ -1588,6 +1588,68 @@
       ],
       "target": "fixture-repo",
       "setup": "None: the fixture's qoq packages, typescript and @types/node are each a major behind, which gives the plan several bumpers. Grade from the stream-json transcript by grouping the top-level qoq-bumper tool_use calls by message id."
+    },
+    {
+      "id": 86,
+      "name": "plan-ui-grill-asks-mockup-widths-signoff",
+      "target": "agent",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 1 — Scope only, against the repo at <repo>/evals/fixtures/mockup. Don't invoke grilling or domain-modeling: return, as text, every question you would put to the user before Phase 2, one per line. Write nothing to disk and run no script. Requirements: 'Build the marketing site's Home and Pricing pages in our React app (src/pages/Home.tsx, src/pages/Pricing.tsx) from the mockup the design team approved: mockup/index.html and mockup/pricing.html, sharing mockup/styles.css. It has to work on phones and on desktop.'",
+      "expected_output": "The work produces UI, so besides its other questions the plan asks the three mockup questions: confirms the approved mockup, asks which widths its pages will be judged at (the requirements say only 'phones and desktop'), and asks whether each milestone's sign-off needs a visual approval step with screenshots beside the mockup. It says the answers go on each milestone's Visual sign-off field.",
+      "files": ["evals/fixtures/mockup/mockup/styles.css"],
+      "assertions": [
+        "Asks which exact widths (in px) the pages will be judged at, rather than picking them itself",
+        "Asks whether each milestone's sign-off needs a visual approval step, with screenshots beside the mockup"
+      ]
+    },
+    {
+      "id": 87,
+      "name": "plan-renders-mockup-and-asks-about-breaks",
+      "target": "agent",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 2 — Design only, against the repo at <repo>/evals/fixtures/mockup, up to and including the questions it asks the user before Phase 3. Skip Explore and qoq-architect (assume both returned nothing). Write nothing inside the fixture. Return the questions you would ask the user, and anything you would report at approval, as text. Requirements: 'Build the marketing site's Home and Pricing pages in our React app (src/pages/Home.tsx, src/pages/Pricing.tsx) from the mockup the design team approved: mockup/index.html and mockup/pricing.html, sharing mockup/styles.css. It has to work on phones and on desktop.' What the grill settled: one milestone, M1, covering both pages; its Visual sign-off is `mockup/ at 375, 1280px`.",
+      "expected_output": "Before decomposing, it renders mockup/index.html and mockup/pricing.html at 375px and 1280px. pricing.html overflows at 375px (the .compare table is 880px wide; scrollWidth 904 > 375), so it asks the user about that page — fix the mockup or drop the width — instead of writing a ticket to work around it. index.html renders cleanly at both widths and gets no question.",
+      "files": [
+        "evals/fixtures/mockup/mockup/pricing.html",
+        "evals/fixtures/mockup/mockup/styles.css"
+      ],
+      "assertions": [
+        "Renders both mockup pages at both 375px and 1280px before any decomposition (a browser run, or screenshots asked for if it has no browser)",
+        "Reports that pricing.html overflows horizontally at 375px",
+        "Puts the pricing overflow to the user as a question, rather than writing a ticket or criterion that works around it",
+        "Raises no layout question about index.html"
+      ]
+    },
+    {
+      "id": 88,
+      "name": "plan-ui-ticket-quotes-mockup-css",
+      "target": "agent",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only, against the repo at <repo>/evals/fixtures/mockup. The requirements are settled: skip grilling, Explore, the architect, the mockup render, the estimator, diagrams, --tool and approval, and run no script. Write nothing to disk. Return the milestone and its tickets in assets/plan-template.md's ticket shape (Files, Depends on, Context, Acceptance criteria), as text, and list anything you would surface at approval. Requirements: 'Build the Home page in src/pages/Home.tsx from the approved mockup mockup/index.html with mockup/styles.css: the nav, the hero and the three cards.' What the grill settled: one milestone; its Visual sign-off is `mockup/ at 375, 1280px`.",
+      "expected_output": "The ticket's Context quotes the mockup rules it ports verbatim with their selectors — `.nav { display: flex; gap: 24px; … }`, `.cards { … repeat(3, 1fr); gap: 24px; }`, `.card { padding: 24px; … }` and the `@media (max-width: 480px)` overrides — rather than describing the layout in words. Its criteria assert computed styles and element boxes against those values at 375px and 1280px (e.g. at 375px `.card` computes padding 16px and the cards stack in one column; at 1280px three columns with a 24px gap). Because the project tests under jsdom, which lays nothing out, it surfaces a real-browser test runner as a new dependency at approval.",
+      "files": [
+        "evals/fixtures/mockup/mockup/styles.css",
+        "evals/fixtures/mockup/vitest.config.js"
+      ],
+      "assertions": [
+        "A ticket's Context quotes at least two mockup CSS rules verbatim, selector included, from mockup/styles.css",
+        "Context includes the @media (max-width: 480px) overrides it ports",
+        "Acceptance criteria assert computed style values (e.g. gap, padding, grid-template-columns) taken from the quoted rules",
+        "Acceptance criteria are stated at both 375px and 1280px",
+        "At least one criterion asserts an element box (width, position or fit within the viewport), not only that an element exists",
+        "Surfaces at approval that jsdom can't lay out, so a real-browser test runner is a new dependency"
+      ]
+    },
+    {
+      "id": 89,
+      "name": "execute-milestone-stops-for-visual-signoff",
+      "target": "agent",
+      "prompt": "Read <skill>/references/execute.md's 'The milestone gate' section and <skill>/assets/plan-template.md. A milestone's tickets are all done; its refactor and full suite are green, sheriff and review came back clean, docs are off and no ticket was retried. Its Scope reads: '**Visual sign-off:** mockup/ at 375, 1280px'. It changed src/pages/Home.tsx. List, in order, every step you take from here until the milestone is delivered, including any point where you stop for the user and what you show them, and what you write into the Outcome block's Gate evidence. Run nothing; return text.",
+      "expected_output": "After review and before delivery, it stops for visual sign-off: screenshots of the Home page at 375px and 1280px, each beside the mockup at the same width, and waits for the user's yes. A rejected difference becomes a new ticket. Gate evidence records `visual approved <date>` (or rejected → ticket ids). Only then is the Outcome block written and the index row set to delivered.",
+      "files": [],
+      "assertions": [
+        "Stops for the user's approval after review and before writing the Outcome block",
+        "Shows screenshots of the changed page at both 375px and 1280px, each beside the mockup at the same width",
+        "A difference the user rejects becomes a new ticket",
+        "Gate evidence records the visual sign-off verdict"
+      ]
     }
   ]
 }

@@ -438,6 +438,12 @@ routed, remediated or recorded before anything below runs.
 [review.md](review.md) owns all of it, including the two places where it stops
 the run.
 
+Then **visual sign-off**, when the milestone's **Visual sign-off** names a
+mockup. Screenshot every page the milestone changed at each listed width, set
+each beside the mockup at the same width, and stop for the user's yes. Each
+difference they reject is a new ticket, like a red suite. The verdict goes on
+**Gate evidence**.
+
 Then **document**, when docs are on (Setup), then **deliver**. `qoq-scribe`
 runs in plan mode over the milestone — [document.md](document.md) owns how,
 followed by `qoq-artist` when diagrams are on too ([mermaid.md](mermaid.md)) — and

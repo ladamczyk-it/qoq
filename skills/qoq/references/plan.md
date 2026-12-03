@@ -25,6 +25,7 @@ can trace to a requirement.
   - [Then write the Scenarios](#then-write-the-scenarios)
 - [Phase 2 — Design](#phase-2--design)
   - [`Explore` earns its dispatch](#explore-earns-its-dispatch)
+  - [Render the mockup at the judged widths](#render-the-mockup-at-the-judged-widths)
   - [When the architect is skipped](#when-the-architect-is-skipped)
   - [Dispatch `qoq-architect`](#dispatch-qoq-architect)
   - [Ask the Unknowns before Phase 3 starts](#ask-the-unknowns-before-phase-3-starts)
@@ -109,6 +110,13 @@ spec that already answers them should produce a short session, not a re-ask of
 its own contents. A precise spec ends in one round and costs almost nothing.
 Deciding for the user that their spec has no gaps is what costs.
 
+**Work that produces UI adds three questions**, put through `grilling` or
+asked directly: is there an approved mockup, at which widths will its pages be
+judged, and does each milestone's sign-off need a visual approval step
+(screenshots beside the mockup)? Each answer lands in that milestone's
+**Visual sign-off** field. Unasked, visual sign-off happens only when the user
+remembers to demand it, which is usually after a rejected gate.
+
 **Alongside it, `domain-modeling`.** Resolve it from the same list the same way
 and invoke it **just before** `grilling`, so its discipline runs during the
 interview: a term that conflicts with `GLOSSARY.md` is called out, a fuzzy one
@@ -181,6 +189,17 @@ Its brief is unchanged by everything below: **`Explore` locates, the architect
 audits.** By its own description it reads excerpts rather than whole files, which
 is what makes it cheap and what makes it insufficient on its own.
 
+### Render the mockup at the judged widths
+
+When a **Visual sign-off** names a mockup, open each of its pages at each of
+its widths before the architect is dispatched, with whatever browser tool the
+session has, and look at every render. A page that overflows
+(`document.documentElement.scrollWidth > innerWidth`), clips or overlaps at a
+width goes to the user with the Unknowns below. It's never a ticket: a ticket
+ported from a broken mockup ships the break, and the visual gate rejects it.
+No browser tool → ask the user for screenshots at those widths; declined, the
+render is skipped and reported at approval.
+
 ### When the architect is skipped
 
 One condition, and **every clause has to hold**: the work lands inside a single
@@ -229,8 +248,9 @@ goes on the approval's skipped list.
 
 ### Ask the Unknowns before Phase 3 starts
 
-A subagent can't ask the user, so ambiguity comes back as questions. **Ask them
-here, on this thread, and get answers before decomposing.** An invented contract
+A subagent can't ask the user, so ambiguity comes back as questions. **Ask them,
+and every page the mockup render broke, here, on this thread, and get answers
+before decomposing.** An invented contract
 reads exactly like a real one on the page, and every ticket downstream would be
 written against it before anyone noticed it was fiction.
 
@@ -339,6 +359,15 @@ list is incomplete — and either way it's a question, not a ticket.
 A criterion that pins a value copied from source says so and names the source —
 "returns the `DEFAULT_IGNORE` list from `config.ts`, pinned as a literal" — so
 the spec-axis reviewer reads the clone JSCPD may report as intended.
+
+A UI ticket ported from a mockup applies that rule to its CSS. **Context**
+quotes every mockup rule the ticket ports, verbatim with its selector, and the
+criteria assert computed styles and element boxes against those values at each
+judged width ("at 375px `.card` computes `padding: 16px` and its box fits the
+viewport"), not only that the element exists. A layout described in words
+drifts from the mockup, and an existence check passes the drift. jsdom lays
+nothing out, so these specs need a real-browser runner; a project without one
+gets it as a new dependency at approval.
 
 A ticket that relies on a setting as a safety boundary gets one **negative
 criterion per reachable override** the architect listed as a Risk: "`auth:
@@ -479,6 +508,8 @@ it something a reader can point at:
   part of this conversation, to be done
 - **grants paired** — in a plan that grants an unattended process anything,
   every grant wider than the minimum names its criterion
+- **mockup quoted** — every ticket porting a mockup quotes the rules it ports
+  and asserts their computed values
 
 A ticket that fails any of these isn't ready to dispatch, and the cost of finding
 that out here is one edit rather than three attempts and an escalation.
@@ -537,7 +568,8 @@ script or you: they know whether this ticket really is the same shape as the fou
 that went wrong, and it's their model spend.
 
 Say here, too, what was **skipped**: the `grilling` round — installed-and-declined
-or `--decisions auto` — `domain-modeling`, if it didn't run, the **architect**, if the skip condition held, and
+or `--decisions auto` — `domain-modeling`, if it didn't run, the **architect**, if the skip condition held, the
+**mockup render**, if it didn't run, and
 `codebase-design`, if the architect reported it not loaded. None is a veto item;
 they're the things at approval the user can't see from the
 plan, and they change how hard they should read the acceptance criteria and a

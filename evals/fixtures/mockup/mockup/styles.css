@@ -1,0 +1,48 @@
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.nav {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  height: 64px;
+}
+.hero h1 {
+  font-size: 48px;
+  line-height: 1.1;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.card {
+  padding: 24px;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+}
+.compare {
+  width: 880px;
+  border-collapse: collapse;
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 0 16px;
+  }
+  .nav {
+    gap: 12px;
+  }
+  .hero h1 {
+    font-size: 32px;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .card {
+    padding: 16px;
+  }
+}

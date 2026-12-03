@@ -776,6 +776,28 @@ or third-party code. Children inherit the environment, so that's the one case
 where no in-process measure helps. Any other difference in grants is a Risk and
 a criterion, not a new ticket.
 
+**Why UI work gets mockup questions, a plan-time render and ported CSS.**
+Three retro lessons from one run (learning records 39, 40 and 42) cost two
+rejected visual gates and a full replan. Tickets described the mockup's layout
+in words, and the delivery drifted from it. The mockup's phone-width rules
+worked on one of four pages, and nobody rendered it at that width until the
+user rejected a gate. Visual sign-off happened only because the user asked for
+it. Each fix sits where the failure began. The grill asks about the mockup,
+because the user knows whether one exists and the plan doesn't. The render
+happens at plan time, because a broken mockup is a design question, and as a
+ticket it gets ported faithfully and rejected. Tickets quote the CSS and assert
+computed values, because a criterion that checks an element exists passes any
+layout. The render runs on the main thread, not in `qoq-architect`, which has
+no browser tool and needs none for anything else. The breaks join the
+Unknowns because they're the same kind of thing: a question only the user can
+answer, which an invented answer would hide.
+
+**Why visual sign-off is a recorded field rather than a gate that always
+runs.** Most milestones ship no UI, and some UI milestones have no mockup to
+compare against. A stop the user didn't ask for is noise they learn to wave
+through. Asking at plan time and writing the answer on the milestone makes the
+stop the user's own decision, and `execute` reads it without having to guess.
+
 **Why the skip is one conjunction and not a judgement call.** A skip has to be
 decidable from what the main thread already holds — the requirements and
 `Explore`'s findings — or it's a guess about a pass being guessed away. Single
