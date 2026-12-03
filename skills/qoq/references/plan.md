@@ -375,6 +375,17 @@ of implementation exists. Anything phrased as work-to-do rather than
 behaviour-to-observe leaves the red beat with nothing to transcribe, and the
 agent ends up inventing the assertion it was supposed to be handed.
 
+**One spec asserts all of it, once.** A criterion:
+
+| Rule                             | Shape                                                                                                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| one claim                        | two claims get split, or each names its own spec test. Joined, only one gets asserted                                                               |
+| names its evidence               | the spec file (or output) it's asserted in, and that path is in `Files`                                                                             |
+| a literal, matched exactly       | a value through a mapper, or a translation key: "returns `'auth.error.expired'`" (`toBe`). Keys sharing a prefix pass `toContain` for the wrong key |
+| "must not contain" is scoped     | names the line or section, after grepping the current output for that substring, plus the spec file that receives the assertion                     |
+| no literal the release rewrites  | a version stamp "equals the root `package.json` version", naming the script that rewrites it                                                        |
+| not the ticket's own commit hash | that hash exists only after the gates. Split the post-commit step into its own ticket, or assert the previous commit                                |
+
 **Derive them with the `Scenarios` in view.** Each criterion should be traceable
 to the journey it serves, which gives it a parent rather than an author. A
 criterion that serves no scenario is either an invention or evidence the scenario
@@ -549,6 +560,7 @@ it something a reader can point at:
   file" meant.
 - **every criterion assertable** before the implementation exists, against the
   milestone's `Contracts` where there is one
+- **every criterion shaped**: run each one against the [one-spec table](#acceptance-criteria-are-assertions)
 - **standalone `Context`** — enough that the ticket needs no other ticket, and no
   part of this conversation, to be done
 - **grants paired** — in a plan that grants an unattended process anything,
