@@ -1,0 +1,5 @@
+{
+  "checkout.total": "Total",
+  "checkout.totalWithTax": "Total (incl. tax)",
+  "checkout.totalWithTaxNote": "Tax is calculated at the next step"
+}

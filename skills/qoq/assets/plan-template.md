@@ -76,7 +76,8 @@ Part of [<Feature Name>](index.md).
 **Gate evidence:** refactor `green base <result>; A1 JSCPD <…>; A2 conventions
 <…>; A3 ponytail-review <…>; A4 qoq-designer <…>` — each assessment's findings,
 `none`, or `skipped — <why>` · suite `<the full build + suite result, as
-reported>`
+reported>` · visual `<absent unless Visual sign-off names a mockup> approved
+<YYYY-MM-DD> | rejected → <ticket ids>`
 **Decisions that outlive this milestone:** none | <what later work is built on>
 **Open advisories:** none | <non-blocking findings still true>
 **Docs advisories:** none | <scribe drift, `qoq-scribe:` markers, docs skipped>
@@ -99,6 +100,8 @@ shippable/testable>
 **Contracts:** none | <the interface this milestone's tickets share — inline when
 small (a type, a payload shape, an error shape), or a path when the project
 already keeps `openapi.yaml` / `.proto` / a zod schema>
+**Visual sign-off:** <absent unless the milestone ships UI> no | <mockup path> at
+<widths, e.g. 375, 768, 1280px>
 **Scenarios:**
 
 <!-- Journeys, in the user's language, written in Phase 1 from what the grill
@@ -204,6 +207,8 @@ ticket was raised as; absent otherwise>
       and recorded on the Outcome block's **Security** line
 - [ ] Review: `qoq-reviewer` (spec + standards) over the final diff, findings
       routed and recorded on the Outcome block's **Review** line
+- [ ] Visual sign-off names a mockup: screenshots at each width beside the
+      mockup, the user's yes recorded in **Gate evidence**
 - [ ] Any ticket retried: `qoq-retro` over this file's Logs, its lessons
       written below as the Retro section and counted on the Outcome block's
       **Retro** line
@@ -269,6 +274,10 @@ ticket was raised as; absent otherwise>
   real Gherkin invites someone to point Cucumber at it and then wants step
   definitions nobody asked for. More than about six means the milestone is too
   big — the same test the `XL` rule applies, reached from the other direction.
+- **Visual sign-off** is the grill's answer for a milestone that ships UI:
+  `no`, or the approved mockup and the widths its pages are judged at. Plan
+  renders the mockup at those widths; `execute` stops the milestone for the
+  user's yes on screenshots beside it.
 - **Log** is orchestrator-written and append-only — one line per transition, a
   timestamp and what happened. A failure line is the one with a fixed shape:
   gate, category, evidence, because it's all the retro reads. It exists because `Status`

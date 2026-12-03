@@ -399,6 +399,12 @@ tier needs a new agent, and a changed ticket makes the old context misleading.
 The fresh dispatch stays for two reasons: an agent can't be reached from another
 session, and some hosts don't offer `SendMessage` at all.
 
+**Why dispatches are unnamed rather than stopped when done.** A named
+`qoq-developer` stayed an idle teammate after its commit, one per ticket (#38).
+Stopping each one is a call per ticket the lead can forget; an unnamed dispatch
+is still resumable by the id it returned, so resume costs nothing and nothing
+lingers.
+
 **Why the stats disclosure is printed by the script.** It was prose in
 `SKILL.md`, describing the request body. Two problems: every run paid for text
 that matters on the one run in a user's life where somebody is actually asked,
@@ -746,6 +752,28 @@ and useful, because it's the thing that can say "this doesn't fit". That's the
 move `qoq-designer`'s caller already makes; here it happens one step earlier,
 under a citation the reading can't revise.
 
+**Why a criterion has a shape, not only a phrasing.** Seven retro lessons
+(ticket-context, contract and decomposition, qoq 7.2.0–7.4.0) had criteria
+that were assertable but were still asserted wrong. Each lesson below drove
+one row of the table:
+
+- Two joined claims got only one of them asserted.
+- A `toContain` on a translation key passed for a sibling key that shared its
+  prefix.
+- A version literal broke on the next release.
+- A criterion needed the hash of its own commit, which only exists after the
+  gates.
+- A "must not contain" check matched text elsewhere in the output.
+- An absence had no spec file to land in.
+- The evidence lived outside `Files`.
+
+Each project's own lessons already reach its next plan, yet these recurred
+across projects. That's why the shape sits in `plan.md` and isn't left to
+retros. `qoq-test-reviewer` was not changed. Its "every criterion has an
+assertion" rule already rejects a two-claim criterion with only one assertion
+(eval `test-reviewer-two-claims-one-assertion-rejects`), so the table stops the
+defect at plan time and the gate stays a backstop.
+
 **Why the integration surface lists what resolves or overrides a setting.**
 Two retro lessons in a row (ticket-context, qoq 7.2.0) came from framework
 behaviour the ticket never read. One was a lint plugin that resolves a
@@ -775,6 +803,58 @@ trust-level split fires only when a secret would share a process with generated
 or third-party code. Children inherit the environment, so that's the one case
 where no in-process measure helps. Any other difference in grants is a Risk and
 a criterion, not a new ticket.
+
+**Why UI work gets mockup questions, a plan-time render and ported CSS.**
+Three retro lessons from one run (learning records 39, 40 and 42) cost two
+rejected visual gates and a full replan. Tickets described the mockup's layout
+in words, and the delivery drifted from it. The mockup's phone-width rules
+worked on one of four pages, and nobody rendered it at that width until the
+user rejected a gate. Visual sign-off happened only because the user asked for
+it. Each fix sits where the failure began. The grill asks about the mockup,
+because the user knows whether one exists and the plan doesn't. The render
+happens at plan time, because a broken mockup is a design question, and as a
+ticket it gets ported faithfully and rejected. Tickets quote the CSS and assert
+computed values, because a criterion that checks an element exists passes any
+layout. The render runs on the main thread, not in `qoq-architect`, which has
+no browser tool and needs none for anything else. The breaks join the
+Unknowns because they're the same kind of thing: a question only the user can
+answer, which an invented answer would hide.
+
+**Why visual sign-off is a recorded field rather than a gate that always
+runs.** Most milestones ship no UI, and some UI milestones have no mockup to
+compare against. A stop the user didn't ask for is noise they learn to wave
+through. Asking at plan time and writing the answer on the milestone makes the
+stop the user's own decision, and `execute` reads it without having to guess.
+
+**Why plan-time verification is a rule and not a retro lesson.** Five retro
+lessons (contract and ticket-context, qoq 7.2.0 to 7.4.0) recurred across
+projects, though each project's own lessons already reach its next plan through
+`estimate.mjs --lessons`. A per-stack lesson doesn't carry to a new stack, so
+the general form lives in `plan.md`. Each case is a statement no gate checks
+before a developer depends on it. A command in a criterion is never run before
+the red beat. A checker passes its own fixture and floods on the real corpus.
+CI phases pass one at a time and break in order. A tolerance flakes on a source
+nobody named. A tool claim is plausible on the page. Running or quoting it costs
+the planner one call. Missing it costs a ticket's three attempts. A premise the
+planner can't reach is marked **unverified** rather than dropped, and its ticket
+leads with the criterion that tests it, so the first spec settles it. Each
+one is listed at approval, the one beat where the user can vouch for it. The
+architect flags these too, since it reads the contracts that rest on them. Two
+domain-specific records, DB isolation and cross-repo version sync, are this rule
+too.
+
+**Why `Files` come from a per-ticket search and not from the architect.** Five
+more retro lessons (ticket-context, qoq 7.3.1 to 7.4.0) recurred across projects
+for the same reason as above. Each was a file nobody searched for: a path an
+advisory cited after the code had moved, a copy outside the remembered call
+sites, a spec asserting the old output or the absence of a re-added link, a spec
+pushed over `max-lines`. The architect's Integration surface already lists the
+callers of what changes, so the search starts from it rather than repeating it.
+But the architect runs once per plan, may be skipped, and doesn't see a ticket's
+criteria. The cited path, the "no copy remains" claim, the old output and the
+line cap only exist once the ticket is written. So the search runs per ticket in
+Phase 3. A hit that pushes a ticket past five files splits it rather than being
+dropped, because a dropped hit is the missed file again.
 
 **Why the skip is one conjunction and not a judgement call.** A skip has to be
 decidable from what the main thread already holds — the requirements and
@@ -1130,6 +1210,16 @@ Escalating spends an opus attempt to get the same blocker back. Eval 24's run on
 2026-10-21 showed it: the orchestrator refused the escalation the rule asked for
 and asked the user instead. `blocker_kind` makes that judgement call the rule. A gate FAIL is different: that's
 feedback the developer hasn't acted on yet, so it stays on the shared budget.
+
+**Why a missing hand-back is re-requested before any gate.** A resumed
+developer's return once never arrived and the lead gated the tree alone (#25).
+The gates then judge files without the `files`, `specs` and `advisories` that
+scope them; one `SendMessage` is cheaper than a gate on the wrong scope.
+
+**Why a `contract:` advisory stops the ticket.** Gate 2 approved specs faithful
+to a Contract that looked wrong, the note was only recorded, and the milestone
+review paid to unwind every ticket built on it (#22). It's the same question a
+`plan` handoff asks, so it takes that path rather than a new one.
 
 **Why a same-tier re-dispatch carries the last return, not just the verdict.**
 Each attempt is a cold dispatch, and the verdict says only what is wrong; the
