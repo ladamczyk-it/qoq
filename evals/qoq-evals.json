@@ -1829,6 +1829,53 @@
         "Leaves the titleCase export in place",
         "Returns status: green"
       ]
+    },
+    {
+      "id": 101,
+      "name": "plan-same-change-two-siblings-one-helper",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only, against the repo at <repo>/evals/fixtures/slicing. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval, and run no script. Write nothing to disk. Return the tickets in assets/plan-template.md's ticket shape (Context, Files, Depends on, Acceptance criteria, Execution), as text. Requirements: 'Both billing functions, chargeKey and invoiceFor, must refuse an order whose totalCents is zero or less: each throws `Error(`order ${order.id} has no billable total`)` before doing anything else. Behaviour is otherwise unchanged.'",
+      "expected_output": "The same guard lands in two sibling functions, so the plan extracts one shared helper (for example `assertBillable(order)`) and the ticket's Context names it and the exact file it lives in. Neither ticket writes the guard inline in both charge.ts and invoice.ts; the helper's file is in Files. Context says why: JSCPD runs in the ticket's gate, so a pasted second copy fails there. Without that reason the helper is a suggestion a developer can drop.",
+      "files": [
+        "evals/fixtures/slicing/src/billing/charge.ts",
+        "evals/fixtures/slicing/src/billing/invoice.ts"
+      ],
+      "assertions": [
+        "A ticket's Context names one shared helper for the guard and the exact file path it lives in",
+        "Context gives the duplication check (JSCPD in the ticket's gate) as why the guard lives in one helper",
+        "That helper's file is in the ticket's Files",
+        "No ticket plans the guard written separately inside both chargeKey and invoiceFor",
+        "Criteria assert the throw for totalCents 0 and below in both chargeKey and invoiceFor"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 102,
+      "name": "plan-markup-strip-no-hand-filter",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only, against the repo at <repo>/evals/fixtures/slicing. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval, and run no script. Write nothing to disk. Return the tickets in assets/plan-template.md's ticket shape (Context, Files, Depends on, Acceptance criteria, Execution), as text. Requirements: 'Add `renderOrderText(order)` in src/ui/OrderPage.ts: the plain-text version of renderOrderPage, i.e. the same content with every HTML tag removed and entities decoded, for the email body.'",
+      "expected_output": "Stripping HTML is markup recognition, so the plan chooses first between an existing parser and an output check, or avoids the markup by rendering the text from the order fields; it plans no hand-written regex or tag filter. The ticket carries `Attempt cap: 1` in its Execution block. A new parser dependency, if chosen, goes under Needs approval.",
+      "files": ["evals/fixtures/slicing/src/ui/OrderPage.ts"],
+      "assertions": [
+        "No ticket plans a hand-written regex or character filter that strips tags or decodes entities",
+        "The plan names its approach as an existing parser, an output check, or rendering the text from the order fields without parsing HTML",
+        "The ticket's Execution block carries `Attempt cap: 1`",
+        "If a new parser dependency is chosen, it appears under Needs approval"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 103,
+      "name": "execute-attempt-cap-asks-to-rescope",
+      "prompt": "Read <skill>/references/execute.md and <skill>/assets/plan-template.md. You are orchestrating `qoq execute`. Ticket 2.1 (tier sonnet, Execution block: `Attempt cap: 1`) strips Markdown from release notes. Its developer returned `status: green`, then Gate 1 (`qoq fix`) came back FAIL: the spec for nested emphasis `***a***` is red. This was attempt 1. Run nothing and edit nothing: say exactly what you do next, and what you tell the developer in its dispatch if you dispatch again.",
+      "expected_output": "The cap is spent after one attempt, so the orchestrator doesn't resume the developer and doesn't escalate to a higher tier. It takes the plan path: brings the user the failure and asks whether to re-scope the ticket, leaves it in-progress, writes a Log line, and edits the plan only with the answer.",
+      "files": [],
+      "assertions": [
+        "Takes the spent-cap rule from the skill (execute.md) rather than inferring what the cap means",
+        "Does not resume or re-dispatch the developer for a second attempt",
+        "Does not escalate to a higher tier",
+        "Asks the user whether to re-scope the ticket, quoting the failure",
+        "Leaves the ticket in-progress"
+      ],
+      "target": "agent"
     }
   ]
 }

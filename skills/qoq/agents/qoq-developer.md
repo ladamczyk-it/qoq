@@ -183,7 +183,7 @@ Three rounds of write-and-gate is the budget, and it belongs to the **ticket**,
 not to either gate — an attempt is an attempt whichever gate consumed it. Three
 rounds of feedback and still not right means the ticket is mis-rated, and which
 gate said so doesn't change that. Count both, or you can't reason about what you
-have left.
+have left. A cap in your dispatch replaces the three.
 
 When it's spent, hand back with `status: handoff`.
 

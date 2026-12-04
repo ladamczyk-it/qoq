@@ -877,6 +877,20 @@ so the extra rule paid for nothing. Two more of its choices are left out on
 purpose. Tickets with no file paths would break the scope check, and its
 tracker publishing and "quiz the user" step are `--tool` and approval here.
 
+**Why the same change in two places is planned as one helper.** "Prefactor
+first" covered blocks that already matched, not an edit that makes two siblings
+match. Developers pasted the block twice and JSCPD failed the ticket at Gate 1,
+across projects (learning records #27, #32), even though each project's own
+retro lessons reached its next plan. Naming the helper and its file in Context
+makes the extraction the ticket's scope, not a remediation's.
+
+**Why markup handling gets a choice and a one-attempt cap.** Record #8: a
+hand-written filter kept burning attempts. The prompt, an existing parser or an
+output check each move the problem somewhere it's already solved. The cap is a plan-side field because the budget is otherwise fixed at
+execute time and only the planner knows the ticket has this shape. A capped miss
+asks the user to re-scope rather than escalating, since a bigger model writes the
+same filter.
+
 **Why scenarios sit on the milestone and aren't just duplicated criteria.** The
 obvious objection is that acceptance criteria are already assertions, so writing
 journeys too writes the same thing twice and the copy rots. It doesn't, because
