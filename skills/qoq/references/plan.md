@@ -195,6 +195,11 @@ this brief goes to `agy` first, as role `explore` in session `explore`
 ([agy.md](agy.md)). The `Explore` subagent stays the fallback. Close the
 session once the findings are in hand, before the architect starts.
 
+Its return is a **context pack**, and a `use` verdict means the validator found
+every excerpt verbatim in its file at its range. So read the pack and **don't
+re-open what it quotes**. Open only what it doesn't cover. The pack goes to the
+architect as `Explore`'s findings, verbatim.
+
 ### Render the mockup at the judged widths
 
 When a **Visual sign-off** names a mockup, open each of its pages at each of

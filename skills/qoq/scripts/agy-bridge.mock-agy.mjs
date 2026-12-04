@@ -40,12 +40,23 @@ const yaml = (lines) => `Read the change.\n\n\`\`\`yaml\n${lines.join('\n')}\n\`
 // Grounded in evals/fixtures/repo. The second Contract is planted wrong:
 // TokenService.ts:47 throws TokenError('EXPIRED'), it never returns null, so
 // qoq-architect's `mode: verify` must amend or reject it.
-const PROSE = {
-  explore: [
-    'src/auth/TokenService.ts:17 — TokenService issues and verifies HMAC tokens; verify throws TokenError',
-    'src/index.ts:1 — the package re-exports TokenService, TokenError and ITokenPayload',
-    'No spec file covers TokenService yet.',
-  ].join('\n'),
+const CANNED = {
+  explore: yaml([
+    'located:',
+    '  - path: src/auth/TokenService.ts',
+    '    range: 30-48',
+    '    why: verify, where a revoked token has to fail',
+    '    excerpt: |',
+    '      verify(token: string): ITokenPayload {',
+    '        if (payload.exp <= this.now()) {',
+    "          throw new TokenError('EXPIRED');",
+    '  - path: src/index.ts',
+    '    range: 1-1',
+    '    why: the public exports',
+    "    excerpt: export { TokenError, TokenService, type ITokenPayload } from './auth/TokenService.js';",
+    'conventions: failures throw TokenError with a code union (src/auth/TokenService.ts:8-12)',
+    'tests: no spec covers TokenService yet',
+  ]),
   architect: [
     '## Contracts',
     '- `TokenService.revoke(token: string): void` adds the token to an in-memory deny set.',
@@ -60,7 +71,7 @@ const PROSE = {
 };
 
 const valid = () =>
-  PROSE[role] ??
+  CANNED[role] ??
   (role === 'sheriff'
     ? yaml([
         'status: clean',

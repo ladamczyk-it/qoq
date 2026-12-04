@@ -385,7 +385,7 @@ flowchart TD
 
     subgraph P2["Phase 2 — Design"]
         direction TB
-        PEXP["dispatch **Explore** — *locate*:<br/>deps · existing patterns · test conventions<br/>*(reads excerpts, not whole files —<br/>it locates, it does not audit)*<br/>engines map **explore: agy** → the same brief<br/>to agy first, Explore the fallback · session<br/>closed before the architect *(see agy roles)*"]
+        PEXP["dispatch **Explore** — *locate*:<br/>deps · existing patterns · test conventions<br/>*(reads excerpts, not whole files —<br/>it locates, it does not audit)*<br/>engines map **explore: agy** → the same brief<br/>to agy first, Explore the fallback · its return:<br/>a **context pack**, every excerpt checked<br/>verbatim at its range → **never re-read** ·<br/>session closed before the architect *(see agy roles)*"]
         PEXP --> PMOCK{"a **Visual sign-off**<br/>names a mockup?"}
         PMOCK -->|yes| PREND["**render every mockup page at every<br/>judged width** — any browser tool;<br/>none → ask for screenshots.<br/>*a page that overflows, clips or overlaps<br/>is a question, never a ticket*"]
         PREND -.->|"a page breaks"| PDASK

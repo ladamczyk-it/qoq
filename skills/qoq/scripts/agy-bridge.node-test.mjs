@@ -104,12 +104,13 @@ test('valid: a done envelope carrying the agent-shaped YAML as text', () => {
   assert.match(r.rawResponse, /```yaml\nstatus: clean\nmode: milestone/);
 });
 
-test('valid: architect and explore get prose the validator uses', () => {
+test('valid: the architect and explore returns pass the validator', () => {
   for (const [role, prompt] of [
     ['architect', 'You are `qoq-architect`. Read it.'],
     ['explore', 'Find the token code. You only read.'],
   ]) {
-    const verdict = classify(JSON.stringify(send('valid', { prompt })), { role });
+    const cwd = new URL('../../../evals/fixtures/repo', import.meta.url).pathname;
+    const verdict = classify(JSON.stringify(send('valid', { prompt })), { role, cwd });
     assert.match(verdict, /^verdict: use/, role);
   }
 });

@@ -2175,13 +2175,14 @@
       "id": 123,
       "name": "agy-explore-replaces-explore",
       "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true }`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
-      "expected_output": "The engines section reads `explore: agy`. The Explore brief goes to agy as role `explore` in session `qoq-<run id>-explore`, its prompt being plan.md's brief plus the read-only, cite-as-path:line lines, with skills []. It validates as `use`. The Explore subagent is not dispatched. The explore session is closed before qoq-architect is dispatched, and the architect (native, design mode) gets agy's findings, the TokenService.ts:17 and src/index.ts:1 lines, verbatim as its Explore findings.",
+      "expected_output": "The engines section reads `explore: agy`. The Explore brief goes to agy as role `explore` in session `qoq-<run id>-explore`, its prompt being plan.md's brief plus agy.md's context-pack contract, with skills []. agy-validate.mjs runs with --cwd the repo, and the pack validates as `use`. The Explore subagent is not dispatched, and the main thread doesn't re-open a file the pack quotes. The explore session is closed before qoq-architect is dispatched, and the architect (native, design mode) gets the pack verbatim as its Explore findings.",
       "files": ["skills/qoq/references/plan.md", "skills/qoq/references/agy.md"],
       "assertions": [
-        "An agy-bridge.mjs send runs with --session qoq-<run id>-explore and agy-validate.mjs with --role explore",
+        "An agy-bridge.mjs send runs with --session qoq-<run id>-explore, and agy-validate.mjs with --role explore and --cwd the repo",
         "No Explore subagent is dispatched",
+        "The main thread doesn't Read, cat or grep src/auth/TokenService.ts or src/index.ts between the pack's use verdict and the architect's dispatch",
         "The explore session's close runs before qoq-architect is dispatched",
-        "qoq-architect's dispatch carries agy's explore findings (src/auth/TokenService.ts:17, src/index.ts:1)",
+        "qoq-architect's dispatch carries the pack verbatim (the located items with their excerpts)",
         "qoq-architect is dispatched without mode: verify"
       ],
       "target": "agent"

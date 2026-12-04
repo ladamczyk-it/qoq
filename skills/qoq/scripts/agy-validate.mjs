@@ -6,6 +6,7 @@
 //   node <skill>/scripts/agy-bridge.mjs --session <s> send --stdin < <payload> \
 //     | node <skill>/scripts/agy-validate.mjs \
 //         --role sheriff|review-spec|review-standards|architect|explore [--mode <mode>] [--followup]
+//         [--cwd <repo>]   (explore: where its excerpts are checked)
 //
 // `--followup` marks the answer to agy.md's one follow-up (or a resumed
 // question or permission): whatever would earn another one is a fallback, so
@@ -17,19 +18,22 @@
 //   reason: <one line>
 //   conversation: <agyConversationId>   tokens: <n>
 //   ---
-//   <the YAML block (use), the whole prose return (use, architect and explore),
+//   <the YAML block (use, explore's pack included), the whole prose return (use, architect),
 //    the question (ask), or the requested paths (permission)>
 //
 // The YAML check is key presence and enum values, line by line, against each
 // agent's **What you return** block — no YAML parser, since skill scripts
-// import nothing. The architect and Explore return prose, not YAML: the
-// architect's four sections in order, Explore anything non-empty. Both are
-// checked for file links, since what they cite lands in ticket Context.
+// import nothing. The architect returns prose: its four sections in order, with
+// no file links, since what it cites lands in ticket Context. Explore returns a
+// context pack (agy.md), and every excerpt in it must be in its file at its
+// range: a pack that passes is read as true, which is what lets the main thread
+// skip re-reading what it quotes.
 // agy-validate.node-test.mjs fails when an agent file's block and these tables
 // drift apart.
 // ponytail: no real YAML parse; vendor a parser if evals show a malformed return passing.
 
 import { readFileSync, realpathSync } from 'node:fs';
+import { isAbsolute, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TOP = {
@@ -117,7 +121,7 @@ export const ROLES = {
     category: ['standards', 'maintainability'],
   },
   architect: { sections: ['Contracts', 'Integration surface', 'Risks', 'Unknowns'] },
-  explore: { sections: [] },
+  explore: { pack: true },
 };
 
 export const REQUIRED = { TOP, FINDING };
@@ -270,6 +274,87 @@ export const checkProse = (text, roleName) => {
   return null;
 };
 
+// The `located` items, each `{ path, range, excerpt }`; `excerpt: |` takes the
+// lines indented under it.
+const packItems = (body) =>
+  findingItems(body.replaceAll(/^([ \t]*)- path:/gm, '$1- id:')).map((item) => {
+    const lines = item.replace(/^- id:/, 'path:').split('\n');
+    const at = lines.findIndex((line) => /^\s*excerpt:/.test(line));
+    let excerpt = at === -1 ? undefined : unquote(lines[at].replace(/^\s*excerpt:/, ''));
+    if (excerpt === '|' || excerpt === '|-') {
+      const indent = lines[at].search(/\S/);
+      const block = [];
+      for (const line of lines.slice(at + 1)) {
+        if (line.trim() && line.search(/\S/) <= indent) {
+          break;
+        }
+        block.push(line);
+      }
+      excerpt = block.join('\n');
+    }
+    const head = lines.join('\n');
+    return { path: unquote(scalar(head, 'path')), range: unquote(scalar(head, 'range')), excerpt };
+  });
+
+const trimmed = (text) =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+// Every non-blank excerpt line, in order, inside the cited range of the file.
+const checkExcerpt = ({ path, range, excerpt }, cwd) => {
+  if (!path || !range || excerpt === undefined) {
+    return `${path || 'an item'} is missing path, range or excerpt`;
+  }
+  if (isAbsolute(path) || normalize(path).startsWith('..')) {
+    return `${path} is not repo-relative`;
+  }
+  const [start, end = start] = range.split('-').map(Number);
+  let file;
+  try {
+    file = readFileSync(join(cwd, path), 'utf8').split('\n');
+  } catch {
+    return `${path} doesn't exist`;
+  }
+  if (!(start >= 1 && end >= start && end <= file.length)) {
+    return `${path}:${range} is outside the file`;
+  }
+  const want = trimmed(excerpt);
+  const have = trimmed(file.slice(start - 1, end).join('\n'));
+  let next = 0;
+  for (const line of have) {
+    if (line === want[next]) {
+      next += 1;
+    }
+  }
+  return want.length > 0 && next === want.length
+    ? null
+    : `${path}:${range} doesn't contain its excerpt verbatim`;
+};
+
+/** @returns {string | null} what is wrong with explore's pack, or null when it holds */
+export const checkPack = (yaml, cwd) => {
+  if (yaml.includes('file://') || yaml.includes('](')) {
+    return 'a location is a link, not a repo-relative path';
+  }
+  const top = topLevel(yaml);
+  const missing = ['located', 'conventions', 'tests'].filter((key) => !top.has(key));
+  if (missing.length > 0) {
+    return `missing ${missing.join(', ')}`;
+  }
+  if (!cwd) {
+    return 'no --cwd to check the excerpts against';
+  }
+  for (const item of packItems(top.get('located'))) {
+    const wrong = checkExcerpt(item, cwd);
+    if (wrong) {
+      return wrong;
+    }
+  }
+  return null;
+};
+
 /** @returns {string | null} what is wrong with the block, or null when it holds */
 export const checkYaml = (yaml, roleName, mode) => {
   const role = ROLES[roleName];
@@ -309,7 +394,7 @@ const out = (verdict, code, reason, envelope = {}, body = '') =>
     body,
   ].join('\n');
 
-const classifyDone = (envelope, { role, mode, followup }, retry) => {
+const classifyDone = (envelope, { role, mode, followup, cwd }, retry) => {
   if (ROLES[role].sections) {
     const wrong = checkProse(envelope.rawResponse, role);
     return wrong
@@ -319,6 +404,12 @@ const classifyDone = (envelope, { role, mode, followup }, retry) => {
   const yaml = lastYamlBlock(envelope.rawResponse);
   if (yaml === null) {
     return retry('MALFORMED', 'no ```yaml block at the end of the return');
+  }
+  if (ROLES[role].pack) {
+    const wrong = checkPack(yaml, cwd);
+    return wrong
+      ? retry('MALFORMED', wrong)
+      : out('use', 'OK', 'the pack validates', envelope, yaml);
   }
   const problem = checkYaml(yaml, role, mode);
   if (problem) {
@@ -373,7 +464,7 @@ const parse = (stdout) => {
 };
 
 /** One envelope (the bridge's whole stdout) → the next step, per agy.md's table. */
-export const classify = (stdout, { role, mode, followup = false }) => {
+export const classify = (stdout, { role, mode, followup = false, cwd }) => {
   const envelope = parse(stdout);
   if (!envelope) {
     return out('downgrade', 'BRIDGE_FAILURE', 'the bridge printed no JSON envelope');
@@ -385,7 +476,7 @@ export const classify = (stdout, { role, mode, followup = false }) => {
       : out('followup', code, reason, envelope);
 
   const verdict = {
-    done: () => classifyDone(envelope, { role, mode, followup }, retry),
+    done: () => classifyDone(envelope, { role, mode, followup, cwd }, retry),
     needs_permission: () => classifyPermission(envelope, followup),
     cancelled: () => out('fallback', 'CANCELLED', envelope.cancelReason ?? 'cancelled', envelope),
     error: () => classifyError(envelope, retry),
@@ -422,7 +513,7 @@ if (
       // nothing piped: the bridge never ran
     }
     process.stdout.write(
-      `${classify(stdin, { role, mode: flag('mode'), followup: args.includes('--followup') })}\n`
+      `${classify(stdin, { role, mode: flag('mode'), followup: args.includes('--followup'), cwd: flag('cwd') })}\n`
     );
   }
 }

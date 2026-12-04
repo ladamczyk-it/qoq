@@ -1776,9 +1776,21 @@ check, and the fallback is the architect designing, as with the flag off.
 
 **Why `explore` is replaced outright.** `Explore` locates and the architect
 audits what it located, so a weak locate is caught one step later by an agent
-that reads files. Its return is prose, so the validator checks only that it isn't
-empty and cites no file links: the links break ticket `Context`, where the
-architect's citations end up.
+that reads files.
+
+**Why `explore` returns a verified context pack, not prose.** Prose pointers
+can't be trusted, so the main thread re-read every file they named and the
+replacement saved little (eval 123). A pack quotes the lines that matter, and
+the validator checks each excerpt verbatim in its file at its range. A pack
+that passes is known to be true, so plan.md can say "don't re-open what it
+quotes". The excerpt check reuses the sheriff's anchor idea: the model claims
+and a script verifies, so no model judgment is needed. A tree-sitter repo map
+or a code-intelligence index would find callers more exactly, but each is a
+dependency the skill's scripts don't take, and a fixture-sized repo doesn't
+need either. The same check is why `agy` may fan out to its own subagents
+while exploring. Only the returned pack is trusted, and it is verified whatever
+produced it. A fan-out that runs past `timeoutMs` ends in the native fallback,
+so a slow fan-out costs both runs' wall time.
 
 **Why the verifier isn't told who proposed.** The native-agents rule holds: a
 brief that names the engine invites the verdict to be about the engine.

@@ -78,7 +78,7 @@ through the validator, with the Bash timeout at 600000:
 
 ```bash
 node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin < <payload> \
-  | node <skill>/scripts/agy-validate.mjs --role <role> [--mode <mode>]
+  | node <skill>/scripts/agy-validate.mjs --role <role> [--mode <mode>] [--cwd <repo>]
 ```
 
 ```json
@@ -93,7 +93,8 @@ node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin <
 ```
 
 `--mode` is the sheriff's or reviewer's dispatch mode; `architect` and
-`explore` take none. `skills` is `["code-review"]` for both reviewer axes,
+`explore` take none. `explore` takes `--cwd`, the payload's `cwd`: the validator
+checks every excerpt against the files there. `skills` is `["code-review"]` for both reviewer axes,
 `["codebase-design"]` for the architect, and `[]` for the sheriff and explore.
 Two axes go out in one message, like the native pair: they only read.
 
@@ -112,20 +113,37 @@ Run git commands in your workspace directory, without -C.
 
 `architect` returns its four sections as prose, so the first lines' "end on that
 one ```yaml block" becomes "return its four sections, in order". `explore` has no
-agent file to read. Its prompt is plan.md's `Explore` brief, then: "You only
-read. Cite locations as repo-relative `path:line`, never as links. Run git
-commands in your workspace directory, without -C."
+agent file to read. Its prompt is plan.md's `Explore` brief, then this, which
+is its whole return contract:
+
+````
+You only read. Run git commands in your workspace directory, without -C.
+End on one ```yaml block, your entire output, a context pack:
+
+located:            # every file, caller, spec and pattern the work touches
+  - path: <repo-relative path>
+    range: <start>-<end>
+    why: <what it is to this work>
+    excerpt: |
+      <the lines that matter, copied verbatim from that range>
+conventions: <the patterns the surrounding code uses, each with path:line>
+tests: <the test conventions in that area, or that none exist>
+
+Quote what a designer needs to read, not whole files. An excerpt that isn't
+in its file at its range fails the whole return. Fan out to subagents if it
+helps: only the pack you return counts, and every excerpt is checked.
+````
 
 ## The validator's verdict
 
-| `verdict`    | Do                                                                                                                                                                                                                                                                                                                          |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `use`        | The block after `---` is the agent's return. Route it exactly as the reference says.                                                                                                                                                                                                                                        |
-| `followup`   | One `send` on the same session, then validate with `--followup`. `MALFORMED`: "Your return didn't validate: `<reason>`. Reply with the corrected ```yaml block only." (`architect`, `explore`: "the corrected return only".) `ACTION_DENIED`: "Your last action was denied. Don't retry it; answer from what you can read." |
-| `ask`        | The reference's question step: ask the user the text after `---`, and write any context line it keeps. Then `send` only the answer on the same session, validated with `--followup`. A fallback after it carries the answer in the native brief.                                                                            |
-| `permission` | Ask the user about the paths after `---`. Yes → resend the full payload on the same session with those directories added to `addDirs`, validated with `--followup`. No → the fallback.                                                                                                                                      |
-| `fallback`   | Close the session, then the native dispatch.                                                                                                                                                                                                                                                                                |
-| `downgrade`  | Close the session, then the native dispatch, and the map's downgrade above.                                                                                                                                                                                                                                                 |
+| `verdict`    | Do                                                                                                                                                                                                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `use`        | The block after `---` is the agent's return. Route it exactly as the reference says.                                                                                                                                                                                                                             |
+| `followup`   | One `send` on the same session, then validate with `--followup`. `MALFORMED`: "Your return didn't validate: `<reason>`. Reply with the corrected ```yaml block only." (`architect`: "the corrected return only".) `ACTION_DENIED`: "Your last action was denied. Don't retry it; answer from what you can read." |
+| `ask`        | The reference's question step: ask the user the text after `---`, and write any context line it keeps. Then `send` only the answer on the same session, validated with `--followup`. A fallback after it carries the answer in the native brief.                                                                 |
+| `permission` | Ask the user about the paths after `---`. Yes → resend the full payload on the same session with those directories added to `addDirs`, validated with `--followup`. No → the fallback.                                                                                                                           |
+| `fallback`   | Close the session, then the native dispatch.                                                                                                                                                                                                                                                                     |
+| `downgrade`  | Close the session, then the native dispatch, and the map's downgrade above.                                                                                                                                                                                                                                      |
 
 A `followup` verdict on a `--followup` call never happens: the validator turns
 it into `fallback`, so `agy` gets one second chance per call and no loop.

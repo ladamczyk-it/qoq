@@ -290,14 +290,57 @@ test('architect: four sections in order are used whole; a missing or reordered o
   assert.match(classify(prose(linked), { role: 'architect' }), /a location is a link/);
 });
 
-test('explore: any non-empty return without links is used; empty is malformed', () => {
-  assert.match(classify(prose('src/a.ts:3 — the handler'), { role: 'explore' }), /^verdict: use/);
-  assert.deepEqual(verdict(prose('  \n'), { role: 'explore', mode: undefined }), [
-    'followup',
-    'MALFORMED',
-  ]);
-  assert.deepEqual(
-    verdict(prose('see [a](/abs/src/a.ts)'), { role: 'explore', mode: undefined, followup: true }),
-    ['fallback', 'MALFORMED']
+const FIXTURE = new URL('../../../evals/fixtures/repo', import.meta.url).pathname;
+const pack = (located) =>
+  done(
+    [
+      'located:',
+      ...located,
+      'conventions: failures throw TokenError (src/auth/TokenService.ts:8-12)',
+      'tests: none',
+    ].join('\n')
   );
+const item = (path, range, excerpt) => [
+  `  - path: ${path}`,
+  `    range: ${range}`,
+  '    why: w',
+  ...(excerpt.includes('\n')
+    ? ['    excerpt: |', ...excerpt.split('\n').map((line) => `      ${line}`)]
+    : [`    excerpt: ${excerpt}`]),
+];
+const explore = (stdout, followup = false) =>
+  verdict(stdout, { role: 'explore', mode: undefined, cwd: FIXTURE, followup });
+
+test('explore: a pack whose excerpts are in their files at their ranges is used', () => {
+  const good = pack([
+    ...item(
+      'src/auth/TokenService.ts',
+      '30-48',
+      "verify(token: string): ITokenPayload {\n  throw new TokenError('EXPIRED');"
+    ),
+    ...item(
+      'src/index.ts',
+      '1-1',
+      "export { TokenError, TokenService, type ITokenPayload } from './auth/TokenService.js';"
+    ),
+  ]);
+  assert.deepEqual(explore(good), ['use', 'OK']);
+  assert.deepEqual(explore(pack([])), ['use', 'OK']);
+});
+
+test('explore: an excerpt not in its range, a bad path, or a missing key is malformed', () => {
+  for (const bad of [
+    pack(item('src/auth/TokenService.ts', '1-10', "throw new TokenError('EXPIRED');")),
+    pack(item('src/auth/TokenService.ts', '30-48', 'return null;')),
+    pack(item('src/auth/TokenService.ts', '30-999', 'verify(token: string): ITokenPayload {')),
+    pack(item('src/nope.ts', '1-1', 'x')),
+    pack(item('/etc/hosts', '1-1', 'x')),
+    pack(item('../outside.ts', '1-1', 'x')),
+    done('located: []\ntests: none'),
+  ]) {
+    assert.deepEqual(explore(bad), ['followup', 'MALFORMED']);
+  }
+  assert.deepEqual(explore(pack(item('src/nope.ts', '1-1', 'x')), true), ['fallback', 'MALFORMED']);
+  const noCwd = classify(pack([]), { role: 'explore' });
+  assert.match(noCwd, /no --cwd/);
 });
