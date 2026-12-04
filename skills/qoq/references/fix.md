@@ -57,9 +57,9 @@ root. Write `<skill>` as the absolute path SKILL.md gives for it, never a relati
 `.claude/skills/qoq`. A plugin install has no copy there, and `$CLAUDE_PROJECT_DIR`
 isn't set in the shell. It runs the
 project's `qoq:check`, reuses reports only when they're demonstrably current,
-and prints the digest. Never run `npx qoq --check` or `npm run qoq:check` in its
-place: you'd lose the reuse rules and the stale-report cleanup, and you'd get
-thousands of report lines instead of a digest.
+and prints the digest. The skill's hook refuses `npx qoq --check` and `npm run
+qoq:check` by hand: they skip the reuse rules and the stale-report cleanup, and
+print thousands of report lines instead of a digest.
 
 **Exit 0 is clean, exit 3 is findings, and anything else is no verdict**, never
 PASS. 2 means the project has no `qoq:check`, the build failed, the CLI

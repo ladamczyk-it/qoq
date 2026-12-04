@@ -154,7 +154,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    CHK["run the **check** form, one Bash call<br/>`node &lt;skill&gt;/scripts/check.mjs<br/>&lt;report dir&gt; [--skip-knip] [&lt;scope&gt;]`<br/>*no agent: copying commands needs no model*"]
+    CHK["run the **check** form, one Bash call<br/>`node &lt;skill&gt;/scripts/check.mjs<br/>&lt;report dir&gt; [--skip-knip] [&lt;scope&gt;]`<br/>*no agent: copying commands needs no model*<br/>*`npx qoq --check` / `npm run qoq:check`<br/>by hand: the skill's hook refuses it*"]
 
     subgraph CHECKER["check.mjs *(everything the script does)*"]
         direction TB

@@ -324,6 +324,19 @@ boundary: a script written to disk and run with `node` still passes, because
 one-liner reached for to parse a report, which bump.md now routes to the Read
 tool instead.
 
+**Why the hook refuses the check run by hand, and doesn't run it itself.** In
+three plugin `execute` runs (2026-11-19, 2026-11-21 ×2) the orchestrator gated
+tickets with `npm run qoq:check | tail`, `npx qoq --check` or a hand-built
+`npx qoq --check --json --skip-knip`, beside `check.mjs` calls in the same
+session: prose alone didn't hold. Learning record #48 asked for the inverse, a
+hook that runs the check before and after `fix`. No hook event marks a command
+starting or ending, the check reruns at the top of every loop, and the scope,
+the `ticket` form and `<skill>` are known only to the agent, so a runner hook
+would guess all three and hand back hook feedback where the loop reads a digest.
+Refusing the substitute is one regex in `npx-guard.mjs` and leaves `check.mjs`
+the only runner. `check.mjs` spawns `npm run qoq:check` itself, outside the
+Bash tool, so the hook never sees it.
+
 **Why `allowed-tools` leaves some git and npm commands to prompt.** It
 pre-approves what the commands run constantly. `git checkout` and `git restore`
 aren't on it, because either one throws away uncommitted work with no undo, and

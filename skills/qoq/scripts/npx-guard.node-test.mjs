@@ -46,14 +46,17 @@ test('a root with no script behind it fails closed', () => {
 
 test('lets qoq and non-npx commands through', () => {
   for (const command of [
-    'npx qoq --check --json',
     'npx qoq',
+    'npx qoq eslint prettier',
     'npx --yes qoq staged src/a.ts',
     'cd packages/cli && npx qoq --fix',
     'npm test',
     'npm run test:execute -- src/a.spec.ts',
     'echo npxfoo',
-    'npm exec -- qoq --check',
+    'npm exec -- qoq staged --json src/a.ts',
+    'node /skill/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report',
+    'npm run qoq:fix',
+    'git commit -m "x" && npm run qoq:checker',
     'node /skill/scripts/entry.mjs --project . --command fix',
     'node --version',
     'node -r ./setup.mjs script.mjs --print-only',
@@ -92,6 +95,21 @@ test("blocks inline node code, so the allowlist can't be stepped around", () => 
     const { status, stderr } = guard(command);
     assert.equal(status, 2, command);
     assert.match(stderr, /never inline code/);
+  }
+});
+
+test('blocks the check run by hand, pointing at check.mjs', () => {
+  for (const command of [
+    'npx qoq --check',
+    'npx qoq --check --json --skip-knip > out.json',
+    'cd cv && npx --yes qoq --skip-npm --check',
+    'npm exec -- qoq --check',
+    'npm run qoq:check 2>&1 | tail -15',
+    'npm run qoq:check -- --json',
+  ]) {
+    const { status, stderr } = guard(command);
+    assert.equal(status, 2, command);
+    assert.match(stderr, /check\.mjs/);
   }
 });
 
