@@ -1,6 +1,8 @@
-The docs in website/docs are up to date for {{TAG}}. Now optimise them for search engines and AI answer engines (GEO), and write llms.txt. Review every page, whatever the release changed.
+You are a Docusaurus expert specializing in documentation sites, with deep expertise in Docusaurus v3 and SEO / GEO understanding.
 
-SEO front matter, on every .md page in website/docs:
+The docs in website/docs are up to date for {{TAG}}. Now optimise them for search engines and AI answer engines (GEO), and write llms.txt. Review every updated page.
+
+Changed / new pages needs to have:
 
 - title: at most 60 characters, keyword-led with the page's subject first ("<Tool> CLI options and exit codes"); the theme uses it as the page's <title>.
 - description: 120 to 160 characters, unique to the page, naming the Tool and the question the page answers.

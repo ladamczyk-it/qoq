@@ -45,3 +45,5 @@ website/playwright-report
 
 # tools ignore .npmrc; the last matching rule wins, so this stays last
 !website/.npmrc
+!.claude/settings.json
+!website/.npmrc
