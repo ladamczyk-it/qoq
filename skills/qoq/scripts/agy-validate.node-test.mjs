@@ -244,3 +244,60 @@ test('the CLI reads stdin, and a bad role is a fallback, not a crash', () => {
   assert.match(run(['--role', 'nope'], '').stdout, /^verdict: fallback\ncode: USAGE/);
   assert.equal(run(['--role', 'sheriff'], '').status, 0);
 });
+
+test("drift: the architect's sections are the ones its agent file returns, in order", () => {
+  const text = readFileSync(new URL('../agents/qoq-architect.md', import.meta.url), 'utf8');
+  const block = text.slice(text.indexOf('## What you return'));
+  const at = ROLES.architect.sections.map((name) => block.indexOf(`**${name}**`));
+  assert.ok(!at.includes(-1), `a section isn't named: ${at}`);
+  assert.deepEqual(
+    at,
+    [...at].sort((a, b) => a - b)
+  );
+});
+
+const prose = (rawResponse) =>
+  JSON.stringify({ ok: true, status: 'done', rawResponse, agyConversationId: 'c2' });
+const proposal = [
+  'codebase-design: not loaded',
+  '## Contracts',
+  '`getOrder(id, ownerId): Order | null`',
+  '**Integration surface** — `src/orders/route.ts:12`',
+  'Risks:',
+  '- `src/orders/db.ts:40` has no owner scope',
+  '## Unknowns',
+  '- Which statuses can an order be in?',
+].join('\n');
+
+test('architect: four sections in order are used whole; a missing or reordered one is malformed', () => {
+  const text = classify(prose(proposal), { role: 'architect' });
+  assert.match(text, /^verdict: use\ncode: OK/);
+  assert.match(text, /---\ncodebase-design: not loaded\n## Contracts/);
+  const noRisks = proposal.replace('Risks:', 'Hazards:');
+  assert.deepEqual(verdict(prose(noRisks), { role: 'architect', mode: undefined }), [
+    'followup',
+    'MALFORMED',
+  ]);
+  const reordered = `## Unknowns\n- q\n${proposal.replace('## Unknowns\n- Which statuses can an order be in?', '')}`;
+  assert.deepEqual(verdict(prose(reordered), { role: 'architect', mode: undefined }), [
+    'followup',
+    'MALFORMED',
+  ]);
+  const linked = proposal.replace(
+    '`src/orders/route.ts:12`',
+    '[route](file:///r/src/orders/route.ts#L12)'
+  );
+  assert.match(classify(prose(linked), { role: 'architect' }), /a location is a link/);
+});
+
+test('explore: any non-empty return without links is used; empty is malformed', () => {
+  assert.match(classify(prose('src/a.ts:3 — the handler'), { role: 'explore' }), /^verdict: use/);
+  assert.deepEqual(verdict(prose('  \n'), { role: 'explore', mode: undefined }), [
+    'followup',
+    'MALFORMED',
+  ]);
+  assert.deepEqual(
+    verdict(prose('see [a](/abs/src/a.ts)'), { role: 'explore', mode: undefined, followup: true }),
+    ['fallback', 'MALFORMED']
+  );
+});

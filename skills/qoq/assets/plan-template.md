@@ -29,6 +29,7 @@ them the other way. It's simply absent on a plan that never met a tracker.
 board; omit the whole field on a local plan>
 **Plan status:** draft | approved | in-progress | complete
 **Docs conventions:** <absent until a `qoq-scribe` question is answered>
+**Engines:** <absent unless an `agy` role was on — who explored and designed>
 **Security context:** <absent until a `qoq-sheriff` question is answered>
 **Review context:** <absent until a `qoq-reviewer` question is answered>
 **Signed off:** <absent until the user signs off a reviewed run> <YYYY-MM-DD>

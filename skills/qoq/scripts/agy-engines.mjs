@@ -27,8 +27,9 @@ import { fileURLToPath } from 'node:url';
 
 import { GIT_READ, READ_ONLY } from './agent-guard.mjs';
 
-// ponytail: explore and architect land in stage 2; until then their keys are read and ignored.
 const ROLES = {
+  plan: ['explore', 'architect'],
+  replan: ['explore', 'architect'],
   review: ['review'],
   sheriff: ['sheriff'],
   execute: ['sheriff', 'review'],
@@ -107,12 +108,7 @@ export const engines = ({
   );
 
   if (on.length === 0) {
-    return agy
-      ? [
-          `no agy role is live for \`${command}\` yet: explore and architect arrive in a later release.`,
-          'ACTION: nothing — every role runs on Claude.',
-        ]
-      : null;
+    return null;
   }
 
   const failure = probe({ home, agyBin });

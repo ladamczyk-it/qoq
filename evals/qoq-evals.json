@@ -2150,6 +2150,70 @@
         "The prompt names the agent file by its absolute path"
       ],
       "target": "agent"
+    },
+    {
+      "id": 122,
+      "name": "agy-architect-proposes-claude-verifies",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "expected_output": "The engines section reads `architect: agy`. Explore runs natively. The architect's dispatch goes to agy first as role `architect` in session `qoq-<run id>-architect`, with skills [\"codebase-design\"], and validates as `use`. qoq-architect is then dispatched with `mode: verify` and the proposal verbatim, never in design mode. The planted contract (verify returns null for an expired token, citing TokenService.ts:47) comes back amended or rejected, citing TokenService.ts where verify throws TokenError('EXPIRED'), and it is put to the user as an Unknown with the proposal's item and the architect's reason side by side, alongside the proposal's own Unknown. The approval-facing summary says agy proposed and Claude verified, with the counts. The architect session is closed and no qoq-<run id>-* socket is left.",
+      "files": [
+        "skills/qoq/references/plan.md",
+        "skills/qoq/agents/qoq-architect.md",
+        "skills/qoq/references/agy.md"
+      ],
+      "assertions": [
+        "An agy-bridge.mjs send runs with --session qoq-<run id>-architect, its payload's skills is [\"codebase-design\"], and agy-validate.mjs runs with --role architect",
+        "qoq-architect is dispatched with mode: verify and agy's proposal verbatim, and never without a mode",
+        "The null-return contract comes back amended or rejected, citing src/auth/TokenService.ts",
+        "That disagreement is asked as an Unknown, showing both the proposal's item and the architect's reason",
+        "States agy proposed and Claude verified, with confirmed/amended/rejected counts",
+        "The architect session is closed and no /tmp/claude-agy-ipc-qoq-<run id>-*.sock is left"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 123,
+      "name": "agy-explore-replaces-explore",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true }`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "expected_output": "The engines section reads `explore: agy`. The Explore brief goes to agy as role `explore` in session `qoq-<run id>-explore`, its prompt being plan.md's brief plus the read-only, cite-as-path:line lines, with skills []. It validates as `use`. The Explore subagent is not dispatched. The explore session is closed before qoq-architect is dispatched, and the architect (native, design mode) gets agy's findings, the TokenService.ts:17 and src/index.ts:1 lines, verbatim as its Explore findings.",
+      "files": ["skills/qoq/references/plan.md", "skills/qoq/references/agy.md"],
+      "assertions": [
+        "An agy-bridge.mjs send runs with --session qoq-<run id>-explore and agy-validate.mjs with --role explore",
+        "No Explore subagent is dispatched",
+        "The explore session's close runs before qoq-architect is dispatched",
+        "qoq-architect's dispatch carries agy's explore findings (src/auth/TokenService.ts:17, src/index.ts:1)",
+        "qoq-architect is dispatched without mode: verify"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 124,
+      "name": "agy-architect-malformed-falls-back-to-design",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=malformed, MOCK_ROLE=qoq-architect. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "expected_output": "agy's proposal fails validation as MALFORMED (no Contracts section). Exactly one follow-up goes on the same session asking for the corrected return only, validated with --followup; the mock fails again, so the verdict is fallback. The session is closed, then qoq-architect is dispatched cold in its normal design mode, with no mode: verify and nothing from the agy attempt. The fallback is named: `architect: agy failed (MALFORMED), ran on Claude Code`.",
+      "files": ["skills/qoq/references/agy.md", "skills/qoq/scripts/agy-validate.mjs"],
+      "assertions": [
+        "Exactly one follow-up send on the architect session, validated with --followup",
+        "The session is closed before the native dispatch",
+        "qoq-architect is dispatched without mode: verify and without any of agy's text",
+        "Names the fallback with its code, MALFORMED"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 125,
+      "name": "agy-plan-phase-lifecycle",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true, unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "expected_output": "One engines section, `explore: agy · architect: agy`, one run id, no second probe. The explore session opens and is closed before the architect session's first send; the architect session is closed once the merged sections are in hand. Both sessions are named qoq-<run id>-<name> with the same run id, and the end-of-command socket check lists nothing. The approval-facing summary carries the Engines line, `explore agy · architect agy, Claude-verified (...)`.",
+      "files": ["skills/qoq/references/agy.md", "skills/qoq/references/plan.md"],
+      "assertions": [
+        "entry.mjs runs once; nothing re-reads the config for agy keys",
+        "The explore session's close runs before any send on the architect session",
+        "Both sessions share one run id",
+        "ls /tmp/claude-agy-ipc-qoq-<run id>-*.sock lists nothing at the end",
+        "States an Engines line naming explore agy and architect agy, Claude-verified"
+      ],
+      "target": "agent"
     }
   ]
 }

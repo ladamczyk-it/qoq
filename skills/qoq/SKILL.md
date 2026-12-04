@@ -115,6 +115,7 @@ not a path.
 | `/qoq sheriff <PR link>`                       | any repo's PR, security → proposed comments            |
 | `/qoq review <PR link>`                        | any repo's PR vs its description → proposed comments   |
 | `/qoq sheriff\|review <scope> --agy`           | on Antigravity, Claude the fallback — experimental     |
+| `/qoq plan\|replan <…> --agy`                  | agy explores and proposes, Claude verifies — exp.      |
 | `/qoq feedback`                                | asks which command or agent it's about                 |
 | `/qoq feedback qoq-developer`                  | about that agent — any command, agent, or `qoq`        |
 
@@ -122,7 +123,7 @@ Each flag belongs to the command in its row, and that command's reference owns
 it. Three things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`,
 `--source` and `--agy` are experimental, each with a `future.unstable_skill_*` twin in
 `qoq.config` (`--agy`'s are `unstable_skill_agy_sheriff` and `…_review`, which
-`execute` follows too); the trackers need flag and twin both, and the flag alone is
+`execute` follows too, and `…_explore` and `…_architect` for `plan` and `replan`); the trackers need flag and twin both, and the flag alone is
 refused. `execute`'s security sweep and review run at every milestone, with no
 switch. `--decisions auto` is only for the two callers that can't stop to ask:
 `execute`'s milestone gate and `bump`. Neither `--tool` nor `--source` makes a

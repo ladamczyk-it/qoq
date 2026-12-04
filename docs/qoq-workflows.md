@@ -385,14 +385,21 @@ flowchart TD
 
     subgraph P2["Phase 2 — Design"]
         direction TB
-        PEXP["dispatch **Explore** — *locate*:<br/>deps · existing patterns · test conventions<br/>*(reads excerpts, not whole files —<br/>it locates, it does not audit)*"]
+        PEXP["dispatch **Explore** — *locate*:<br/>deps · existing patterns · test conventions<br/>*(reads excerpts, not whole files —<br/>it locates, it does not audit)*<br/>engines map **explore: agy** → the same brief<br/>to agy first, Explore the fallback · session<br/>closed before the architect *(see agy roles)*"]
         PEXP --> PMOCK{"a **Visual sign-off**<br/>names a mockup?"}
         PMOCK -->|yes| PREND["**render every mockup page at every<br/>judged width** — any browser tool;<br/>none → ask for screenshots.<br/>*a page that overflows, clips or overlaps<br/>is a question, never a ticket*"]
         PREND -.->|"a page breaks"| PDASK
         PREND --> PSKIP
         PMOCK -->|no| PSKIP{"single existing module **and**<br/>no new data shape, payload<br/>or persisted field **and**<br/>no new dependency **and**<br/>no grant to an unattended process?"}
         PSKIP -->|yes| PNONE["**Contracts: none** — nothing to design.<br/>*say so at approval: it is the other thing<br/>the user cannot see from the plan*"]
-        PSKIP -->|"no, or any doubt"| PARCH["dispatch **qoq-architect** — *audit*:<br/>**codebase-design** preloaded · read<br/>deep in what Explore located, **carrying<br/>the Scenarios**. *a journey constrains a<br/>contract: journeys are what, contracts<br/>are how, and that is the order*"]
+        PSKIP -->|"no, or any doubt"| PAENG{"engines map:<br/>architect on agy?"}
+        PAENG -->|no| PARCH
+        PAENG -->|yes| PAGY["**agy as qoq-architect** — proposes<br/>the four sections · agy-validate.mjs<br/>verdict *(see agy roles)*"]
+        PAGY -.->|"anything else — session closed,<br/>native design, skip named at approval"| PARCH
+        PAGY -->|use| PVER["dispatch **qoq-architect mode: verify** —<br/>each Contract and Integration-surface<br/>item **confirmed · amended · rejected**,<br/>cited by file:line · missed Risks and<br/>Unknowns added · *never redesigns*"]
+        PVER --> PMERGE["**merge** — rejected dropped, a shape-<br/>changing amend replaced; each one also<br/>an **Unknown**, both sides shown ·<br/>**Engines** line at approval"]
+        PMERGE --> PUNK
+        PARCH["dispatch **qoq-architect** — *audit*:<br/>**codebase-design** preloaded · read<br/>deep in what Explore located, **carrying<br/>the Scenarios**. *a journey constrains a<br/>contract: journeys are what, contracts<br/>are how, and that is the order*"]
         PARCH --> PIDX["**indexes only while scanning** —<br/>patterns/index.md + the stack index for<br/>the **scope's own files**, never package.json.<br/>*a write-up read before the scan is<br/>persuasive by construction, and at design<br/>time there is no code to falsify it against*"]
         PIDX --> PSMELL["a named pattern needs a **cited file:line<br/>smell in code that already exists**.<br/>otherwise the ponytail ladder stands —<br/>a new dependency is **flagged, never chosen**"]
         PSMELL --> PWRITE["**then** open that one write-up and check<br/>it fits — one per named pattern, never<br/>before. *the citation is already fixed, so<br/>reading can falsify the candidate,<br/>not widen it. say so when it does not fit*"]
@@ -428,7 +435,7 @@ flowchart TD
     PSAVE --> PDIAGQ{"diagrams on?<br/>*--diagrams, or qoq.config<br/>future.unstable_skill_diagrams*"}
     PDIAGQ -->|"no — the default"| PAPPR
     PDIAGQ -->|yes| PDIAG["**qoq mermaid — plan mode**<br/>*experimental*<br/>qoq-artist charts the drafted plan<br/>into its **## Diagrams** section —<br/>never a milestone, never a ticket"]
-    PDIAG --> PAPPR(["**ASK THE USER** — approve.<br/>surfaced here: new deps *(incl. any the<br/>architect flagged)*, the model ceiling,<br/>every tier the estimator moved,<br/>every **unverified** premise *(vouched → re-marked)*,<br/>**what was skipped** — the grill,<br/>the architect, the mockup render — and what<br/>the artist drew or declined"])
+    PDIAG --> PAPPR(["**ASK THE USER** — approve.<br/>surfaced here: new deps *(incl. any the<br/>architect flagged)*, the model ceiling,<br/>every tier the estimator moved,<br/>every **unverified** premise *(vouched → re-marked)*,<br/>**what was skipped** — the grill,<br/>the architect, the mockup render, an agy<br/>role that fell back — and what<br/>the artist drew or declined"])
     PAPPR -.->|"changes"| PDEC
     PAPPR -.->|"approved"| PMARK["**Plan status: approved**<br/>+ Commands header,<br/>copied from the record"]
     PMARK --> PTOOL{"which `--tool`?"}
@@ -450,7 +457,7 @@ flowchart TD
 
     class PAPPR,GASK,PXOFF,PXWHERE,PXSTOP,PDASK,PTOFF user
     class EG2,ERP,PHAND,GRILL,PDIAG skill
-    class P2 agent
+    class P2,PAGY,PVER agent
 ```
 
 ---
@@ -1002,7 +1009,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     AMAP["engines map from entry.mjs —<br/>held for the run, passed to inner commands"] --> AOPEN
-    AOPEN["**open the phase's session** —<br/>qoq-‹run id›-‹name› · payload in the os tmpdir ·<br/>every path absolute · prompt: *you are qoq-‹agent›,<br/>read its file* + the native brief verbatim"] --> ASEND
+    AOPEN["**open the phase's session** —<br/>qoq-‹run id›-‹name› · payload in the os tmpdir ·<br/>every path absolute · prompt: *you are qoq-‹agent›,<br/>read its file* + the native brief verbatim ·<br/>explore: plan.md's Explore brief"] --> ASEND
     ASEND["**agy-bridge.mjs send** | **agy-validate.mjs**<br/>--role · --mode"] --> AV{"verdict"}
     AV -->|use| AUSE(["the agent's YAML — routed<br/>as the reference says"])
     AV -->|"followup — MALFORMED ·<br/>ACTION_DENIED"| AFU["**one** send on the same session ·<br/>validated with --followup"]

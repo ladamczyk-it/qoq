@@ -1760,6 +1760,29 @@ answer or a malformed return's follow-up resumes the conversation: it's the same
 task. A recheck judges the fix to a finding, and the native rule (judges are cold)
 applies to `agy` too: `reset` drops the conversation and keeps the daemon.
 
+**Why `agy` proposes the design but doesn't replace the architect.** A
+reviewer's miss is one finding; a wrong contract is in every ticket written
+against it. So the sheriff and the reviewer are replaced, but the architect
+is seconded: `agy` writes the four sections, and `qoq-architect` checks each
+Contract and Integration-surface item against the code in `mode: verify`. The
+verifier is told not to redesign. A design it would have written differently,
+with nothing in the code breaking, is `confirmed`, otherwise verify costs as
+much as designing and the proposal buys nothing. A verdict without a
+`file:line` is an opinion, which is why it also lands as `confirmed`. Every
+`rejected` item, and every amend that changes a Contract's shape, becomes an
+Unknown with both sides shown: the user arbitrates a design disagreement, never
+the merge. Verify runs on a proposal only. With no proposal there is nothing to
+check, and the fallback is the architect designing, as with the flag off.
+
+**Why `explore` is replaced outright.** `Explore` locates and the architect
+audits what it located, so a weak locate is caught one step later by an agent
+that reads files. Its return is prose, so the validator checks only that it isn't
+empty and cites no file links: the links break ticket `Context`, where the
+architect's citations end up.
+
+**Why the verifier isn't told who proposed.** The native-agents rule holds: a
+brief that names the engine invites the verdict to be about the engine.
+
 **Why no `IPC_IDLE_TTL_MS` on the call.** A command that starts with an
 environment assignment doesn't match the skill's `Bash(node:*)` permission, so
 every call would prompt. The bridge's 30-minute default is the safety net for a

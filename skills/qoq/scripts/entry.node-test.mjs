@@ -206,8 +206,14 @@ test('engines: a config key turns its role on, for the commands that run it', ()
   assert.doesNotMatch(runAgy(project, 'review').stdout, /^## engines$/m);
 });
 
-test('engines: explore and architect keys stay off until their stage ships', () => {
-  assert.doesNotMatch(runAgy(agyFixture(['explore', 'architect']), 'plan').stdout, /^## engines$/m);
+test('engines: explore and architect are plan and replan roles, each on its own key', () => {
+  const project = agyFixture(['architect']);
+  for (const command of ['plan', 'replan']) {
+    assert.match(runAgy(project, command).stdout, /^## engines\narchitect: agy\nrun id: /m);
+  }
+  assert.doesNotMatch(runAgy(project, 'execute').stdout, /^## engines$/m);
+  const flag = runAgy(fixture(), 'plan', { extra: ['--agy', '--engines-only'] }).stdout;
+  assert.match(flag, /^## engines\nexplore: agy · architect: agy\n/);
 });
 
 test('engines: a key read as text, never evaluated — false and comments stay off', () => {

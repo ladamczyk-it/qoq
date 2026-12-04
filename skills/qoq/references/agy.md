@@ -3,11 +3,13 @@
 Read this when `entry.mjs` printed an **engines** section with a role on `agy`.
 No engines section means every role runs on Claude, and this file doesn't apply.
 
-`agy` stands in for a qoq agent: today `qoq-sheriff` (role `sheriff`) and
-`qoq-reviewer` (roles `review-spec`, `review-standards`). It **reads that
-agent's own file** and returns its exact typed YAML, so routing, gates,
-remediation and recording read it as they'd read the agent's. Every decision
-stays on this thread, as before. `agy` never writes: it runs in plan mode, and
+`agy` stands in for a qoq agent: `qoq-sheriff` (role `sheriff`),
+`qoq-reviewer` (roles `review-spec`, `review-standards`), and `qoq-architect`
+(role `architect`), whose proposal `qoq-architect` then verifies on Claude
+([plan.md](plan.md)). It **reads that agent's own file** and returns its exact
+output, so routing, gates, remediation and recording read it as they'd read the
+agent's. Role `explore` stands in for the `Explore` subagent, which has no agent
+file: its brief is plan.md's. Every decision stays on this thread, as before. `agy` never writes: it runs in plan mode, and
 the probe refused it if its allowlist could write.
 
 **The invariant: an `agy` result is used only when `agy-validate.mjs` says
@@ -28,6 +30,7 @@ keys, plus `--agy` when the user typed it and you re-ran
   `agy unavailable (<code>): <roles> run on Claude this run.` once. A `fallback`
   verdict changes nothing: the next phase tries `agy` again.
 - **Native agents never see it.** Their brief is the same as with every flag off.
+  `qoq-architect`'s `mode: verify` gets a proposal, not the engine that wrote it.
 
 ## Paths are absolute
 
@@ -53,6 +56,8 @@ phases, the way nothing carries it across cold agent dispatches.
 
 | Phase                      | `<name>`                                          | Closed when                                                |
 | -------------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
+| `plan`, `replan` explore   | `explore`                                         | its findings are in hand, before the architect starts      |
+| `plan`, `replan` design    | `architect`                                       | the merged sections land and Phase 3 starts                |
 | standalone `review`        | `review-spec`, `review-standards`                 | the report is printed (after any question)                 |
 | standalone `sheriff`       | `sheriff`                                         | the remediation loop ends, or the findings are handed over |
 | `execute` milestone `<n>`  | `m<n>-sheriff`, `m<n>-review-spec`, `…-standards` | the milestone's gate passes, or it ends `blocked`          |
@@ -73,7 +78,7 @@ through the validator, with the Bash timeout at 600000:
 
 ```bash
 node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin < <payload> \
-  | node <skill>/scripts/agy-validate.mjs --role sheriff|review-spec|review-standards --mode <mode>
+  | node <skill>/scripts/agy-validate.mjs --role <role> [--mode <mode>]
 ```
 
 ```json
@@ -87,7 +92,9 @@ node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin <
 }
 ```
 
-`skills` is `["code-review"]` for both reviewer axes and `[]` for the sheriff.
+`--mode` is the sheriff's or reviewer's dispatch mode; `architect` and
+`explore` take none. `skills` is `["code-review"]` for both reviewer axes,
+`["codebase-design"]` for the architect, and `[]` for the sheriff and explore.
 Two axes go out in one message, like the native pair: they only read.
 
 The prompt opens with the role and nothing of its own about the job: the agent
@@ -103,22 +110,29 @@ Run git commands in your workspace directory, without -C.
 <the inputs the reference builds for the native dispatch, verbatim, paths absolute>
 ````
 
+`architect` returns its four sections as prose, so the first lines' "end on that
+one ```yaml block" becomes "return its four sections, in order". `explore` has no
+agent file to read. Its prompt is plan.md's `Explore` brief, then: "You only
+read. Cite locations as repo-relative `path:line`, never as links. Run git
+commands in your workspace directory, without -C."
+
 ## The validator's verdict
 
-| `verdict`    | Do                                                                                                                                                                                                                                                                   |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `use`        | The block after `---` is the agent's return. Route it exactly as the reference says.                                                                                                                                                                                 |
-| `followup`   | One `send` on the same session, then validate with `--followup`. `MALFORMED`: "Your return didn't validate: `<reason>`. Reply with the corrected ```yaml block only." `ACTION_DENIED`: "Your last action was denied. Don't retry it; answer from what you can read." |
-| `ask`        | The reference's question step: ask the user the text after `---`, and write any context line it keeps. Then `send` only the answer on the same session, validated with `--followup`. A fallback after it carries the answer in the native brief.                     |
-| `permission` | Ask the user about the paths after `---`. Yes → resend the full payload on the same session with those directories added to `addDirs`, validated with `--followup`. No → the fallback.                                                                               |
-| `fallback`   | Close the session, then the native dispatch.                                                                                                                                                                                                                         |
-| `downgrade`  | Close the session, then the native dispatch, and the map's downgrade above.                                                                                                                                                                                          |
+| `verdict`    | Do                                                                                                                                                                                                                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `use`        | The block after `---` is the agent's return. Route it exactly as the reference says.                                                                                                                                                                                                                                        |
+| `followup`   | One `send` on the same session, then validate with `--followup`. `MALFORMED`: "Your return didn't validate: `<reason>`. Reply with the corrected ```yaml block only." (`architect`, `explore`: "the corrected return only".) `ACTION_DENIED`: "Your last action was denied. Don't retry it; answer from what you can read." |
+| `ask`        | The reference's question step: ask the user the text after `---`, and write any context line it keeps. Then `send` only the answer on the same session, validated with `--followup`. A fallback after it carries the answer in the native brief.                                                                            |
+| `permission` | Ask the user about the paths after `---`. Yes → resend the full payload on the same session with those directories added to `addDirs`, validated with `--followup`. No → the fallback.                                                                                                                                      |
+| `fallback`   | Close the session, then the native dispatch.                                                                                                                                                                                                                                                                                |
+| `downgrade`  | Close the session, then the native dispatch, and the map's downgrade above.                                                                                                                                                                                                                                                 |
 
 A `followup` verdict on a `--followup` call never happens: the validator turns
 it into `fallback`, so `agy` gets one second chance per call and no loop.
 `ACTION_DENIED` is never "no findings".
 
-**The native dispatch is the one the reference makes with every flag off**,
+**The native dispatch is the one the reference makes with every flag off**
+(`architect`'s is `qoq-architect` designing, never `mode: verify`),
 fresh and cold, with the full brief. Nothing from the `agy` attempt goes into
 it, partial findings included: an unverified finding in the brief anchors the
 judgment that is supposed to replace it. Review falls back **per axis**: a used
@@ -135,7 +149,8 @@ its own first pass. If the session is gone, the send starts a new one.
 Whoever reads the result must know which model judged it:
 
 - **Reports and the sign-off** name each section's engine: `sheriff (agy)`,
-  `review: spec (agy), standards (Claude Code, agy failed: MALFORMED)`.
+  `review: spec (agy), standards (Claude Code, agy failed: MALFORMED)`. A
+  plan's approval and its **Engines** header line do the same, per plan.md.
 - **Every fallback** is named the same way, in the report or the approval:
   `<role>: agy failed (<code>), ran on Claude Code`.
 - **The Log** gets the failure line before the native run's lines, in the shape

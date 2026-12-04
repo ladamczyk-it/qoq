@@ -4,8 +4,8 @@
 // run rather than read by eye. Pipe the bridge into it:
 //
 //   node <skill>/scripts/agy-bridge.mjs --session <s> send --stdin < <payload> \
-//     | node <skill>/scripts/agy-validate.mjs --role sheriff|review-spec|review-standards \
-//         [--mode <mode>] [--followup]
+//     | node <skill>/scripts/agy-validate.mjs \
+//         --role sheriff|review-spec|review-standards|architect|explore [--mode <mode>] [--followup]
 //
 // `--followup` marks the answer to agy.md's one follow-up (or a resumed
 // question or permission): whatever would earn another one is a fallback, so
@@ -17,12 +17,16 @@
 //   reason: <one line>
 //   conversation: <agyConversationId>   tokens: <n>
 //   ---
-//   <the YAML block (use), the question (ask), or the requested paths (permission)>
+//   <the YAML block (use), the whole prose return (use, architect and explore),
+//    the question (ask), or the requested paths (permission)>
 //
 // The YAML check is key presence and enum values, line by line, against each
 // agent's **What you return** block — no YAML parser, since skill scripts
-// import nothing. agy-validate.node-test.mjs fails when an agent file's block
-// and these tables drift apart.
+// import nothing. The architect and Explore return prose, not YAML: the
+// architect's four sections in order, Explore anything non-empty. Both are
+// checked for file links, since what they cite lands in ticket Context.
+// agy-validate.node-test.mjs fails when an agent file's block and these tables
+// drift apart.
 // ponytail: no real YAML parse; vendor a parser if evals show a malformed return passing.
 
 import { readFileSync, realpathSync } from 'node:fs';
@@ -112,6 +116,8 @@ export const ROLES = {
     confidence: ['confirmed', 'judgment'],
     category: ['standards', 'maintainability'],
   },
+  architect: { sections: ['Contracts', 'Integration surface', 'Risks', 'Unknowns'] },
+  explore: { sections: [] },
 };
 
 export const REQUIRED = { TOP, FINDING };
@@ -241,6 +247,29 @@ const checkFinding = (item, role) => {
   return null;
 };
 
+const FILE_LINK = /file:\/\/|\]\(\//;
+
+// A section opens a line: `## Contracts`, `**Contracts**`, `Contracts:`.
+/** @returns {string | null} what is wrong with the prose return, or null when it holds */
+export const checkProse = (text, roleName) => {
+  if (!String(text ?? '').trim()) {
+    return 'an empty return';
+  }
+  if (FILE_LINK.test(text)) {
+    return 'a location is a link, not a repo-relative path';
+  }
+  let from = 0;
+  for (const name of ROLES[roleName].sections) {
+    const heading = new RegExp(`^[ \\t]*(?:#{1,6}[ \\t]*|\\*\\*)?${name}\\b`, 'im');
+    const at = text.slice(from).search(heading);
+    if (at === -1) {
+      return `no ${name} section after the one before it`;
+    }
+    from += at + name.length;
+  }
+  return null;
+};
+
 /** @returns {string | null} what is wrong with the block, or null when it holds */
 export const checkYaml = (yaml, roleName, mode) => {
   const role = ROLES[roleName];
@@ -281,6 +310,12 @@ const out = (verdict, code, reason, envelope = {}, body = '') =>
   ].join('\n');
 
 const classifyDone = (envelope, { role, mode, followup }, retry) => {
+  if (ROLES[role].sections) {
+    const wrong = checkProse(envelope.rawResponse, role);
+    return wrong
+      ? retry('MALFORMED', wrong)
+      : out('use', 'OK', 'the return validates', envelope, envelope.rawResponse.trim());
+  }
   const yaml = lastYamlBlock(envelope.rawResponse);
   if (yaml === null) {
     return retry('MALFORMED', 'no ```yaml block at the end of the return');

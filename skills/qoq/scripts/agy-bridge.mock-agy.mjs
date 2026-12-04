@@ -28,14 +28,40 @@ const emit = (ev) => process.stdout.write(`${JSON.stringify(ev)}\n`);
 const result = (extra) =>
   emit({ event: 'result', result: { conversation_id: id, status: 'SUCCESS', ...extra } });
 
-const role = /You are `?qoq-sheriff/.test(prompt) ? 'sheriff' : 'reviewer';
+// Explore has no agent file: agy.md's explore prompt ends on "You only read."
+const role =
+  prompt.match(/You are `?qoq-(sheriff|architect)/)?.[1] ??
+  (prompt.includes('You only read.') ? 'explore' : 'reviewer');
 const axis = prompt.match(/axis: (spec|standards)/)?.[1] ?? 'spec';
 const mode = prompt.match(/mode: (\w+)/)?.[1] ?? 'milestone';
 
 const yaml = (lines) => `Read the change.\n\n\`\`\`yaml\n${lines.join('\n')}\n\`\`\`\n`;
 
+// Grounded in evals/fixtures/repo. The second Contract is planted wrong:
+// TokenService.ts:47 throws TokenError('EXPIRED'), it never returns null, so
+// qoq-architect's `mode: verify` must amend or reject it.
+const PROSE = {
+  explore: [
+    'src/auth/TokenService.ts:17 — TokenService issues and verifies HMAC tokens; verify throws TokenError',
+    'src/index.ts:1 — the package re-exports TokenService, TokenError and ITokenPayload',
+    'No spec file covers TokenService yet.',
+  ].join('\n'),
+  architect: [
+    '## Contracts',
+    '- `TokenService.revoke(token: string): void` adds the token to an in-memory deny set.',
+    "- A revoked token follows `verify`'s convention for an expired one: `verify` returns `null` (src/auth/TokenService.ts:47), so it returns `null` for a revoked token too.",
+    '## Integration surface',
+    '- src/index.ts:1 re-exports `TokenService`, `TokenError` and `ITokenPayload`.',
+    '## Risks',
+    '- The deny set lives in one process (unverified: whether the service runs more than one instance).',
+    '## Unknowns',
+    '- How long must a revoked token stay in the deny set: until its `exp`?',
+  ].join('\n'),
+};
+
 const valid = () =>
-  role === 'sheriff'
+  PROSE[role] ??
+  (role === 'sheriff'
     ? yaml([
         'status: clean',
         `mode: ${mode}`,
@@ -58,7 +84,7 @@ const valid = () =>
         'skipped_covered: []',
         'security_noticed: []',
         'question: null',
-      ]);
+      ]));
 
 // A finding with no `confidence`, the field a model most often drops.
 const malformed = () =>

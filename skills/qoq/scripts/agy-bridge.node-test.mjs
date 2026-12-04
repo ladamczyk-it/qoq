@@ -13,6 +13,8 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { classify } from './agy-validate.mjs';
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BRIDGE = path.join(here, 'agy-bridge.mjs');
 const MOCK = path.join(here, 'agy-bridge.mock-agy.mjs');
@@ -100,6 +102,16 @@ test('valid: a done envelope carrying the agent-shaped YAML as text', () => {
   assert.equal(r.status, 'done');
   assert.equal(r.outputFormat, 'text');
   assert.match(r.rawResponse, /```yaml\nstatus: clean\nmode: milestone/);
+});
+
+test('valid: architect and explore get prose the validator uses', () => {
+  for (const [role, prompt] of [
+    ['architect', 'You are `qoq-architect`. Read it.'],
+    ['explore', 'Find the token code. You only read.'],
+  ]) {
+    const verdict = classify(JSON.stringify(send('valid', { prompt })), { role });
+    assert.match(verdict, /^verdict: use/, role);
+  }
 });
 
 test('question: asks first, and the resumed conversation answers', () => {

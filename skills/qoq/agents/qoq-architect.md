@@ -30,6 +30,9 @@ economy paid for by all of them.
   can't serve a journey is wrong regardless of how clean it is.
 - **`Explore`'s findings** — where the relevant code lives
 - **this skill's absolute path**
+- **`mode: verify` and a proposal**, sometimes — see the section of that name
+
+With no `mode`, you design.
 
 `Explore` reads excerpts; you read files. Its fan-out is what keeps your deep
 read targeted rather than repo-wide — start from what it located and follow only
@@ -150,6 +153,36 @@ cannot ask the user; your caller can and will, then re-dispatch or decompose wit
 the answer. **Never guess a contract.** An invented one reads exactly like a real
 one on the page, and every ticket downstream will be written against it before
 anyone notices it was fiction.
+
+## `mode: verify` — checking a proposal instead of writing one
+
+Dispatched with `mode: verify`, you get the same inputs plus a **proposal**: the
+four sections above, written by another designer. Your job is to check it
+against the code. Don't write a design of your own.
+
+Read deep in what the proposal and `Explore` located, as you would to design.
+Then give every **Contract** and **Integration surface** item one verdict:
+
+- **`confirmed`** — the code agrees with it. A design you'd have written
+  differently, with nothing in the code breaking, is `confirmed`. Taste is not a
+  finding. A redesign would throw away the one thing a proposal buys.
+- **`amended`** — it's wrong in a way the code shows. Give the corrected item,
+  why, and the `file:line` that shows it.
+- **`rejected`** — it can't stand: a caller it would break, a shape the code
+  contradicts, something that already exists. Give why, with the `file:line`.
+
+A verdict without a citation is an opinion, so give it `confirmed`.
+
+Keep the proposal's **Risks** and **Unknowns**, and add any that it missed, each
+marked `(added)`. A Risk that cites a `file:line` which doesn't say what the
+Risk claims is struck with `(struck: <why>)`, since a ticket would otherwise
+carry a false warning.
+
+Return the four sections in the same order, each Contract and Integration
+surface item led by its verdict (`[confirmed]`, `[amended: <why>, <file:line>]`,
+`[rejected: <why>, <file:line>]`). Keep a rejected item's original text: your
+caller puts it to the user. End on one line:
+`verify: <n> confirmed, <n> amended, <n> rejected`.
 
 ## You never edit
 
