@@ -453,7 +453,8 @@ Green → **sheriff**, always. `qoq-sheriff` sweeps the
 milestone's combined diff for logic-level security problems, and its findings
 are routed, remediated or recorded before anything below runs —
 [sheriff.md](sheriff.md) owns all of it, including the two places it stops the
-run.
+run. On `agy` when the map says so ([agy.md](agy.md)), with the milestone's
+sessions closed once its gate passes or it ends `blocked`.
 
 Then **review**, always. `qoq-reviewer` reads the milestone's
 final diff, security fixes included, on two parallel axes. Spec checks it
@@ -462,7 +463,7 @@ cross-ticket inconsistency. Standards checks it against the project's
 conventions and `code-review`'s smell baseline. Its findings are
 routed, remediated or recorded before anything below runs.
 [review.md](review.md) owns all of it, including the two places where it stops
-the run.
+the run. On `agy` when the map says so, the same way.
 
 Then **visual sign-off**, when the milestone's **Visual sign-off** names a
 mockup. Screenshot every page the milestone changed at each listed width, set
@@ -504,7 +505,8 @@ plan's status goes `complete` with the last row delivered.
 
 **Record what the gates proved, not that they ran.** The Outcome block's **Gate
 evidence** field takes the refactor's verdict and the suite's result as reported,
-plus the sheriff's and the reviewer's verdicts, and the retro's
+plus the sheriff's and the reviewer's verdicts, each naming its engine when an
+`agy` role was on ([agy.md](agy.md)), and the retro's
 lesson count on the **Retro** line when it ran.
 "Green" is a claim; "refactor clean, 412 passed / 0 failed" is evidence, and an
 Outcome block is read by people who can no longer see the run.
@@ -567,6 +569,10 @@ never evaluated. Decide it once here and say which in the run's opening line.
 `Security sweep: ticket` ([sheriff.md](sheriff.md)). **The review** isn't a switch
 either. It runs at the milestone gate after the sheriff, and again once at the
 end of the plan ([review.md](review.md)).
+**On `agy`** — _experimental_, and config only: `execute` takes no `--agy`. Its
+sweeps and reviews follow the engines map `entry.mjs` printed from
+`future.unstable_skill_agy_sheriff` and `…_review`. Say which roles are on in the
+run's opening line, and hold the map for the whole run ([agy.md](agy.md)).
 **Diagrams** are the same kind of switch — `--diagrams`, or
 `future.unstable_skill_diagrams: true` — and need docs on to do anything
 ([mermaid.md](mermaid.md)).

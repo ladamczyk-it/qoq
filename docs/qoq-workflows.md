@@ -31,10 +31,11 @@ Why any of it is shaped this way is a third file, [qoq-design.md](qoq-design.md)
 | [`mermaid`](#mermaid)                             | [mermaid.md](../skills/qoq/references/mermaid.md), [qoq-artist](../skills/qoq/agents/qoq-artist.md)                                              |
 | [`sheriff`](#sheriff)                             | [sheriff.md](../skills/qoq/references/sheriff.md), [qoq-sheriff](../skills/qoq/agents/qoq-sheriff.md)                                            |
 | [`review`](#review)                               | [review.md](../skills/qoq/references/review.md), [qoq-reviewer](../skills/qoq/agents/qoq-reviewer.md)                                            |
+| [`agy` roles](#agy-roles)                         | [agy.md](../skills/qoq/references/agy.md), [agy-validate.mjs](../skills/qoq/scripts/agy-validate.mjs)                                            |
 | [`feedback`](#feedback)                           | [feedback.md](../skills/qoq/references/feedback.md)                                                                                              |
 | [A plan under a feature](#a-plan-under-a-feature) | [plan-template.md](../skills/qoq/assets/plan-template.md), [feature-status.mjs](../skills/qoq/scripts/feature-status.mjs)                        |
 
-**Legend, shared by all fourteen.** Purple = a subagent and everything it does.
+**Legend, shared by all sixteen.** Purple = a subagent and everything it does.
 Amber dashed = a command run directly. Cyan = the user. Red = a qoq command
 invoked from inside another.
 
@@ -70,14 +71,18 @@ flowchart TD
         CHECK["**2. discovery-check.mjs** —<br/>hash the package.json scripts block +<br/>the watched deps (vitest/jest,<br/>@testing-library/react) named in<br/>package.json and the lockfile,<br/>compare it to the record's hash field<br/>*the scripts too: a renamed script<br/>moves no lockfile, and every command<br/>field on the record quotes one*<br/>*those parts only: a version bump or an<br/>unrelated transitive dependency changes<br/>no word of the record*<br/>*the qoq CLI package is not watched:<br/>the gate is the qoq:check script,<br/>already in the scripts block*"]
         CHECK --> MODELS
         MODELS["**3. model-tiers.mjs** —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/>*prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case*"]
-        MODELS --> STATSN
-        STATSN["**4. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
+        MODELS --> ENG
+        ENG["**4. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in the config text, or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · *silent with every key off*"]
+        ENG --> STATSN
+        STATSN["**5. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
     end
 
     HEAD --> SECT["**stdout: one section per check**"]
 
     SECT -.->|"line is `agents installed:` **and** the command is<br/>test / execute / document / sheriff / review"| AASK
     AASK(["**caller ASKS THE USER**<br/>continue now on the general-purpose<br/>fallback, or exit and re-run with them<br/>registered?<br/>*those five dispatch a pinned agent<br/>inside the pickup window — and for<br/>qoq-tester the fallback is its<br/>restriction gone*<br/>*fix dispatches no agent: its gate<br/>is check.mjs*"])
+
+    SECT -.->|"an engines section is present"| EAGY(["**references/agy.md** — hold the map<br/>for the run · a failed probe is one<br/>printed line, never a question"])
 
     SECT -.->|"a models section is present"| MWARN(["**show the WARN lines to the user**<br/>*a cheaper tier sent to a dearer model<br/>is spend nobody chose on this run*"])
 
@@ -858,8 +863,12 @@ flowchart TD
     SSNAP --> SDISP
 
     SEXEC["execute's milestone gate, green —<br/>**every milestone, always**"] --> SDISPM["mode **milestone** — done tickets'<br/>range · union · Goal · Contracts ·<br/>criteria · Security context line"]
-    SDISP["dispatch at the **session's** model, cold"] --> SAG
-    SDISPM --> SAG
+    SDISP["dispatch at the **session's** model, cold"] --> SENG
+    SDISPM --> SENG
+    SENG{"engines map:<br/>sheriff on agy?"} -->|no| SAG
+    SENG -->|yes| SAGY["**agy as qoq-sheriff** — reads the<br/>agent file · agy-validate.mjs verdict<br/>*(see agy roles)*"]
+    SAGY -->|use| SST
+    SAGY -.->|"anything else — session closed,<br/>cold native dispatch, fallback named"| SAG
 
     SAG["**qoq-sheriff** — learn the project's security<br/>model first · injection · authn · authz · input ·<br/>secrets · deserialization · exposure · trust<br/>boundaries · then **pairs across tickets**.<br/>*skips what an enabled ESLint rule flags ·<br/>skips accepted markers — unless the diff touches<br/>one or another finding breaks its reason ·<br/>never decides intent, never edits*"]
     SAG --> SST{"status"}
@@ -899,7 +908,7 @@ flowchart TD
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
     classDef note fill:#f59e0b1f,stroke:#f59e0b,stroke-width:2px
 
-    class SAG,SDEV,SRECHK agent
+    class SAG,SAGY,SDEV,SRECHK agent
     class SASKQ,SPRINT,SPRC,SUSER,SESC user
     class SDEF,SSCOPECHK note
 ```
@@ -923,9 +932,14 @@ flowchart TD
     VEXEC["execute's milestone gate, after the sheriff —<br/>**every milestone, always**"] --> VDISPM["mode **milestone** — final range ·<br/>union · Goal · Contracts · criteria ·<br/>Review context · Security line ·<br/>earlier Review lines · refactor advisories"]
     VDISP["mode **pr** · range rev-parsed, diff<br/>non-empty · **two dispatches together**,<br/>sonnet, cold"] --> VBASE
     VDISPM --> VBASE
-    VBASE -->|"yes — invoked once per run"| VAG
-    VBASE -->|"yes"| VAGS
-    VBASEQ -.->|proceed| VAGS
+    VBASE -->|"yes — invoked once per run"| VENG
+    VBASEQ -.->|proceed| VENG
+    VENG{"engines map:<br/>review on agy?"} -->|no| VAG
+    VENG -->|no| VAGS
+    VENG -->|yes| VAGY["**agy as qoq-reviewer** — one session<br/>per axis · agy-validate.mjs verdict<br/>*(see agy roles)*"]
+    VAGY -->|use| VST
+    VAGY -.->|"anything else — that axis only,<br/>cold native dispatch"| VAG
+    VAGY -.->|"anything else — that axis only"| VAGS
 
     VAG["**qoq-reviewer · axis spec** — R‹n› ·<br/>learn the project first · correctness against<br/>intent · scope by **traceability** · consistency<br/>across tickets.<br/>*skips accepted R entries — unless the diff<br/>touches the anchor or a finding breaks the reason ·<br/>security only noticed · never decides intent,<br/>never edits*"]
     VAGS["**qoq-reviewer · axis standards** — RS‹n› ·<br/>record's conventions + code-conventions.md ·<br/>**smell baseline** pasted from code-review,<br/>every smell judgment · *never high* ·<br/>refactor advisories → skipped_covered ·<br/>tooling-enforced rules skipped"]
@@ -976,9 +990,48 @@ flowchart TD
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
     classDef note fill:#f59e0b1f,stroke:#f59e0b,stroke-width:2px
 
-    class VAG,VAGS,VDEV,VRECHK,VSH,VPLAN,VPLAN2 agent
+    class VAG,VAGS,VAGY,VDEV,VRECHK,VSH,VPLAN,VPLAN2 agent
     class VASKQ,VBASEQ,VPRINT,VPOST,VUSER,VESC,VREPLAN,VGAP,VSIGN user
     class VDEF,VNOINT,VSCOPECHK,VSIZE,VBASE note
+```
+
+---
+
+## `agy` roles
+
+```mermaid
+flowchart TD
+    AMAP["engines map from entry.mjs —<br/>held for the run, passed to inner commands"] --> AOPEN
+    AOPEN["**open the phase's session** —<br/>qoq-‹run id›-‹name› · payload in the os tmpdir ·<br/>every path absolute · prompt: *you are qoq-‹agent›,<br/>read its file* + the native brief verbatim"] --> ASEND
+    ASEND["**agy-bridge.mjs send** | **agy-validate.mjs**<br/>--role · --mode"] --> AV{"verdict"}
+    AV -->|use| AUSE(["the agent's YAML — routed<br/>as the reference says"])
+    AV -->|"followup — MALFORMED ·<br/>ACTION_DENIED"| AFU["**one** send on the same session ·<br/>validated with --followup"]
+    AFU --> AV2{"verdict"}
+    AV2 -->|use| AUSE
+    AV2 -->|"anything else"| AFB
+    AV -->|ask| AASK(["**ASK** the user · send only<br/>the answer, --followup"])
+    AASK --> AV2
+    AV -->|permission| APERM(["**ASK** about the paths · yes →<br/>resend with addDirs, --followup"])
+    APERM -->|yes| AV2
+    APERM -->|no| AFB
+    AV -->|"fallback — a listed error ·<br/>cancelled · anything unknown"| AFB
+    AV -->|"downgrade — AUTH_ERROR ·<br/>BINARY_NOT_FOUND · bridge failure"| ADOWN["every role → Claude for the<br/>rest of the run · one printed line"]
+    ADOWN --> AFB
+    AFB["**close the session**, then the **native**<br/>dispatch — cold, full brief, nothing from<br/>agy · Log: qoq-‹agent›@agy FAIL — tool-error"]
+    AFB --> ANAT["**the native agent**"]
+    AUSE --> ARECHK{"a recheck later<br/>in the phase?"}
+    ARECHK -->|yes| ARESET["**reset** — new conversation,<br/>same daemon · full recheck brief"]
+    ARESET --> ASEND
+    ARECHK -->|"phase ends"| ACLOSE(["**close** · report names each<br/>section's engine · no socket left"])
+    ANAT --> ACLOSE
+
+    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef note fill:#f59e0b1f,stroke:#f59e0b,stroke-width:2px
+
+    class ANAT agent
+    class AASK,APERM,AUSE,ACLOSE user
+    class ASEND note
 ```
 
 ---

@@ -9,6 +9,8 @@ General settings:
   - `unstable_skill_bump_with_scan` – set to `true` to have `/qoq bump` also plan fixes for known vulnerabilities from `qoq scan`, as if it were run with `--scan`.
   - `unstable_skill_diagrams` – set to `true` to have `qoq-artist` draw validated Mermaid charts: into the plan before approval in `/qoq plan` and `/qoq replan`, and into each milestone's docs in `/qoq execute` when docs are on too, as if run with `--diagrams`. Standalone `/qoq mermaid` needs no switch.
   - `unstable_skill_plan_jira`, `unstable_skill_plan_linear`, `unstable_skill_plan_trello` – set to `true` to allow `/qoq plan --tool jira|linear|trello` to raise the approved plan in that tracker, and `/qoq execute --source jira|linear|trello` to import a milestone from it. Unlike the others, the flag alone is not enough: without the matching switch the run stops before it starts, because only `local` is tested.
+  - `unstable_skill_agy_sheriff`, `unstable_skill_agy_review` – set to `true` to have `qoq-sheriff` and `qoq-reviewer` run on Antigravity (`agy`) instead of Claude, in `/qoq sheriff`, `/qoq review` and every `/qoq execute` milestone, as if run with `--agy`. The agent's own file is `agy`'s instructions; any return that doesn't validate falls back to the Claude agent, so a gate never skips. `agy` is used only when `agy --version` runs and its `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` holds read-only commands only.
+  - `unstable_skill_agy_explore`, `unstable_skill_agy_architect` – reserved for `/qoq plan` and `/qoq replan` (Explore on `agy`; `agy` proposing the design for `qoq-architect` to verify). Read, but not live yet.
 - `configPaths` via:
 
 ```js

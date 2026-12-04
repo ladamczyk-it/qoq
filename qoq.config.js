@@ -61,6 +61,8 @@ export default {
     {
       template: 'qoq-eslint-v9-js',
       files: ['skills/**/*.{js,cjs,mjs}'],
+      // A byte copy of the ipc project's bridge.mjs, kept identical so it can be re-synced.
+      ignores: ['skills/qoq/scripts/agy-bridge.mjs'],
     },
     {
       template: 'qoq-eslint-v9-ts',

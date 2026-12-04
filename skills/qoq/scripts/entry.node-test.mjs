@@ -156,3 +156,104 @@ test('a feature parent folder stops the run and writes nothing', () => {
   assert.doesNotMatch(stdout, /^## (agents|discovery|stats)$/m);
   assert.equal(existsSync(join(project, '.claude')), false);
 });
+
+// The engines map (agy-engines.mjs). Flags off must leave the output as it was,
+// and a failed probe must fall back without a question: a gate never waits on
+// an optional helper.
+const MOCK_AGY = new URL('agy-bridge.mock-agy.mjs', import.meta.url).pathname;
+
+const agyHome = (allow = ['command(ls)', 'command(git diff)', 'command(grep)']) => {
+  const home = mkdtempSync(join(tmpdir(), 'qoq-entry-home-'));
+  mkdirSync(join(home, '.gemini', 'antigravity-cli'), { recursive: true });
+  writeFileSync(
+    join(home, '.gemini', 'antigravity-cli', 'settings.json'),
+    JSON.stringify({ permissions: { allow } })
+  );
+  return home;
+};
+
+const agyFixture = (keys) => {
+  const project = fixture();
+  const future = keys.map((key) => `unstable_skill_agy_${key}: true`).join(', ');
+  writeFileSync(
+    join(project, 'qoq.config.js'),
+    `export default { stats: false, prettier: { sources: ['.'] }, future: { ${future} } };\n`
+  );
+  return project;
+};
+
+const runAgy = (project, command, { home = agyHome(), agyBin = MOCK_AGY, extra = [] } = {}) =>
+  spawnSync(process.execPath, [SCRIPT, '--project', project, '--command', command, ...extra], {
+    encoding: 'utf8',
+    env: { ...cleanEnv, HOME: home, AGY_BIN: agyBin },
+  });
+
+test('engines: silent with every agy key off', () => {
+  for (const command of ['execute', 'review', 'sheriff', 'plan']) {
+    assert.doesNotMatch(runAgy(fixture(), command).stdout, /^## engines$/m);
+  }
+});
+
+test('engines: a config key turns its role on, for the commands that run it', () => {
+  const project = agyFixture(['sheriff']);
+
+  const execute = runAgy(project, 'execute').stdout;
+  assert.match(
+    execute,
+    /^## engines\nsheriff: agy\nrun id: [0-9a-f]{8} — every session is qoq-[0-9a-f]{8}-<name>/m
+  );
+  assert.doesNotMatch(execute, /review: agy/);
+  assert.doesNotMatch(runAgy(project, 'review').stdout, /^## engines$/m);
+});
+
+test('engines: explore and architect keys stay off until their stage ships', () => {
+  assert.doesNotMatch(runAgy(agyFixture(['explore', 'architect']), 'plan').stdout, /^## engines$/m);
+});
+
+test('engines: a key read as text, never evaluated — false and comments stay off', () => {
+  const project = fixture();
+  writeFileSync(
+    join(project, 'qoq.config.js'),
+    'export default { stats: false, future: { unstable_skill_agy_review: false } };\n'
+  );
+  assert.doesNotMatch(runAgy(project, 'review').stdout, /^## engines$/m);
+});
+
+test('engines: --agy --engines-only answers that alone, for the command it names', () => {
+  const { status, stdout } = runAgy(fixture(), 'review', { extra: ['--agy', '--engines-only'] });
+
+  assert.equal(status, 0);
+  assert.match(stdout, /^## engines\nreview: agy\n/);
+  assert.doesNotMatch(stdout, /^## (agents|discovery|stats)$/m);
+});
+
+test('engines: --agy on execute is refused with a line, not a stop', () => {
+  const { status, stdout } = runAgy(fixture(), 'execute', { extra: ['--agy', '--engines-only'] });
+
+  assert.equal(status, 0);
+  assert.match(stdout, /`--agy` is not a flag of `execute`/);
+});
+
+test('engines: a missing agy binary falls back with one line and no question', () => {
+  const { stdout } = runAgy(agyFixture(['sheriff', 'review']), 'execute', { agyBin: '/nope' });
+
+  assert.match(
+    stdout,
+    /^agy unavailable \(BINARY_NOT_FOUND: .*\): sheriff and review run on Claude this run\.$/m
+  );
+  assert.match(stdout, /Never ask/);
+  assert.doesNotMatch(stdout, /run id:/);
+});
+
+test('engines: an allowlist that can write turns agy off and names the commands', () => {
+  const home = agyHome([
+    'command(ls)',
+    'command(npm install)',
+    'command(git stash)',
+    'command(find)',
+  ]);
+  const { stdout } = runAgy(agyFixture(['review']), 'review', { home });
+
+  assert.match(stdout, /UNSAFE_ALLOWLIST: agy may run npm install, git stash, find/);
+  assert.match(stdout, /review run on Claude this run/);
+});

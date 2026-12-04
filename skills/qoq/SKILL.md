@@ -114,13 +114,15 @@ not a path.
 | `/qoq sheriff main..HEAD`                      | that range's diff, no plan — intent not judged         |
 | `/qoq sheriff <PR link>`                       | any repo's PR, security → proposed comments            |
 | `/qoq review <PR link>`                        | any repo's PR vs its description → proposed comments   |
+| `/qoq sheriff\|review <scope> --agy`           | on Antigravity, Claude the fallback — experimental     |
 | `/qoq feedback`                                | asks which command or agent it's about                 |
 | `/qoq feedback qoq-developer`                  | about that agent — any command, agent, or `qoq`        |
 
 Each flag belongs to the command in its row, and that command's reference owns
-it. Three things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`
-and `--source` are experimental, each with a `future.unstable_skill_*` twin in
-`qoq.config`; the trackers need flag and twin both, and the flag alone is
+it. Three things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`,
+`--source` and `--agy` are experimental, each with a `future.unstable_skill_*` twin in
+`qoq.config` (`--agy`'s are `unstable_skill_agy_sheriff` and `…_review`, which
+`execute` follows too); the trackers need flag and twin both, and the flag alone is
 refused. `execute`'s security sweep and review run at every milestone, with no
 switch. `--decisions auto` is only for the two callers that can't stop to ask:
 `execute`'s milestone gate and `bump`. Neither `--tool` nor `--source` makes a
@@ -139,6 +141,10 @@ Invoked with: `$ARGUMENTS`
    do about it. Do what the sections say.
 
    !`node "${CLAUDE_SKILL_DIR}/scripts/entry.mjs" --project "${CLAUDE_PROJECT_DIR}" --command "$0"`
+
+   If the user typed `--agy`, also run `node <skill>/scripts/entry.mjs --project
+   <dir> --command <command> --agy --engines-only` once. An **engines** section
+   means an `agy` role is on: [references/agy.md](references/agy.md).
 
    Once per **top-level** run, keyed to the command the user typed. A command
    invoked from inside another inherits everything the outer run already

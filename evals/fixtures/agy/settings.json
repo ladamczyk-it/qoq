@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "command(ls)",
+      "command(grep)",
+      "command(git diff)",
+      "command(git log)",
+      "command(git show)"
+    ]
+  }
+}

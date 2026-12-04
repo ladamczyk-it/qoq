@@ -1712,6 +1712,59 @@ graduated: the cross-ticket drift it finds (one ticket returning `null` where
 the next expects a throw) is what no per-ticket gate can see, and an opt-in
 gate is a gate most runs skip.
 
+## `agy` roles — experimental
+
+**Why `agy` replaces the sheriff and the reviewer rather than seconding them.**
+A second opinion doubles the cost of every gate and leaves the user arbitrating
+two reports. Replacing is the experiment worth running: does another model hold
+up as the gate? The known cost, accepted, is that a finding `agy` misses ships
+without a second model reading it. Three things bound that: the probe (no silent
+unavailability), the fallback invariant (no gate is ever skipped), and the
+parity evals. If production shows misses, the step back is a flag, not a code
+change.
+
+**Why the agent file is `agy`'s whole brief.** A separate role description for
+`agy` would be a second contract that drifts from the first. Telling it "you are
+`qoq-sheriff`, read its file" means every edit to an agent reaches both engines,
+and the return is the same typed YAML, so routing, remediation and recording
+read it unchanged. Live testing caught every planted issue this way, with axis
+discipline intact.
+
+**Why a script decides what's usable.** "Malformed" and "fallback" read by eye
+would mean different things on different runs, and the fallback matrix eval
+needs one answer per envelope. `agy-validate.mjs` applies the whole outcome table,
+so prose only says what to do with each verdict. It checks key presence and enum
+values, not a full YAML parse: skill scripts import nothing, and the drift test
+binds its tables to the agent files' own **What you return** blocks.
+
+**Why every non-validated outcome is the native agent, cold.** `agy` is an
+optional accelerator in front of a path that already works. An outcome that can
+end a phase ("proceed without it") would make the flag change whether a gate
+runs. Passing partial `agy` findings into the fallback brief would anchor the
+replacement judgment on an unverified one, so nothing carries over. Unknown
+outcomes are failures for the same reason: a new error code must never read as
+a clean sweep.
+
+**Why the probe isn't the bridge's `status`.** `status` boots a daemon and never
+touches `agy`, so it answers `ok` with no `agy` installed. The probe runs
+`agy --version` instead, and checks the allowlist: `agy` stands in for agents
+that `agent-guard.mjs` fences, and its own allowlist is the only fence it has.
+`find` is out because `agy` matches by prefix and can't refuse `-delete` the way
+the guard does. Sign-in isn't probed. `AUTH_ERROR` arrives on the first call
+and downgrades the run there.
+
+**Why one session per phase, and a `reset` before a recheck.** A session that
+lived across milestones would grow its token cost with every call and let one
+stuck conversation spoil the rest of the run. Within a phase, a question's
+answer or a malformed return's follow-up resumes the conversation: it's the same
+task. A recheck judges the fix to a finding, and the native rule (judges are cold)
+applies to `agy` too: `reset` drops the conversation and keeps the daemon.
+
+**Why no `IPC_IDLE_TTL_MS` on the call.** A command that starts with an
+environment assignment doesn't match the skill's `Bash(node:*)` permission, so
+every call would prompt. The bridge's 30-minute default is the safety net for a
+missed `close`; `close` at every phase end is the lifecycle.
+
 ## `feedback`
 
 **Why it asks at the end of a run as well as being a command.** Users rarely go

@@ -1,0 +1,246 @@
+// node --test skills/qoq/scripts/agy-validate.node-test.mjs
+//
+// Two contracts. The drift check: each agent file's **What you return** block
+// must pass this validator and name exactly the keys it requires, so an edit to
+// either side fails here instead of turning every agy return into a fallback
+// (or a malformed one into a pass). And the table: every envelope shape
+// references/agy.md routes lands on its row.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+import { checkYaml, classify, lastYamlBlock, REQUIRED, ROLES } from './agy-validate.mjs';
+
+const SCRIPT = new URL('agy-validate.mjs', import.meta.url).pathname;
+const agentBlock = (agent) => {
+  const text = readFileSync(new URL(`../agents/qoq-${agent}.md`, import.meta.url), 'utf8');
+  return lastYamlBlock(text.slice(text.indexOf('## What you return')));
+};
+
+const keysAt = (yaml, indent) =>
+  [...yaml.matchAll(new RegExp(`^${indent}([a-z_]+):`, 'gm'))].map((m) => m[1]);
+
+test("drift: each agent file's return example passes its own role", () => {
+  assert.equal(checkYaml(agentBlock('sheriff'), 'sheriff', 'milestone'), null);
+  assert.equal(checkYaml(agentBlock('reviewer'), 'review-spec', 'milestone'), null);
+});
+
+test('drift: the required keys are exactly the ones the agent files list', () => {
+  for (const agent of ['sheriff', 'reviewer']) {
+    const yaml = agentBlock(agent);
+    assert.deepEqual(keysAt(yaml, ''), REQUIRED.TOP[agent], `${agent} top level`);
+    const finding = ['id', ...keysAt(yaml, '    ')];
+    assert.deepEqual(finding, REQUIRED.FINDING[agent], `${agent} finding`);
+  }
+});
+
+test('drift: every category and confidence the validator allows is named in the agent file', () => {
+  const sheriff = readFileSync(new URL('../agents/qoq-sheriff.md', import.meta.url), 'utf8');
+  const reviewer = readFileSync(new URL('../agents/qoq-reviewer.md', import.meta.url), 'utf8');
+  for (const [role, text] of [
+    ['sheriff', sheriff],
+    ['review-spec', reviewer],
+    ['review-standards', reviewer],
+  ]) {
+    for (const value of [
+      ...ROLES[role].category,
+      ...ROLES[role].confidence,
+      ...ROLES[role].severity,
+    ]) {
+      assert.ok(text.includes(`\`${value}\``), `${role}: \`${value}\` not in the agent file`);
+    }
+  }
+});
+
+const sheriffYaml = (findings = 'findings: []', extra = '') =>
+  [
+    `status: ${findings === 'findings: []' ? 'clean' : 'findings'}`,
+    'mode: milestone',
+    'intent_judged: true',
+    findings,
+    'resolved: []',
+    'surviving: []',
+    'skipped_covered: []',
+    'question: null',
+    extra,
+  ].join('\n');
+
+const finding = (over = {}) => {
+  const f = {
+    id: 'S1',
+    severity: 'high',
+    confidence: 'confirmed',
+    category: 'authz',
+    locations: "[{ file: src/a.ts, range: 1-2, anchor: 'x', ticket: null }]",
+    reason: 'r',
+    exploit: 'e',
+    question: 'null',
+    ...over,
+  };
+  return [
+    'findings:',
+    ...Object.entries(f)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v], i) => `${i === 0 ? '  - ' : '    '}${k}: ${v}`),
+  ].join('\n');
+};
+
+const done = (yaml, extra = {}) =>
+  JSON.stringify({
+    ok: true,
+    status: 'done',
+    rawResponse: `prose\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n`,
+    agyConversationId: 'c1',
+    usage: { total_tokens: 41000 },
+    ...extra,
+  });
+
+const verdict = (stdout, opts = {}) =>
+  classify(stdout, { role: 'sheriff', mode: 'milestone', ...opts })
+    .match(/^verdict: (\w+)\ncode: (\S+)/)
+    .slice(1);
+
+test('a valid return is used, with its block after the separator', () => {
+  const text = classify(done(sheriffYaml(finding())), { role: 'sheriff', mode: 'milestone' });
+  assert.match(text, /^verdict: use\ncode: OK/);
+  assert.match(text, /tokens: 41000/);
+  assert.match(text, /---\nstatus: findings/);
+});
+
+test('malformed: one follow-up, then the fallback', () => {
+  const missing = done(sheriffYaml(finding({ confidence: undefined })));
+  assert.deepEqual(verdict(missing), ['followup', 'MALFORMED']);
+  assert.match(classify(missing, { role: 'sheriff' }), /S1 is missing confidence/);
+  assert.deepEqual(verdict(missing, { followup: true }), ['fallback', 'MALFORMED']);
+});
+
+test('malformed: wrong enums, wrong ids, links, wrong mode or axis, no block', () => {
+  for (const bad of [
+    done(sheriffYaml(finding({ category: 'sqli' }))),
+    done(sheriffYaml(finding({ id: 'R1' }))),
+    done(sheriffYaml(finding({ locations: '[{ file: "[a](file:///x/a.ts#L1)", anchor: x }]' }))),
+    done(sheriffYaml().replace('status: clean', 'status: findings')),
+    done(sheriffYaml().replace('mode: milestone', 'mode: snapshot')),
+    JSON.stringify({ ok: true, status: 'done', rawResponse: 'all good, nothing found' }),
+  ]) {
+    assert.deepEqual(verdict(bad), ['followup', 'MALFORMED']);
+  }
+  const spec = done(
+    `${sheriffYaml().replace('mode: milestone', 'axis: standards\nmode: milestone')}\ncoverage: []\nsecurity_noticed: []`
+  );
+  assert.deepEqual(verdict(spec, { role: 'review-spec' }), ['followup', 'MALFORMED']);
+});
+
+test('a standards finding is never high', () => {
+  const yaml = [
+    'status: findings',
+    'axis: standards',
+    'mode: milestone',
+    'intent_judged: true',
+    finding({
+      id: 'RS1',
+      severity: 'high',
+      confidence: 'judgment',
+      category: 'maintainability',
+      exploit: undefined,
+      plan_ref: 'x',
+      evidence: 'y',
+    }),
+    'coverage: []',
+    'resolved: []',
+    'surviving: []',
+    'skipped_covered: []',
+    'security_noticed: []',
+    'question: null',
+  ].join('\n');
+  assert.deepEqual(verdict(done(yaml), { role: 'review-standards' }), ['followup', 'MALFORMED']);
+  assert.deepEqual(
+    verdict(done(yaml.replace('severity: high', 'severity: low')), { role: 'review-standards' }),
+    ['use', 'OK']
+  );
+});
+
+test('question: ask with its text; asked again after the answer is the fallback', () => {
+  const asks = done(
+    sheriffYaml()
+      .replace('status: clean', 'status: question')
+      .replace('question: null', 'question: Is it public?')
+  );
+  const text = classify(asks, { role: 'sheriff', mode: 'milestone' });
+  assert.match(text, /^verdict: ask/);
+  assert.match(text, /---\nIs it public\?$/);
+  assert.deepEqual(verdict(asks, { followup: true }), ['fallback', 'QUESTION']);
+});
+
+test('the error rows', () => {
+  const err = (code, extra = {}) =>
+    JSON.stringify({ ok: false, status: 'error', errorInfo: { code, message: code }, ...extra });
+  assert.deepEqual(verdict(err('ACTION_DENIED', { deniedActions: [{ action: 'read_file' }] })), [
+    'followup',
+    'ACTION_DENIED',
+  ]);
+  assert.deepEqual(verdict(err('ACTION_DENIED'), { followup: true }), [
+    'fallback',
+    'ACTION_DENIED',
+  ]);
+  for (const code of [
+    'EMPTY_RESPONSE',
+    'TIMEOUT',
+    'NETWORK_ERROR',
+    'RATE_LIMIT',
+    'API_ERROR',
+    'TOKEN_LIMIT_EXCEEDED',
+    'INVALID_CWD',
+    'AGY_ERROR',
+  ]) {
+    assert.deepEqual(verdict(err(code)), ['fallback', code]);
+  }
+  for (const code of ['AUTH_ERROR', 'BINARY_NOT_FOUND']) {
+    assert.deepEqual(verdict(err(code)), ['downgrade', code]);
+  }
+  assert.deepEqual(verdict(err('MYSTERY')), ['fallback', 'UNKNOWN:MYSTERY']);
+});
+
+test("the bridge's own failures downgrade the run; odd statuses fall back", () => {
+  for (const stdout of ['', 'not json', 'null']) {
+    assert.deepEqual(verdict(stdout), ['downgrade', 'BRIDGE_FAILURE']);
+  }
+  assert.deepEqual(
+    verdict(JSON.stringify({ ok: false, status: 'error', error: 'connect ECONNREFUSED' })),
+    ['downgrade', 'BRIDGE_FAILURE']
+  );
+  assert.deepEqual(
+    verdict(JSON.stringify({ ok: true, status: 'cancelled', cancelReason: 'caller_disconnected' })),
+    ['fallback', 'CANCELLED']
+  );
+  assert.deepEqual(verdict(JSON.stringify({ ok: true, status: 'running' })), [
+    'fallback',
+    'UNKNOWN:running',
+  ]);
+});
+
+test('permission: the paths to put to the user; asked again is the fallback', () => {
+  const asks = JSON.stringify({
+    ok: true,
+    status: 'needs_permission',
+    permissionRequest: { requestedPaths: ['/etc/hosts'], reason: 'r' },
+  });
+  assert.match(
+    classify(asks, { role: 'sheriff' }),
+    /^verdict: permission[\s\S]*---\n\/etc\/hosts$/
+  );
+  assert.deepEqual(verdict(asks, { followup: true }), ['fallback', 'NEEDS_PERMISSION']);
+});
+
+test('the CLI reads stdin, and a bad role is a fallback, not a crash', () => {
+  const run = (args, input) =>
+    spawnSync(process.execPath, [SCRIPT, ...args], { input, encoding: 'utf8' });
+  assert.match(
+    run(['--role', 'sheriff', '--mode', 'milestone'], done(sheriffYaml())).stdout,
+    /^verdict: use/
+  );
+  assert.match(run(['--role', 'nope'], '').stdout, /^verdict: fallback\ncode: USAGE/);
+  assert.equal(run(['--role', 'sheriff'], '').status, 0);
+});

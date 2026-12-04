@@ -46,6 +46,15 @@ export interface QoqConfig {
     unstable_skill_plan_jira?: boolean;
     unstable_skill_plan_linear?: boolean;
     unstable_skill_plan_trello?: boolean;
+    // `qoq sheriff`/`review`, and `qoq execute`'s sweeps and reviews, run that agent
+    // on Antigravity (`agy`) first, falling back to Claude whenever its return
+    // doesn't validate — as with --agy.
+    unstable_skill_agy_sheriff?: boolean;
+    unstable_skill_agy_review?: boolean;
+    // `qoq plan`/`replan`: Explore on agy, and agy proposing the design for
+    // qoq-architect to verify. Read but not live yet.
+    unstable_skill_agy_explore?: boolean;
+    unstable_skill_agy_architect?: boolean;
   };
   npm?: IModuleNpmConfig;
   scan?: IScanConfig;

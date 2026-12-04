@@ -1,0 +1,393 @@
+#!/usr/bin/env node
+// Turns one agy-bridge.mjs envelope into the one thing the main thread does
+// next, so references/agy.md's fallback table is applied the same way every
+// run rather than read by eye. Pipe the bridge into it:
+//
+//   node <skill>/scripts/agy-bridge.mjs --session <s> send --stdin < <payload> \
+//     | node <skill>/scripts/agy-validate.mjs --role sheriff|review-spec|review-standards \
+//         [--mode <mode>] [--followup]
+//
+// `--followup` marks the answer to agy.md's one follow-up (or a resumed
+// question or permission): whatever would earn another one is a fallback, so
+// agy gets at most one second chance per call.
+//
+// stdout, always exit 0:
+//   verdict: use | followup | ask | permission | fallback | downgrade
+//   code: <errorInfo.code, or what failed validation>
+//   reason: <one line>
+//   conversation: <agyConversationId>   tokens: <n>
+//   ---
+//   <the YAML block (use), the question (ask), or the requested paths (permission)>
+//
+// The YAML check is key presence and enum values, line by line, against each
+// agent's **What you return** block — no YAML parser, since skill scripts
+// import nothing. agy-validate.node-test.mjs fails when an agent file's block
+// and these tables drift apart.
+// ponytail: no real YAML parse; vendor a parser if evals show a malformed return passing.
+
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const TOP = {
+  sheriff: [
+    'status',
+    'mode',
+    'intent_judged',
+    'findings',
+    'resolved',
+    'surviving',
+    'skipped_covered',
+    'question',
+  ],
+  reviewer: [
+    'status',
+    'axis',
+    'mode',
+    'intent_judged',
+    'findings',
+    'coverage',
+    'resolved',
+    'surviving',
+    'skipped_covered',
+    'security_noticed',
+    'question',
+  ],
+};
+
+const FINDING = {
+  sheriff: [
+    'id',
+    'severity',
+    'confidence',
+    'category',
+    'locations',
+    'reason',
+    'exploit',
+    'question',
+  ],
+  reviewer: [
+    'id',
+    'severity',
+    'confidence',
+    'category',
+    'locations',
+    'plan_ref',
+    'reason',
+    'evidence',
+    'question',
+  ],
+};
+
+export const ROLES = {
+  sheriff: {
+    agent: 'sheriff',
+    id: /^S\d+$/,
+    severity: ['critical', 'high', 'medium', 'low'],
+    confidence: ['confirmed', 'ambiguous'],
+    category: [
+      'injection',
+      'authn',
+      'authz',
+      'input',
+      'secrets',
+      'deserialization',
+      'exposure',
+      'trust-boundary',
+      'other',
+    ],
+  },
+  'review-spec': {
+    agent: 'reviewer',
+    axis: 'spec',
+    id: /^R\d+$/,
+    severity: ['high', 'medium', 'low'],
+    confidence: ['confirmed', 'judgment'],
+    category: ['correctness', 'scope', 'consistency', 'gap'],
+  },
+  'review-standards': {
+    agent: 'reviewer',
+    axis: 'standards',
+    id: /^RS\d+$/,
+    severity: ['medium', 'low'],
+    confidence: ['confirmed', 'judgment'],
+    category: ['standards', 'maintainability'],
+  },
+};
+
+export const REQUIRED = { TOP, FINDING };
+
+const FAIL_FALLBACK = new Set([
+  'EMPTY_RESPONSE',
+  'TIMEOUT',
+  'NETWORK_ERROR',
+  'RATE_LIMIT',
+  'API_ERROR',
+  'TOKEN_LIMIT_EXCEEDED',
+  'INVALID_CWD',
+  'AGY_ERROR',
+]);
+const FAIL_RUN = new Set(['AUTH_ERROR', 'BINARY_NOT_FOUND']);
+
+const unquote = (value) => {
+  const text = String(value ?? '').trim();
+  const quoted = text.length > 1 && (text[0] === "'" || text[0] === '"') && text.at(-1) === text[0];
+  return quoted ? text.slice(1, -1) : text;
+};
+
+// `key: value` on a line of its own, after any indent and a list item's `- `.
+const scalar = (text, key) => {
+  for (const raw of text.split('\n')) {
+    let line = raw.trimStart();
+    if (line.startsWith('- ')) {
+      line = line.slice(2).trimStart();
+    }
+    if (line.startsWith(`${key}:`)) {
+      return line.slice(key.length + 1).trim();
+    }
+  }
+  return undefined;
+};
+
+// The last ```yaml fence: the agents end on it, after their prose.
+export const lastYamlBlock = (text) => {
+  const lines = String(text).split('\n');
+  let block = null;
+  let open = null;
+  lines.forEach((line, index) => {
+    const fence = line.trim();
+    if (open === null && /^```ya?ml\b/.test(fence)) {
+      open = index;
+    } else if (open !== null && fence === '```') {
+      block = lines.slice(open + 1, index).join('\n');
+      open = null;
+    }
+  });
+  return block;
+};
+
+const stripComment = (value) => {
+  const hash = value.indexOf(' #');
+  return (hash === -1 ? value : value.slice(0, hash)).trim();
+};
+
+const topLevel = (yaml) => {
+  const keys = new Map();
+  let current = null;
+  for (const line of yaml.split('\n')) {
+    const key = /^([a-z_]+):/.exec(line);
+    if (key) {
+      [, current] = key;
+      keys.set(current, stripComment(line.slice(current.length + 1)));
+    } else if (current) {
+      keys.set(current, `${keys.get(current)}\n${line}`);
+    }
+  }
+  return keys;
+};
+
+// Items of a block list, each starting at a `- id:` line.
+const findingItems = (body) => {
+  const items = [];
+  for (const line of body.split('\n')) {
+    if (line.trimStart().startsWith('- id:')) {
+      items.push(line.trim());
+    } else if (items.length > 0) {
+      items[items.length - 1] += `\n${line}`;
+    }
+  }
+  return items;
+};
+
+const checkTop = (top, role, mode) => {
+  const missing = TOP[role.agent].filter((key) => !top.has(key));
+  if (missing.length > 0) {
+    return `missing ${missing.join(', ')}`;
+  }
+  const status = unquote(top.get('status'));
+  if (!['clean', 'findings', 'question'].includes(status)) {
+    return `status is ${status}`;
+  }
+  if (mode && unquote(top.get('mode')) !== mode) {
+    return `mode is ${unquote(top.get('mode'))}, dispatched as ${mode}`;
+  }
+  if (role.axis && unquote(top.get('axis')) !== role.axis) {
+    return `axis is ${unquote(top.get('axis'))}, dispatched as ${role.axis}`;
+  }
+  if (status === 'question' && ['', 'null', '~'].includes(unquote(top.get('question')))) {
+    return 'status question with no question';
+  }
+  return null;
+};
+
+const checkFinding = (item, role) => {
+  const id = unquote(scalar(item, 'id'));
+  const gone = FINDING[role.agent].filter((key) => scalar(item, key) === undefined);
+  if (gone.length > 0) {
+    return `${id || 'a finding'} is missing ${gone.join(', ')}`;
+  }
+  if (!role.id.test(id)) {
+    return `id ${id} doesn't match ${role.id}`;
+  }
+  const bad = ['severity', 'confidence', 'category'].find(
+    (field) => !role[field].includes(unquote(scalar(item, field)))
+  );
+  if (bad) {
+    return `${id} has ${bad} ${unquote(scalar(item, bad))}`;
+  }
+  const isGap = unquote(scalar(item, 'category')) === 'gap';
+  if (!isGap && !(item.includes('file:') && item.includes('anchor:'))) {
+    return `${id} has a location with no file or anchor`;
+  }
+  return null;
+};
+
+/** @returns {string | null} what is wrong with the block, or null when it holds */
+export const checkYaml = (yaml, roleName, mode) => {
+  const role = ROLES[roleName];
+  if (yaml.includes('file://') || yaml.includes('](')) {
+    return 'a location is a link, not a repo-relative path';
+  }
+  const top = topLevel(yaml);
+  const problem = checkTop(top, role, mode);
+  if (problem) {
+    return problem;
+  }
+
+  const status = unquote(top.get('status'));
+  const items = findingItems(top.get('findings'));
+  if (status === 'clean' && items.length > 0) {
+    return 'status clean with findings';
+  }
+  if (status === 'findings' && items.length === 0) {
+    return 'status findings with none listed';
+  }
+  for (const item of items) {
+    const wrong = checkFinding(item, role);
+    if (wrong) {
+      return wrong;
+    }
+  }
+  return null;
+};
+
+const out = (verdict, code, reason, envelope = {}, body = '') =>
+  [
+    `verdict: ${verdict}`,
+    `code: ${code}`,
+    `reason: ${reason}`,
+    `conversation: ${envelope.agyConversationId ?? 'none'}   tokens: ${envelope.usage?.total_tokens ?? 'unknown'}`,
+    '---',
+    body,
+  ].join('\n');
+
+const classifyDone = (envelope, { role, mode, followup }, retry) => {
+  const yaml = lastYamlBlock(envelope.rawResponse);
+  if (yaml === null) {
+    return retry('MALFORMED', 'no ```yaml block at the end of the return');
+  }
+  const problem = checkYaml(yaml, role, mode);
+  if (problem) {
+    return retry('MALFORMED', problem);
+  }
+  const top = topLevel(yaml);
+  if (unquote(top.get('status')) !== 'question') {
+    return out('use', 'OK', 'the return validates', envelope, yaml);
+  }
+  return followup
+    ? out('fallback', 'QUESTION', 'asked again after the answer', envelope)
+    : out('ask', 'QUESTION', 'agy needs an answer first', envelope, unquote(top.get('question')));
+};
+
+const classifyPermission = (envelope, followup) =>
+  followup
+    ? out('fallback', 'NEEDS_PERMISSION', 'asked for paths again after the answer', envelope)
+    : out(
+        'permission',
+        'NEEDS_PERMISSION',
+        envelope.permissionRequest?.reason ?? 'agy wants to read outside the repo',
+        envelope,
+        (envelope.permissionRequest?.requestedPaths ?? []).join('\n')
+      );
+
+const classifyError = (envelope, retry) => {
+  const code = envelope.errorInfo?.code;
+  if (!code) {
+    // main()'s catch in the bridge: it couldn't reach or start its daemon.
+    return out('downgrade', 'BRIDGE_FAILURE', envelope.error ?? 'the bridge failed', envelope);
+  }
+  if (code === 'ACTION_DENIED') {
+    const denied = (envelope.deniedActions ?? []).map((d) => d.action).join(', ');
+    return retry(code, `denied: ${denied || 'an action'} — never read as no findings`);
+  }
+  if (FAIL_RUN.has(code)) {
+    return out('downgrade', code, envelope.errorInfo.message ?? code, envelope);
+  }
+  if (FAIL_FALLBACK.has(code)) {
+    return out('fallback', code, envelope.errorInfo.message ?? code, envelope);
+  }
+  return null;
+};
+
+const parse = (stdout) => {
+  try {
+    const envelope = JSON.parse(stdout);
+    return envelope && typeof envelope === 'object' ? envelope : null;
+  } catch {
+    return null;
+  }
+};
+
+/** One envelope (the bridge's whole stdout) → the next step, per agy.md's table. */
+export const classify = (stdout, { role, mode, followup = false }) => {
+  const envelope = parse(stdout);
+  if (!envelope) {
+    return out('downgrade', 'BRIDGE_FAILURE', 'the bridge printed no JSON envelope');
+  }
+
+  const retry = (code, reason) =>
+    followup
+      ? out('fallback', code, `${reason}, after the one follow-up`, envelope)
+      : out('followup', code, reason, envelope);
+
+  const verdict = {
+    done: () => classifyDone(envelope, { role, mode, followup }, retry),
+    needs_permission: () => classifyPermission(envelope, followup),
+    cancelled: () => out('fallback', 'CANCELLED', envelope.cancelReason ?? 'cancelled', envelope),
+    error: () => classifyError(envelope, retry),
+  }[envelope.status]?.();
+
+  // Anything not listed — an unknown code, a job still queued — is a failure, never a success.
+  const unknown = envelope.errorInfo?.code ?? envelope.status ?? 'none';
+  return (
+    verdict ?? out('fallback', `UNKNOWN:${unknown}`, "an outcome the table doesn't list", envelope)
+  );
+};
+
+// Through the .claude/skills/qoq symlink argv[1] isn't this file's path, and a
+// script that compared them raw would silently do nothing.
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
+  const args = process.argv.slice(2);
+  const flag = (name) => {
+    const index = args.indexOf(`--${name}`);
+    return index === -1 ? undefined : args[index + 1];
+  };
+  const role = flag('role');
+  if (!ROLES[role]) {
+    process.stdout.write(
+      out('fallback', 'USAGE', `--role must be one of ${Object.keys(ROLES).join(', ')}`)
+    );
+  } else {
+    let stdin = '';
+    try {
+      stdin = readFileSync(0, 'utf8');
+    } catch {
+      // nothing piped: the bridge never ran
+    }
+    process.stdout.write(
+      `${classify(stdin, { role, mode: flag('mode'), followup: args.includes('--followup') })}\n`
+    );
+  }
+}
