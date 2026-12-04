@@ -146,8 +146,9 @@ skips it on the gate too, and the milestone gate â€” once every ticket exists â€
 runs it in full, which is the first moment its answer is true.
 
 It costs seconds and catches the format and lint mistakes that would otherwise
-cost a whole dispatch-and-gate round. Non-zero means findings; read what it
-printed and fix them before you hand back.
+cost a whole dispatch-and-gate round. Non-zero means findings; read all of what
+it printed, not its tail: findings print per tool, and the closing summary
+doesn't repeat them. Fix them before you hand back.
 
 It is not a gate, and can't be: it writes no reports, so there's no digest to
 return, only what the console said. The forms outside your `may_run` are excluded

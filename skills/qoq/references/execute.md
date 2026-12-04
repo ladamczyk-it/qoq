@@ -236,6 +236,14 @@ That's true of the developer's own scoped run too, which is why it uses
 `ticket_scoped`. Everything else but npm — Prettier, ESLint, JSCPD, the rest — is a
 property of the file in front of it and stays on.
 
+**A ticket that adds a spec under shared-state test config also runs the
+record's `test`, once, after Gate 1 passes.** Shared state is in the config of
+the record's `runner`: a `globalSetup`, `isolate: false`, a single worker, or a
+setup file that opens a database, a server or a fixture other spec files also
+use. A scoped run only sees the new spec, so its leak into another file
+otherwise surfaces at the milestone gate as one more ticket. Red counts as a
+Gate 1 FAIL, the other file's failure as the digest.
+
 **Gate 2 — `qoq-test-reviewer`**, read-only, over the developer's `specs`. Its
 dispatch carries those files, the ticket's acceptance criteria, the milestone's
 `Contracts`, and the path to `references/test-conventions.md`.
@@ -397,6 +405,14 @@ it's the most useful context the next attempt can have. Record the escalation on
 the ticket even when the escalated run then passes: it's how a resume knows not
 to retry the tier that already failed, and how the user sees which tickets were
 mis-rated.
+
+**A red suite is `flaky` only once the same code has also passed**
+([retro.md](retro.md)'s definition); a hand-back or a Log line that says so
+without that pass is re-categorised. Red twice on the same code is a
+regression, not a retry: before the next dispatch, bisect with the record's `test`
+from the commit this milestone started from, green at the previous milestone's
+gate, to HEAD — in a `git worktree`, so uncommitted ticket files stay put — and
+put the first bad commit in the digest.
 
 At the top rung there's nowhere to escalate to. Mark the ticket `blocked` and
 bring the user the report. Two things it could mean, and the report usually says

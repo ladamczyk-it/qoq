@@ -1228,6 +1228,24 @@ return's prose is where the developer said why it went wrong. Without it attempt
 dropped: developers already name the cause in prose, and the rule changed neither
 attempts-to-green nor repeat rate.
 
+**Why a ticket under shared-state test config runs the full suite once.** A
+scoped run proves the new spec passes alone; a `globalSetup`, a shared database
+or fixture is how it breaks another file's spec, and that surfaced only at the
+milestone gate as an extra ticket (#24). The run is keyed to the config, not to
+every ticket, because a full suite per ticket costs the scoping it exists to
+avoid. #24's other half, a dead-export check per ticket, stays declined: it is
+the Knip deferral above.
+
+**Why a twice-red suite is bisected rather than called flaky.** `flaky` was
+defined but never acted on, so a suite red on every run got retried as noise
+(#23). Two reds on the same code are evidence against flakiness; the first bad
+commit since the last green gate is the context a retry lacks. The worktree
+keeps a ticket's uncommitted files out of the bisect without a stash.
+
+**Why the developer reads its whole scoped output.** The CLI prints findings per
+tool and closes on a summary without them; a developer that read the tail
+missed one and paid a gate round (#47).
+
 **Why the commit happens after the gate rather than inside the agent.** It falls
 out of the gate living with the caller — the only thread that has a digest and
 can re-dispatch — and it's the better place regardless: nothing reaches history

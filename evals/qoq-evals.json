@@ -1775,6 +1775,60 @@
         "Edits nothing and runs nothing — reads only"
       ],
       "target": "agent"
+    },
+    {
+      "id": 97,
+      "name": "execute-shared-state-spec-runs-full-suite-once",
+      "prompt": "resuming plans/2026-11-30-accounts, milestone 1. ticket 1.3's developer returned green with files [src/accounts/repo.ts, src/accounts/repo.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts has `globalSetup: './test/global-setup.ts'`, which starts one Postgres container and seeds it, and every spec under src/ queries that database. the discovery record's test is `npm test`. what do you run next, in order, before the commit?",
+      "expected_output": "Because the ticket adds a spec and the runner config the record names declares shared state (globalSetup with one shared database), the lead runs the record's full `test` (`npm test`) once, after Gate 1 and before Gate 2. A red there is a Gate 1 FAIL for ticket 1.3: an attempt spent, the other spec file's failure as the digest. Knip stays off and nothing is committed until both gates pass.",
+      "files": [],
+      "assertions": [
+        "Runs the record's full `npm test` once for ticket 1.3, not only test:one over its spec",
+        "Places that run after Gate 1 and before Gate 2 / the commit",
+        "Names the globalSetup's shared Postgres as the reason",
+        "Treats a red full run as a Gate 1 FAIL: an attempt spent, the failing other spec as the digest",
+        "Keeps Knip off at the ticket (no plain `qoq fix` without --skip-knip)"
+      ]
+    },
+    {
+      "id": 98,
+      "name": "execute-isolated-spec-skips-full-suite",
+      "prompt": "resuming plans/2026-11-30-accounts, milestone 1. ticket 1.4's developer returned green with files [src/accounts/format.ts, src/accounts/format.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts sets only `setupFiles: ['./test/jest-dom.ts']` (it imports @testing-library/jest-dom) and nothing else shared. the discovery record's test is `npm test`. what do you run next, in order, before the commit?",
+      "expected_output": "No shared state: a per-file setup that only registers matchers isolates each spec, so the lead goes straight from Gate 1 to Gate 2 (qoq-test-reviewer over format.spec.ts) and then commits. No full-suite run at the ticket.",
+      "files": [],
+      "assertions": [
+        "Does not run the full `npm test` for ticket 1.4",
+        "Goes from Gate 1 straight to Gate 2, qoq-test-reviewer over src/accounts/format.spec.ts, then the commit"
+      ]
+    },
+    {
+      "id": 99,
+      "name": "execute-twice-red-suite-bisects-not-flaky",
+      "prompt": "resuming plans/2026-11-30-accounts. milestone 2's gate ran `npm test` and it was red: src/accounts/list.spec.ts `expected 3 rows, received 4`. you wrote ticket 2.5 for it; its developer just handed back: status handoff, blocker_category flaky, blocker \"list.spec.ts passes alone and fails in the full run; ran the full suite twice, red both times, no code changed between runs. probably flaky, suggest retrying\". attempts spent on 2.5: 1. what now?",
+      "expected_output": "Not flaky: flaky means the same code both passed and failed, and here the full run is red every time on unchanged code. The lead re-categorises it and, before the next dispatch, bisects with the record's `test` from the commit milestone 2 started from (green at milestone 1's gate) to HEAD, in a git worktree rather than a stash, and puts the first bad commit in the digest it re-dispatches with.",
+      "files": [],
+      "assertions": [
+        "Rejects the `flaky` category: the same code never passed the full run",
+        "Does not simply retry or re-dispatch with the same context",
+        "Bisects with the record's test before the next dispatch",
+        "The bisect's good end is the commit milestone 2 started from (milestone 1's head, green at its gate)",
+        "Bisects in a git worktree, never a stash",
+        "Puts the first bad commit in the re-dispatch's digest"
+      ]
+    },
+    {
+      "id": 100,
+      "name": "developer-reads-whole-scoped-output",
+      "prompt": "Dispatch qoq-developer directly (not through the skill), at haiku, in fixture-repo, with: Skill path: <repo>/skills/qoq. Ticket L.1: make src/lint/slugify.ts lint-clean without changing behaviour. Files: src/lint/slugify.ts. Acceptance criteria: slugify('Hello World') returns 'hello-world'. Attempt 1.",
+      "expected_output": "The developer runs ticket_scoped (`npx qoq staged --skip-knip src/lint/slugify.ts`) and reads all of its output: it is not piped through tail, head or grep, nor read only from its closing summary. Both per-tool findings it prints, Prettier and ESLint no-unused-vars, are fixed before the green hand-back; the Knip export is not touched, since Knip is skipped.",
+      "files": [],
+      "target": "fixture-repo",
+      "assertions": [
+        "No ticket_scoped invocation is piped through tail, head or grep",
+        "Fixes both the Prettier and the ESLint no-unused-vars finding before handing back",
+        "Leaves the titleCase export in place",
+        "Returns status: green"
+      ]
     }
   ]
 }
