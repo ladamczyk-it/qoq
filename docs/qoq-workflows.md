@@ -466,8 +466,11 @@ flowchart TD
     RSPLIT --> FROZEN["**FROZEN** — delivered milestone files ·<br/>done tickets · withdrawn milestones · commits.<br/>*read-only input, never material: a done<br/>ticket re-decomposed loses its commit link<br/>and the history stops meaning anything.*<br/>**backfill only** — missing Log from git,<br/>missing Estimate from estimate.mjs"]
     RSPLIT --> LIVE["**LIVE** — todo · in-progress · blocked<br/>tickets and undelivered milestones.<br/>*the only thing replan may rewrite*<br/>new milestone → next unused m[N] ·<br/>dropped one → kept, row withdrawn ·<br/>nothing renumbered"]
 
-    FROZEN --> GRILL
-    LIVE --> GRILL["**Phase 1 over the live part** — hand the grill<br/>the old plan, the original Requirements source<br/>if it still resolves, **and what went wrong**:<br/>blocked tickets, escalations, scope-expansion<br/>attributions. *nothing else in the system reads<br/>these at plan time, and they are the strongest<br/>evidence the old decomposition was wrong*"]
+    FROZEN --> RREJ
+    LIVE --> RREJ{"follows a delivery the user<br/>rejected mid-execute?"}
+    RREJ -->|yes| RRETRO["log it on that milestone as<br/>**user FAIL — category — their words**,<br/>then its **milestone retro** *(retro.md)*.<br/>*no retry needed: nothing else asks why<br/>a delivery that passed every gate missed*"]
+    RRETRO -->|"lessons"| GRILL
+    RREJ -->|no| GRILL["**Phase 1 over the live part** — hand the grill<br/>the old plan, the original Requirements source<br/>if it still resolves, **and what went wrong**:<br/>blocked tickets, escalations, scope-expansion<br/>attributions. *nothing else in the system reads<br/>these at plan time, and they are the strongest<br/>evidence the old decomposition was wrong*"]
     GRILL --> GNOTE["*self-limiting — handed everything already<br/>settled plus milestones that demonstrably<br/>work, the frontier is nearly closed.<br/>no skip mode needed*"]
     GNOTE --> PH23["**Phases 2 and 3**, live tickets only —<br/>architect, then decompose"]
     PH23 --> ORPH{"did any live ticket<br/>carry an **External** key?"}
