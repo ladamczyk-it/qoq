@@ -154,7 +154,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    CHK["run the **check** form, one Bash call<br/>`node &lt;skill&gt;/scripts/check.mjs<br/>&lt;report dir&gt; [--skip-knip] [&lt;scope&gt;]`<br/>*no agent: copying commands needs no model*"]
+    CHK["run the **check** form, one Bash call<br/>`node &lt;skill&gt;/scripts/check.mjs<br/>&lt;report dir&gt; [--skip-knip] [&lt;scope&gt;]`<br/>*no agent: copying commands needs no model*<br/>*`npx qoq --check` / `npm run qoq:check`<br/>by hand: the skill's hook refuses it*"]
 
     subgraph CHECKER["check.mjs *(everything the script does)*"]
         direction TB
@@ -406,7 +406,7 @@ flowchart TD
         direction TB
         PSCOPE{"independent<br/>subsystems?"}
         PSCOPE -->|yes| PSPLIT(["**say so** — separate plans,<br/>one each. never one plan<br/>with both"])
-        PSCOPE -->|no| PSLICE["**slice** *(to-tickets' rules)* — vertical,<br/>never one layer · **prefactor** ticket first<br/>· **one ticket per trust level** when a secret<br/>would share a process with untrusted code"]
+        PSCOPE -->|no| PSLICE["**slice** *(to-tickets' rules)* — vertical,<br/>never one layer · **prefactor** ticket first<br/>· **the same change in two places → one<br/>shared helper**, named in Context *(JSCPD<br/>fails a paste at Gate 1)* · **markup** → the<br/>prompt, a parser or an output check, never<br/>a hand-written filter, **Attempt cap: 1**<br/>· **one ticket per trust level** when a secret<br/>would share a process with untrusted code"]
         PSLICE --> PDEC["**decompose** — per ticket:<br/>size XS/S/M *(never bigger)*<br/>complexity → agent tier, nothing else<br/>Context that stands alone<br/>**Files from a search**, starting at the<br/>Integration surface: cited paths checked ·<br/>'no copy remains' → every hit · specs on<br/>the old output · a link/heading/type's consumers<br/>+ specs asserting it absent · a spec over<br/>**max-lines** → a sibling spec<br/>*(a hit past five files splits, never drops)*<br/>**criteria written as assertions,<br/>derived from the Scenarios** — so each<br/>has a parent rather than an author<br/>**one spec asserts each, once**: one claim ·<br/>evidence named + in Files · literals matched<br/>exactly · 'must not contain' scoped + its spec ·<br/>no release-rewritten literal · no own commit hash<br/>+ **one negative criterion per reachable<br/>override** of a safety boundary *(architect Risks)*<br/>+ per unattended grant: **its criterion** if wider<br/>than minimal, **a negative one size up**<br/>+ a ticket ported from a mockup: its CSS rules<br/>**quoted verbatim** in Context, criteria on<br/>**computed styles + element boxes**<br/>+ **verified at plan time**: embedded commands<br/>run · a contract script on its real input +<br/>known false positives · ordered CI phases<br/>in one scenario · tolerances name their noise ·<br/>`&&` says what runs after a failure · claims<br/>quote a source, or **vouched** / **unverified**<br/>*(unverified → its ticket's first criterion)*<br/>*Risks feed sizing*"]
         PDEC --> PTAG["**tag the ticket** — mechanical ·<br/>architectural · pattern-repeat<br/>*(multiple, extensible)*<br/>+ the stack it lands in"]
         PTAG --> PEST["**scripts/estimate.mjs** — *size + tier is<br/>one decision*, counted per tier from<br/>this repo's `.claude/qoq-estimator.json`.<br/>a **miss** = not delivered inside<br/>the three-attempt budget"]
@@ -466,8 +466,11 @@ flowchart TD
     RSPLIT --> FROZEN["**FROZEN** — delivered milestone files ·<br/>done tickets · withdrawn milestones · commits.<br/>*read-only input, never material: a done<br/>ticket re-decomposed loses its commit link<br/>and the history stops meaning anything.*<br/>**backfill only** — missing Log from git,<br/>missing Estimate from estimate.mjs"]
     RSPLIT --> LIVE["**LIVE** — todo · in-progress · blocked<br/>tickets and undelivered milestones.<br/>*the only thing replan may rewrite*<br/>new milestone → next unused m[N] ·<br/>dropped one → kept, row withdrawn ·<br/>nothing renumbered"]
 
-    FROZEN --> GRILL
-    LIVE --> GRILL["**Phase 1 over the live part** — hand the grill<br/>the old plan, the original Requirements source<br/>if it still resolves, **and what went wrong**:<br/>blocked tickets, escalations, scope-expansion<br/>attributions. *nothing else in the system reads<br/>these at plan time, and they are the strongest<br/>evidence the old decomposition was wrong*"]
+    FROZEN --> RREJ
+    LIVE --> RREJ{"follows a delivery the user<br/>rejected mid-execute?"}
+    RREJ -->|yes| RRETRO["log it on that milestone as<br/>**user FAIL — category — their words**,<br/>then its **milestone retro** *(retro.md)*.<br/>*no retry needed: nothing else asks why<br/>a delivery that passed every gate missed*"]
+    RRETRO -->|"lessons"| GRILL
+    RREJ -->|no| GRILL["**Phase 1 over the live part** — hand the grill<br/>the old plan, the original Requirements source<br/>if it still resolves, **and what went wrong**:<br/>blocked tickets, escalations, scope-expansion<br/>attributions. *nothing else in the system reads<br/>these at plan time, and they are the strongest<br/>evidence the old decomposition was wrong*"]
     GRILL --> GNOTE["*self-limiting — handed everything already<br/>settled plus milestones that demonstrably<br/>work, the frontier is nearly closed.<br/>no skip mode needed*"]
     GNOTE --> PH23["**Phases 2 and 3**, live tickets only —<br/>architect, then decompose"]
     PH23 --> ORPH{"did any live ticket<br/>carry an **External** key?"}
@@ -539,7 +542,7 @@ flowchart TD
         T2 --> T3{"criteria<br/>left?"}
         T3 -->|"yes — one vertical slice<br/>at a time"| T1
         T3 -->|no| TADD["may **add** cases per tdd + test-conventions.md.<br/>**never change what a green assertion<br/>expects on your own judgment** — that is a<br/>hand-back with the criterion quoted.<br/>*a Gate 2 rejection is the one exception,<br/>and only for the assertions it cites*"]
-        TADD --> T4["**prove it runs** — the project's<br/>own `test:one` + `build`, then<br/>`npx qoq staged --skip-knip` over its files<br/>*scoped and report-less: the<br/>digest and the gate stay<br/>with the caller*"]
+        TADD --> T4["**prove it runs** — the project's<br/>own `test:one` + `build`, then<br/>`npx qoq staged --skip-knip` over its files,<br/>**read whole** — findings print per tool,<br/>the closing summary doesn't repeat them<br/>*scoped and report-less: the<br/>digest and the gate stay<br/>with the caller*"]
         T4 -->|"red, budget left"| T2
         T4 -->|"can't finish — budget spent, wrong<br/>Contract, unassertable criterion"| THAND(["**`status: handoff`** + `blocker` verbatim<br/>+ `blocker_category`, `files` on disk.<br/>*missing either → resumed once to<br/>give both, no attempt spent*.<br/>never narrow the ticket,<br/>never weaken the gate"])
         T4 -->|"green"| TRET["**`status: green`** — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `advisories`"]
@@ -552,14 +555,22 @@ flowchart TD
     EDISP -.->|"model error — the tier<br/>has no model on this host"| EUNRES(["**not an attempt** — no estimate filed,<br/>no escalation. `model-tiers.mjs --failed`:<br/>name the tier, ASK for an id + local/user<br/>scope, `--set` only once confirmed, then<br/>re-dispatch at the same tier<br/>*never another tier on our own, never<br/>a model choice in memory*"])
     TRET --> EGATE["**GATE 1 — qoq fix --skip-knip**, scoped<br/>to the developer's `files`:<br/>`qoq staged` over just those files,<br/>npm skipped too (milestone runs it).<br/>*knip is the one tool that can't be scoped —<br/>it asks whether an export is reachable in a<br/>repo missing every ticket after this one, so<br/>it calls ticket 4's dependency dead code and<br/>the gate sends ticket 3 back to delete it*"]
     EGATE -->|FAIL| EATT
-    EGATE -->|PASS| EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
+    EGATE -->|PASS| ESHARED{"ticket adds a spec under<br/>**shared-state** test config?<br/>*the record's runner config: globalSetup,<br/>isolate: false, one worker, a shared<br/>DB / server / fixture setup file*"}
+    ESHARED -->|"yes — the record's full `test`, once"| ESUITE1{"green?<br/>*a scoped run can't see a leak<br/>into another spec file*"}
+    ESUITE1 -->|"red — a Gate 1 FAIL"| EATT
+    ESUITE1 -->|green| EGATE2
+    ESHARED -->|no| EGATE2
+    EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
     EGATE2 -->|"REJECTED — file:line per defect"| EATT
     EGATE2 -->|"APPROVED + a `contract:` advisory<br/>*(faithful to a Contract that looks wrong)*"| EPLAN
     EGATE2 -->|"APPROVED + the criterion→assertion mapping"| TCOM["**commit** exactly this ticket's files,<br/>**`--no-verify`**. the body quotes every<br/>comments_removed entry verbatim + why.<br/>*nothing reaches history unproven, and no<br/>ticket is finished without proof its tests<br/>are real — the gates just ran, scoped, and a<br/>pre-commit hook would re-run them plus the<br/>knip that gate 1 dropped on purpose*"]
 
-    EATT{"**3 attempts spent?**<br/>*shared across BOTH gates —<br/>an attempt is an attempt*"}
+    EATT{"**3 attempts spent?**<br/>*(or the ticket's Attempt cap)*<br/>*shared across BOTH gates —<br/>an attempt is an attempt*"}
     EATT -->|"no — **resume** with the<br/>digest or the verdict **verbatim**<br/>*(fresh, if it's gone: + the last return whole)*"| EDISP
     EATT -->|yes| EESC
+    EATT -->|"the ticket's **Attempt cap**<br/>spent — *never up a tier*"| EPLAN
+    EATT -.->|"suite red twice on<br/>the same code"| EBISECT["**bisect before the next dispatch** —<br/>record's `test`, milestone start → HEAD,<br/>in a `git worktree`; first bad commit<br/>into the digest. *`flaky` only once the<br/>same code has also passed*"]
+    EBISECT -.-> EDISP
     THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>*a kept Contract → commit as usual*<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
     EPLAN -.-> EDISP
     EDISP -.->|"return has no block,<br/>or never arrives"| ENOBLK["**one SendMessage** asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/>*never a gate on the tree alone*"]
@@ -580,7 +591,8 @@ flowchart TD
     EMORE -->|yes| EWAVE
     EMORE -->|no| EMGATE["**milestone 1 — qoq refactor --decisions auto**<br/>over the union of every ticket's files —<br/>**the whole refactor.md run**: green base,<br/>A1–A4, qoq-designer dispatched. *reading<br/>the union yourself is a skipped gate.*<br/>Gate evidence records each assessment.<br/>*the specs are in that union, so cross-ticket<br/>setup duplication and one boundary mocked<br/>three ways are already A2–A4's job<br/>(JSCPD skips specs) — no third gate*<br/>**its green base is a full qoq fix — knip on.**<br/>*first moment every consumer exists, so the<br/>first moment a dead-code finding is true*"]
     EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**"]
-    EMSUITE -->|red| ENEW["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
+    EMSUITE -->|red| ENEW
+    EMSUITE -.->|"red twice"| EBISECT["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
     ENEW --> EWAVE
     EMSUITE -->|green| ESH["**qoq sheriff — milestone sweep**<br/>*always on* · see the sheriff chart<br/>qoq-sheriff at the session's model, cold,<br/>over the done tickets' range ·<br/>confirmed critical/high → remediation ·<br/>ambiguous critical/high → **stop, ask** ·<br/>medium/low → Security advisory"]
     ESH --> ERV

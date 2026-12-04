@@ -330,6 +330,16 @@ from here, because its frontmatter sets `disable-model-invocation: true`.
   split, a type widened, a duplicate merged), that reshaping is its own ticket,
   with no behaviour change. Its criteria assert the existing behaviour still
   holds, and every feature ticket that relies on it `Depends on` it.
+- **The same change in two places is one helper.** A ticket that edits two
+  sibling functions or duplicate blocks alike extracts one shared export. Its
+  **Context** names the helper, the file it lives in, and why: JSCPD runs in
+  the ticket's Gate 1, so a block pasted twice fails there. Blocks that already
+  match get merged by the prefactor ticket.
+- **Markup is never filtered by hand.** A requirement to recognise or strip a
+  markup language's constructs (Markdown, HTML, ANSI…) picks one of: the prompt
+  (when a model writes the text), an existing parser, or a check on the output.
+  Never plan a hand-written filter: each attempt patches one construct and the
+  next input breaks another. That ticket gets `Attempt cap: 1`.
 - **One ticket per trust level.** When the architect returns the
   secret-plus-untrusted-code Risk, each side gets its own ticket and its own
   step or process from the start. Splitting later means rewriting the ticket
@@ -466,6 +476,9 @@ handles a secret, or grants an unattended process a tool, token scope or
 secret, and leave the field off everywhere else — off means the
 milestone sweep only ([sheriff.md](sheriff.md)). It's a proposal: the user
 confirms each one at approval.
+
+**Attempt cap**: `1` on a ticket whose retries can't converge (a markup
+ticket, above); off everywhere else, which means the three-attempt budget.
 
 ### Then check the pick against what actually happened last time
 

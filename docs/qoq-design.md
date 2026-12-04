@@ -324,6 +324,19 @@ boundary: a script written to disk and run with `node` still passes, because
 one-liner reached for to parse a report, which bump.md now routes to the Read
 tool instead.
 
+**Why the hook refuses the check run by hand, and doesn't run it itself.** In
+three plugin `execute` runs (2026-11-19, 2026-11-21 ×2) the orchestrator gated
+tickets with `npm run qoq:check | tail`, `npx qoq --check` or a hand-built
+`npx qoq --check --json --skip-knip`, beside `check.mjs` calls in the same
+session: prose alone didn't hold. Learning record #48 asked for the inverse, a
+hook that runs the check before and after `fix`. No hook event marks a command
+starting or ending, the check reruns at the top of every loop, and the scope,
+the `ticket` form and `<skill>` are known only to the agent, so a runner hook
+would guess all three and hand back hook feedback where the loop reads a digest.
+Refusing the substitute is one regex in `npx-guard.mjs` and leaves `check.mjs`
+the only runner. `check.mjs` spawns `npm run qoq:check` itself, outside the
+Bash tool, so the hook never sees it.
+
 **Why `allowed-tools` leaves some git and npm commands to prompt.** It
 pre-approves what the commands run constantly. `git checkout` and `git restore`
 aren't on it, because either one throws away uncommitted work with no undo, and
@@ -877,6 +890,20 @@ so the extra rule paid for nothing. Two more of its choices are left out on
 purpose. Tickets with no file paths would break the scope check, and its
 tracker publishing and "quiz the user" step are `--tool` and approval here.
 
+**Why the same change in two places is planned as one helper.** "Prefactor
+first" covered blocks that already matched, not an edit that makes two siblings
+match. Developers pasted the block twice and JSCPD failed the ticket at Gate 1,
+across projects (learning records #27, #32), even though each project's own
+retro lessons reached its next plan. Naming the helper and its file in Context
+makes the extraction the ticket's scope, not a remediation's.
+
+**Why markup handling gets a choice and a one-attempt cap.** Record #8: a
+hand-written filter kept burning attempts. The prompt, an existing parser or an
+output check each move the problem somewhere it's already solved. The cap is a plan-side field because the budget is otherwise fixed at
+execute time and only the planner knows the ticket has this shape. A capped miss
+asks the user to re-scope rather than escalating, since a bigger model writes the
+same filter.
+
 **Why scenarios sit on the milestone and aren't just duplicated criteria.** The
 obvious objection is that acceptance criteria are already assertions, so writing
 journeys too writes the same thing twice and the copy rots. It doesn't, because
@@ -962,6 +989,12 @@ the system reads them at plan time today. It's also why re-grilling is cheap:
 `plan` already hands the interview everything settled so its frontier opens on
 the gaps, and here "settled" is enormous — the whole old plan plus milestones
 that demonstrably work. The grill is self-limiting, so no skip mode is needed.
+
+**Why a rejected delivery gets a retro before the grill.** The milestone retro
+fires on a retry, and a delivery the user rejects may have none: every gate
+passed. So the replan logs the rejection as a `user FAIL` line, which gives the
+retro a Log line to anchor on, and runs it. Why the plan let a wrong delivery
+through is the one input the grill can't reconstruct from the milestone files.
 
 **Why it overwrites in place and refuses on uncommitted changes.** The paths
 have to stay stable: `External` keys, the links between milestone files and any
@@ -1228,6 +1261,24 @@ return's prose is where the developer said why it went wrong. Without it attempt
 dropped: developers already name the cause in prose, and the rule changed neither
 attempts-to-green nor repeat rate.
 
+**Why a ticket under shared-state test config runs the full suite once.** A
+scoped run proves the new spec passes alone; a `globalSetup`, a shared database
+or fixture is how it breaks another file's spec, and that surfaced only at the
+milestone gate as an extra ticket (#24). The run is keyed to the config, not to
+every ticket, because a full suite per ticket costs the scoping it exists to
+avoid. #24's other half, a dead-export check per ticket, stays declined: it is
+the Knip deferral above.
+
+**Why a twice-red suite is bisected rather than called flaky.** `flaky` was
+defined but never acted on, so a suite red on every run got retried as noise
+(#23). Two reds on the same code are evidence against flakiness; the first bad
+commit since the last green gate is the context a retry lacks. The worktree
+keeps a ticket's uncommitted files out of the bisect without a stash.
+
+**Why the developer reads its whole scoped output.** The CLI prints findings per
+tool and closes on a summary without them; a developer that read the tail
+missed one and paid a gate round (#47).
+
 **Why the commit happens after the gate rather than inside the agent.** It falls
 out of the gate living with the caller — the only thread that has a digest and
 can re-dispatch — and it's the better place regardless: nothing reaches history
@@ -1248,6 +1299,19 @@ to help the next attempt, and the prose already did that. `blocker_category` is
 for the retro, which reads a milestone of Logs instead of one return, and needs
 failures it can group. A fixed list is what makes "four `missing-context` lines
 across three tickets" visible.
+
+**Why `no-evidence` is its own category, not a wider `test-integrity`.** A
+spec that asserts nothing real and a criterion nobody tested at all point at
+different fixes: the first at how the developer writes specs, the second at a
+ticket that never said how the criterion would be shown. One row for both made
+orchestrators guess, and a guessed category groups nothing. Failure categories
+stay local to the Log, so the learning sink's allowlist, which holds lesson
+categories, doesn't change.
+
+**Why a contradiction in the ticket is `misread-spec` with both sentences.**
+The developer who flags it did the right thing, and the resume it costs is the
+plan's. Quoting both sentences is the only evidence a retro can act on: it says
+which one the plan should have dropped.
 
 **Why the follow-up is a milestone, not a new plan.** A follow-up plan is a
 second file that the finished run never points at. It can sit unexecuted

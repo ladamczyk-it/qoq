@@ -146,8 +146,9 @@ skips it on the gate too, and the milestone gate — once every ticket exists �
 runs it in full, which is the first moment its answer is true.
 
 It costs seconds and catches the format and lint mistakes that would otherwise
-cost a whole dispatch-and-gate round. Non-zero means findings; read what it
-printed and fix them before you hand back.
+cost a whole dispatch-and-gate round. Non-zero means findings; read all of what
+it printed, not its tail: findings print per tool, and the closing summary
+doesn't repeat them. Fix them before you hand back.
 
 It is not a gate, and can't be: it writes no reports, so there's no digest to
 return, only what the console said. The forms outside your `may_run` are excluded
@@ -182,7 +183,7 @@ Three rounds of write-and-gate is the budget, and it belongs to the **ticket**,
 not to either gate — an attempt is an attempt whichever gate consumed it. Three
 rounds of feedback and still not right means the ticket is mis-rated, and which
 gate said so doesn't change that. Count both, or you can't reason about what you
-have left.
+have left. A cap in your dispatch replaces the three.
 
 When it's spent, hand back with `status: handoff`.
 
@@ -214,16 +215,16 @@ blocker_kind: null # or plan | model on a handoff
 blocker_category: null # on a handoff, one category from the list below
 ```
 
-| Field              | What                                                                                                                                                                                                                          |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`           | `green` once both commands and `ticket_scoped` pass; `handoff` for every other way you stop                                                                                                                                   |
-| `files`            | every file you changed, spec and source both — Gate 1's scope and the commit; on a handoff, what's on disk                                                                                                                    |
-| `specs`            | the spec files among `files` — Gate 2's scope                                                                                                                                                                                 |
-| `comments_removed` | each pre-existing comment you deleted or rewrote: `file:line`, the text **verbatim**, and the reason — it goes into the commit body, the only place the text survives                                                         |
-| `advisories`       | one string each; they outlive you only from here                                                                                                                                                                              |
-| `blocker`          | `null` when green; on a handoff the failure, criterion or contract problem **verbatim** — never a summary                                                                                                                     |
-| `blocker_kind`     | `null` when green. `plan` when no tier could finish it: a wrong Contract, a criterion you can't assert, one you believe is wrong. `model` when the plan holds and you ran out: budget spent, or green you couldn't reach      |
-| `blocker_category` | `null` when green. On a handoff, the one that fits best: `misread-spec`, `missing-context`, `wrong-files`, `contract`, `convention`, `test-integrity`, `tool-error`, `flaky`, `budget` (definitions in `references/retro.md`) |
+| Field              | What                                                                                                                                                                                                                                                                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`           | `green` once both commands and `ticket_scoped` pass; `handoff` for every other way you stop                                                                                                                                                                                                                                               |
+| `files`            | every file you changed, spec and source both — Gate 1's scope and the commit; on a handoff, what's on disk                                                                                                                                                                                                                                |
+| `specs`            | the spec files among `files` — Gate 2's scope                                                                                                                                                                                                                                                                                             |
+| `comments_removed` | each pre-existing comment you deleted or rewrote: `file:line`, the text **verbatim**, and the reason — it goes into the commit body, the only place the text survives                                                                                                                                                                     |
+| `advisories`       | one string each; they outlive you only from here                                                                                                                                                                                                                                                                                          |
+| `blocker`          | `null` when green; on a handoff the failure, criterion or contract problem **verbatim** — never a summary                                                                                                                                                                                                                                 |
+| `blocker_kind`     | `null` when green. `plan` when no tier could finish it: a wrong Contract, a criterion you can't assert, one you believe is wrong. `model` when the plan holds and you ran out: budget spent, or green you couldn't reach                                                                                                                  |
+| `blocker_category` | `null` when green. On a handoff, the one that fits best: `misread-spec`, `missing-context`, `wrong-files`, `contract`, `convention`, `test-integrity`, `no-evidence`, `tool-error`, `flaky`, `budget` (definitions in `references/retro.md`). A ticket that contradicts itself is `misread-spec`, with both sentences quoted in `blocker` |
 
 A handoff is a handoff at any attempt — a wrong Contract, a criterion you can't
 assert, an assertion you believe is wrong, or the budget spent. There's no third

@@ -155,8 +155,8 @@ Every dispatch carries, verbatim:
   `references/code-conventions.md`** in this skill — a subagent has no way to
   work out where the skill lives
 - the **model** for the ticket's tier, passed explicitly
-- the three-attempt budget, with explicit permission to hand the ticket back
-  rather than narrow it
+- the attempt budget (three, or the ticket's **Attempt cap**), with explicit
+  permission to hand the ticket back rather than narrow it
 - after a failed gate, **resume** the developer (SKILL.md) with the **digest or
   the verdict verbatim** plus which attempt this is. A fresh re-dispatch carries
   the full brief, and pastes the last return in whole too
@@ -235,6 +235,14 @@ thing the plan told it to build. The finding isn't early; it's false.
 That's true of the developer's own scoped run too, which is why it uses
 `ticket_scoped`. Everything else but npm — Prettier, ESLint, JSCPD, the rest — is a
 property of the file in front of it and stays on.
+
+**A ticket that adds a spec under shared-state test config also runs the
+record's `test`, once, after Gate 1 passes.** Shared state is in the config of
+the record's `runner`: a `globalSetup`, `isolate: false`, a single worker, or a
+setup file that opens a database, a server or a fixture other spec files also
+use. A scoped run only sees the new spec, so its leak into another file
+otherwise surfaces at the milestone gate as one more ticket. Red counts as a
+Gate 1 FAIL, the other file's failure as the digest.
 
 **Gate 2 — `qoq-test-reviewer`**, read-only, over the developer's `specs`. Its
 dispatch carries those files, the ticket's acceptance criteria, the milestone's
@@ -390,13 +398,23 @@ rule for a tier that doesn't resolve. Once the user has mapped it, re-dispatch a
 the same tier. If they decline, stop.
 
 Three attempts spent across both gates, or a `model` handoff at any attempt,
-exhausts the ticket at that tier. A `plan` handoff never gets here. Dispatch a
+exhausts the ticket at that tier. A `plan` handoff never gets here, and neither
+does a ticket with an **Attempt cap** that spends it: take the `plan` path and
+ask the user whether to re-scope. Dispatch a
 fresh agent one tier up with the last return pasted in whole — its `blocker` verbatim on a
 handoff — plus the last digest or verdict;
 it's the most useful context the next attempt can have. Record the escalation on
 the ticket even when the escalated run then passes: it's how a resume knows not
 to retry the tier that already failed, and how the user sees which tickets were
 mis-rated.
+
+**A red suite is `flaky` only once the same code has also passed**
+([retro.md](retro.md)'s definition); a hand-back or a Log line that says so
+without that pass is re-categorised. Red twice on the same code is a
+regression, not a retry: before the next dispatch, bisect with the record's `test`
+from the commit this milestone started from, green at the previous milestone's
+gate, to HEAD — in a `git worktree`, so uncommitted ticket files stay put — and
+put the first bad commit in the digest.
 
 At the top rung there's nowhere to escalate to. Mark the ticket `blocked` and
 bring the user the report. Two things it could mean, and the report usually says
