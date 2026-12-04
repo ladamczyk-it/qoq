@@ -66,12 +66,18 @@ work destroys the only copy of it, and the guard costs one `git status`.
 
 ## The grill's best input is what already went wrong
 
-Phase 1 runs over the live part, and its dispatch carries three things beyond the
+Phase 1 runs over the live part, and its dispatch carries four things beyond the
 usual:
 
 - **the old plan**, so the frontier opens on the gaps rather than on what's
   settled
 - **the original `Requirements source`**, if it still resolves
+- **the retro's lessons**, when the replan follows a delivery the user rejected
+  mid-execute. Before the grill, log the rejection on that milestone as
+  `user FAIL — <category> — "<their words>"` and run its milestone retro
+  ([retro.md](retro.md)), frozen or not: a Log line and a `## Retro` add history
+  and rewrite none. Nothing else asks why a delivery that passed every gate still
+  missed
 - **what went wrong**: every `blocked` ticket, every **Escalation**, and every
   `scope-expansion` attribution
 

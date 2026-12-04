@@ -45,6 +45,10 @@ that.
 - **`tool-error` and `flaky` are lessons about the environment.** They are
   usually `information-access` or `automated-check`, and never a criticism of
   the developer.
+- **A `user FAIL` line passed every gate.** Ask which criterion or Contract let
+  the rejected delivery through, not which retry cost the most.
+- **A contradiction (`"<A>" vs "<B>"`) is the plan's fault.** File it as
+  `planning · ticket-context`, never against the developer who flagged it.
 - **Skill lessons name the file.** A brief that misled the developer is
   `skill · steering`, naming the `agents/` or `references/` file and the sentence
   in it.

@@ -324,6 +324,19 @@ boundary: a script written to disk and run with `node` still passes, because
 one-liner reached for to parse a report, which bump.md now routes to the Read
 tool instead.
 
+**Why the hook refuses the check run by hand, and doesn't run it itself.** In
+three plugin `execute` runs (2026-11-19, 2026-11-21 ×2) the orchestrator gated
+tickets with `npm run qoq:check | tail`, `npx qoq --check` or a hand-built
+`npx qoq --check --json --skip-knip`, beside `check.mjs` calls in the same
+session: prose alone didn't hold. Learning record #48 asked for the inverse, a
+hook that runs the check before and after `fix`. No hook event marks a command
+starting or ending, the check reruns at the top of every loop, and the scope,
+the `ticket` form and `<skill>` are known only to the agent, so a runner hook
+would guess all three and hand back hook feedback where the loop reads a digest.
+Refusing the substitute is one regex in `npx-guard.mjs` and leaves `check.mjs`
+the only runner. `check.mjs` spawns `npm run qoq:check` itself, outside the
+Bash tool, so the hook never sees it.
+
 **Why `allowed-tools` leaves some git and npm commands to prompt.** It
 pre-approves what the commands run constantly. `git checkout` and `git restore`
 aren't on it, because either one throws away uncommitted work with no undo, and
@@ -977,6 +990,12 @@ the system reads them at plan time today. It's also why re-grilling is cheap:
 the gaps, and here "settled" is enormous — the whole old plan plus milestones
 that demonstrably work. The grill is self-limiting, so no skip mode is needed.
 
+**Why a rejected delivery gets a retro before the grill.** The milestone retro
+fires on a retry, and a delivery the user rejects may have none: every gate
+passed. So the replan logs the rejection as a `user FAIL` line, which gives the
+retro a Log line to anchor on, and runs it. Why the plan let a wrong delivery
+through is the one input the grill can't reconstruct from the milestone files.
+
 **Why it overwrites in place and refuses on uncommitted changes.** The paths
 have to stay stable: `External` keys, the links between milestone files and any
 resume all reference the plan by name, so a `.v2` directory would orphan all
@@ -1280,6 +1299,19 @@ to help the next attempt, and the prose already did that. `blocker_category` is
 for the retro, which reads a milestone of Logs instead of one return, and needs
 failures it can group. A fixed list is what makes "four `missing-context` lines
 across three tickets" visible.
+
+**Why `no-evidence` is its own category, not a wider `test-integrity`.** A
+spec that asserts nothing real and a criterion nobody tested at all point at
+different fixes: the first at how the developer writes specs, the second at a
+ticket that never said how the criterion would be shown. One row for both made
+orchestrators guess, and a guessed category groups nothing. Failure categories
+stay local to the Log, so the learning sink's allowlist, which holds lesson
+categories, doesn't change.
+
+**Why a contradiction in the ticket is `misread-spec` with both sentences.**
+The developer who flags it did the right thing, and the resume it costs is the
+plan's. Quoting both sentences is the only evidence a retro can act on: it says
+which one the plan should have dropped.
 
 **Why the follow-up is a milestone, not a new plan.** A follow-up plan is a
 second file that the finished run never points at. It can sit unexecuted

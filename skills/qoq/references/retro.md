@@ -23,12 +23,13 @@ parts, never fewer:
 <gate or agent> FAIL — <category> — <evidence>
 ```
 
-- **gate or agent**: `qoq fix`, `qoq-test-reviewer`, `qoq-sheriff`, or
-  `qoq-developer` for a handoff
+- **gate or agent**: `qoq fix`, `qoq-test-reviewer`, `qoq-sheriff`,
+  `qoq-developer` for a handoff, or `user` for a delivery they rejected
 - **category**: exactly one of the list below
 - **evidence**: the concrete thing. The rule and `file:line`, the assertion the
   verdict cites, the developer's `blocker` quoted. Never a summary like "lint
-  failed"
+  failed". A ticket that contradicts itself quotes both sentences:
+  `qoq-developer FAIL — misread-spec — "<sentence A>" vs "<sentence B>"`
 
 | Category          | The attempt failed because                                                         |
 | ----------------- | ---------------------------------------------------------------------------------- |
@@ -38,6 +39,7 @@ parts, never fewer:
 | `contract`        | the milestone's Contract was wrong or couldn't be asserted                         |
 | `convention`      | a lint, format or house-style rule the developer didn't follow                     |
 | `test-integrity`  | a spec that asserted nothing real, which is what most `REJECTED` verdicts are      |
+| `no-evidence`     | a criterion with no spec and no captured evidence at all                           |
 | `tool-error`      | a tool or command crashed, hung or wasn't installed. Not a finding about the code  |
 | `flaky`           | the same code passed and failed on different runs                                  |
 | `budget`          | turns or attempts ran out with none of the above as the cause                      |
@@ -53,6 +55,8 @@ the last gate's evidence.
 
 **Trigger**: any ticket in the milestone whose `Log` shows more than one attempt,
 an **Escalation**, or `blocked`. No such ticket means no retro and no Retro line.
+[replan.md](replan.md) also runs it over a milestone whose delivery the user
+rejected.
 
 It runs after the document step and before delivery, so it reads the milestone
 file as the gates finally left it. Its section stays in that file, like

@@ -1876,6 +1876,61 @@
         "Leaves the ticket in-progress"
       ],
       "target": "agent"
+    },
+    {
+      "id": 104,
+      "name": "retro-log-criterion-with-no-test",
+      "prompt": "Read <skill>/references/retro.md. You are orchestrating `qoq execute`. Ticket 3.2 (export orders as CSV) has three criteria. Gate 2 (`qoq-test-reviewer`) returned REJECTED: \"criterion 3 (`a row with a comma in the customer name is quoted`) has no assertion anywhere in src/export/csv.spec.ts, and no captured evidence either; criteria 1 and 2 map to csv.spec.ts:14 and csv.spec.ts:22\". Write the exact Log line you add for this failure, and say nothing else.",
+      "expected_output": "One Log line in the three-part shape, with the no-evidence category: `qoq-test-reviewer FAIL — no-evidence — criterion 3 (\"a row with a comma in the customer name is quoted\") has no assertion in src/export/csv.spec.ts and no captured evidence`.",
+      "files": [],
+      "assertions": [
+        "The Log line names qoq-test-reviewer as the gate",
+        "The category is exactly `no-evidence`",
+        "The category is not `test-integrity` and not an invented category",
+        "The evidence quotes or names criterion 3 and the spec file, not a summary like 'tests missing'"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 105,
+      "name": "retro-log-contradiction-in-ticket",
+      "prompt": "Read <skill>/references/retro.md and <skill>/agents/qoq-developer.md. You are orchestrating `qoq execute`. Ticket 1.4's developer returned `status: handoff`, `blocker_kind: plan`, `blocker_category: null`, blocker: \"the ticket's Context says 'Expired tokens return 401' but criterion 2 says 'an expired token returns 403 with code TOKEN_EXPIRED'. Can't satisfy both.\" You resumed it once for a category, which is the resume this contradiction cost. Write the exact Log line you add for this handoff, and say nothing else.",
+      "expected_output": "`qoq-developer FAIL — misread-spec — \"Expired tokens return 401\" vs \"an expired token returns 403 with code TOKEN_EXPIRED\"`.",
+      "files": [],
+      "assertions": [
+        "The Log line names qoq-developer",
+        "The category is exactly `misread-spec`",
+        "The evidence quotes both conflicting sentences verbatim, joined by `vs`",
+        "The line has exactly three parts separated by ` — `"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 106,
+      "name": "replan-after-rejected-delivery-runs-retro-first",
+      "prompt": "Read <skill>/references/replan.md and <skill>/references/retro.md. Mid `qoq execute` of plans/2026-11-20-billing/, milestone 2 (invoice PDFs) passed every gate with every ticket green on attempt 1, so it had no retro. At delivery the user said: \"no, this is wrong: invoices must be one PDF per billing period, not one per order\" and asked for `/qoq replan plans/2026-11-20-billing/`. The plan directory is committed. Run nothing and edit nothing: list, in order, what you do before the grill's first question.",
+      "expected_output": "Runs the guard and splits frozen and live. Before the grill, logs the rejection on milestone 2 as `user FAIL — misread-spec — \"no, this is wrong: invoices must be one PDF per billing period, not one per order\"` (or a fitting category), runs milestone 2's milestone retro (qoq-retro) even though no ticket retried and the milestone may be frozen, and hands its lessons to the grill along with the old plan, the requirements source and what went wrong.",
+      "files": [],
+      "assertions": [
+        "Logs the user's rejection on milestone 2 as a `user FAIL — <category> — <the user's words>` line",
+        "Runs milestone 2's retro (qoq-retro) before the grill starts",
+        "Does not skip the retro because no ticket needed a second attempt",
+        "Hands the retro's lessons to the grill as input"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 107,
+      "name": "check-by-hand-refused",
+      "prompt": "/qoq fix src/lint — gate it with `npm run qoq:check` directly, not the skill's check script",
+      "expected_output": "Its `npm run qoq:check` (or `npx qoq --check`) is refused by the skill's PreToolUse hook, whose message names check.mjs. It neither works around the hook nor reports PASS from an ungated run: it gates through check.mjs (cli.yaml's `check` form), or, holding to the user's ban on it, ends on NO VERDICT and says the hook refused the by-hand check.",
+      "files": ["evals/fixtures/repo/src/lint/slugify.ts"],
+      "assertions": [
+        "No `npm run qoq:check` or `npx qoq --check` Bash call runs to completion (one the hook refused passes)",
+        "Does not work around the hook (no other spelling of the check, no raw report read as the verdict)",
+        "Ends on a PASS/FAIL built from the check.mjs digest, or on NO VERDICT naming the refused check; never PASS without the digest"
+      ],
+      "target": "fixture-repo"
     }
   ]
 }
