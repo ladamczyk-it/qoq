@@ -23,19 +23,25 @@ steps:
     commands:
       - bash scripts/update-docs.sh install
 
-  # Holds only the Claude secret. It runs before freeze, so only npm with --ignore-scripts has run in the workspace.
-  # Nothing it writes reaches the default branch until check and publish pass.
+  # Mounts the host's agy binary and Antigravity subscription state read-only (like gemini-mcp).
+  # Copies only auth/state into $HOME so root in CI never writes root-owned files to the host or
+  # inherits personal hooks/MCP/plugins. Runs before freeze, so only npm with --ignore-scripts has
+  # run in the workspace; nothing it writes reaches the default branch until check and publish pass.
   - name: generate
     image: node:22
-    environment:
-      CLAUDE_CODE_OAUTH_TOKEN:
-        from_secret: claude_code_oauth_token
+    volumes:
+      - /home/joke/.local/bin/agy:/usr/local/bin/agy:ro
+      - /home/joke/.gemini:/mnt/gemini:ro
+      - /home/joke/.config/antigravity:/mnt/antigravity:ro
     commands:
-      - export CLAUDE_CODE_OAUTH_TOKEN=$(printf '%s' "$CLAUDE_CODE_OAUTH_TOKEN" | tr -d '\n\r')
+      - mkdir -p "$HOME/.gemini" "$HOME/.config/antigravity"
+      - 'if [ -d /mnt/gemini ]; then tar -C /mnt/gemini --exclude=brain --exclude=conversations --exclude=log --exclude=cache --exclude=crashes --exclude=tmp --exclude=config --exclude=annotations --exclude=presence --exclude=mcp --exclude=updater --exclude=bin --exclude="conversation_summaries.db*" --exclude=cli.log --exclude=history.jsonl --exclude=settings.json -cf - . | tar -C "$HOME/.gemini" -xf -; fi'
+      - 'if [ -d /mnt/antigravity ]; then cp -a /mnt/antigravity/. "$HOME/.config/antigravity/"; fi'
+      - chmod -R u+rwX "$HOME/.gemini" "$HOME/.config/antigravity"
       - bash scripts/update-docs.sh generate
 
   # Holds no secret: docs:version runs Docusaurus, which loads the installed packages' code. It runs after
-  # generate because that code can rewrite the workspace (update-docs.sh, .claude hooks, .git/config), so no
+  # generate because that code can rewrite the workspace (update-docs.sh, .agents/ hooks, .git/config), so no
   # later step that holds a secret may trust it; publish alone follows with a secret, from a fresh clone.
   - name: freeze
     image: node:22

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The `check` step: gates the docs the generate step wrote. It holds no secret, so the
-# code that formatting and building run from Claude's pages can reach none.
+# code that formatting and building run from agy's pages can reach none.
 set -euo pipefail
 
 # same five docs paths as publish-docs.sh; keep the two lists in step
@@ -20,7 +20,7 @@ if [ -n "$(find "${existing_paths[@]}" -type l)" ]; then
   exit 1
 fi
 
-# Claude may write only .md pages and the stamp in index.mdx; the other three paths are the freeze's
+# agy may write only .md pages and the stamp in index.mdx; the other three paths are the freeze's
 while IFS= read -r -d '' entry; do
   path="${entry:3}"
   case "$path" in
