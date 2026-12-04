@@ -155,8 +155,8 @@ Every dispatch carries, verbatim:
   `references/code-conventions.md`** in this skill — a subagent has no way to
   work out where the skill lives
 - the **model** for the ticket's tier, passed explicitly
-- the three-attempt budget, with explicit permission to hand the ticket back
-  rather than narrow it
+- the attempt budget (three, or the ticket's **Attempt cap**), with explicit
+  permission to hand the ticket back rather than narrow it
 - after a failed gate, **resume** the developer (SKILL.md) with the **digest or
   the verdict verbatim** plus which attempt this is. A fresh re-dispatch carries
   the full brief, and pastes the last return in whole too
@@ -398,7 +398,9 @@ rule for a tier that doesn't resolve. Once the user has mapped it, re-dispatch a
 the same tier. If they decline, stop.
 
 Three attempts spent across both gates, or a `model` handoff at any attempt,
-exhausts the ticket at that tier. A `plan` handoff never gets here. Dispatch a
+exhausts the ticket at that tier. A `plan` handoff never gets here, and neither
+does a ticket with an **Attempt cap** that spends it: take the `plan` path and
+ask the user whether to re-scope. Dispatch a
 fresh agent one tier up with the last return pasted in whole — its `blocker` verbatim on a
 handoff — plus the last digest or verdict;
 it's the most useful context the next attempt can have. Record the escalation on

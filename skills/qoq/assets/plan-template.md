@@ -155,6 +155,7 @@ ticket exists. No "similar to Ticket 1.3" — restate what's needed.
   `scripts/estimate.mjs`; `qoq execute` reports the outcome back against exactly
   these tags and the **Agent tier** above
 - **Escalation:** none | <failed tier> ×<attempts> → re-dispatched at <tier>
+- **Attempt cap:** 1 — <absent unless the plan set it; absent means three>
 - **Security sweep:** ticket — <absent unless proposed at plan time and confirmed
   at approval; absent means the milestone sweep only>
 - **Needs approval:** none | <new dependency and why it's needed>
