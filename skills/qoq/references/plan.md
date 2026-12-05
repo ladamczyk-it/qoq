@@ -196,9 +196,10 @@ this brief goes to `agy` first, as role `explore` in session `explore`
 session once the findings are in hand, before the architect starts.
 
 Its return is a **context pack**, and a `use` verdict means the validator found
-every excerpt verbatim in its file at its range. So read the pack and **don't
-re-open what it quotes**. Open only what it doesn't cover. The pack goes to the
-architect as `Explore`'s findings, verbatim.
+every excerpt verbatim in its file at its range. So read the pack and **open
+no file it names**, not even for the lines between its excerpts: the architect
+audits, and it reads what it needs. The pack goes to the architect as
+`Explore`'s findings, verbatim.
 
 ### Render the mockup at the judged widths
 
@@ -257,21 +258,12 @@ It returns four sections: **Contracts**, **Integration surface**, **Risks**,
 opening `codebase-design: not loaded` means the plugin is missing or off, and
 goes on the approval's skipped list.
 
-**On `agy`** — _experimental_. When the map has `architect: agy`, `agy`
-proposes and `qoq-architect` checks:
-
-1. **Propose.** Send the dispatch above to `agy` as role `architect`, in session
-   `architect` ([agy.md](agy.md)).
-2. **Verify.** On `use`, dispatch `qoq-architect` as above with `mode: verify`
-   and the proposal verbatim. Its return is the design the plan uses. Any other
-   verdict means the dispatch above runs as written, with no `mode`, and the
-   skip is named at approval. Verification never runs without a proposal.
-3. **Merge.** A `rejected` item is dropped, and an `amended` one that changes a
-   Contract's shape is replaced. Each also becomes an **Unknown**, asked in the
-   step below with the proposal's item and the architect's reason side by side.
-   That way every disagreement reaches the user.
-
-Close the session once the merged sections land and Phase 3 starts.
+**On `agy`** — _experimental_. When the map has `architect: agy`, the dispatch
+above goes to `agy` first, as role `architect` in session `architect`
+([agy.md](agy.md)). On `use`, its four sections are the design, used as
+`qoq-architect`'s would be. Any other verdict means the dispatch above runs as
+written, and the fallback is named at approval. Close the session once the
+sections land and Phase 3 starts.
 
 ### Ask the Unknowns before Phase 3 starts
 
@@ -682,7 +674,7 @@ commands in a session days later with no memory of this one.
 
 With an `agy` role on, say at approval which engine did each role, and write
 the same line as the header's **Engines** field, e.g.
-`explore agy · architect agy, Claude-verified (5 confirmed, 1 amended, 0 rejected)`.
+`explore agy · architect agy`.
 A role that fell back is `<role> Claude (agy failed: <code>)`.
 
 Then the two handoffs, in this order — export first, because it's the one that

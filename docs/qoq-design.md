@@ -1760,19 +1760,16 @@ answer or a malformed return's follow-up resumes the conversation: it's the same
 task. A recheck judges the fix to a finding, and the native rule (judges are cold)
 applies to `agy` too: `reset` drops the conversation and keeps the daemon.
 
-**Why `agy` proposes the design but doesn't replace the architect.** A
-reviewer's miss is one finding; a wrong contract is in every ticket written
-against it. So the sheriff and the reviewer are replaced, but the architect
-is seconded: `agy` writes the four sections, and `qoq-architect` checks each
-Contract and Integration-surface item against the code in `mode: verify`. The
-verifier is told not to redesign. A design it would have written differently,
-with nothing in the code breaking, is `confirmed`, otherwise verify costs as
-much as designing and the proposal buys nothing. A verdict without a
-`file:line` is an opinion, which is why it also lands as `confirmed`. Every
-`rejected` item, and every amend that changes a Contract's shape, becomes an
-Unknown with both sides shown: the user arbitrates a design disagreement, never
-the merge. Verify runs on a proposal only. With no proposal there is nothing to
-check, and the fallback is the architect designing, as with the flag off.
+**Why `agy` replaces the architect too, with no Claude check.** A first cut
+had `agy` propose and `qoq-architect` verify each Contract in `mode: verify`.
+Verify cost about as much as designing (eval 122: 0.76 USD of Claude for one
+amend), and the mix judged neither engine: a good plan could be either model's.
+So the architect is replaced like the sheriff and the reviewer. A wrong contract
+is still caught where it always was: the user approves the Contracts and answers
+the Unknowns, and a ticket's developer stops on a contract that doesn't hold.
+The plan's **Engines** line says which engine designed it.
+The architect is the one role pinned to a model, `gemini-4-neon-high`: its
+output is in every ticket, and high matches the native architect's effort.
 
 **Why `explore` is replaced outright.** `Explore` locates and the architect
 audits what it located, so a weak locate is caught one step later by an agent
@@ -1782,8 +1779,7 @@ that reads files.
 can't be trusted, so the main thread re-read every file they named and the
 replacement saved little (eval 123). A pack quotes the lines that matter, and
 the validator checks each excerpt verbatim in its file at its range. A pack
-that passes is known to be true, so plan.md can say "don't re-open what it
-quotes". The excerpt check reuses the sheriff's anchor idea: the model claims
+that passes is known to be true, so plan.md can say "open no file it names". The excerpt check reuses the sheriff's anchor idea: the model claims
 and a script verifies, so no model judgment is needed. A tree-sitter repo map
 or a code-intelligence index would find callers more exactly, but each is a
 dependency the skill's scripts don't take, and a fixture-sized repo doesn't
@@ -1792,13 +1788,42 @@ while exploring. Only the returned pack is trusted, and it is verified whatever
 produced it. A fan-out that runs past `timeoutMs` ends in the native fallback,
 so a slow fan-out costs both runs' wall time.
 
-**Why the verifier isn't told who proposed.** The native-agents rule holds: a
-brief that names the engine invites the verdict to be about the engine.
-
 **Why no `IPC_IDLE_TTL_MS` on the call.** A command that starts with an
 environment assignment doesn't match the skill's `Bash(node:*)` permission, so
 every call would prompt. The bridge's 30-minute default is the safety net for a
 missed `close`; `close` at every phase end is the lifecycle.
+
+**Why the bridge links skills from Claude Code.** `agy` reads skills from its
+own folders, and a skill missing there is only reported, so the role runs
+without it. Installing the qoq marketplace in Claude Code already put
+`code-review` and `codebase-design` on disk. A symlink to the newest install
+makes that the whole setup, with agy's permissions the only manual step, and a
+plugin update leaves a dangling link that is relinked on the next send. A copy
+would go stale silently.
+
+**Why the sheriff and the reviewer run at `effort: medium`.** Pre-warming agy
+was measured first: a cold start is about 3 s of a 99 s sheriff call, and the
+rest is the model thinking (17k of 20k output tokens). So the lever is effort,
+not the process. Over 5 parity runs per role on the seeded fixtures, `medium`
+passed every assertion that the default did, took 34–45 s instead of 77–107 s and
+used about 40k tokens instead of 60k, and its judgement calls were steadier
+(the session finding was ambiguous 5/5, as native calls it, instead of a 3/2
+split). The architect stays on `gemini-4-neon-high`, since its output is in
+every ticket.
+
+**Why the validator rejects two YAML slips.** In the same runs, 3 of 15 agy
+returns weren't valid YAML: a plain value holding `: `, or `\'` inside single
+quotes. The line-based validator read them fine, but a strict reader can't. A
+prompt line asks for the quoting, and `yamlSlip` turns a slip into the one
+follow-up. With both in place, 15 of 15 returns parsed.
+
+**Why nothing scores `agy`.** A per-role scorecard (fallback rates, escaped
+findings, downstream contract misses) was built and dropped before release.
+Whether `agy` holds up in a role is the user's judgment, and numbers would
+dress it up as a verdict nobody had agreed thresholds for. What the retro needs
+is attribution: every Log line and advisory from an `agy`-run agent says
+`<agent>@agy`, a lesson quotes its Log line, and the user reads which engine was
+behind it.
 
 ## `feedback`
 

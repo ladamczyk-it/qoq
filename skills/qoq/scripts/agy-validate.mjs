@@ -263,13 +263,15 @@ export const checkProse = (text, roleName) => {
     return 'a location is a link, not a repo-relative path';
   }
   let from = 0;
+  let previous = '';
   for (const name of ROLES[roleName].sections) {
     const heading = new RegExp(`^[ \\t]*(?:#{1,6}[ \\t]*|\\*\\*)?${name}\\b`, 'im');
     const at = text.slice(from).search(heading);
     if (at === -1) {
-      return `no ${name} section after the one before it`;
+      return previous ? `no ${name} section after ${previous}` : `no ${name} section`;
     }
     from += at + name.length;
+    previous = name;
   }
   return null;
 };
@@ -355,11 +357,36 @@ export const checkPack = (yaml, cwd) => {
   return null;
 };
 
+// The two slips agy makes that a YAML parser refuses and a line reader doesn't:
+// a plain value holding `: `, and `\'` inside single quotes. One follow-up fixes
+// them; letting them through hands a strict reader an unparseable block.
+/** @returns {string | null} the first slip, or null */
+export const yamlSlip = (yaml) => {
+  for (const [index, line] of yaml.split('\n').entries()) {
+    const value = line.match(/^\s*(?:- )?[A-Za-z_]+: (.+)$/)?.[1]?.trim();
+    if (!value) {
+      continue;
+    }
+    const plain = !/^['"{[|>&*!#]/.test(value);
+    if (
+      (plain && value.split(' #')[0].includes(': ')) ||
+      (value.startsWith("'") && value.includes("\\'"))
+    ) {
+      return `line ${index + 1} isn't valid YAML: quote a value that holds ': ', and double a ' inside single quotes`;
+    }
+  }
+  return null;
+};
+
 /** @returns {string | null} what is wrong with the block, or null when it holds */
 export const checkYaml = (yaml, roleName, mode) => {
   const role = ROLES[roleName];
   if (yaml.includes('file://') || yaml.includes('](')) {
     return 'a location is a link, not a repo-relative path';
+  }
+  const slip = yamlSlip(yaml);
+  if (slip) {
+    return slip;
   }
   const top = topLevel(yaml);
   const problem = checkTop(top, role, mode);

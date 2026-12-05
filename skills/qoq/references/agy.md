@@ -5,8 +5,7 @@ No engines section means every role runs on Claude, and this file doesn't apply.
 
 `agy` stands in for a qoq agent: `qoq-sheriff` (role `sheriff`),
 `qoq-reviewer` (roles `review-spec`, `review-standards`), and `qoq-architect`
-(role `architect`), whose proposal `qoq-architect` then verifies on Claude
-([plan.md](plan.md)). It **reads that agent's own file** and returns its exact
+(role `architect`). It **reads that agent's own file** and returns its exact
 output, so routing, gates, remediation and recording read it as they'd read the
 agent's. Role `explore` stands in for the `Explore` subagent, which has no agent
 file: its brief is plan.md's. Every decision stays on this thread, as before. `agy` never writes: it runs in plan mode, and
@@ -30,7 +29,6 @@ keys, plus `--agy` when the user typed it and you re-ran
   `agy unavailable (<code>): <roles> run on Claude this run.` once. A `fallback`
   verdict changes nothing: the next phase tries `agy` again.
 - **Native agents never see it.** Their brief is the same as with every flag off.
-  `qoq-architect`'s `mode: verify` gets a proposal, not the engine that wrote it.
 
 ## Paths are absolute
 
@@ -96,6 +94,13 @@ node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin <
 `explore` take none. `explore` takes `--cwd`, the payload's `cwd`: the validator
 checks every excerpt against the files there. `skills` is `["code-review"]` for both reviewer axes,
 `["codebase-design"]` for the architect, and `[]` for the sheriff and explore.
+The architect's payload also carries `"model": "gemini-4-neon-high"`: its design
+goes into every ticket. The sheriff's and both reviewer axes' carry
+`"effort": "medium"`. Explore sets neither and gets agy's defaults.
+A skill `agy` doesn't have, the bridge links in from what Claude Code has
+installed and lists in `skillsLinked`. One left in `skillsMissing` isn't
+installed in Claude Code either: name it in the report, as the native agent's
+`not loaded` line would.
 Two axes go out in one message, like the native pair: they only read.
 
 The prompt opens with the role and nothing of its own about the job: the agent
@@ -105,6 +110,7 @@ file is the one contract on both engines, so an edit to it reaches both.
 You are `qoq-<agent>`. Read <skill>/agents/qoq-<agent>.md and follow it exactly,
 including its inputs, its severity and confidence rules, and its **What you
 return** block, which is your entire output: end on that one ```yaml block.
+Quote any value that holds `: `, and double a `'` inside single quotes.
 Cite locations as repo-relative `path:line`, never as links.
 Run git commands in your workspace directory, without -C.
 
@@ -150,7 +156,6 @@ it into `fallback`, so `agy` gets one second chance per call and no loop.
 `ACTION_DENIED` is never "no findings".
 
 **The native dispatch is the one the reference makes with every flag off**
-(`architect`'s is `qoq-architect` designing, never `mode: verify`),
 fresh and cold, with the full brief. Nothing from the `agy` attempt goes into
 it, partial findings included: an unverified finding in the brief anchors the
 judgment that is supposed to replace it. Review falls back **per axis**: a used
@@ -171,10 +176,14 @@ Whoever reads the result must know which model judged it:
   plan's approval and its **Engines** header line do the same, per plan.md.
 - **Every fallback** is named the same way, in the report or the approval:
   `<role>: agy failed (<code>), ran on Claude Code`.
-- **The Log** gets the failure line before the native run's lines, in the shape
-  the retro reads: `qoq-sheriff@agy FAIL — tool-error — ACTION_DENIED: read_file`.
+- **The Log and the advisories**, which the retro reads, write the agent
+  `agy` ran as `<agent>@agy`, on a pass as well as a failure:
+  `qoq-sheriff@agy: 0 high`. A fallback gets its failure line before the native
+  run's lines: `qoq-sheriff@agy FAIL — tool-error — ACTION_DENIED: read_file`.
   A downgrade adds `agy downgraded — <code> — every role on Claude from here`.
 - **Gate evidence** names the engine per verdict:
   `sheriff (agy): 0 high · review spec (agy): 2 medium · standards (agy): clean`.
 
 Record the engine that actually produced the result, not the one asked for.
+Nothing else is measured: whether `agy` holds up in a role is the user's call,
+made from these lines and the retro's lessons.

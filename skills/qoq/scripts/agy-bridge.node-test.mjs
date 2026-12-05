@@ -28,6 +28,24 @@ fs.mkdirSync(path.join(tmp, 'skills'));
 fs.symlinkSync(realSkill, path.join(tmp, 'skills', 'qoq'));
 // A second skills root, like ~/.gemini/config/skills, holding a plain (non-symlinked) skill.
 fs.mkdirSync(path.join(tmp, 'config-skills', 'codebase-design'), { recursive: true });
+// Claude Code's config dir: one plugin installed twice, the newer install wins.
+const claudeDir = path.join(tmp, 'claude');
+const pluginSkill = (version) => {
+  const dir = path.join(claudeDir, 'plugins', 'cache', 'mp', version, 'skills', 'engineering', 'domain-modeling'); // prettier-ignore
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), version);
+  return path.join(claudeDir, 'plugins', 'cache', 'mp', version);
+};
+const installs = (...paths) =>
+  fs.writeFileSync(
+    path.join(claudeDir, 'plugins', 'installed_plugins.json'),
+    JSON.stringify({
+      version: 2,
+      plugins: {
+        'mp@x': paths.map(([installPath, lastUpdated]) => ({ installPath, lastUpdated })),
+      },
+    })
+  );
 
 const sessions = new Set();
 const send = (
@@ -47,6 +65,7 @@ const send = (
         AGY_SKILLS_DIR: [path.join(tmp, 'skills'), path.join(tmp, 'config-skills')].join(
           path.delimiter
         ),
+        CLAUDE_CONFIG_DIR: claudeDir,
         ...env,
       },
       stdio: ['pipe', 'pipe', 'ignore'],
@@ -95,6 +114,29 @@ test('skills: slash trigger leads the prompt, real skill dir is added, unknown s
     fs.realpathSync(path.join(tmp, 'config-skills', 'codebase-design')),
   ]);
   assert.deepEqual(r.skillsMissing, ['nope']);
+});
+
+test("skills: one agy lacks is linked from Claude Code's newest install, and relinked when that moves", () => {
+  const old = pluginSkill('1.0.0');
+  const v2 = pluginSkill('2.0.0');
+  installs([old, '2026-01-01'], [v2, '2026-02-01']);
+  const link = path.join(tmp, 'skills', 'domain-modeling');
+
+  const first = send('echo-args', { prompt: 'x', skills: ['domain-modeling'] }, { session: `link-a-${process.pid}` }); // prettier-ignore
+  assert.deepEqual(first.skillsLinked, ['domain-modeling']);
+  assert.deepEqual(first.skillsMissing, []);
+  assert.equal(fs.readFileSync(path.join(link, 'SKILL.md'), 'utf8'), '2.0.0');
+
+  // A plugin update: the old install is gone and the link dangles.
+  const v3 = pluginSkill('3.0.0');
+  fs.rmSync(v2, { recursive: true });
+  installs([v3, '2026-03-01']);
+  const second = send('echo-args', { prompt: 'x', skills: ['domain-modeling'] }, { session: `link-b-${process.pid}` }); // prettier-ignore
+  assert.deepEqual(second.skillsLinked, ['domain-modeling']);
+  assert.equal(fs.readFileSync(path.join(link, 'SKILL.md'), 'utf8'), '3.0.0');
+
+  const third = send('echo-args', { prompt: 'x', skills: ['domain-modeling'] }, { session: `link-c-${process.pid}` }); // prettier-ignore
+  assert.deepEqual(third.skillsLinked, []);
 });
 
 test('valid: a done envelope carrying the agent-shaped YAML as text', () => {

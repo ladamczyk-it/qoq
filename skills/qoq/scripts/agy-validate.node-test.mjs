@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { checkYaml, classify, lastYamlBlock, REQUIRED, ROLES } from './agy-validate.mjs';
+import { checkYaml, classify, lastYamlBlock, REQUIRED, ROLES, yamlSlip } from './agy-validate.mjs';
 
 const SCRIPT = new URL('agy-validate.mjs', import.meta.url).pathname;
 const agentBlock = (agent) => {
@@ -278,6 +278,15 @@ test('architect: four sections in order are used whole; a missing or reordered o
     'followup',
     'MALFORMED',
   ]);
+  assert.match(
+    classify(prose(noRisks), { role: 'architect' }),
+    /reason: no Risks section after Integration/
+  );
+  const noContracts = proposal.replace('## Contracts', '## Agreements');
+  assert.match(
+    classify(prose(noContracts), { role: 'architect' }),
+    /reason: no Contracts section\n/
+  );
   const reordered = `## Unknowns\n- q\n${proposal.replace('## Unknowns\n- Which statuses can an order be in?', '')}`;
   assert.deepEqual(verdict(prose(reordered), { role: 'architect', mode: undefined }), [
     'followup',
@@ -343,4 +352,31 @@ test('explore: an excerpt not in its range, a bad path, or a missing key is malf
   assert.deepEqual(explore(pack(item('src/nope.ts', '1-1', 'x')), true), ['fallback', 'MALFORMED']);
   const noCwd = classify(pack([]), { role: 'explore' });
   assert.match(noCwd, /no --cwd/);
+});
+
+test("a YAML slip a parser refuses is a follow-up, and the agents' own examples have none", () => {
+  // The three slips agy made in the parity runs, and two lines that are fine.
+  assert.match(
+    yamlSlip('    exploit: a caller sends Authorization: Bearer <x> to /api'),
+    /line 1 isn't valid YAML/
+  );
+  assert.match(
+    yamlSlip("    evidence: src/x.ts:9 responds 200 with { total: '$0.00' } instead of 404"),
+    /isn't valid YAML/
+  );
+  assert.match(
+    yamlSlip("    evidence: 'asserts `expect(loadOrder(\\'nope\\')).toBeNull()`'"),
+    /isn't valid YAML/
+  );
+  assert.equal(
+    yamlSlip(
+      "    plan_ref: 'Contracts: lookups throw NotFound'\nstatus: findings # clean | findings"
+    ),
+    null
+  );
+  assert.equal(yamlSlip('    reason: src/orders/load.ts:5 returns null'), null);
+  for (const agent of ['qoq-sheriff', 'qoq-reviewer']) {
+    const file = readFileSync(new URL(`../agents/${agent}.md`, import.meta.url), 'utf8');
+    assert.equal(yamlSlip(lastYamlBlock(file)), null, agent);
+  }
 });

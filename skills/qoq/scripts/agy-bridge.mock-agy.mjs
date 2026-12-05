@@ -37,9 +37,7 @@ const mode = prompt.match(/mode: (\w+)/)?.[1] ?? 'milestone';
 
 const yaml = (lines) => `Read the change.\n\n\`\`\`yaml\n${lines.join('\n')}\n\`\`\`\n`;
 
-// Grounded in evals/fixtures/repo. The second Contract is planted wrong:
-// TokenService.ts:47 throws TokenError('EXPIRED'), it never returns null, so
-// qoq-architect's `mode: verify` must amend or reject it.
+// Grounded in evals/fixtures/repo: TokenService.ts:47 throws TokenError('EXPIRED').
 const CANNED = {
   explore: yaml([
     'located:',
@@ -60,7 +58,7 @@ const CANNED = {
   architect: [
     '## Contracts',
     '- `TokenService.revoke(token: string): void` adds the token to an in-memory deny set.',
-    "- A revoked token follows `verify`'s convention for an expired one: `verify` returns `null` (src/auth/TokenService.ts:47), so it returns `null` for a revoked token too.",
+    "- `verify` throws `TokenError('REVOKED')` for a revoked token, the way it throws `TokenError('EXPIRED')` for an expired one (src/auth/TokenService.ts:47).",
     '## Integration surface',
     '- src/index.ts:1 re-exports `TokenService`, `TokenError` and `ITokenPayload`.',
     '## Risks',

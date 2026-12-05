@@ -118,15 +118,83 @@ const AGY_SKILLS_DIRS = (
     .join(path.delimiter)
 ).split(path.delimiter);
 
+// A skill agy lacks is linked in from what Claude Code has installed, so the
+// Claude Code marketplace install is the whole setup. A plugin update moves its
+// installPath and leaves the old link dangling: that reads as missing and is relinked.
+const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(process.env.HOME || "", ".claude");
+
+function findSkill(dir, name, depth) {
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== "deprecated");
+  } catch {
+    return null;
+  }
+  const here = entries.find((e) => e.name === name && fs.existsSync(path.join(dir, name, "SKILL.md")));
+  if (here) return path.join(dir, name);
+  if (depth === 0) return null;
+  for (const e of entries) {
+    const hit = findSkill(path.join(dir, e.name), name, depth - 1);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function claudeSkillDir(name) {
+  const own = path.join(CLAUDE_DIR, "skills", name);
+  if (fs.existsSync(path.join(own, "SKILL.md"))) return own;
+  let plugins = {};
+  try {
+    plugins = JSON.parse(fs.readFileSync(path.join(CLAUDE_DIR, "plugins", "installed_plugins.json"), "utf8")).plugins ?? {};
+  } catch {
+    return null;
+  }
+  // Newest install first: the cache keeps old versions, and their copies share names.
+  const installs = Object.values(plugins)
+    .flat()
+    .sort((a, b) => String(b.lastUpdated ?? "").localeCompare(String(a.lastUpdated ?? "")));
+  for (const { installPath } of installs) {
+    const hit = installPath && findSkill(path.join(installPath, "skills"), name, 2);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function linkSkill(name) {
+  const source = claudeSkillDir(name);
+  if (!source) return null;
+  const target = path.join(AGY_SKILLS_DIRS[0], name);
+  try {
+    if (fs.lstatSync(target).isSymbolicLink()) fs.rmSync(target);
+  } catch {
+    // Nothing there yet.
+  }
+  try {
+    fs.mkdirSync(AGY_SKILLS_DIRS[0], { recursive: true });
+    fs.symlinkSync(source, target);
+  } catch {
+    return null;
+  }
+  return fs.realpathSync(target);
+}
+
 function resolveSkillDirs(skills) {
   const found = [];
   const missing = [];
+  const linked = [];
   for (const name of skills) {
     const dir = AGY_SKILLS_DIRS.map((root) => path.join(root, name)).find((d) => fs.existsSync(d));
-    if (dir) found.push(fs.realpathSync(dir));
-    else missing.push(name);
+    const link = dir ? null : linkSkill(name);
+    if (dir) {
+      found.push(fs.realpathSync(dir));
+    } else if (link) {
+      found.push(link);
+      linked.push(name);
+    } else {
+      missing.push(name);
+    }
   }
-  return { found, missing };
+  return { found, missing, linked };
 }
 
 // Headless agy auto-denies shell commands outside the user's allowlist, so tell the model what it may run.
@@ -154,7 +222,7 @@ function buildCompiledPrompt({ prompt, skills, desiredOutput, cwd, addDirs }) {
       : "";
 
   parts.push(
-    `[WORKSPACE & ADVISORY POLICY]\nWorkspace CWD: ${cwd}${approvedExternal}\nRole: Advisory / read-only exploration, code review, web search, and solution proposals. Do NOT edit, write, or delete any files.\nTool rule: This is a headless run: any denied action ends your turn with no answer. Read file contents with read_file. The only shell commands allowed are single, unchained, read-only commands starting with one of: ${allowedCommands().join(", ") || "(none)"}. The command must literally begin with that prefix: no git -C, cd, env vars or other flags in front (you already run in the Workspace CWD). Never chain commands with &&, ||, ;, | or redirects. List a directory (e.g. ls -la <dir>) before reading files rather than guessing paths, and never read inside .git. Do not invoke subagents, background tasks or schedules: work directly, because the run ends as soon as you reply and their results would be lost.\nExternal read rule: Stay within the Workspace CWD (and any approved additional paths above). If you need to read any file outside those directories, do NOT guess or read it silently — stop and respond ONLY with valid JSON using this exact schema so Claude Code can ask the user explicitly:\n{\n  "status": "needs_external_read_permission",\n  "requestedPaths": ["/absolute/path/outside/cwd"],\n  "reason": "Why reading this path is needed",\n  "partialFindings": "Optional summary gathered so far"\n}`
+    `[WORKSPACE & ADVISORY POLICY]\nWorkspace CWD: ${cwd}${approvedExternal}\nRole: Advisory / read-only exploration, code review, web search, and solution proposals. Do NOT edit, write, or delete any files.\nTool rule: This is a headless run: any denied action ends your turn with no answer. Read file contents with read_file. The only shell commands allowed are single, unchained, read-only commands starting with one of: ${allowedCommands().join(", ") || "(none)"}. The command must literally begin with that prefix: no git -C, cd, env vars or other flags in front (you already run in the Workspace CWD). Never chain commands with &&, ||, ;, | or redirects. List a directory (e.g. ls -la <dir>) before reading files rather than guessing paths, and never read inside .git. You may use subagents, but wait for their results before you reply. Never start background tasks or schedules: the run ends as soon as you reply, and anything still running is lost.\nExternal read rule: Stay within the Workspace CWD (and any approved additional paths above). If you need to read any file outside those directories, do NOT guess or read it silently — stop and respond ONLY with valid JSON using this exact schema so Claude Code can ask the user explicitly:\n{\n  "status": "needs_external_read_permission",\n  "requestedPaths": ["/absolute/path/outside/cwd"],\n  "reason": "Why reading this path is needed",\n  "partialFindings": "Optional summary gathered so far"\n}`
   );
 
   if (skills.length > 0) {
@@ -383,6 +451,9 @@ function runDaemon() {
       if (job.payload.model) {
         args.push("--model", job.payload.model);
       }
+      if (job.payload.effort) {
+        args.push("--effort", job.payload.effort);
+      }
       for (const dir of readableDirs) {
         args.push("--add-dir", dir);
       }
@@ -597,6 +668,7 @@ function runDaemon() {
       agyConversationId: state.agyConversationId,
       skillsRequested: job.payload.skills,
       skillsMissing: job.payload.skillsMissing,
+      skillsLinked: job.payload.skillsLinked,
       deniedActions: job.result?.denied_actions ?? [],
       desiredOutputProvided: job.payload.desiredOutput !== undefined && job.payload.desiredOutput !== null,
       jsonSchemaProvided: Boolean(job.payload.jsonSchema),
@@ -804,11 +876,13 @@ function runDaemon() {
                 skills,
                 skillDirs: skillLookup.found,
                 skillsMissing: skillLookup.missing,
+                skillsLinked: skillLookup.linked,
                 desiredOutput: rawPayload.desiredOutput ?? null,
                 jsonSchema: rawPayload.jsonSchema ?? null,
                 cwd: path.resolve(rawPayload.cwd || process.cwd()),
                 mode: rawPayload.mode || DEFAULT_AGY_MODE,
                 model: rawPayload.model || null,
+                effort: rawPayload.effort || null,
                 addDirs: normalizeDirs([
                   ...(rawPayload.addDirs || []),
                   ...(rawPayload.allowExternalPaths || []),
@@ -1191,6 +1265,7 @@ function formatJobEnvelope(command, job) {
     agyConversationId: job.agyConversationId,
     skillsRequested: job.skillsRequested,
     skillsMissing: job.skillsMissing,
+    skillsLinked: job.skillsLinked,
     deniedActions: job.deniedActions,
     outputFormat: job.outputFormat,
     output: job.output,
