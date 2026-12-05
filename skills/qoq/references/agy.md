@@ -72,8 +72,9 @@ list nothing. Close any leftover and log it as `tool-error`.
 ## Dispatch
 
 Write the payload to `<os tmpdir>/qoq-agy/<run id>-<name>.json`, then send it
-through the validator as a background Bash call: a Neon pass runs 6–8 minutes,
-past the foreground cap. Act on the validator's output when it completes:
+through the validator in a Bash call with `run_in_background: true`: a Neon pass
+runs 6–8 minutes, and a foreground call is killed at 10. Act on the validator's
+output when the task completes:
 
 ```bash
 node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin < <payload> \
@@ -86,8 +87,7 @@ node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin <
   "cwd": "<absolute repo or clone path>",
   "mode": "plan",
   "addDirs": ["<absolute real path of <skill>>"],
-  "skills": ["code-review"],
-  "timeoutMs": 900000
+  "skills": ["code-review"]
 }
 ```
 
@@ -176,7 +176,8 @@ Whoever reads the result must know which model judged it:
   `review: spec (agy), standards (Claude Code, agy failed: MALFORMED)`. A
   plan's approval and its **Engines** header line do the same, per plan.md.
 - **Every fallback** is named the same way, in the report or the approval:
-  `<role>: agy failed (<code>), ran on Claude Code`.
+  `<role>: agy failed (<code>), ran on Claude Code`. A downgrade prints only
+  the `agy unavailable` line, as `entry.mjs` or the rule above words it.
 - **The Log and the advisories**, which the retro reads, write the agent
   `agy` ran as `<agent>@agy`, on a pass as well as a failure:
   `qoq-sheriff@agy: 0 high`. A fallback gets its failure line before the native

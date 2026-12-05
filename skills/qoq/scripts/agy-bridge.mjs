@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 const PROTOCOL_VERSION = 1;
 const HANDSHAKE_TIMEOUT_MS = 5000;
 const DEFAULT_HEARTBEAT_MS = Number(process.env.IPC_HEARTBEAT_MS || 60000);
-const DEFAULT_JOB_TIMEOUT_MS = Number(process.env.AGY_TIMEOUT_MS || 600000);
+const DEFAULT_JOB_TIMEOUT_MS = Number(process.env.AGY_TIMEOUT_MS || 900000);
 const DEFAULT_IDLE_TTL_MS = 1800000; // 30 minutes
 const IDLE_TTL_MS =
   process.env.IPC_IDLE_TTL_MS !== undefined

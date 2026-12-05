@@ -1785,7 +1785,7 @@ or a code-intelligence index would find callers more exactly, but each is a
 dependency the skill's scripts don't take, and a fixture-sized repo doesn't
 need either. The same check is why `agy` may fan out to its own subagents
 while exploring. Only the returned pack is trusted, and it is verified whatever
-produced it. A fan-out that runs past `timeoutMs` ends in the native fallback,
+produced it. A fan-out that runs past the turn timeout ends in the native fallback,
 so a slow fan-out costs both runs' wall time.
 
 **Why no `IPC_IDLE_TTL_MS` on the call.** A command that starts with an
@@ -1816,13 +1816,17 @@ the one gate whose miss nobody else reads for. The reviewer followed on PR #16:
 `medium` returned no spec findings and one standards finding, where native
 returned 5 on each axis and Neon 4 and 5, so both axes are on Neon too. A Neon
 pass took 345–438 s, too close to the foreground Bash cap of 600 s for a large
-diff, so the dispatch runs in the background with a 900 s `timeoutMs`.
+diff, so the dispatch runs in the background and the bridge's turn timeout is 900 s.
 
 **Why the validator rejects two YAML slips.** In the same runs, 3 of 15 agy
 returns weren't valid YAML: a plain value holding `: `, or `\'` inside single
 quotes. The line-based validator read them fine, but a strict reader can't. A
 prompt line asks for the quoting, and `yamlSlip` turns a slip into the one
-follow-up. With both in place, 15 of 15 returns parsed.
+follow-up. With both in place, 15 of 15 returns parsed. Both checks read only
+what they guard: on real code Neon's sheriff wrote a finding about `file://` URLs
+and a literal `\` before a doubled `''`, both valid, so the link check reads only
+a location's `file:` or `path:` value, and the quote check walks the quoted
+value the way a parser does.
 
 **Why nothing scores `agy`.** A per-role scorecard (fallback rates, escaped
 findings, downstream contract misses) was built and dropped before release.

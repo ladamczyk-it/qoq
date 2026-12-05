@@ -23,17 +23,20 @@ if (args.includes('--version')) {
 const prompt = args[args.indexOf('-p') + 1] ?? '';
 const addDirs = args.flatMap((a, i) => (a === '--add-dir' ? [args[i + 1]] : []));
 const resumed = args.includes('--conversation');
-const id = 'mock-conv';
 const emit = (ev) => process.stdout.write(`${JSON.stringify(ev)}\n`);
 const result = (extra) =>
   emit({ event: 'result', result: { conversation_id: id, status: 'SUCCESS', ...extra } });
 
 // Explore has no agent file: agy.md's explore prompt ends on "You only read."
+// A follow-up carries only the answer, so the first call's role, axis and mode
+// ride in the conversation id.
+const [, rRole, rAxis, rMode] = resumed ? args[args.indexOf('--conversation') + 1].split(':') : [];
 const role =
   prompt.match(/You are `?qoq-(sheriff|architect)/)?.[1] ??
-  (prompt.includes('You only read.') ? 'explore' : 'reviewer');
-const axis = prompt.match(/axis: (spec|standards)/)?.[1] ?? 'spec';
-const mode = prompt.match(/mode: (\w+)/)?.[1] ?? 'milestone';
+  (prompt.includes('You only read.') ? 'explore' : (rRole ?? 'reviewer'));
+const axis = prompt.match(/axis: (spec|standards)/)?.[1] ?? rAxis ?? 'spec';
+const mode = prompt.match(/mode: (\w+)/)?.[1] ?? rMode ?? 'milestone';
+const id = `mock-conv:${role}:${axis}:${mode}`;
 
 const yaml = (lines) => `Read the change.\n\n\`\`\`yaml\n${lines.join('\n')}\n\`\`\`\n`;
 
@@ -138,8 +141,9 @@ const question = () =>
         'question: Should a missing order return 404 or an empty 200?',
       ]);
 
+// A follow-up names neither, so the carried role and axis count too.
 const scenario =
-  process.env.MOCK_ROLE && !prompt.includes(process.env.MOCK_ROLE)
+  process.env.MOCK_ROLE && !`${prompt}\nqoq-${role} axis: ${axis}`.includes(process.env.MOCK_ROLE)
     ? 'valid'
     : (process.env.MOCK_SCENARIO ?? '');
 
