@@ -1801,7 +1801,7 @@ makes that the whole setup, with agy's permissions the only manual step, and a
 plugin update leaves a dangling link that is relinked on the next send. A copy
 would go stale silently.
 
-**Why the reviewer runs at `effort: medium` and the sheriff on Neon.** Pre-warming agy
+**Why the sheriff and the reviewer run on Neon.** Pre-warming agy
 was measured first: a cold start is about 3 s of a 99 s sheriff call, and the
 rest is the model thinking (17k of 20k output tokens). So the lever is effort,
 not the process. Over 5 parity runs per role on the seeded fixtures, `medium`
@@ -1812,8 +1812,11 @@ split). Real code changed the sheriff's answer. On `packages/cli/src`, native
 found 4 issues per run, while agy found 1 at `medium` and 1 at its default effort.
 `gemini-4-neon-high` found 4, three of which native also found, plus one native
 missed. It takes about 7 minutes a pass instead of 1.5, a price worth paying for
-the one gate whose miss nobody else reads for. The reviewer hasn't been run on
-real code yet, so it stays at `medium`.
+the one gate whose miss nobody else reads for. The reviewer followed on PR #16:
+`medium` returned no spec findings and one standards finding, where native
+returned 5 on each axis and Neon 4 and 5, so both axes are on Neon too. A Neon
+pass took 345–438 s against the payload's 480 s `timeoutMs`, so a large diff can
+time out into the native fallback.
 
 **Why the validator rejects two YAML slips.** In the same runs, 3 of 15 agy
 returns weren't valid YAML: a plain value holding `: `, or `\'` inside single
