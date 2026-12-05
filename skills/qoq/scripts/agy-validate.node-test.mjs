@@ -116,6 +116,16 @@ test('malformed: one follow-up, then the fallback', () => {
   assert.deepEqual(verdict(missing, { followup: true }), ['fallback', 'MALFORMED']);
 });
 
+test('a sheriff snapshot or diff that claims to judge intent is malformed', () => {
+  for (const mode of ['snapshot', 'diff']) {
+    const claims = done(sheriffYaml().replace('mode: milestone', `mode: ${mode}`));
+    assert.deepEqual(verdict(claims, { mode }), ['followup', 'MALFORMED']);
+    assert.match(classify(claims, { role: 'sheriff', mode }), /intent_judged is true in mode/);
+    const honest = claims.replace('intent_judged: true', 'intent_judged: false');
+    assert.deepEqual(verdict(honest, { mode }), ['use', 'OK']);
+  }
+});
+
 test('a finding about file:// URLs is not a linked location', () => {
   const about = done(
     sheriffYaml(finding({ reason: "'allows non-HTTP schemes like file:// and [x](/y)'" }))

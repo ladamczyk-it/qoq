@@ -37,6 +37,7 @@ const role =
 const axis = prompt.match(/axis: (spec|standards)/)?.[1] ?? rAxis ?? 'spec';
 const mode = prompt.match(/mode: (\w+)/)?.[1] ?? rMode ?? 'milestone';
 const id = `mock-conv:${role}:${axis}:${mode}`;
+const judged = !(role === 'sheriff' && ['snapshot', 'diff'].includes(mode));
 
 const yaml = (lines) => `Read the change.\n\n\`\`\`yaml\n${lines.join('\n')}\n\`\`\`\n`;
 
@@ -77,7 +78,7 @@ const valid = () =>
     ? yaml([
         'status: clean',
         `mode: ${mode}`,
-        'intent_judged: true',
+        `intent_judged: ${judged}`,
         'findings: []',
         'resolved: []',
         'surviving: []',
@@ -88,7 +89,7 @@ const valid = () =>
         'status: clean',
         `axis: ${axis}`,
         `mode: ${mode}`,
-        'intent_judged: true',
+        `intent_judged: ${judged}`,
         'findings: []',
         'coverage: []',
         'resolved: []',
@@ -104,7 +105,7 @@ const malformed = () =>
     'status: findings',
     ...(role === 'sheriff' ? [] : [`axis: ${axis}`]),
     `mode: ${mode}`,
-    'intent_judged: true',
+    `intent_judged: ${judged}`,
     'findings:',
     '  - id: X1',
     '    severity: medium',
@@ -120,7 +121,7 @@ const question = () =>
     ? yaml([
         'status: question',
         `mode: ${mode}`,
-        'intent_judged: true',
+        `intent_judged: ${judged}`,
         'findings: []',
         'resolved: []',
         'surviving: []',
@@ -131,7 +132,7 @@ const question = () =>
         'status: question',
         `axis: ${axis}`,
         `mode: ${mode}`,
-        'intent_judged: true',
+        `intent_judged: ${judged}`,
         'findings: []',
         'coverage: []',
         'resolved: []',

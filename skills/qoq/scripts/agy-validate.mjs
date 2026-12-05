@@ -223,6 +223,11 @@ const checkTop = (top, role, mode) => {
   if (role.axis && unquote(top.get('axis')) !== role.axis) {
     return `axis is ${unquote(top.get('axis'))}, dispatched as ${role.axis}`;
   }
+  // qoq-sheriff.md: no intent to judge against in these modes.
+  const judged = unquote(top.get('intent_judged'));
+  if (role.agent === 'sheriff' && ['snapshot', 'diff'].includes(mode) && judged !== 'false') {
+    return `intent_judged is ${judged} in mode ${mode}`;
+  }
   if (status === 'question' && ['', 'null', '~'].includes(unquote(top.get('question')))) {
     return 'status question with no question';
   }
