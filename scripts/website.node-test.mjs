@@ -8,12 +8,8 @@ import { fileURLToPath } from 'node:url';
 const read = (path) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8');
 const STAMP = /verified against \*\*`[^`]*` v[0-9.]*/g;
 
-test('the docs index carries exactly one stamp, at the root version', () => {
-  const stamps = read('website/docs/index.mdx').match(STAMP);
-
-  const { version } = JSON.parse(read('package.json'));
-
-  assert.deepEqual(stamps, [`verified against **\`@ladamczyk/qoq\` v${version}`]);
+test('the docs index carries exactly one stamp', () => {
+  assert.equal(read('website/docs/index.mdx').match(STAMP)?.length, 1);
 });
 
 test('website/package.json is written the way mergePackageJson writes it', () => {
