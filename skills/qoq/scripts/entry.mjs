@@ -28,7 +28,12 @@
 //   - a project holding feature.json is a feature's parent folder, not a repo:
 //     one `project` section, and nothing runs.
 //
-// Usage:   node entry.mjs --project <dir> --command <fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback>
+//   - the engines map (agy-engines.mjs) is printed only when an agy role is on,
+//     so a run with every flag off reads exactly as it did before. `--agy` can't
+//     ride on the injected line, which carries no user text into a shell; the
+//     main thread re-runs this with `--agy --engines-only` when the user typed it.
+//
+// Usage:   node entry.mjs --project <dir> --command <fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback> [--agy --engines-only]
 //
 // Exit code: always 0 — stdout is a section per check, each with what to do, or
 // a single `command` section asking for one.
@@ -37,6 +42,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { engines } from './agy-engines.mjs';
 
 const COMMANDS = [
   'fix',
@@ -64,6 +71,7 @@ const flag = (name) => {
 
 const project = flag('project') ?? process.cwd();
 const command = flag('command');
+const agy = args.includes('--agy');
 const script = (name) => fileURLToPath(new URL(name, import.meta.url));
 
 // SKILL.md runs this through dynamic context injection, where any non-zero exit
@@ -88,6 +96,17 @@ if (existsSync(join(project, 'feature.json'))) {
   process.stdout.write(
     `## project\n${project} holds feature.json — a feature's parent folder, not a repo. Nothing was run or written.\nACTION: stop. If a chief of staff launched you, SendMessage it that you started in the parent folder and must be relaunched from inside your repo; otherwise tell the user to run /qoq from inside the repo.\n`
   );
+  process.exit(0);
+}
+
+// The user typed `--agy`: the head-of-run checks already ran on the injected
+// line, so this answers the engines question and nothing else.
+if (args.includes('--engines-only')) {
+  const lines = engines({ project, command, agy }) ?? [
+    'no agy role is on: every role runs on Claude.',
+    'ACTION: nothing.',
+  ];
+  process.stdout.write(`${['## engines', ...lines, ''].join('\n')}\n`);
   process.exit(0);
 }
 
@@ -151,7 +170,14 @@ if (models) {
   section('models', models, 'ACTION: show these lines to the user once, as they are.');
 }
 
-// 4. Stats. Last, because a run that stops at discovery never happened. Exactly
+// 4. Engines. Silent unless an agy role is on, like models.
+const engineLines = engines({ project, command, agy });
+
+if (engineLines) {
+  section('engines', ...engineLines);
+}
+
+// 5. Stats. Last, because a run that stops at discovery never happened. Exactly
 // one invocation: stats.mjs posts as a side effect of being asked, so calling it
 // twice to read its answer twice would double every count it exists to keep.
 // Inner commands (a `fix` inside `execute`) make their own single call, per

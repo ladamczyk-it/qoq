@@ -6,6 +6,12 @@ main thread's side: scope, dispatch, routing, the remediation loop, and what get
 recorded. **The analysis is delegated; every decision stays here** — the agent
 can't stop to ask, so asking, accepting and remediating are this thread's.
 
+**On `agy`** — _experimental_. When the run's engines map has `sheriff: agy`
+(`future.unstable_skill_agy_sheriff`, or `--agy` on a standalone run), every
+`qoq-sheriff` dispatch below, recheck included, goes to `agy` first, per
+[agy.md](agy.md). The dispatch written here stays the fallback, and it runs
+cold whenever `agy`'s return isn't used.
+
 ## Scope
 
 ```

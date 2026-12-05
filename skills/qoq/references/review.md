@@ -8,6 +8,13 @@ pass, and the sign-off. **The analysis is delegated; every decision stays here**
 The agent can't stop to ask, so asking, accepting and remediating are this
 thread's job.
 
+**On `agy`** — _experimental_. When the run's engines map has `review: agy`
+(`future.unstable_skill_agy_review`, or `--agy` on a standalone run), every
+`qoq-reviewer` dispatch below, each axis and each recheck, goes to `agy` first,
+per [agy.md](agy.md). The dispatch written here stays the fallback, per axis:
+a used `agy` axis stands beside a native one. The report names each axis's
+engine, and every fallback.
+
 ## The base — `code-review`
 
 Resolve mattpocock-skills' `code-review` from your own available-skills list,

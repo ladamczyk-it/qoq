@@ -36,7 +36,8 @@ a rewrite wearing a migration's clothes.
 **Live** — `todo`, `in-progress` and `blocked` tickets, and undelivered
 milestones. This is the only thing `replan` may rewrite, and it gets the full
 reshape: Phase 1 over the live requirements, Phase 2's architect over what's
-left, Phase 3's decomposition.
+left, Phase 3's decomposition. Phase 2's `agy` hooks apply as written, and the
+header's **Engines** line is replaced with this reshape's.
 
 **Numbers are append-only.** A reshape rewrites live milestone files in place
 and their index rows with them. A new milestone takes the next unused `m<N>`, and

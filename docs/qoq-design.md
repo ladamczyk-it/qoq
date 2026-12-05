@@ -1712,6 +1712,130 @@ graduated: the cross-ticket drift it finds (one ticket returning `null` where
 the next expects a throw) is what no per-ticket gate can see, and an opt-in
 gate is a gate most runs skip.
 
+## `agy` roles — experimental
+
+**Why `agy` replaces the sheriff and the reviewer rather than seconding them.**
+A second opinion doubles the cost of every gate and leaves the user arbitrating
+two reports. Replacing is the experiment worth running: does another model hold
+up as the gate? The known cost, accepted, is that a finding `agy` misses ships
+without a second model reading it. Three things bound that: the probe (no silent
+unavailability), the fallback invariant (no gate is ever skipped), and the
+parity evals. If production shows misses, the step back is a flag, not a code
+change.
+
+**Why the agent file is `agy`'s whole brief.** A separate role description for
+`agy` would be a second contract that drifts from the first. Telling it "you are
+`qoq-sheriff`, read its file" means every edit to an agent reaches both engines,
+and the return is the same typed YAML, so routing, remediation and recording
+read it unchanged. Live testing caught every planted issue this way, with axis
+discipline intact.
+
+**Why a script decides what's usable.** "Malformed" and "fallback" read by eye
+would mean different things on different runs, and the fallback matrix eval
+needs one answer per envelope. `agy-validate.mjs` applies the whole outcome table,
+so prose only says what to do with each verdict. It checks key presence and enum
+values, not a full YAML parse: skill scripts import nothing, and the drift test
+binds its tables to the agent files' own **What you return** blocks.
+
+**Why every non-validated outcome is the native agent, cold.** `agy` is an
+optional accelerator in front of a path that already works. An outcome that can
+end a phase ("proceed without it") would make the flag change whether a gate
+runs. Passing partial `agy` findings into the fallback brief would anchor the
+replacement judgment on an unverified one, so nothing carries over. Unknown
+outcomes are failures for the same reason: a new error code must never read as
+a clean sweep.
+
+**Why the probe isn't the bridge's `status`.** `status` boots a daemon and never
+touches `agy`, so it answers `ok` with no `agy` installed. The probe runs
+`agy --version` instead, and checks the allowlist: `agy` stands in for agents
+that `agent-guard.mjs` fences, and its own allowlist is the only fence it has.
+`find` is out because `agy` matches by prefix and can't refuse `-delete` the way
+the guard does. Sign-in isn't probed. `AUTH_ERROR` arrives on the first call
+and downgrades the run there.
+
+**Why one session per phase, and a `reset` before a recheck.** A session that
+lived across milestones would grow its token cost with every call and let one
+stuck conversation spoil the rest of the run. Within a phase, a question's
+answer or a malformed return's follow-up resumes the conversation: it's the same
+task. A recheck judges the fix to a finding, and the native rule (judges are cold)
+applies to `agy` too: `reset` drops the conversation and keeps the daemon.
+
+**Why `agy` replaces the architect too, with no Claude check.** A first cut
+had `agy` propose and `qoq-architect` verify each Contract in `mode: verify`.
+Verify cost about as much as designing (eval 122: 0.76 USD of Claude for one
+amend), and the mix judged neither engine: a good plan could be either model's.
+So the architect is replaced like the sheriff and the reviewer. A wrong contract
+is still caught where it always was: the user approves the Contracts and answers
+the Unknowns, and a ticket's developer stops on a contract that doesn't hold.
+The plan's **Engines** line says which engine designed it.
+The architect is pinned to `gemini-4-neon-high`: its output is in every ticket,
+and high matches the native architect's effort.
+
+**Why `explore` is replaced outright.** `Explore` locates and the architect
+audits what it located, so a weak locate is caught one step later by an agent
+that reads files.
+
+**Why `explore` returns a verified context pack, not prose.** Prose pointers
+can't be trusted, so the main thread re-read every file they named and the
+replacement saved little (eval 123). A pack quotes the lines that matter, and
+the validator checks each excerpt verbatim in its file at its range. A pack
+that passes is known to be true, so plan.md can say "open no file it names". The excerpt check reuses the sheriff's anchor idea: the model claims
+and a script verifies, so no model judgment is needed. A tree-sitter repo map
+or a code-intelligence index would find callers more exactly, but each is a
+dependency the skill's scripts don't take, and a fixture-sized repo doesn't
+need either. The same check is why `agy` may fan out to its own subagents
+while exploring. Only the returned pack is trusted, and it is verified whatever
+produced it. A fan-out that runs past the turn timeout ends in the native fallback,
+so a slow fan-out costs both runs' wall time.
+
+**Why no `IPC_IDLE_TTL_MS` on the call.** A command that starts with an
+environment assignment doesn't match the skill's `Bash(node:*)` permission, so
+every call would prompt. The bridge's 30-minute default is the safety net for a
+missed `close`; `close` at every phase end is the lifecycle.
+
+**Why the bridge links skills from Claude Code.** `agy` reads skills from its
+own folders, and a skill missing there is only reported, so the role runs
+without it. Installing the qoq marketplace in Claude Code already put
+`code-review` and `codebase-design` on disk. A symlink to the newest install
+makes that the whole setup, with agy's permissions the only manual step, and a
+plugin update leaves a dangling link that is relinked on the next send. A copy
+would go stale silently.
+
+**Why the sheriff and the reviewer run on Neon.** Pre-warming agy
+was measured first: a cold start is about 3 s of a 99 s sheriff call, and the
+rest is the model thinking (17k of 20k output tokens). So the lever is effort,
+not the process. Over 5 parity runs per role on the seeded fixtures, `medium`
+passed every assertion that the default did, took 34–45 s instead of 77–107 s and
+used about 40k tokens instead of 60k, and its judgement calls were steadier
+(the session finding was ambiguous 5/5, as native calls it, instead of a 3/2
+split). Real code changed the sheriff's answer. On `packages/cli/src`, native
+found 4 issues per run, while agy found 1 at `medium` and 1 at its default effort.
+`gemini-4-neon-high` found 4, three of which native also found, plus one native
+missed. It takes about 7 minutes a pass instead of 1.5, a price worth paying for
+the one gate whose miss nobody else reads for. The reviewer followed on PR #16:
+`medium` returned no spec findings and one standards finding, where native
+returned 5 on each axis and Neon 4 and 5, so both axes are on Neon too. A Neon
+pass took 345–438 s, too close to the foreground Bash cap of 600 s for a large
+diff, so the dispatch runs in the background and the bridge's turn timeout is 900 s.
+
+**Why the validator rejects two YAML slips.** In the same runs, 3 of 15 agy
+returns weren't valid YAML: a plain value holding `: `, or `\'` inside single
+quotes. The line-based validator read them fine, but a strict reader can't. A
+prompt line asks for the quoting, and `yamlSlip` turns a slip into the one
+follow-up. With both in place, 15 of 15 returns parsed. Both checks read only
+what they guard: on real code Neon's sheriff wrote a finding about `file://` URLs
+and a literal `\` before a doubled `''`, both valid, so the link check reads only
+a location's `file:` or `path:` value, and the quote check walks the quoted
+value the way a parser does.
+
+**Why nothing scores `agy`.** A per-role scorecard (fallback rates, escaped
+findings, downstream contract misses) was built and dropped before release.
+Whether `agy` holds up in a role is the user's judgment, and numbers would
+dress it up as a verdict nobody had agreed thresholds for. What the retro needs
+is attribution: every Log line and advisory from an `agy`-run agent says
+`<agent>@agy`, a lesson quotes its Log line, and the user reads which engine was
+behind it.
+
 ## `feedback`
 
 **Why it asks at the end of a run as well as being a command.** Users rarely go
