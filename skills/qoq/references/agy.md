@@ -94,9 +94,10 @@ node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin <
 `explore` take none. `explore` takes `--cwd`, the payload's `cwd`: the validator
 checks every excerpt against the files there. `skills` is `["code-review"]` for both reviewer axes,
 `["codebase-design"]` for the architect, and `[]` for the sheriff and explore.
-The architect's payload also carries `"model": "gemini-4-neon-high"`: its design
-goes into every ticket. The sheriff's and both reviewer axes' carry
-`"effort": "medium"`. Explore sets neither and gets agy's defaults.
+The architect's and the sheriff's payloads also carry
+`"model": "gemini-4-neon-high"`: a design is in every ticket, and a missed
+security finding ships with nothing else reading for it. Both reviewer axes
+carry `"effort": "medium"`. Explore sets neither and gets agy's defaults.
 A skill `agy` doesn't have, the bridge links in from what Claude Code has
 installed and lists in `skillsLinked`. One left in `skillsMissing` isn't
 installed in Claude Code either: name it in the report, as the native agent's

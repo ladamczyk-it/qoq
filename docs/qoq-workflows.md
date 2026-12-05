@@ -871,7 +871,7 @@ flowchart TD
     SDISP["dispatch at the **session's** model, cold"] --> SENG
     SDISPM --> SENG
     SENG{"engines map:<br/>sheriff on agy?"} -->|no| SAG
-    SENG -->|yes| SAGY["**agy as qoq-sheriff** — reads the<br/>agent file · agy-validate.mjs verdict<br/>*(see agy roles)*"]
+    SENG -->|yes| SAGY["**agy as qoq-sheriff** *(gemini-4-neon-high)* —<br/>reads the agent file · agy-validate.mjs verdict<br/>*(see agy roles)*"]
     SAGY -->|use| SST
     SAGY -.->|"anything else — session closed,<br/>cold native dispatch, fallback named"| SAG
 

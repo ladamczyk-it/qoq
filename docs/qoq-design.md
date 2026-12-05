@@ -1768,8 +1768,8 @@ So the architect is replaced like the sheriff and the reviewer. A wrong contract
 is still caught where it always was: the user approves the Contracts and answers
 the Unknowns, and a ticket's developer stops on a contract that doesn't hold.
 The plan's **Engines** line says which engine designed it.
-The architect is the one role pinned to a model, `gemini-4-neon-high`: its
-output is in every ticket, and high matches the native architect's effort.
+The architect is pinned to `gemini-4-neon-high`: its output is in every ticket,
+and high matches the native architect's effort.
 
 **Why `explore` is replaced outright.** `Explore` locates and the architect
 audits what it located, so a weak locate is caught one step later by an agent
@@ -1801,15 +1801,19 @@ makes that the whole setup, with agy's permissions the only manual step, and a
 plugin update leaves a dangling link that is relinked on the next send. A copy
 would go stale silently.
 
-**Why the sheriff and the reviewer run at `effort: medium`.** Pre-warming agy
+**Why the reviewer runs at `effort: medium` and the sheriff on Neon.** Pre-warming agy
 was measured first: a cold start is about 3 s of a 99 s sheriff call, and the
 rest is the model thinking (17k of 20k output tokens). So the lever is effort,
 not the process. Over 5 parity runs per role on the seeded fixtures, `medium`
 passed every assertion that the default did, took 34–45 s instead of 77–107 s and
 used about 40k tokens instead of 60k, and its judgement calls were steadier
 (the session finding was ambiguous 5/5, as native calls it, instead of a 3/2
-split). The architect stays on `gemini-4-neon-high`, since its output is in
-every ticket.
+split). Real code changed the sheriff's answer. On `packages/cli/src`, native
+found 4 issues per run, while agy found 1 at `medium` and 1 at its default effort.
+`gemini-4-neon-high` found 4, three of which native also found, plus one native
+missed. It takes about 7 minutes a pass instead of 1.5, a price worth paying for
+the one gate whose miss nobody else reads for. The reviewer hasn't been run on
+real code yet, so it stays at `medium`.
 
 **Why the validator rejects two YAML slips.** In the same runs, 3 of 15 agy
 returns weren't valid YAML: a plain value holding `: `, or `\'` inside single
