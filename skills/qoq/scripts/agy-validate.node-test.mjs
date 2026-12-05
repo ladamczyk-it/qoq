@@ -116,6 +116,13 @@ test('malformed: one follow-up, then the fallback', () => {
   assert.deepEqual(verdict(missing, { followup: true }), ['fallback', 'MALFORMED']);
 });
 
+test('a finding about file:// URLs is not a linked location', () => {
+  const about = done(
+    sheriffYaml(finding({ reason: "'allows non-HTTP schemes like file:// and [x](/y)'" }))
+  );
+  assert.deepEqual(verdict(about), ['use', 'OK']);
+});
+
 test('malformed: wrong enums, wrong ids, links, wrong mode or axis, no block', () => {
   for (const bad of [
     done(sheriffYaml(finding({ category: 'sqli' }))),
@@ -375,6 +382,11 @@ test("a YAML slip a parser refuses is a follow-up, and the agents' own examples 
     null
   );
   assert.equal(yamlSlip('    reason: src/orders/load.ts:5 returns null'), null);
+  // A literal backslash before a doubled quote is valid YAML (Neon, packages/cli).
+  assert.equal(
+    yamlSlip("          anchor: '? `[f(''${P.replaceAll(''\\\\'', ''\\\\\\\\'')}'')]`',"),
+    null
+  );
   for (const agent of ['qoq-sheriff', 'qoq-reviewer']) {
     const file = readFileSync(new URL(`../agents/${agent}.md`, import.meta.url), 'utf8');
     assert.equal(yamlSlip(lastYamlBlock(file)), null, agent);

@@ -252,6 +252,8 @@ const checkFinding = (item, role) => {
 };
 
 const FILE_LINK = /file:\/\/|\]\(\//;
+// Only a location's own value: a finding can be about file:// URLs.
+const LINKED_LOCATION = /(?:^|[\s{,])(?:file|path):\s*['"]?(?:\[|file:\/\/)/m;
 
 // A section opens a line: `## Contracts`, `**Contracts**`, `Contracts:`.
 /** @returns {string | null} what is wrong with the prose return, or null when it holds */
@@ -337,7 +339,7 @@ const checkExcerpt = ({ path, range, excerpt }, cwd) => {
 
 /** @returns {string | null} what is wrong with explore's pack, or null when it holds */
 export const checkPack = (yaml, cwd) => {
-  if (yaml.includes('file://') || yaml.includes('](')) {
+  if (LINKED_LOCATION.test(yaml)) {
     return 'a location is a link, not a repo-relative path';
   }
   const top = topLevel(yaml);
@@ -360,6 +362,24 @@ export const checkPack = (yaml, cwd) => {
 // The two slips agy makes that a YAML parser refuses and a line reader doesn't:
 // a plain value holding `: `, and `\'` inside single quotes. One follow-up fixes
 // them; letting them through hands a strict reader an unparseable block.
+// A single-quoted value whose quote closes before the line's end: `\'` taken
+// for an escape. `''` is YAML's escape, so a backslash before one is fine.
+const closesEarly = (value) => {
+  if (!value.startsWith("'")) {
+    return false;
+  }
+  for (let i = 1; i < value.length; i += 1) {
+    if (value[i] === "'") {
+      if (value[i + 1] === "'") {
+        i += 1;
+      } else {
+        return !/^[\s,}\]]*(#.*)?$/.test(value.slice(i + 1));
+      }
+    }
+  }
+  return false;
+};
+
 /** @returns {string | null} the first slip, or null */
 export const yamlSlip = (yaml) => {
   for (const [index, line] of yaml.split('\n').entries()) {
@@ -368,10 +388,7 @@ export const yamlSlip = (yaml) => {
       continue;
     }
     const plain = !/^['"{[|>&*!#]/.test(value);
-    if (
-      (plain && value.split(' #')[0].includes(': ')) ||
-      (value.startsWith("'") && value.includes("\\'"))
-    ) {
+    if ((plain && value.split(' #')[0].includes(': ')) || closesEarly(value)) {
       return `line ${index + 1} isn't valid YAML: quote a value that holds ': ', and double a ' inside single quotes`;
     }
   }
@@ -381,7 +398,7 @@ export const yamlSlip = (yaml) => {
 /** @returns {string | null} what is wrong with the block, or null when it holds */
 export const checkYaml = (yaml, roleName, mode) => {
   const role = ROLES[roleName];
-  if (yaml.includes('file://') || yaml.includes('](')) {
+  if (LINKED_LOCATION.test(yaml)) {
     return 'a location is a link, not a repo-relative path';
   }
   const slip = yamlSlip(yaml);
