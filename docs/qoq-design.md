@@ -1815,8 +1815,8 @@ missed. It takes about 7 minutes a pass instead of 1.5, a price worth paying for
 the one gate whose miss nobody else reads for. The reviewer followed on PR #16:
 `medium` returned no spec findings and one standards finding, where native
 returned 5 on each axis and Neon 4 and 5, so both axes are on Neon too. A Neon
-pass took 345–438 s against the payload's 480 s `timeoutMs`, so a large diff can
-time out into the native fallback.
+pass took 345–438 s, too close to the foreground Bash cap of 600 s for a large
+diff, so the dispatch runs in the background with a 900 s `timeoutMs`.
 
 **Why the validator rejects two YAML slips.** In the same runs, 3 of 15 agy
 returns weren't valid YAML: a plain value holding `: `, or `\'` inside single

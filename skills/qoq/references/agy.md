@@ -72,7 +72,8 @@ list nothing. Close any leftover and log it as `tool-error`.
 ## Dispatch
 
 Write the payload to `<os tmpdir>/qoq-agy/<run id>-<name>.json`, then send it
-through the validator, with the Bash timeout at 600000:
+through the validator as a background Bash call: a Neon pass runs 6–8 minutes,
+past the foreground cap. Act on the validator's output when it completes:
 
 ```bash
 node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin < <payload> \
@@ -86,7 +87,7 @@ node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin <
   "mode": "plan",
   "addDirs": ["<absolute real path of <skill>>"],
   "skills": ["code-review"],
-  "timeoutMs": 480000
+  "timeoutMs": 900000
 }
 ```
 
