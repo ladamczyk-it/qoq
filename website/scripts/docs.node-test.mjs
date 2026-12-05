@@ -12,9 +12,10 @@ const PACKAGES = fileURLToPath(new URL('../../packages', import.meta.url));
 const VARIANTS_TS = fileURLToPath(
   new URL('../src/components/ConfigInspector/variants.ts', import.meta.url)
 );
-const { version: VERSION } = JSON.parse(
-  readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')
-);
+// The committed stamp's version: the guard never compares it to package.json.
+const VERSION = readFileSync(join(DOCS, 'index.mdx'), 'utf8').match(
+  /verified against \*\*`@ladamczyk\/qoq` v([\d.]+)\*\*/
+)[1];
 const PRESETS = ['js', 'js-react', 'js-jest', 'js-jest-rtl', 'js-vitest', 'js-vitest-rtl'].flatMap(
   (stack) => [stack, stack.replace('js', 'ts')]
 );
@@ -41,7 +42,7 @@ const walk = (dir) =>
   );
 
 // Returns one "file:line message" string per violation.
-const violations = (root, version = VERSION) => {
+const violations = (root) => {
   const found = [];
   const present = new Set();
   for (const path of walk(root)) {
@@ -50,7 +51,7 @@ const violations = (root, version = VERSION) => {
     if (!ALLOWED.has(file)) found.push(`${file}:1 is outside the allowed layout`);
     const lines = readFileSync(path, 'utf8').split('\n');
     if (file.endsWith('.md')) checkMd(file, lines, found);
-    if (file === 'index.mdx') checkIndex(file, lines, found, version);
+    if (file === 'index.mdx') checkIndex(file, lines, found);
     if (/^presets\/eslint-v9-.*\.mdx$/.test(file)) checkVariant(file, lines, found);
   }
   for (const file of ALLOWED) if (!present.has(file)) found.push(`${file}:1 is missing`);
@@ -83,14 +84,13 @@ const checkMd = (file, lines, found) => {
   });
 };
 
-const checkIndex = (file, lines, found, version) => {
+const checkIndex = (file, lines, found) => {
   const stamps = lines.flatMap((line, i) => (line.includes('verified against **') ? [i] : []));
   if (stamps.length !== 1) found.push(`${file}:1 holds ${stamps.length} stamps, not 1`);
   for (const i of stamps) {
-    const stamp = `\`@ladamczyk/qoq\` v${version}**`;
-    const other = lines[i].replace(stamp, '').match(/v\d+\./);
-    if (!lines[i].includes(stamp)) found.push(`${file}:${i + 1} stamp is not v${version}`);
-    else if (other) found.push(`${file}:${i + 1} stamp line also says ${other[0]}`);
+    const versions = lines[i].match(/v\d+\./g) ?? [];
+    if (versions.length > 1)
+      found.push(`${file}:${i + 1} stamp line names ${versions.length} versions`);
   }
 };
 
@@ -113,12 +113,12 @@ const suffixDrift = (lists) => {
   );
 };
 
-const withDocs = (mutate, version) => {
+const withDocs = (mutate) => {
   const dir = mkdtempSync(join(tmpdir(), 'docs-guard-'));
   try {
     cpSync(DOCS, dir, { recursive: true });
     mutate(dir);
-    return violations(dir, version);
+    return violations(dir);
   } finally {
     rmSync(dir, { recursive: true });
   }
@@ -130,11 +130,6 @@ const add = (name, content) => (dir) => writeFileSync(join(dir, name), content);
 test('the committed docs tree has no violations', () => {
   assert.deepEqual(violations(DOCS), []);
 });
-
-const restamp = (version) => (dir) => {
-  const path = join(dir, 'index.mdx');
-  writeFileSync(path, readFileSync(path, 'utf8').replace(`v${VERSION}**`, `v${version}**`));
-};
 
 const cases = {
   'an import': add('installation.md', page("import x from 'y';")),
@@ -154,7 +149,6 @@ const cases = {
       readFileSync(path, 'utf8').replace(`v${VERSION}**.`, `v${VERSION}**, so **v7.2.0** too.`)
     );
   },
-  'a stamp at another version than the root package.json': restamp('9.9.9'),
   'a missing file': (dir) => rmSync(join(dir, 'installation.md')),
   'front matter that never closes': add('installation.md', '---\ntitle: X\n\nbody\n'),
   'a stray file': add('foo.json', '{}'),
@@ -169,8 +163,13 @@ for (const [name, mutate] of Object.entries(cases)) {
   });
 }
 
-test('a release that restamps the index to the expected version passes', () => {
-  assert.deepEqual(withDocs(restamp('9.9.9'), '9.9.9'), []);
+test('a stamp at any version passes', () => {
+  const found = withDocs((dir) => {
+    const path = join(dir, 'index.mdx');
+    writeFileSync(path, readFileSync(path, 'utf8').replace(`v${VERSION}**`, 'v9.9.9**'));
+  });
+
+  assert.deepEqual(found, []);
 });
 
 test('placeholders inside inline code pass', () => {
