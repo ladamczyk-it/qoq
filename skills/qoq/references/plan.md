@@ -112,9 +112,10 @@ its own contents. A precise spec ends in one round and costs almost nothing.
 Deciding for the user that their spec has no gaps is what costs.
 
 **Work that produces UI adds three questions**, put through `grilling` or
-asked directly: is there an approved mockup, at which widths will its pages be
-judged, and does each milestone's sign-off need a visual approval step
-(screenshots beside the mockup)? Each answer lands in that milestone's
+asked directly: is there an approved mockup (none means screenshots are judged
+against each ticket's request), at which widths will its pages be judged, and
+does each milestone's sign-off need a visual approval step (screenshots beside
+the mockup or the request)? Each answer lands in that milestone's
 **Visual sign-off** field. Unasked, visual sign-off happens only when the user
 remembers to demand it, which is usually after a rejected gate.
 
@@ -455,6 +456,18 @@ drifts from the mockup, and an existence check passes the drift. jsdom lays
 nothing out, so these specs need a real-browser runner; a project without one
 gets it as a new dependency at approval.
 
+A ticket with no mockup to port, under a **Visual sign-off** with judged widths,
+still asserts its layout the same way: computed styles and element boxes at each
+width, never the CSS text. A spec that only reads the stylesheet passes a rule
+that never applies, which is the drift a screenshot then has to catch.
+
+In a milestone whose **Visual sign-off** isn't `no`, every ticket that changes a
+page gets a **Visual check**, `obvious` or `review`, by the rule in the
+template's field note. `obvious` lets `execute` auto-pass the page on its own
+screenshot. Tag from the request's wording, not from how easy the ticket looks:
+"put the plan cards side by side from 768px" is `obvious`, while "make the hero
+feel more premium" is `review`, even though it is a one-line change.
+
 A ticket that relies on a setting as a safety boundary gets one **negative
 criterion per reachable override** the architect listed as a Risk: "`auth:
 required` on `/admin` still returns 401 when a nested route's config sets
@@ -602,6 +615,8 @@ it something a reader can point at:
   every grant wider than the minimum names its criterion
 - **mockup quoted** — every ticket porting a mockup quotes the rules it ports
   and asserts their computed values
+- **visual check tagged** — every page-changing ticket under a visual sign-off
+  is `obvious` or `review`
 - **verified at plan time** — every embedded command ran, and every claim
   quotes its source or is marked vouched for or **unverified**
 
@@ -656,7 +671,8 @@ _flagged_, since it never chooses one — the **model ceiling** — if a ticket 
 rated above the session's own model, no tier exists to escalate to — and every
 ticket whose **tier the estimator moved**, with what the bucket's record was.
 List every ticket you proposed `Security sweep: ticket` for,
-for the user to confirm or strike, and every premise marked **unverified**:
+for the user to confirm or strike, every ticket's **Visual check**, for the
+user to flip, and every premise marked **unverified**:
 one the user vouches for is re-marked **vouched for by the user**.
 That last one is a judgement the user is better placed to make than either the
 script or you: they know whether this ticket really is the same shape as the four
