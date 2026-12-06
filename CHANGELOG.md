@@ -1,3 +1,25 @@
+# [7.6.0](https://github.com/ladamczyk-it/qoq/compare/v7.5.0...v7.6.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* bump packages ([0f30fed](https://github.com/ladamczyk-it/qoq/commit/0f30fedaadbadc1838f198cfa91d0b0390108c8c))
+* **skill:** agy dispatch runs in the background with a 900 s timeout ([bbae8ec](https://github.com/ladamczyk-it/qoq/commit/bbae8ecbd041063b14410699aa31963ccebae797))
+* **skill:** agy fixes from the headless execute evals ([f0f38d4](https://github.com/ladamczyk-it/qoq/commit/f0f38d4ebefd0f0ce51aa7d89dcaf75a48973aff))
+* **skill:** agy validator refuses a sheriff snapshot that judged intent ([22389c2](https://github.com/ladamczyk-it/qoq/commit/22389c291d02101b2d2674b44a6527849836ca82))
+* **skill:** agy validator stops rejecting valid sheriff returns ([4cbbcd7](https://github.com/ladamczyk-it/qoq/commit/4cbbcd7ba9265d6367120febae6c37ce394487fe))
+* **skill:** qoq-architect cites repo-relative paths ([74c8836](https://github.com/ladamczyk-it/qoq/commit/74c88369587f0abac36c0a69cfd870517c20e7be))
+
+
+### Features
+
+* **skill:** agy explore returns a verified context pack ([5e6acb6](https://github.com/ladamczyk-it/qoq/commit/5e6acb655ac3162cd40a5cac4e2735aa2a19cd53))
+* **skill:** agy replaces whole agents, faster and attributed ([8a9d5e9](https://github.com/ladamczyk-it/qoq/commit/8a9d5e91f047601c48999356895c0a14a9356fc5))
+* **skill:** agy reviewer on gemini-4-neon-high ([2dc9294](https://github.com/ladamczyk-it/qoq/commit/2dc9294bbe762e6ea1026f17b7dd5d7f40a27955)), closes [#16](https://github.com/ladamczyk-it/qoq/issues/16)
+* **skill:** agy sheriff on gemini-4-neon-high ([b64acaf](https://github.com/ladamczyk-it/qoq/commit/b64acaf6d3294986b44672215f86308ff34a3b29))
+* **skill:** experimental agy delegation for sheriff and review ([e8b4779](https://github.com/ladamczyk-it/qoq/commit/e8b4779d7397988f206cdc2652f9c1e0bba662da))
+* **skill:** experimental agy roles for plan explore and architect ([abc58f0](https://github.com/ladamczyk-it/qoq/commit/abc58f00f61ef140ad4ab24157255257bb914a71))
+
 # [7.5.0](https://github.com/ladamczyk-it/qoq/compare/v7.4.0...v7.5.0) (2026-12-04)
 
 
