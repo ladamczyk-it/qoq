@@ -1,7 +1,15 @@
 ---
 sidebar_position: 1
-title: fix
-description: The check/fix loop over tool findings — Prettier, ESLint, Knip, JSCPD, Stylelint — ending on the PASS/FAIL verdict every other qoq command calls.
+sidebar_label: fix
+title: /qoq fix check loop, --skip-knip, and exit codes
+description: How /qoq fix loops over Prettier, ESLint, Knip, JSCPD, and Stylelint findings via check.mjs to produce a PASS/FAIL gate verdict and exit codes.
+keywords:
+  - qoq fix
+  - AI quality gate
+  - Claude Code lint loop
+  - check.mjs exit codes
+  - skip-knip
+  - ESLint Prettier Knip in one CLI
 ---
 
 # `fix` — the check/fix loop
@@ -18,22 +26,21 @@ Given files, the verdict is about **those files and nothing else** — which mat
 
 ```mermaid
 flowchart TD
-    CHK["dispatch <b>qoq-checker</b><br/>(Haiku, one instance)"]
+    CHK["run <b>scripts/check.mjs</b> — one Bash call<br/><i>check form (full) or ticket form (--skip-knip)<br/>PreToolUse hook refuses npx qoq --check<br/>and npm run qoq:check by hand</i>"]
 
-    subgraph CHECKER["qoq-checker flow <i>(everything the agent does)</i>"]
+    subgraph CHECKER["scripts/check.mjs flow"]
         direction TB
-        C0["<b>read cli.yaml</b> — the invocation,<br/>the report dir, both helper scripts.<br/><i>a constant, not a discovered fact:<br/>nothing about the CLI is on the record</i>"]
-        C0 --> S{"run `reports-current.mjs<br/>&lt;report dir&gt; &lt;scope&gt;`<br/>exit 0 or 1?"}
-        S -->|"1 — stale or missing"| RUN["the check: `npx qoq --check --json`<br/><i>--json is what writes the<br/>reports at all</i>"]
-        S -->|"0 — current"| DIG
-        RUN --> DIG["the digest: `node &lt;summarize path&gt;<br/>&lt;report dir&gt;` — both script<br/>paths and the report dir<br/>are handed in at dispatch"]
-        DIG --> SUM["return the <b>digest</b><br/>tool → rule → files<br/>(never the raw reports)"]
+        S{"reports newer than scope<br/>and same mode + script?"}
+        S -->|"no — stale or missing"| RUN["clear old reports, run `npm run qoq:check -- --json`<br/><i>(or `qoq staged --json --skip-knip --skip-npm`<br/>for the ticket form)</i>"]
+        S -->|"yes — current"| DIG
+        RUN --> DIG["run `summarize.mjs &lt;report dir&gt;`"]
+        DIG --> SUM["print the <b>digest</b><br/>exit 0 clean · exit 3 findings ·<br/>anything else NO VERDICT"]
     end
 
-    CHK --> C0
-    SUM --> ANY{"findings?"}
-    ANY -->|none| OUT(["<b>done</b><br/>summarise every loop's fixes"])
-    ANY -->|yes| FIX["fix the findings"]
+    CHK --> S
+    SUM -->|"exit 0"| OUT(["<b>done</b><br/>summarise every loop's fixes"])
+    SUM -->|"exit 1 / 2"| NOV(["<b>NO VERDICT</b><br/>stop and report — never PASS"])
+    SUM -->|"exit 3"| FIX["fix the findings"]
 
     FIX --> VERT["verify <b>against the owning tool only</b><br/>eslint finding → re-run eslint,<br/>not the whole suite"]
     VERT --> VT["then the <b>scoped</b> check —<br/>`test:one` on the touched files<br/><i>(the ones that have tests)</i> + `build`"]
@@ -48,50 +55,56 @@ flowchart TD
     PERM -.->|"yes — counter resets"| CHK
     PERM -.->|no| OUT
 
-    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+    classDef script fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
 
-    class CHECKER agent
-    class PERM,PROG user
+    class CHECKER script
+    class PERM,PROG,NOV user
 ```
 
 ## `--skip-knip` — the one tool with an opt-out
 
 Scoping by reading the digest works for every tool but one. Knip answers a whole-repo question — is this export reachable — so a finding about a file _in_ scope is still computed from a repo where half the milestone doesn't exist yet. Mid-plan, an export ticket 4 will consume looks exactly like dead code to ticket 3, and the fix this command would apply is deleting it.
 
-So [`execute`](./execute.md) passes `--skip-knip` on its per-ticket gate, and `qoq-checker` runs the `ticket` form instead of `full`:
+So [`execute`](./execute.md) passes `--skip-knip` on its per-ticket gate, and `fix` runs the `ticket` form of `check.mjs` instead of `check`:
 
 ```bash
-rm -f <report dir>/knip-report.json && npx qoq --check --json --skip-knip
+node <skill>/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report --skip-knip <file>...
 ```
 
-The `rm` isn't housekeeping: `summarize.mjs` reads every report off disk by name, so a leftover Knip report from an earlier full run would put a skipped tool's stale findings straight back into the digest — the skip would look like it worked while making the false positives worse. For the same reason reports are **never reused across the `ticket`/`full` boundary** in either direction.
+The `ticket` form runs `qoq staged` over those files with your `qoq:check` script's own flags forwarded, and skips npm-outdated as well (its findings are never about a ticket's files, and the milestone gate runs it). Before running, `check.mjs` empties the report directory so a leftover report from an earlier full run never puts a skipped tool's stale findings back into the digest, and reports are **never reused across the `ticket`/`full` boundary** in either direction.
 
-The skip is **carried into the verdict line** — `PASS — 0 findings across 4 tools (knip skipped)` — because a caller reading a bare `PASS` will believe dead code was checked for. And only a caller who knows the code is mid-flight may ask for it: a bare `/qoq fix` never skips a tool on its own, since with no next ticket coming the finding is just true.
+Both skips are **carried into the verdict line** — `PASS — 0 findings across 4 tools (knip, npm skipped)` — because a caller reading a bare `PASS` will believe dead code was checked for. And only a caller who knows the code is mid-flight may ask for it: a bare `/qoq fix` never skips a tool on its own, since with no next ticket coming the finding is just true.
 
-## The checker reports, the command fixes
+## How does the check run and why are manual checks refused?
 
-`qoq-checker` is dispatched at the top of every loop and **never edits**: an agent permitted to both report and fix will do both, and the finding disappears into the diff instead of reaching you. Fixing stays here, un-delegated — a lint fix is a mechanical single-file edit that has to be attributed to the tool that reported it, and dispatching an agent per finding costs more than the fix.
-
-Its whole job is three commands:
+At the top of every loop, `fix` runs `scripts/check.mjs` directly in one Bash call from the project root — no subagent is dispatched:
 
 ```bash
-node <skill>/scripts/reports-current.mjs <report dir> <scope>   # 0 reuse, 1 re-run
-npx qoq --check --json         # --json is what writes the reports
-node <skill>/scripts/summarize.mjs <report dir>
+node <skill>/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report [<scope>...]
 ```
 
-All three lines come from `references/cli.yaml`, which is where the binary, its flags, the report directory and both helper scripts are stated **once**. None of it is on the discovery record: the CLI is a constant, so there's nothing to discover and no field to go stale.
+All command forms come from `references/cli.yaml`, where the report directory and the `check`, `ticket`, and `fix` forms are stated **once**. `check.mjs` spawns your project's `qoq:check` script outside the Bash tool, reuses reports only when demonstrably current (newer than the scope, written by the same mode and script body), clears stale reports before re-running, builds first if the CLI is symlinked, and prints the digest. Auto-fixes run your project's `qoq:fix` script verbatim.
 
-- **Reports are reused only when demonstrably current.** `reports-current.mjs` is an mtime comparison — far cheaper than the tools, and what makes the loop head safe to call five times in a row. A stale digest read as current would make the command declare `PASS` over code nothing checked, which is why it's a script rather than a judgement call.
-- **`--json` is not an optimisation** — it's what writes the reports at all. Reports land in the CLI's default output directory, next to the record and with the same lifetime, so `--output` is never passed.
-- **The digest, never the raw reports.** An ESLint or JSCPD report on a real codebase runs to tens of thousands of near-identical lines. A raw report is opened only when one specific finding needs a line number, and only that slice is read.
+**The `PreToolUse` hook refuses manual checks.** `scripts/npx-guard.mjs` blocks `npx qoq --check` (including `npm exec` / `npm x`) and `npm run qoq:check` run directly in Bash (exiting `2`) and points back to `scripts/check.mjs`. Running the CLI by hand skips report reuse and stale-report cleanup, and floods context with thousands of report lines instead of a digest.
+
+**What do `check.mjs` exit codes mean?**
+
+- **`0`** — clean (no findings).
+- **`3`** — findings reported in the digest.
+- **Anything else (`1` or `2`)** — **`NO VERDICT`**, never `PASS`. Exit `2` means the project has no `qoq:check` script, the build failed, the CLI crashed, or (for the `ticket` form) `@ladamczyk/qoq-cli` is older than `6.4.1` and lacks `staged --json`. Exit `1` means Node could not start the script (wrong path or directory). On a crash, `fix` stops and reports:
+
+```text
+NO VERDICT — qoq CLI crashed (exit 2); eslint, knip have no report
+```
+
+- **The digest, never the raw reports.** An ESLint or JSCPD report on a real codebase runs to tens of thousands of near-identical lines. A raw report is opened only when one specific finding needs a line number, and only that slice is read; clone code is read from the source files at the digest's line ranges.
 
 ## Verifying a fix
 
 Two checks, answering different questions:
 
-1. **The owning tool.** An ESLint finding is verified by re-running ESLint, a Prettier finding by Prettier — not the whole suite. The full re-check is the _next_ `qoq-checker` at the top of the loop, and that's what catches cross-tool damage: a Prettier rewrite reopening an ESLint rule, a deleted export turning up in Knip.
+1. **The owning tool.** An ESLint finding is verified by re-running ESLint, a Prettier finding by Prettier — not the whole suite. The full re-check is the _next_ `check.mjs` call at the top of the loop, and that's what catches cross-tool damage: a Prettier rewrite reopening an ESLint rule, a deleted export turning up in Knip.
 2. **The scoped check.** The owning tool says the finding is gone; it says nothing about whether the code still works. So each fix is followed by `test:one` on the touched files that have tests, plus `build` — unscoped, because there's no such thing as a scoped build and a fix that breaks the type graph shows up nowhere else.
 
 A fix that fails the scoped check is reverted and carried as **unfixable**, and never retried. It stays in the digest, but the loop skips it from then on — otherwise every subsequent loop re-attempts the same fix, re-breaks the same test, and burns the budget on a known dead end.
@@ -119,7 +132,7 @@ PASS — 0 findings across 4 tools
 ```
 
 ```text
-PASS — 0 findings across 4 tools (knip skipped)
+PASS — 0 findings across 4 tools (knip, npm skipped)
 ```
 
 ```text

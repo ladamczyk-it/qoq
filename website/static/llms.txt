@@ -1,47 +1,47 @@
 # qoq
 
-> qoq (Quality over Quantity, @ladamczyk/qoq-cli) is an AI quality gate for Claude Code: one CLI and config that formats, lints and analyzes JavaScript/TypeScript projects with Prettier, ESLint, Knip, JSCPD, Stylelint and npm checks, and an Agent Skill that makes them a guarded delivery loop for AI coding agents.
+> qoq (Quality over Quantity, @ladamczyk/qoq-cli) is an AI quality gate for Claude Code and JavaScript/TypeScript projects: one CLI runs Prettier, ESLint, Knip, JSCPD, Stylelint, and npm checks behind one config, and a Claude Code skill turns them into a guarded delivery loop.
 
 Full docs: https://qoq.adamczyk.ovh/llms-full.txt (each page also as Markdown at <page URL>.md)
 
-Install and run: `npx -y @ladamczyk/qoq-cli --init` runs the Config Wizard, which installs the matching `@ladamczyk/qoq-eslint-v9-*` preset and writes `.prettierrc`, `eslint.config.js`, `qoq.config.js` and, with Stylelint, `stylelint.config.js`. Needs Node ^22.22.2, ^24.15.0 or >=26 and npm 10+.
+Install: `npm i -D @ladamczyk/qoq-cli` and `npx -y @ladamczyk/qoq-cli --init` (Config Wizard installs presets and writes `.prettierrc`, `eslint.config.js`, `qoq.config.js`, plus `stylelint.config.js` with Stylelint). Claude Code plugins: `/plugin marketplace add ladamczyk-it/qoq`, then `/plugin install qoq@qoq-agent-skills` or `qoq-fullstack@qoq-agent-skills`. Needs Node `^22.22.2 || ^24.15.0 || >=26` and npm 10+.
 
-CLI: `qoq --check` runs every enabled tool and exits 1 on findings; `qoq --fix` re-runs them in fix mode; `qoq <tool...>` runs only the named tools; `qoq staged [files...]` checks staged files; `qoq --warmup` pre-generates tool configs (use it as a `postinstall` script so IDEs find `eslint.config.js`); `qoq scan` checks the lockfile for known vulnerabilities. Common flags: `--skip-<tool>` (npm, prettier, jscpd, knip, eslint, stylelint, structurelint, skillslint, justify-disable), `--disable-cache`, `--concurrency off|auto`, `--json --output <dir>` for JSON reports, `--silent`.
+CLI & exit codes: `qoq --check` (0 clean, 1 findings); `qoq --fix`; `qoq <tool...>`; `qoq staged [files...]`; `qoq --warmup` (wire as `postinstall` so IDEs find `eslint.config.js`); `qoq scan` (OSV.dev check on `package-lock.json`; exits 1 only on complete scan with findings >= `failOn`, 0 on `skipped`/`inconclusive`). Flags: `--skip-<tool>` (npm, prettier, jscpd, knip, eslint, stylelint, structurelint, skillslint, justify-disable), `--disable-cache`, `--concurrency off|auto`, `--production`, `--no-config-hints`, `--json --output <dir>`, `--silent` (`CI=true` implies `--silent`). `/qoq fix` calls `scripts/check.mjs` (0 clean, 3 findings, 1/2 = `NO VERDICT`).
 
-Config: `qoq.config.js` (CommonJS or ESM; `.ts` also accepted) with one section per tool: `srcPath`, `npm`, `prettier`, `jscpd`, `knip`, `eslint` (array of `{ template, files, rules }` blocks, template one of `qoq-eslint-v9-{js,ts}[-react|-jest|-vitest][-rtl]`), `stylelint`, `structurelint`, `skillslint`, `justifyDisable`, `scan`. qoq regenerates each tool's config on every run, so edit `qoq.config.js`, not the generated files.
+Config: `qoq.config.{js,ts,mjs,cjs}` (`satisfies QoqConfig` in TS, stripped in memory) with sections `srcPath`, `configType`, `configPaths`, `hints`, `future`, `stats`, `learning`, `npm`, `prettier`, `jscpd`, `knip`, `eslint`, `stylelint`, `structurelint`, `skillslint`, `justifyDisable`, `scan`.
 
-ESLint presets: each `@ladamczyk/qoq-eslint-v9-*` package exports `configs.*` flat-config arrays you can extend with `defineConfig` outside qoq.
+JS API: `@ladamczyk/qoq-cli` exports `QoqConfig`, `IScanAdapter`, `IScanFinding`. Each `@ladamczyk/qoq-eslint-v9-*` preset exports `configs.base` (plus `configs.test`/`configs.strict` on `ts`) and delta layers (`jsLayer`, `tsLayer`, `reactLayer`, …) for `defineConfig({ extends: [configs.base] })`. `@ladamczyk/qoq-knip` exports `jsConfig`/`tsConfig`/`jsReactConfig`/`tsReactConfig`; `@ladamczyk/qoq-prettier[/config]` exports Prettier presets.
 
-Agent Skills: `/qoq fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback` in Claude Code, and `/qoq-fullstack` for one feature spanning several repos.
+Gotchas: edit `qoq.config.*`, not regenerated tool configs; `template` names are unscoped (`qoq-eslint-v9-ts`); `qoq scan` reads `package-lock.json` v2+ from cwd only (no pnpm/yarn) and returns `inconclusive` behind `HTTPS_PROXY`; `--tool`/`--source` trackers need `future.unstable_skill_plan_<tool>: true`; experimental `agy` delegation uses `--agy` (`plan`/`replan`/`sheriff`/`review`) or `future.unstable_skill_agy_{sheriff,review,explore,architect}` (`execute` reads config only) with cold Claude Code fallback.
 
 ## Product pages
 
-- [qoq: an AI quality gate for Claude Code and JavaScript/TypeScript projects](https://qoq.adamczyk.ovh/): the CLI's checks and the qoq skill's guarded delivery loop.
-- [qoq delivery loop: plan, execute, gate every ticket](https://qoq.adamczyk.ovh/delivery): a spec planned into tickets, each delivered test-first and gated by the CLI before commit.
-- [qoq-fullstack: parallel, guarded delivery across repos](https://qoq.adamczyk.ovh/fullstack): one feature as a business-only BRD, each repo's qoq plan run in parallel behind its gate.
-- [A gate, a loop and a record on top of Claude Code](https://qoq.adamczyk.ovh/why): qoq's gate and guardrails compared with Claude Code alone and a hand-wired ESLint, Prettier and Knip setup.
+- [qoq: an AI quality gate for Claude Code and JavaScript/TypeScript projects](https://qoq.adamczyk.ovh/): one CLI for JS/TS checks plus the qoq guarded delivery-loop skill.
+- [qoq delivery loop: plan, execute, gate every ticket](https://qoq.adamczyk.ovh/delivery): plans a spec into tickets, delivers each test-first, and gates every commit with the qoq CLI.
+- [qoq-fullstack: parallel, guarded delivery across repos](https://qoq.adamczyk.ovh/fullstack): one business-only BRD driving each repo's qoq plan and execute in parallel behind its gate.
+- [A gate, a loop and a record on top of Claude Code](https://qoq.adamczyk.ovh/why): qoq's AI quality gate, delivery loop, and verdict record compared with Claude Code alone and a hand-wired toolchain.
 
 ## Docs
 
-- [Introduction](https://qoq.adamczyk.ovh/docs/): What qoq is: one CLI and config for JS/TS project checks, plus a Claude Code delivery-loop skill.
-- [Installation](https://qoq.adamczyk.ovh/docs/installation): Install the CLI, run the Config Wizard, and wire up the generated config files.
-- [Configuration](https://qoq.adamczyk.ovh/docs/configuration): Every qoq.config.js section and its defaults.
-- [Packages](https://qoq.adamczyk.ovh/docs/packages): Each @ladamczyk/qoq-* package — the CLI, ESLint presets, formatters, and analyzers.
-- [qoq skill](https://qoq.adamczyk.ovh/docs/skills/qoq/): One Claude Code Agent Skill, thirteen commands, twelve subagents — all starting from a single cached project discovery.
-- [/qoq fix](https://qoq.adamczyk.ovh/docs/skills/qoq/fix): The check/fix loop over tool findings, ending on the PASS/FAIL verdict every other qoq command calls.
-- [/qoq refactor](https://qoq.adamczyk.ovh/docs/skills/qoq/refactor): Four sequential judgement passes over a scope — duplication, project conventions, ponytail, design — run on top of a green base.
-- [/qoq bump](https://qoq.adamczyk.ovh/docs/skills/qoq/bump): Staged npm dependency upgrades — impact analysis first, then one validated patch at a time.
-- [/qoq plan](https://qoq.adamczyk.ovh/docs/skills/qoq/plan): Three phases — scope, design, breakdown — turning a spec into a milestone/ticket plan directory under ./plans/ that execute can deliver.
-- [/qoq replan](https://qoq.adamczyk.ovh/docs/skills/qoq/replan): Reshapes an existing plan against what's been learned — delivered milestones stay frozen, the live half gets the full three-phase treatment again.
-- [/qoq execute](https://qoq.adamczyk.ovh/docs/skills/qoq/execute): Delivers an approved plan ticket by ticket — one qoq-developer per ticket under TDD, two gates before every commit, then a milestone gate and delivery.
-- [/qoq test](https://qoq.adamczyk.ovh/docs/skills/qoq/test): Unit and integration coverage on Vitest or Jest for code that already exists — sliced, written by qoq-tester, gated with fix, tidied with refactor.
-- [/qoq compress](https://qoq.adamczyk.ovh/docs/skills/qoq/compress): Strips agent-facing markdown — CLAUDE.md, AGENTS.md, skill and reference docs — down to what an agent actually acts on, checked literal by literal.
-- [/qoq document](https://qoq.adamczyk.ovh/docs/skills/qoq/document): Experimental — qoq-scribe writes down the why behind a scope as JSDoc and indexed ./docs, standalone or after every delivered milestone.
-- [/qoq mermaid](https://qoq.adamczyk.ovh/docs/skills/qoq/mermaid): qoq-artist turns a flow, lifecycle, data model or architecture into a Mermaid chart validated to parse — printed, written into a doc, or drawn into plans and milestone docs.
-- [/qoq sheriff](https://qoq.adamczyk.ovh/docs/skills/qoq/sheriff): Always on in execute — qoq-sheriff sweeps a change for logic-level security problems a linter can't see, standalone over paths, a range or a pull request, or after every milestone.
-- [/qoq review](https://qoq.adamczyk.ovh/docs/skills/qoq/review): Experimental in execute — qoq-reviewer judges a delivery against its plan, or a pull request against its description, on a Spec and a Standards axis.
-- [/qoq feedback](https://qoq.adamczyk.ovh/docs/skills/qoq/feedback): Sends what you think of a command or agent to the qoq maintainers — a target, a category and optional text, rewritten to name nothing from your project.
-- [/qoq-fullstack](https://qoq.adamczyk.ovh/docs/skills/qoq-fullstack): A chief of staff for one feature that spans several repos — a business-only BRD, one qoq plan per repo, and every repo's plan delivered in parallel.
+- [Introduction](https://qoq.adamczyk.ovh/docs/): One CLI and config for JS/TS checks, plus the Claude Code delivery-loop skill.
+- [Installation](https://qoq.adamczyk.ovh/docs/installation): Install the CLI, run the Config Wizard, wire `qoq --warmup`, and check CLI flags.
+- [Configuration](https://qoq.adamczyk.ovh/docs/configuration): Every `qoq.config.{js,ts}` section, defaults, `scan`, health check, and `future` switches.
+- [Packages](https://qoq.adamczyk.ovh/docs/packages): All `@ladamczyk/qoq-*` packages — CLI, ESLint v9 presets, formatters, analyzers, `check-engine`.
+- [qoq skill](https://qoq.adamczyk.ovh/docs/skills/qoq/): 13 commands, 11 subagents, cached discovery, 10 flags, `agy` delegation, and install options.
+- [/qoq fix](https://qoq.adamczyk.ovh/docs/skills/qoq/fix): Check/fix loop via `check.mjs`, `--skip-knip`, exit codes, and the `PASS`/`FAIL` verdict.
+- [/qoq refactor](https://qoq.adamczyk.ovh/docs/skills/qoq/refactor): Four sequential judgement passes (duplication, conventions, ponytail, design) on a green base.
+- [/qoq bump](https://qoq.adamczyk.ovh/docs/skills/qoq/bump): Staged npm dependency upgrades, one validated patch at a time, with optional `--scan`.
+- [/qoq plan](https://qoq.adamczyk.ovh/docs/skills/qoq/plan): Three phases turning a spec into `./plans/` milestones and assertable tickets, with `qoq-architect` and `--agy`.
+- [/qoq replan](https://qoq.adamczyk.ovh/docs/skills/qoq/replan): Reshapes live plans in place while keeping delivered milestones frozen, with retro lessons and `--agy`.
+- [/qoq execute](https://qoq.adamczyk.ovh/docs/skills/qoq/execute): Delivers a plan ticket by ticket under TDD, two pre-commit gates, milestone gates, escalation, and retro.
+- [/qoq test](https://qoq.adamczyk.ovh/docs/skills/qoq/test): Vitest or Jest coverage for existing code via `qoq-tester`, gated with `fix` and `refactor`.
+- [/qoq compress](https://qoq.adamczyk.ovh/docs/skills/qoq/compress): Strips `CLAUDE.md`, `AGENTS.md`, and skill docs down to actionable lines, checked verbatim.
+- [/qoq document](https://qoq.adamczyk.ovh/docs/skills/qoq/document): Experimental — `qoq-scribe` writes the why as JSDoc and indexed `./docs`, standalone or per milestone.
+- [/qoq mermaid](https://qoq.adamczyk.ovh/docs/skills/qoq/mermaid): `qoq-artist` builds parse-validated Mermaid charts — printed, written to docs, or added to plans.
+- [/qoq sheriff](https://qoq.adamczyk.ovh/docs/skills/qoq/sheriff): Always on in `execute` — `qoq-sheriff` catches logic-level security flaws over paths, ranges, PRs, or milestones, with `--agy`.
+- [/qoq review](https://qoq.adamczyk.ovh/docs/skills/qoq/review): Always on in `execute` — `qoq-reviewer` judges PRs and milestones on Spec and Standards axes, sign-off, and `--agy`.
+- [/qoq feedback](https://qoq.adamczyk.ovh/docs/skills/qoq/feedback): Sends anonymized feedback on any qoq command or agent to the maintainers.
+- [/qoq-fullstack](https://qoq.adamczyk.ovh/docs/skills/qoq-fullstack): Multi-repo chief of staff — business-only BRD, one `qoq plan` per repo, parallel gated `qoq execute`.
 
 ## Included tools
 

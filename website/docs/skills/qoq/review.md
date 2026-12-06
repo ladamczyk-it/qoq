@@ -1,7 +1,15 @@
 ---
 sidebar_position: 12
-title: review
-description: Experimental in execute — qoq-reviewer judges, on a Spec and a Standards axis, a delivery against the plan that asked for it, or a pull request against its description, for wrong turns the gates can't see.
+sidebar_label: review
+title: /qoq review two-axis Spec and Standards code review
+description: How /qoq review judges PRs and execute milestones on Spec and Standards axes with qoq-reviewer, end-of-plan sign-off, and optional --agy.
+keywords:
+  - qoq review
+  - qoq-reviewer
+  - AI code review gate
+  - Spec and Standards review
+  - Claude Code PR review
+  - Antigravity agy review
 ---
 
 # `review` — does this delivery make sense against the plan?
@@ -10,6 +18,7 @@ Every ticket passed its gates, the test reviewer approved its specs and the [she
 
 ```text
 /qoq review https://github.com/acme/api/pull/123
+/qoq review https://github.com/acme/api/pull/123 --agy   # experimental: both axes on Antigravity
 ```
 
 Standalone, it takes **a pull request link and nothing else**: it judges a diff against the intent behind it, and a path snapshot has no intent. A bare number, a path or no argument stops with one line asking for the link.
@@ -77,3 +86,15 @@ The milestone's Outcome block gains a **Review** line, and Gate evidence gets th
 Once every milestone is delivered or withdrawn and no ticket is `blocked`, `qoq-reviewer` runs once in `plan` mode, on the Spec axis only — each milestone's standards were already read: not a code review, but one question — does what was delivered add up to what the plan set out to do? It maps each requirement to the milestones that delivered it, and a `gap` goes to you with four options: a new final **"Plan gaps"** milestone, hand to `qoq replan`, accept as out of scope, or drop. After a Plan gaps milestone is delivered the pass runs **once more**, so it cannot loop.
 
 Then, in order: the advisory walkthrough (Refactor, Docs, Security and Review advisories), and the **sign-off** rendered on the main thread — a one-line verdict (_delivered_, _delivered with open items_, or _gaps_), the asked-vs-delivered table, open items, gate evidence per milestone, and the question. A yes is written into the plan header as `**Signed off:** <YYYY-MM-DD> — <note>`; a no records nothing.
+
+## How does experimental Antigravity (`agy`) delegation work for `review`?
+
+Pass `--agy` on a standalone PR run, or set `future.unstable_skill_agy_review: true` in `qoq.config` (the only way to enable it for `execute`'s milestone reviews and end-of-plan pass), to run `qoq-reviewer` on [Antigravity (`agy`)](./index.md#how-does-experimental-antigravity-agy-delegation-work) instead of Claude Code:
+
+```text
+/qoq review https://github.com/acme/api/pull/123 --agy
+```
+
+- **Both axes on `gemini-4-neon-high`.** `review-spec` and `review-standards` each run in their own background session (900 s default turn timeout), reading `agents/qoq-reviewer.md` directly with `code-review` linked automatically from Claude Code's installed plugins if `agy` lacks it. Rechecks call `reset` on the session so every recheck stays cold.
+- **Per-axis fallback.** Each axis validates independently through `scripts/agy-validate.mjs`. If one axis fails after at most one follow-up, only that axis falls back cold to native Claude Code — a used `agy` axis stands beside a native one.
+- **Attribution.** The report, sign-off, Gate evidence, `Log` lines (`qoq-reviewer@agy`), and advisories name each axis's engine and every fallback, e.g. `review: spec (agy), standards (Claude Code, agy failed: MALFORMED)`.

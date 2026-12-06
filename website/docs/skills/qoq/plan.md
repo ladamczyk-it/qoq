@@ -1,7 +1,15 @@
 ---
 sidebar_position: 4
-title: plan
-description: Three phases — scope, design, breakdown — turning a spec into a milestone/ticket plan directory under ./plans/ that a cold subagent can pick up and execute can deliver.
+sidebar_label: plan
+title: /qoq plan spec decomposition, contracts, and tickets
+description: How /qoq plan turns a spec into milestones and assertable tickets in ./plans/ through grilling, qoq-architect contracts, estimation, and --agy.
+keywords:
+  - qoq plan
+  - Claude Code planning skill
+  - qoq-architect
+  - spec to tickets
+  - AI quality gate
+  - Antigravity agy plan
 ---
 
 # `plan` — requirements in, an approved plan directory out
@@ -29,12 +37,15 @@ flowchart TD
 
     subgraph P2["Phase 2 — Design"]
         direction TB
-        PEXP["dispatch <b>Explore</b> (read-only)<br/>which files look like the work ·<br/>surrounding patterns · local test conventions<br/><i>Explore locates, the architect audits</i>"]
-        PEXP --> ASKIP{"single module,<br/>no new shape,<br/>no new dependency?<br/><i>every clause, or any doubt</i>"}
+        PEXP["dispatch <b>Explore</b> (read-only · or <b>agy</b> with --agy)<br/>which files look like the work ·<br/>surrounding patterns · local test conventions<br/><i>Explore locates, the architect audits</i>"]
+        PEXP --> PMOCK{"Visual sign-off<br/>names a mockup?"}
+        PMOCK -->|yes| PREND["render mockup at judged widths<br/><i>overflow/clip/overlap → user Unknowns</i>"]
+        PMOCK -->|no| ASKIP
+        PREND --> ASKIP{"single module,<br/>no new shape,<br/>no new dependency?<br/><i>every clause, or any doubt</i>"}
         ASKIP -->|"all hold"| ANONE["skip the architect —<br/><b>Contracts: none</b><br/><i>reported at approval</i>"]
-        ASKIP -->|"otherwise"| ARCH["dispatch <b>qoq-architect</b><br/>(session model, once per plan)<br/>carries: requirements · <b>Scenarios</b> ·<br/>Explore's findings"]
+        ASKIP -->|"otherwise"| ARCH["dispatch <b>qoq-architect</b> (or <b>agy</b> with --agy)<br/>(session model, once per plan)<br/>carries: requirements · <b>Scenarios</b> ·<br/>Explore's findings"]
         ARCH --> AOUT["returns <b>Contracts · Integration<br/>surface · Risks · Unknowns</b><br/><i>never edits, never guesses a contract</i>"]
-        AOUT --> AUNK{"Unknowns?"}
+        AOUT --> AUNK{"Unknowns or<br/>mockup breaks?"}
         AUNK -->|yes| AASK(["<b>ASK THE USER</b> — here, before<br/>decomposing. an invented contract<br/>reads exactly like a real one"])
         AASK -.-> ARCH
     end
@@ -44,19 +55,19 @@ flowchart TD
 
     subgraph P3["Phase 3 — Breakdown"]
         direction TB
-        PDEC["<b>decompose</b> — per ticket:<br/>size XS/S/M <i>(never bigger)</i><br/>complexity → agent tier<br/>Context that stands alone<br/><b>criteria as assertions, traced to a Scenario</b>"]
+        PDEC["<b>decompose</b> — per ticket:<br/>size XS/S/M <i>(never bigger)</i> · Files from search<br/>complexity → agent tier · Attempt cap if needed<br/>Context that stands alone (CSS quoted if UI)<br/><b>one-spec criteria, verified at plan time</b>"]
         PDEC --> PEST["<b>estimate.mjs</b> — tag the ticket,<br/>name the stack, ask what this<br/>project actually recorded last time"]
         PEST -->|"exit 1"| PESC["<b>escalate</b> — take the dearer tier,<br/>flag it for approval"]
         PEST -->|"exit 2"| PSPLIT2["<b>split</b> — tickets of this shape<br/>keep ending up blocked"]
         PSPLIT2 --> PDEC
         PESC --> PREV
-        PEST -->|"exit 0"| PREV["<b>self-review</b> — the definition-of-ready gate:<br/>coverage · no placeholders · exact Files ·<br/>every criterion assertable · standalone Context"]
+        PEST -->|"exit 0"| PREV["<b>self-review</b> — the definition-of-ready gate:<br/>coverage · no placeholders · Files from search ·<br/>shaped &amp; verified criteria · standalone Context"]
     end
 
     PREV --> PSAVE["save → ./plans/YYYY-MM-DD-[feature]/<br/>index.md + one file per milestone<br/><b>Plan status: draft</b>"]
-    PSAVE --> PAPPR(["<b>ASK THE USER</b> — approve.<br/>surfaced: new deps · model ceiling ·<br/>every tier the estimator moved ·<br/>what was skipped"])
+    PSAVE --> PAPPR(["<b>ASK THE USER</b> — approve.<br/>surfaced: new deps · model ceiling ·<br/>moved tiers · unverified premises ·<br/>agy engines · what was skipped"])
     PAPPR -.->|"changes"| PDEC
-    PAPPR -.->|"approved"| PMARK["<b>Plan status: approved</b><br/>+ Commands header,<br/>copied from the record"]
+    PAPPR -.->|"approved"| PMARK["<b>Plan status: approved</b><br/>+ Commands header (from record)<br/>+ Engines header (when agy was on)"]
     PMARK --> PEXPORT{"--tool<br/>local?"}
     PEXPORT -->|"jira / linear / trello"| PRAISE(["<b>ASK AGAIN</b> — raise the items now?<br/><i>an outward-facing write gets its<br/>own confirmation</i>"])
     PRAISE -.-> PHAND
@@ -87,6 +98,7 @@ It's checked **after** the one-ticket stop and **before** Phase 2 — the stop i
 - It invokes **`grilling`**, not `grill-me` — the latter is your front door to the same interview and can't be called from a skill, so looking for it would report it missing on a machine where it's installed.
 - **It's handed what's already settled**, not just the requirements file. The grill's rounds open on the frontier, so a precise spec produces one short round rather than a re-ask of its own contents. Deciding for you that your spec has no gaps is what costs.
 - **It leaves nothing behind but the conversation** — beyond what `domain-modeling` wrote (below), which is vocabulary and decisions, not the plan. So everything it settled has to land in the plan during decomposition, and **Requirements source** notes that the requirements were grilled.
+- **Work that produces UI adds three questions**, put through `grilling` or asked directly: is there an approved mockup, at which widths will its pages be judged (e.g. `375, 768, 1280px`), and does each milestone's sign-off need a visual approval step (screenshots beside the mockup)? Each answer lands in that milestone's **`Visual sign-off`** field (`no`, or `<mockup path> at <widths>`).
 - **`domain-modeling` runs alongside it.** It's resolved from the same available-skills list and invoked just before `grilling`, so its discipline runs during the interview: a term that conflicts with `GLOSSARY.md` is called out, a fuzzy one gets a canonical name, and each term and decision is written into `GLOSSARY.md` or an ADR under `docs/adr/` the moment it crystallises — the files every `qoq-developer` reads through `tdd`. Those files are **yours**, not the plan's: each one written or changed is listed in the approval summary and left in the working tree for you to review. Missing, or the grill skipped → no `domain-modeling` either, and it goes on the approval's skipped list rather than being asked about again.
 
 Missing → it asks once, with install-and-re-run recommended and "decompose what's written" a real option that gets taken at your word and reported in the approval summary.
@@ -105,20 +117,39 @@ Prose, not Gherkin: the consumer is a model and needs no formal grammar, while r
 
 `Explore` is one read-only subagent answering the questions no record can cache: which files look like the work, what patterns the surrounding code already uses, what the test conventions look like in the area being changed. That's high-volume reading with no business in the planning context. It's never asked for the build and test commands — those are already on the record, and asking twice is how two answers appear.
 
-**`qoq-architect` runs once per plan**, after `Explore` and before any decomposition, and inherits the session's model because a design error propagates into every ticket that inherits the contract. Its dispatch carries the requirements, what the grill settled, the **`Scenarios`** verbatim — journeys are _what_ and contracts are _how_, and that's the order — and `Explore`'s findings. It designs with `codebase-design`'s vocabulary, preloaded by its `skills:` frontmatter; a return opening `codebase-design: not loaded` means the plugin is missing or off, and goes on the approval's skipped list. It returns four sections and edits nothing:
+### Rendering a UI mockup at the judged widths
+
+When a milestone's **Visual sign-off** names a mockup, the main thread opens each mockup page at each judged width before the architect is dispatched, using whatever browser tool the session has, and inspects every render. Any page that overflows (`document.documentElement.scrollWidth > innerWidth`), clips, or overlaps at a width goes to you alongside the architect's **Unknowns** — never into a ticket, because a ticket ported faithfully from a broken mockup ships the break and gets rejected at the visual gate. If no browser tool is available, it asks you for screenshots at those widths; if declined, the render is skipped and reported at approval.
+
+### Dispatching `qoq-architect`
+
+**`qoq-architect` runs once per plan**, after `Explore` and before any decomposition, and inherits the session's model because a design error propagates into every ticket that inherits the contract. Its dispatch carries the requirements, what the grill settled, the **`Scenarios`** verbatim — journeys are _what_ and contracts are _how_, and that's the order — and `Explore`'s findings. It designs with `codebase-design`'s vocabulary, preloaded by its `skills:` frontmatter; a return opening `codebase-design: not loaded` means the plugin is missing or off, and goes on the approval's skipped list. It cites code strictly as repo-relative `path:line` (never absolute paths, which would break ticket `Context` on other machines), flags any Contract premise it cannot check from the repo as a **Risk** marked **unverified**, and returns four sections without editing anything:
 
 | Returns                 | Lands in                                                                                                 |
 | ----------------------- | -------------------------------------------------------------------------------------------------------- |
 | **Contracts**           | the **milestone's** `Contracts` field, passed verbatim into every dispatch and into the test-review gate |
 | **Integration surface** | the relevant tickets' **Context** — the anti-scope-expansion payload                                     |
 | **Risks**               | tickets' **Context**, and they feed **sizing** in Phase 3                                                |
-| **Unknowns**            | questions asked **here, on this thread**, before decomposing                                             |
+| **Unknowns**            | questions asked **here, on this thread** (alongside any broken mockup renders), before decomposing       |
 
 Under `--decisions auto` nobody answers the Unknowns. Each one goes into the approval summary and into the **Context** of the ticket it would change — never into a new section of the plan: `index.md` holds the template's sections and nothing else, because an open question parked in the index is one no dispatch ever carries, and it stays there after it's answered.
 
 It exists because nothing else in the pipeline reads deeply enough at plan time to find what will break — and `execute` already files that failure by name: `scope-expansion`, _the developer found work nobody knew was there._
 
 **It's skipped under one condition, and every clause has to hold**: the work lands inside a single existing module, invents no data shape, payload or persisted field, and adds no dependency. That's the plan whose design output would have been three short "none"s. A boundary crossed, a shape invented, a dependency proposed — **or any doubt about which of those is true** — dispatches it. A skipped architect is reported at approval, because it changes how hard you should read a `Contracts: none`.
+
+### Running `Explore` and `qoq-architect` on Antigravity (`agy`) — experimental
+
+Pass `--agy` on `/qoq plan` (or set `future.unstable_skill_agy_explore: true` and/or `future.unstable_skill_agy_architect: true` in `qoq.config`) to delegate Phase 2 roles to [Antigravity (`agy`)](./index.md#how-does-experimental-antigravity-agy-delegation-work):
+
+```text
+/qoq plan docs/spec.md --agy
+```
+
+- **`explore` on `agy`**: returns a YAML **context pack** (`located` entries with `path`, `range`, `why`, and a verbatim `excerpt`, plus `conventions` and `tests`). `agy-validate.mjs --cwd <repo>` verifies every excerpt verbatim against its file at its range. On `use`, the main thread reads the pack without re-opening any file it names and passes it verbatim to the architect; any other verdict falls back cold to the native `Explore` subagent.
+- **`architect` on `agy`**: runs `qoq-architect` directly on `agy` (`gemini-4-neon-high`, reading `agents/qoq-architect.md` with `codebase-design` linked if needed). On `use`, its four sections become the plan's design; any other verdict falls back cold to the native `qoq-architect` dispatch.
+
+Both sessions close before the next stage starts. At approval, `plan` reports which engine ran each role (including any fallback) and writes an **`Engines`** header line into `index.md` (for example, `explore agy · architect agy`, or `architect Claude (agy failed: MALFORMED)`).
 
 ## Phase 3 — acceptance criteria are assertions
 
@@ -130,14 +161,52 @@ Anything phrased as work-to-do rather than behaviour-to-observe leaves the red b
 
 Criteria are **derived with the `Scenarios` in view**, so each one is traceable to the journey it serves — that gives it a parent rather than an author, and a criterion serving no scenario is either an invention or evidence the scenario list is incomplete. Where the milestone has a `Contracts` shape, criteria are written **against that shape**, so the developer asserts against the contract rather than against whatever its own implementation ends up returning.
 
+### What shape does an acceptance criterion take?
+
+Every criterion is written so **one spec asserts all of it, once**:
+
+| Rule                             | Shape                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| one claim                        | two claims get split, or each names its own spec test — joined, only one gets asserted                                         |
+| names its evidence               | names the spec file (or output) it's asserted in, and that path sits in `Files`                                                |
+| a literal, matched exactly       | mapper values and translation keys use exact literals (`toBe`, e.g. `'auth.error.expired'`), never prefix-matching `toContain` |
+| `"must not contain"` is scoped   | names the exact line or section (after grepping current output for that substring) and the spec file receiving the assertion   |
+| no literal the release rewrites  | e.g. a version stamp asserts equality with the root `package.json` version and names the script that rewrites it               |
+| not the ticket's own commit hash | that hash exists only after the gates — split any post-commit step into its own ticket, or assert the previous commit          |
+
+### What gets verified at plan time?
+
+Before approval, `plan` runs or quotes what a ticket depends on so a bad premise never burns three execution attempts:
+
+- **Embedded shell commands**: run once now (in a scratch copy if they write), writing one command per path.
+- **Contract rules or scripts** (checkers, lint rules, CI guards): the ticket writing it runs it against its **real input** (fresh clone, full corpus, hydrated page) and lists every known false positive as a criterion before any later ticket depends on it.
+- **Ordered CI phases over shared files**: one scenario runs the phases in order against a fixture.
+- **Numeric tolerances and `&&` chains**: a tolerance names its nondeterministic sources, and an `&&` chain states which command still runs after a failure.
+- **Claims about tool behaviour, generated output, or copied text**: quote their source (`file:line`, doc URL, or command output) or are marked **vouched for by the user**. Values copied from source say so explicitly so the spec-axis reviewer reads any JSCPD clone as intended. A premise nobody can verify from the repo is marked **unverified**, surfaced at approval for you to vouch for, and tested by the ticket's first criterion.
+- **UI tickets ported from a mockup**: **Context** quotes every ported mockup CSS rule verbatim with its selector, and criteria assert computed styles and element boxes at each judged width (`at 375px .card computes padding: 16px and its box fits the viewport`), not mere element existence. Because jsdom lays nothing out, these specs require a real-browser runner (proposed as a new dependency at approval if absent).
+
 ### How to slice
 
 These rules come from mattpocock-skills' `to-tickets`, which can't be invoked from here because its frontmatter sets `disable-model-invocation: true`.
 
 - **Vertical, not horizontal.** A ticket cuts a narrow but complete path through every layer the feature touches (schema, logic, route, UI, the specs for each) and is verifiable on its own. "All the migrations, then all the routes, then all the UI" is three tickets that each pass their gates and deliver nothing until the last one lands — and a defect in how the layers meet shows up only at the end, when every ticket is already committed.
 - **Prefactor first.** Make the change easy, then make the easy change. When the feature would be simpler if existing code were reshaped first (a function split, a type widened, a duplicate merged), that reshaping is its own ticket with no behaviour change: its criteria assert the existing behaviour still holds, and every feature ticket that relies on it `Depends on` it.
+- **The same change in two places is one helper.** A ticket editing two sibling functions or duplicate blocks alike extracts one shared export. Its **Context** names the helper, its file, and the JSCPD reason (Gate 1 runs JSCPD, so pasting a block twice fails there); blocks that already match get merged by a prefactor ticket.
+- **Markup is never filtered by hand.** A requirement to recognise or strip constructs of a markup language (Markdown, HTML, ANSI…) chooses the prompt (when a model writes the text), an existing parser, or a check on the output — never a hand-written filter. That ticket gets **`Attempt cap: 1`**.
 
 These change how the work is cut, never how a ticket is written: **Files** stay exact paths and criteria stay assertions. `to-tickets` leaves file paths out because they go stale in a tracker; a qoq ticket is executed straight away, and its **Files** is the scope a remediation is checked against.
+
+### How are a ticket's `Files` built from a repo search?
+
+Starting from the architect's **Integration surface**, Phase 3 verifies every ticket's `Files` by searching the repository rather than relying on memory or an earlier milestone's notes:
+
+1. **Paths cited from an advisory or earlier milestone** are verified against the current tree.
+2. **`"No copy remains"` or `"every X"`** searches the symbol and lists every hit, or narrows the criterion to the listed files.
+3. **Behaviour changes** search existing specs for the old output so every affected spec is listed with an update criterion.
+4. **Removing, re-adding, or tightening a link, heading, or shared type** searches its type, URL, and text across every consumer and spec (including specs asserting its absence).
+5. **Each listed spec** is checked against the `max-lines` cap resolved by `npx eslint --print-config <spec>`; new cases that would exceed it go into a new sibling spec.
+
+Hits that push a ticket past five files split the ticket — they are never dropped to fit.
 
 ### Sizing and complexity
 
@@ -146,6 +215,8 @@ These change how the work is cut, never how a ticket is written: **Files** stay 
 **Complexity rates the model and nothing else.** `trivial` | `mechanical` | `moderate` | `judgment-heavy` picks the agent tier the ticket dispatches at. It does not decide which checks run — every ticket runs the identical steps. An inflated rating costs a bigger model and nothing more, which is the right way round for a rating that's easy to get wrong.
 
 **Security sweep** is proposed, not rated: a ticket that touches authentication or authorization, parses input from outside the process, or handles a secret gets `Security sweep: ticket`, and the field is left off everywhere else — off means the milestone sweep only. It needs no switch, because the [sheriff](./sheriff.md) always runs in `execute`; you confirm or strike each proposal at approval.
+
+**Attempt cap** is `1` on a ticket whose retries cannot converge (such as a markup ticket above) and omitted everywhere else (which means the default three-attempt budget). When a capped ticket spends its attempt, [`execute`](./execute.md#escalation) sends it back to you to re-scope rather than escalating tiers.
 
 **No test-only tickets for feature work.** A ticket that ships a feature carries its specs by construction — they're the red beat of its own TDD cycle. Splitting "build it" and "test it" into two tickets describes the same cycle twice and makes the second ticket's subagent write specs against an implementation whose reasoning it never saw. Test-only tickets stay legitimate for what they were always for: coverage over code that already shipped.
 
@@ -182,9 +253,12 @@ Before approval, the plan is read back as the cold subagent that will be handed 
 
 - **coverage** — every requirement and every scenario has a ticket behind it
 - **no placeholders** — "similar to Ticket 1.3", "handle edge cases", "the auth module" are all unfinished work wearing the shape of finished work
-- **exact `Files`** — paths, not descriptions. A subagent should never have to grep the repo to find out what "the relevant file" meant.
-- **every criterion assertable** before the implementation exists, against the milestone's `Contracts` where there is one
+- **exact `Files`, from the search** — paths, not descriptions, each verified by searching the repo rather than recalled. A subagent should never have to grep the repo to find out what "the relevant file" meant.
+- **every criterion assertable and shaped** — assertable before the implementation exists, against the milestone's `Contracts` where there is one, and checked against the one-spec shape table above
 - **standalone `Context`** — enough that the ticket needs no other ticket, and no part of this conversation, to be done
+- **grants paired** — in a plan granting an unattended process anything, every grant wider than the minimum names its criterion
+- **mockup quoted** — every ticket porting a mockup quotes the CSS rules it ports and asserts their computed values
+- **verified at plan time** — every embedded command ran, and every claim quotes its source or is marked vouched for or **unverified**
 
 A ticket failing any of these isn't ready to dispatch, and finding that out here costs one edit rather than three attempts and an escalation.
 
@@ -229,8 +303,8 @@ A plan can be one repo's share of a **cross-repo feature**, coordinated by a chi
 
 ## Approval, then handoff
 
-The plan is saved to `./plans/YYYY-MM-DD-<feature>/` — `index.md` with `Plan status: draft` and every milestone row `todo`, plus one `m<N>-<slug>.md` per milestone — then you're asked. Three things are surfaced because they're the ones worth vetoing: **new dependencies** any ticket needs — including any the architect _flagged_, since it never chooses one — the **model ceiling**, if a ticket is rated above the session's own model and no tier exists to escalate to, and every ticket whose **tier the estimator moved**, with what the bucket's record was. That last one is a judgement you're better placed to make than either the script or the model: you know whether this ticket really is the same shape as the four that went wrong, and it's your model spend.
+The plan is saved to `./plans/YYYY-MM-DD-<feature>/` — `index.md` with `Plan status: draft` and every milestone row `todo`, plus one `m<N>-<slug>.md` per milestone — then you're asked. Four things are surfaced because they're the ones worth vetoing or confirming: **new dependencies** any ticket needs — including any the architect _flagged_, since it never chooses one — the **model ceiling**, if a ticket is rated above the session's own model and no tier exists to escalate to, every ticket whose **tier the estimator moved** (with the bucket's record), and every proposed `Security sweep: ticket` plus every premise marked **unverified** (one you vouch for is re-marked **vouched for by the user**).
 
-Two more things get said here because they're the ones you **can't see from the plan**: whether the `grilling` round was skipped (and so `domain-modeling`), and whether the architect was (or reported `codebase-design` not loaded). None is a veto item, but they change how hard you should read the acceptance criteria and a `Contracts: none` respectively. With diagrams on, what the artist drew and declined is listed too, one line each.
+More things get reported here because you **can't see them from the plan**: whether the `grilling` round was skipped (and so `domain-modeling`), whether the architect was (or reported `codebase-design` not loaded), whether a **mockup render** was skipped, and — when an `agy` role was on — which engine ran each role and every fallback. None is a veto item, but they change how hard you should read the acceptance criteria and a `Contracts: none` respectively. With diagrams on, what the artist drew and declined is listed too, one line each.
 
-On approval the status flips to `approved` and the **Commands** header is filled from the record, so the milestone gate still has the project's full build and test commands in a session days later with no memory of this one. Then the two handoffs, in this order — **export first**, because it's the one that leaves the machine and you should see it land before anything starts changing code, and then [`execute`](./execute.md) is **offered** and run on a yes — except for a repo planning its share of a feature, which offers nothing and reports to the chief of staff, who starts execution. Never dispatched from inside `plan`: folding execution in would put decomposition reasoning back into the context that has to run the plan.
+On approval the status flips to `approved`, the **Commands** header is filled from the record (so the milestone gate still has the project's full build and test commands in a session days later with no memory of this one), and when an `agy` role ran, the **Engines** header line is written. Then the two handoffs, in this order — **export first**, because it's the one that leaves the machine and you should see it land before anything starts changing code, and then [`execute`](./execute.md) is **offered** and run on a yes — except for a repo planning its share of a feature, which offers nothing and reports to the chief of staff, who starts execution. Never dispatched from inside `plan`: folding execution in would put decomposition reasoning back into the context that has to run the plan.

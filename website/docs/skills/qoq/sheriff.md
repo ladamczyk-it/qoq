@@ -1,7 +1,15 @@
 ---
 sidebar_position: 11
-title: sheriff
-description: Always on in execute — qoq-sheriff sweeps a change for logic-level security problems a linter can't see, standalone over paths, a range or a pull request, or after every milestone.
+sidebar_label: sheriff
+title: /qoq sheriff logic-level security sweep and --agy
+description: How /qoq sheriff catches logic-level security flaws across paths, git ranges, PRs, and execute milestones, with remediation and optional --agy.
+keywords:
+  - qoq sheriff
+  - qoq-sheriff
+  - AI security code review
+  - logic-level security sweep
+  - Claude Code security gate
+  - Antigravity agy sheriff
 ---
 
 # `sheriff` — is this change introducing anything fishy?
@@ -12,6 +20,7 @@ The mechanical layer is already covered: `qoq fix` runs ESLint — sonarjs inclu
 /qoq sheriff                                       # files changed since the merge-base with the default branch
 /qoq sheriff src/auth 'src/**/*.ts'                # snapshot: those paths, as they stand
 /qoq sheriff main..HEAD                            # diff: that range, no plan
+/qoq sheriff main..HEAD --agy                      # experimental: run on Antigravity, Claude as fallback
 /qoq sheriff https://github.com/acme/api/pull/123  # pr: that pull request, against its description
 ```
 
@@ -63,3 +72,15 @@ A security fix is a new, narrow job, not a loop back into a delivered ticket, an
 ### What gets recorded
 
 The milestone's Outcome block gains a **Security** line — the verdict, then one entry per finding with how it ended — and **Gate evidence** gets the sweep's one-line verdict. At the end of the run you are walked through every milestone's Security advisories once; a remediate answer then runs the loop on an already-delivered milestone and updates its Security line in the Outcome block.
+
+## How does experimental Antigravity (`agy`) delegation work for `sheriff`?
+
+Pass `--agy` on a standalone run, or set `future.unstable_skill_agy_sheriff: true` in `qoq.config` (the only way to enable it for `execute`'s milestone and per-ticket sweeps), to run `qoq-sheriff` on [Antigravity (`agy`)](./index.md#how-does-experimental-antigravity-agy-delegation-work) instead of Claude Code:
+
+```text
+/qoq sheriff main..HEAD --agy
+```
+
+- **Same contract, `gemini-4-neon-high` model.** `agy` reads `agents/qoq-sheriff.md` directly and runs in a background session (900 s default turn timeout) piped to `scripts/agy-validate.mjs`. Rechecks run `reset` on the session first so they stay cold.
+- **Strict validation and cold fallback.** The validator checks the YAML schema, repo-relative `path:line` locations, and `intent_judged: false` in `snapshot` and `diff` modes. Only `verdict: use` is accepted; any failure after at most one follow-up closes the session and runs the native `qoq-sheriff` cold with nothing from `agy` carried in.
+- **Attribution.** Reports, Gate evidence (`sheriff (agy): 0 high`), `Log` lines (`qoq-sheriff@agy`), and advisories record which engine produced the verdict and name any fallback.

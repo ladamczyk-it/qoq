@@ -1,13 +1,22 @@
 ---
 sidebar_position: 5
-title: replan
-description: Reshapes an existing plan against what's been learned — delivered milestones stay frozen, the live half gets the full three-phase treatment again.
+sidebar_label: replan
+title: /qoq replan reshaping live plans and frozen milestones
+description: How /qoq replan reshapes a live qoq plan directory in place while keeping delivered milestones frozen, using retro lessons and optional --agy.
+keywords:
+  - qoq replan
+  - reshape Claude Code plan
+  - frozen milestones
+  - qoq delivery loop
+  - tracker orphans
+  - Claude Code skill
 ---
 
 # `replan` — an existing plan, reshaped against what's been learned
 
 ```text
 /qoq replan plans/2026-08-14-rate-limiting/
+/qoq replan plans/2026-08-14-rate-limiting/ --agy   # experimental: agy explores and designs
 ```
 
 A decomposition written before anyone had tried it can be brought forward. `replan` re-runs [`plan`](./plan.md)'s three phases over a plan directory that already exists — it is those phases, not a second copy of them, so everything `plan` does still applies. What follows is only what's different.
@@ -30,8 +39,8 @@ flowchart TD
     RWHEN -->|"nothing delivered <b>and</b><br/>requirements changed"| RFRESH(["<b>leave it, run qoq plan fresh</b><br/><i>nothing to carry forward but a shape<br/>that answered a different question</i>"])
     RWHEN -->|otherwise| RGRILL
 
-    RGRILL["<b>Phase 1 over the live half</b> — the grill,<br/>carrying <b>the old plan</b>, the original<br/>Requirements source, and <b>what went wrong</b>:<br/>every blocked ticket · every Escalation ·<br/>every scope-expansion attribution"]
-    RGRILL --> RP2["<b>Phase 2</b> — the architect,<br/>over what's left"]
+    RGRILL["<b>Phase 1 over the live half</b> — the grill,<br/>carrying <b>the old plan</b>, the original<br/>Requirements source, <b>retro lessons</b> (if a delivery<br/>was rejected — logged as user FAIL + retro run first),<br/>and <b>what went wrong</b>: blocked · Escalation · scope-expansion"]
+    RGRILL --> RP2["<b>Phase 2</b> — Explore &amp; architect<br/>over what's left <i>(or agy with --agy)</i>"]
     RP2 --> RP3["<b>Phase 3</b> — decompose the live half"]
     RP3 --> RORPH["list the <b>tracker orphans</b> — every live<br/>ticket whose External key it just invalidated"]
     RORPH --> RAPPR(["<b>ASK THE USER</b> — approve,<br/>with the orphans to close by hand"])
@@ -52,7 +61,7 @@ The plan is split before anything else, and this split is what makes replanning 
 
 Frozen parts get a **mechanical backfill only**, and only where a field the current template carries is simply absent — a missing `Log` reconstructed from `git log`, a missing `Estimate` from `estimate.mjs` against the tags and tier the ticket already records. Nothing else: a backfill that changes a criterion, a `Files` list or a status is a rewrite wearing a migration's clothes.
 
-**Live** — `todo`, `in-progress` and `blocked` tickets, and undelivered milestones. This is the only thing `replan` may rewrite, and it gets the full reshape.
+**Live** — `todo`, `in-progress` and `blocked` tickets, and undelivered milestones. This is the only thing `replan` may rewrite, and it gets the full reshape. When `--agy` (or `future.unstable_skill_agy_explore` / `future.unstable_skill_agy_architect`) is on, Phase 2's [`agy` roles](./plan.md#running-explore-and-qoq-architect-on-antigravity-agy--experimental) apply to the live reshape and the plan header's **`Engines`** line is replaced with this reshape's.
 
 **Numbers are append-only.** A reshape rewrites live milestone files in place, and their index rows with them. A new milestone takes the next unused `m<N>`, and no existing one is renumbered — ticket ids, `External` keys and every `Log` line cite those numbers. A live milestone the reshape drops keeps its file, unchanged, and its index row becomes `withdrawn — <why>`, so a link to it never dangles.
 
@@ -65,7 +74,9 @@ Two stops, both cheaper than the reshape:
 
 ## The grill's best input is what already went wrong
 
-Phase 1 runs over the live half, and its dispatch carries three things beyond the usual: **the old plan**, so the frontier opens on the gaps rather than on what's settled; the original **`Requirements source`**, if it still resolves; and **what went wrong** — every `blocked` ticket, every **Escalation**, and every `scope-expansion` attribution.
+Phase 1 runs over the live half, and its dispatch carries four things beyond the usual: **the old plan**, so the frontier opens on the gaps rather than on what's settled; the original **`Requirements source`**, if it still resolves; **the retro's lessons** when the replan follows a delivery you rejected mid-execute; and **what went wrong** — every `blocked` ticket, every **Escalation**, and every `scope-expansion` attribution.
+
+When you reject a delivery mid-execute and trigger a replan, `replan` first logs the rejection on that milestone as `user FAIL — <category> — "<your words>"` and runs that milestone's [retro](./execute.md#the-retro) before opening the grill — whether the milestone is frozen or live. Appending a `Log` line and `## Retro` adds history and rewrites none, and asks why a delivery that passed every gate still missed.
 
 That last one is the point. Those are direct evidence that the old decomposition was wrong — a ticket nothing could deliver, a tier that had to move, work nobody knew was there — and they're already sitting in the milestone files.
 
