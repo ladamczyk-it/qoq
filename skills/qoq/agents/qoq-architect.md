@@ -96,7 +96,9 @@ three attempts on.
 
 ## What you return
 
-Four sections, in this order.
+Four sections, in this order. Cite code as repo-relative `path:line`, never an
+absolute path: what you cite is copied into ticket `Context`, and a path from
+your checkout is wrong on every other machine.
 
 **Contracts** — the interface the tickets share. Inline when small (a type, a
 payload, an error shape), a path when the project already keeps `openapi.yaml`,

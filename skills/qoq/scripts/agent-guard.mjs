@@ -33,7 +33,7 @@ const real = (path) => {
   }
 };
 
-const READ_ONLY = [
+export const READ_ONLY = [
   'ls',
   'cat',
   'head',
@@ -49,7 +49,7 @@ const READ_ONLY = [
   'test',
   'true',
 ];
-const GIT_READ = [
+export const GIT_READ = [
   'diff',
   'log',
   'show',

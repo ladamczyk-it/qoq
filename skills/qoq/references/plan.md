@@ -190,6 +190,17 @@ Its brief is unchanged by everything below: **`Explore` locates, the architect
 audits.** By its own description it reads excerpts rather than whole files, which
 is what makes it cheap and what makes it insufficient on its own.
 
+**On `agy`** — _experimental_. When the run's engines map has `explore: agy`,
+this brief goes to `agy` first, as role `explore` in session `explore`
+([agy.md](agy.md)). The `Explore` subagent stays the fallback. Close the
+session once the findings are in hand, before the architect starts.
+
+Its return is a **context pack**, and a `use` verdict means the validator found
+every excerpt verbatim in its file at its range. So read the pack and **open
+no file it names**, not even for the lines between its excerpts: the architect
+audits, and it reads what it needs. The pack goes to the architect as
+`Explore`'s findings, verbatim.
+
 ### Render the mockup at the judged widths
 
 When a **Visual sign-off** names a mockup, open each of its pages at each of
@@ -246,6 +257,13 @@ It returns four sections: **Contracts**, **Integration surface**, **Risks**,
 `codebase-design`'s vocabulary, preloaded by its `skills:` frontmatter; a return
 opening `codebase-design: not loaded` means the plugin is missing or off, and
 goes on the approval's skipped list.
+
+**On `agy`** — _experimental_. When the map has `architect: agy`, the dispatch
+above goes to `agy` first, as role `architect` in session `architect`
+([agy.md](agy.md)). On `use`, its four sections are the design, used as
+`qoq-architect`'s would be. Any other verdict means the dispatch above runs as
+written, and the fallback is named at approval. Close the session once the
+sections land and Phase 3 starts.
 
 ### Ask the Unknowns before Phase 3 starts
 
@@ -643,7 +661,8 @@ that went wrong, and it's their model spend.
 Say here, too, what was **skipped**: the `grilling` round — installed-and-declined
 or `--decisions auto` — `domain-modeling`, if it didn't run, the **architect**, if the skip condition held, the
 **mockup render**, if it didn't run, and
-`codebase-design`, if the architect reported it not loaded. None is a veto item;
+`codebase-design`, if the architect reported it not loaded, and each `agy`
+role that fell back. None is a veto item;
 they're the things at approval the user can't see from the
 plan, and they change how hard they should read the acceptance criteria and a
 `Contracts: none` respectively. With diagrams on, list what the artist drew and
@@ -652,6 +671,11 @@ declined, one line each.
 On approval: set `Plan status: approved` and fill the **Commands** header from
 the record, so the milestone gate still has the project's full build and test
 commands in a session days later with no memory of this one.
+
+With an `agy` role on, say at approval which engine did each role, and write
+the same line as the header's **Engines** field, e.g.
+`explore agy · architect agy`.
+A role that fell back is `<role> Claude (agy failed: <code>)`.
 
 Then the two handoffs, in this order — export first, because it's the one that
 leaves the machine and the user should see it land before anything starts

@@ -24,7 +24,8 @@ parts, never fewer:
 ```
 
 - **gate or agent**: `qoq fix`, `qoq-test-reviewer`, `qoq-sheriff`,
-  `qoq-developer` for a handoff, or `user` for a delivery they rejected
+  `qoq-developer` for a handoff, or `user` for a delivery they rejected. When
+  `agy` ran that agent, it's written `<agent>@agy` ([agy.md](agy.md))
 - **category**: exactly one of the list below
 - **evidence**: the concrete thing. The rule and `file:line`, the assertion the
   verdict cites, the developer's `blocker` quoted. Never a summary like "lint
@@ -86,6 +87,9 @@ Each lesson is one line:
 - L<n> · <kind> · <category> — <lesson> — from <ticket> attempt <n>: <the Log line it rests on>
   → <the concrete change it proposes>
 ```
+
+The quoted Log line keeps its `@agy`, so a lesson shows which engine ran the
+agent it's about. Whether that engine is doing well is the user's call.
 
 **`code`**: about this project's code, config, or how it's meant to be read.
 Categories come from the `retro` skill: `navigation`, `automated-check`,
