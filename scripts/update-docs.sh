@@ -164,7 +164,7 @@ agy_settings=$(node -e '
 
 # agy -p may exit 0 even when edits are incomplete, so its exit code proves nothing; the gates that follow are the check.
 # Two passes: the docs first, then SEO and llms.txt over the finished pages (skipped without llms.md).
-agy -p --dangerously-skip-permissions --settings "$agy_settings" "$(render "$agent/docs.md" "$agent/local-docs.md")"
+agy --dangerously-skip-permissions --settings "$agy_settings" -p "$(render "$agent/docs.md" "$agent/local-docs.md")"
 if [ -f "$agent/llms.md" ]; then
-  agy -p --dangerously-skip-permissions --settings "$agy_settings" "$(render "$agent/llms.md" "$agent/local-llms.md")"
+  agy --dangerously-skip-permissions --settings "$agy_settings" -p "$(render "$agent/llms.md" "$agent/local-llms.md")"
 fi
