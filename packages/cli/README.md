@@ -3,6 +3,8 @@
 ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/ladamczyk-it/qoq/main.yml) ![NPM Version](https://img.shields.io/npm/v/%40ladamczyk%2Fqoq-cli)
 ![NPM Unpacked Size](https://img.shields.io/npm/unpacked-size/%40ladamczyk%2Fqoq-cli) ![NPM License](https://img.shields.io/npm/l/%40ladamczyk%2Fqoq-cli)
 
+Docs: [qoq.adamczyk.ovh](https://qoq.adamczyk.ovh/) · Author: [Łukasz Adamczyk](https://adamczyk.ovh/)
+
 ## Rationale
 
 To maintain high code quality and simplify the use of static code analysis tools in both CI and Git hooks, we created **QoQ CLI**. It orchestrates multiple tools with minimal configuration, allowing you to run everything you need with just three simple commands:

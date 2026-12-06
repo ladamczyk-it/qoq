@@ -6,6 +6,8 @@
 
 **A streamlined suite of tools to format, lint, and analyze any JavaScript/TypeScript project with minimal setup — and a Claude Code skill that turns those checks into a guarded delivery loop.**
 
+Docs: [qoq.adamczyk.ovh](https://qoq.adamczyk.ovh/) · Author: [Łukasz Adamczyk](https://adamczyk.ovh/)
+
 🚀 **Why QoQ?**
 
 - 🛠 **Zero-hassle Configuration** – Set up once and focus on coding.

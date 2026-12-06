@@ -8,7 +8,7 @@
     "qoq",
     "QualityOverQuantity"
   ],
-  "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/cli",
+  "homepage": "https://qoq.adamczyk.ovh",
   "bugs": {
     "url": "https://github.com/ladamczyk-it/qoq/issues"
   },
@@ -18,6 +18,10 @@
     "directory": "packages/cli"
   },
   "license": "MIT",
+  "author": {
+    "name": "Łukasz Adamczyk",
+    "url": "https://adamczyk.ovh/"
+  },
   "type": "module",
   "main": "./bin/qoq.js",
   "types": "./bin/src/types.d.ts",
@@ -55,6 +59,8 @@
     "typescript": "7.0.2"
   },
   "peerDependencies": {
+    "@ladamczyk/justify-disable": "^1.0.1",
+    "@ladamczyk/outdated": "^2.1.1",
     "@ladamczyk/qoq-eslint-v9-js": "^7",
     "@ladamczyk/qoq-eslint-v9-js-jest": "^7",
     "@ladamczyk/qoq-eslint-v9-js-jest-rtl": "^7",
@@ -67,18 +73,19 @@
     "@ladamczyk/qoq-eslint-v9-ts-react": "^7",
     "@ladamczyk/qoq-eslint-v9-ts-vitest": "^7",
     "@ladamczyk/qoq-eslint-v9-ts-vitest-rtl": "^7",
-    "@ladamczyk/qoq-knip": "^7",
     "@ladamczyk/qoq-jscpd": "^7",
+    "@ladamczyk/qoq-knip": "^7",
     "@ladamczyk/qoq-prettier": "^7",
     "@ladamczyk/qoq-prettier-with-json-sort": "^7",
     "@ladamczyk/qoq-stylelint-css": "^7",
     "@ladamczyk/qoq-stylelint-scss": "^7",
-    "@ladamczyk/justify-disable": "^1.0.1",
-    "@ladamczyk/outdated": "^2.1.1",
     "@ladamczyk/skillslint": "^4.3.0",
     "@ladamczyk/structurelint": "^1.1.6"
   },
   "peerDependenciesMeta": {
+    "@ladamczyk/justify-disable": {
+      "optional": true
+    },
     "@ladamczyk/qoq-eslint-v9-js": {
       "optional": true
     },
@@ -125,9 +132,6 @@
       "optional": true
     },
     "@ladamczyk/qoq-stylelint-scss": {
-      "optional": true
-    },
-    "@ladamczyk/justify-disable": {
       "optional": true
     },
     "@ladamczyk/skillslint": {
