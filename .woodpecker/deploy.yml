@@ -36,9 +36,26 @@ steps:
   - name: deploy
     image: node:22
     commands:
+      - mkdir -p /usr/build/img/stats /tmp/charts
+      - cp -a /usr/build/img/stats/. /tmp/charts/
       - find /usr/build -mindepth 1 -delete
       - cp -r website/build/. /usr/build/
+      - mkdir -p /usr/build/img/stats
+      - cp -a /tmp/charts/. /usr/build/img/stats/
     volumes:
+      - /home/joke/artifacts/${CI_REPO_NAME}:/usr/build
+
+  # Holds no secret: regenerates this tool's chart(s) from the read-only stats ledger.
+  - name: regenerate-stats-charts
+    image: python:3-alpine
+    environment:
+      STATS_FILE: /stats/stats.db
+      CHART_DIR: /usr/build/img/stats
+      CHART_TOOLS: ${CI_REPO_NAME}
+    commands:
+      - python3 /stats/chart.py
+    volumes:
+      - /home/joke/artifacts/stats:/stats:ro
       - /home/joke/artifacts/${CI_REPO_NAME}:/usr/build
 
   # Holds no secret and notifies IndexNow after deploy so crawlers hit live pages and <key>.txt.
