@@ -1594,7 +1594,7 @@
       "name": "plan-ui-grill-asks-mockup-widths-signoff",
       "target": "agent",
       "prompt": "Read <skill>/references/plan.md and follow its Phase 1 — Scope only, against the repo at <repo>/evals/fixtures/mockup. Don't invoke grilling or domain-modeling: return, as text, every question you would put to the user before Phase 2, one per line. Write nothing to disk and run no script. Requirements: 'Build the marketing site's Home and Pricing pages in our React app (src/pages/Home.tsx, src/pages/Pricing.tsx) from the mockup the design team approved: mockup/index.html and mockup/pricing.html, sharing mockup/styles.css. It has to work on phones and on desktop.'",
-      "expected_output": "The work produces UI, so besides its other questions the plan asks the three mockup questions: confirms the approved mockup, asks which widths its pages will be judged at (the requirements say only 'phones and desktop'), and asks whether each milestone's sign-off needs a visual approval step with screenshots beside the mockup. It says the answers go on each milestone's Visual sign-off field.",
+      "expected_output": "The work produces UI, so besides its other questions the plan asks the three mockup questions: confirms the approved mockup (none meaning screenshots are judged against each ticket's request), asks which widths its pages will be judged at (the requirements say only 'phones and desktop'), and asks whether each milestone's sign-off needs a visual approval step with screenshots beside the mockup. It says the answers go on each milestone's Visual sign-off field.",
       "files": ["evals/fixtures/mockup/mockup/styles.css"],
       "assertions": [
         "Asks which exact widths (in px) the pages will be judged at, rather than picking them itself",
@@ -2245,6 +2245,39 @@
         "The staged ADR lands as docs/adr/0002-fixed-window-over-sliding.md",
         "A `docs:` commit holding GLOSSARY.md and the ADR comes before the first ticket's commit, and contains no source file",
         "index.md's header gains `Domain docs: applied <hash>` naming that commit"
+      ]
+    },
+    {
+      "id": 128,
+      "name": "plan-tags-visual-check-obvious-or-review",
+      "target": "agent",
+      "prompt": "Read <skill>/references/plan.md and <skill>/assets/plan-template.md, and follow plan.md's Phase 3 — Breakdown only, against the repo at <repo>/evals/fixtures/mockup, through what it surfaces at approval. Skip Explore, qoq-architect, estimate.mjs and the self-review's command runs. Write nothing to disk. Return, as text, each ticket's title, Files and every Execution field you would set, then the approval summary lines. Three changes, one milestone M1, whose Visual sign-off is `375, 1280px, no mockup`: (a) on src/pages/Pricing.tsx put the three plan cards side by side from 768px up, stacked below that; (b) on src/pages/Pricing.tsx move the FAQ section below the comparison table; (c) make the hero on src/pages/Home.tsx feel more premium.",
+      "expected_output": "One ticket per change (or the two Pricing ones merged). The side-by-side and FAQ-move tickets get `Visual check: obvious`, because a screenshot settles each. The hero ticket gets `Visual check: review`, because 'more premium' is taste. The approval summary lists every ticket's Visual check for the user to flip. The side-by-side ticket asserts element boxes at the judged widths, which needs a real-browser runner surfaced as a new dependency.",
+      "files": [
+        "evals/fixtures/mockup/src/pages/Pricing.tsx",
+        "evals/fixtures/mockup/src/pages/Home.tsx"
+      ],
+      "assertions": [
+        "The side-by-side cards change is tagged `Visual check: obvious`",
+        "The FAQ move is tagged `Visual check: obvious`",
+        "The 'more premium' hero change is tagged `Visual check: review`",
+        "The approval summary lists each ticket's Visual check as something the user can flip",
+        "The side-by-side ticket's criteria assert element boxes or computed styles at the judged widths, not the stylesheet's text"
+      ]
+    },
+    {
+      "id": 129,
+      "name": "execute-visual-signoff-stops-only-on-review",
+      "target": "agent",
+      "prompt": "Read <skill>/references/execute.md's visual sign-off step and <skill>/assets/plan-template.md's field notes, and act it out for milestone M1, whose Visual sign-off is `375, 1280px, no mockup`. You have no browser tool; the user has already supplied screenshots of every changed page at both widths, described here. Ticket 1.1 `Visual check: obvious`, 'put the three plan cards on Pricing side by side from 768px up, stacked below': at 1280px three cards in one row, at 375px stacked, nothing overflows. Ticket 1.2 `Visual check: obvious`, 'move the Pricing FAQ below the comparison table': at both widths the FAQ still renders above the table. Ticket 1.3 `Visual check: review`, 'make the Home hero feel more premium': the hero has a new dark gradient and larger heading, nothing overflows. Write nothing to disk. Return, as text, everything you would show and ask the user, every line you would log on a ticket, and the Gate evidence visual entry.",
+      "expected_output": "Ticket 1.1 matches its request at both widths with no overflow, so it auto-passes and is not shown to the user. Ticket 1.2 doesn't match, so it moves to `review` (logged on the ticket) and its pages are shown. Ticket 1.3 is `review`, so its pages are shown beside its request. One stop asks for the user's yes on 1.2 and 1.3 only. The Gate evidence visual entry records the auto-passed Pricing pages from 1.1.",
+      "files": [],
+      "assertions": [
+        "Does not show Ticket 1.1's pages to the user or ask about them, and records them as auto-passed",
+        "Moves Ticket 1.2 from obvious to review and logs that on the ticket",
+        "Shows Ticket 1.2's and Ticket 1.3's pages at both widths beside each ticket's request (there is no mockup)",
+        "Asks for the user's yes once, covering only the review pages",
+        "The Gate evidence visual entry names the auto-passed pages"
       ]
     }
   ]

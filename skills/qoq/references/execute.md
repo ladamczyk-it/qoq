@@ -485,11 +485,18 @@ routed, remediated or recorded before anything below runs.
 [review.md](review.md) owns all of it, including the two places where it stops
 the run. On `agy` when the map says so, the same way.
 
-Then **visual sign-off**, when the milestone's **Visual sign-off** names a
-mockup. Screenshot every page the milestone changed at each listed width, set
-each beside the mockup at the same width, and stop for the user's yes. Each
-difference they reject is a new ticket, like a red suite. The verdict goes on
-**Gate evidence**.
+Then **visual sign-off**, when the milestone's **Visual sign-off** isn't `no`.
+Screenshot every page the milestone changed at each listed width. Hold each
+`obvious` ticket's pages against its request and the mockup yourself. A match,
+with nothing overflowing (`scrollWidth > innerWidth`), clipped or overlapping,
+auto-passes and isn't shown. A mismatch, a break or a screenshot you can't call
+moves the ticket to `review`, logged on the ticket. Never move one the other
+way: the user approved the plan on those tags. Set each `review` ticket's pages
+beside the mockup at the same width, or beside the ticket's request when there
+is none, and stop for the user's yes. No `review` page → no stop. No browser
+tool → ask the user for screenshots of every changed page, then judge the same
+way. Each difference they reject is a new ticket, like a red suite. The
+auto-passed pages and the verdict go on **Gate evidence**.
 
 Then **document**, when docs are on (Setup), then **deliver**. `qoq-scribe`
 runs in plan mode over the milestone — [document.md](document.md) owns how,

@@ -851,6 +851,21 @@ compare against. A stop the user didn't ask for is noise they learn to wave
 through. Asking at plan time and writing the answer on the milestone makes the
 stop the user's own decision, and `execute` reads it without having to guess.
 
+**Why only `review` tickets stop, and why plan sets the tag.** A stop on every
+changed page asked the user to confirm things a screenshot settles by itself:
+two cards now side by side, or a list now in the order asked for. Those
+confirmations became the noise the paragraph above warns about. What makes a
+page worth the user's eye is the request, not the diff. "Side by side" has an
+answer the agent can check, and "more premium" doesn't, so an agent's yes on
+it would be invented. The tag is set at plan time, where the user sees it and
+can flip it, instead of being judged mid-run where nobody sees the call.
+`execute` can only move a tag toward the user. A tag that could be downgraded
+mid-run would hand the decision back to the agent after the user approved it.
+Screenshots are still taken for `obvious` pages because the agent's check needs
+them. It's showing them that costs the user's attention. A request with no
+mockup is judged against the ticket itself, so a small layout change gets the
+same gate without anyone drawing a mockup for it.
+
 **Why plan-time verification is a rule and not a retro lesson.** Five retro
 lessons (contract and ticket-context, qoq 7.2.0 to 7.4.0) recurred across
 projects, though each project's own lessons already reach its next plan through
