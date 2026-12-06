@@ -376,7 +376,7 @@ flowchart TD
         GRILLQ -->|missing| GASK(["**ASK ONCE** — install<br/>`/plugin install mattpocock-skills`<br/>and re-run *(recommended)*,<br/>or proceed and ask the gaps one<br/>at a time, mid-decomposition"])
         GASK -.->|"proceed without"| PSCEN
         GRILLQ -->|installed| GRILL["invoke **domain-modeling**, then **grilling**<br/>with the requirements **plus what's already settled**, so its<br/>frontier opens on the gaps rather than<br/>re-asking what the spec answers"]
-        GRILL --> GCAP["**it is stateless** — only domain-modeling's<br/>GLOSSARY.md + docs/adr/ (the user's — listed<br/>at approval) survive it.<br/>everything it settled lives only in this<br/>thread, so it has to land in the plan:<br/>Architecture · a ticket's Context ·<br/>a criterion that only got sharp<br/>because a question was asked"]
+        GRILL --> GCAP["**it is stateless** — only domain-modeling's<br/>terms + ADRs survive it, **staged** in<br/>plans/[plan]/glossary.md + adr/ (the user's —<br/>listed at approval; root untouched until execute).<br/>everything it settled lives only in this<br/>thread, so it has to land in the plan:<br/>Architecture · a ticket's Context ·<br/>a criterion that only got sharp<br/>because a question was asked"]
         GCAP --> PUI["**work that produces UI** — ask: an approved<br/>mockup? judged at which widths? a visual<br/>approval step per milestone?<br/>→ each milestone's **Visual sign-off**"]
         PUI --> PSCEN["**emit the Scenarios** — *Given / When / Then*<br/>prose per milestone, in the user's language,<br/>**from what the grill settled**.<br/>*a journey spanning tickets, not a ticket's<br/>assertion — nothing else in the plan holds<br/>one. more than ~6 and the milestone is too big*"]
     end
@@ -481,7 +481,7 @@ flowchart TD
     RREJ -->|yes| RRETRO["log it on that milestone as<br/>**user FAIL — category — their words**,<br/>then its **milestone retro** *(retro.md)*.<br/>*no retry needed: nothing else asks why<br/>a delivery that passed every gate missed*"]
     RRETRO -->|"lessons"| GRILL
     RREJ -->|no| GRILL["**Phase 1 over the live part** — hand the grill<br/>the old plan, the original Requirements source<br/>if it still resolves, **and what went wrong**:<br/>blocked tickets, escalations, scope-expansion<br/>attributions. *nothing else in the system reads<br/>these at plan time, and they are the strongest<br/>evidence the old decomposition was wrong*"]
-    GRILL --> GNOTE["*self-limiting — handed everything already<br/>settled plus milestones that demonstrably<br/>work, the frontier is nearly closed.<br/>no skip mode needed*"]
+    GRILL --> GNOTE["*self-limiting — handed everything already<br/>settled plus milestones that demonstrably<br/>work, the frontier is nearly closed.<br/>no skip mode needed.<br/>domain-modeling writes the staged<br/>glossary.md + adr/ — or, once the<br/>Domain docs header is set, the root files*"]
     GNOTE --> PH23["**Phases 2 and 3**, live tickets only —<br/>architect, then decompose"]
     PH23 --> ORPH{"did any live ticket<br/>carry an **External** key?"}
     ORPH -->|yes| ORPT(["**report the orphans at approval** — a<br/>re-decomposed ticket loses its External and<br/>the tracker item it was is now dangling.<br/>*replan never syncs: the export writes once<br/>and never syncs back, and syncing is the<br/>problem this skill refuses to own*"])
@@ -527,8 +527,12 @@ flowchart TD
     EPROG -->|no| EBRANCH
     ERECON --> EBRANCH{"on the default<br/>branch?"}
     EBRANCH -->|yes| EASK(["**ASK THE USER**<br/>branch first? plan/[name]"])
-    EASK -.-> ETDD
-    EBRANCH -->|no| ETDD
+    EASK -.-> EDOM
+    EBRANCH -->|no| EDOM
+    EDOM{"staged glossary.md / adr/<br/>and no **Domain docs** header?"}
+    EDOM -->|yes| EDAPPLY["**apply** — merge terms into GLOSSARY.md<br/>(a clash → **ASK**), ADRs → docs/adr/<br/>at the next free number.<br/>own `docs:` commit, then header<br/>`Domain docs: applied [hash]`"]
+    EDOM -->|"no — none, or already applied"| ETDD
+    EDAPPLY --> ETDD
     ETDD{"**1.** is **tdd** in your own<br/>available-skills list?<br/>*exact listed name — bare or<br/>mattpocock-skills: prefixed.<br/>files on disk don't count:<br/>a disabled plugin stays cached*"}
     ETDD -->|"missing"| ETDDSTOP(["**stop** — no proceed-without.<br/>`/plugin install mattpocock-skills`,<br/>then qoq execute again<br/>*normally a plugin dependency*"])
     ETDD -->|"listed — preloaded into the<br/>developer and test-reviewer<br/>by their skills: frontmatter"| EWAVE

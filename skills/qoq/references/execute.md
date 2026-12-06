@@ -92,6 +92,26 @@ rather than executing an unapproved plan.
 run produces a commit per ticket, and that's not something to discover on
 `master` afterwards. Suggest `plan/<name>`.
 
+### Domain docs
+
+After the branch check and before the first dispatch, apply what `plan` staged:
+`plans/<plan>/glossary.md` and `plans/<plan>/adr/*.md`. Skip when neither
+exists (an imported plan has none) or the header already has **Domain docs**.
+
+- **Terms** merge into the root `GLOSSARY.md`, one at a time. A new term is
+  added, and one defined the same way is skipped. A term the root defines
+  differently is a question for the user before ticket 1 (the chief of staff, on a
+  feature plan). Every developer reads the root, so a silent overwrite changes
+  the meaning of code already written against it.
+- **ADRs** move into `docs/adr/`, each taking the next free number at move
+  time. They're staged without numbers because another plan can take one first.
+  Rewrite links between them to the new names.
+
+Commit the result on its own, `docs: glossary and ADRs for <plan>`, with
+`--no-verify` like a ticket commit. Then set the index header's
+`Domain docs: applied <hash>`. It asks nothing beyond a clash, because the user
+saw the staged files at approval. The header field is how a resume knows it's done.
+
 ## One ticket at a time
 
 Tickets go out singly, in dependency order then plan order — the first whose

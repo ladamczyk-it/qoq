@@ -93,6 +93,11 @@ enormous: the whole old plan, plus milestones that demonstrably work. A precise
 spec ends in one round. The grill is self-limiting, which is why `replan` has no
 skip mode.
 
+The grill's `domain-modeling` writes where the plan stands. With no
+**Domain docs** header, it edits the staged `glossary.md` and `adr/` in the plan
+directory ([plan.md](plan.md)). With the header set, delivery has started, so it
+edits the root `GLOSSARY.md` and `docs/adr/` on the plan's branch.
+
 ## Report the tracker orphans at approval
 
 Any **live** ticket carrying an `External` key loses it when it's re-decomposed,

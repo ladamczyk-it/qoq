@@ -692,6 +692,18 @@ human-owned rather than migrating it into its index; a missing `domain-modeling`
 is a reported skip rather than a second question, because `grilling`'s own
 missing question already offered the same plugin.
 
+**Why the plan stages them and `execute` applies them.** Writing straight into
+the root left `GLOSSARY.md` and new ADRs uncommitted from approval until
+delivery, which can be days, or forever for a plan that's never run. Staged in
+the plan directory, they travel with the plan they describe. The user still
+reviews them at approval, so applying them doesn't ask again. They land as their
+own `docs:` commit, so vocabulary doesn't hide inside ticket 1's code, and a
+header field marks them applied, because a resume has no memory. ADRs stay
+unnumbered until they're applied, since two plans staged side by side would
+otherwise both claim the next number. A term that clashes on merge is asked about
+instead of overwritten, because developers read the root and code may already
+rely on the old meaning.
+
 **Why the skill invokes `grilling` and not `grill-me`, which is what a user
 types.** `grill-me` sets `disable-model-invocation: true`, so it never appears in
 the available-skills list a model resolves against and cannot be called from
