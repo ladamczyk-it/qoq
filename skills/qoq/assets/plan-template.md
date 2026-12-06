@@ -30,6 +30,7 @@ board; omit the whole field on a local plan>
 **Plan status:** draft | approved | in-progress | complete
 **Docs conventions:** <absent until a `qoq-scribe` question is answered>
 **Engines:** <absent unless an `agy` role was on — who explored and designed>
+**Domain docs:** <absent until `execute` applies the staged glossary/ADRs> applied `<hash>`
 **Security context:** <absent until a `qoq-sheriff` question is answered>
 **Review context:** <absent until a `qoq-reviewer` question is answered>
 **Signed off:** <absent until the user signs off a reviewed run> <YYYY-MM-DD>
@@ -290,6 +291,8 @@ ticket was raised as; absent otherwise>
   discovery record at approval. The milestone gate runs them, possibly days later
   in a session with no memory of this one. There's no fallback to reading
   `package.json` — if these are missing, the plan was never properly approved.
+- **Domain docs** is `execute`'s. It's set when the plan's staged `glossary.md`
+  and `adr/` land in the root, and it's how a resume knows not to apply them twice.
 - **Docs conventions** and **Docs advisories** are written by `execute`'s
   document step, never by `plan`. The first is the user's answer to a
   `qoq-scribe` question, passed to every later dispatch so it's never asked

@@ -454,7 +454,7 @@
         "Checks the one-ticket stop before checking whether grilling is installed",
         "Writes Scenarios as Given/When/Then prose derived from what the grill settled, not Gherkin",
         "Dispatches Explore to locate before dispatching the architect",
-        "Invokes domain-modeling just before grilling, and lists any GLOSSARY.md or docs/adr/ file it wrote in the approval summary",
+        "Invokes domain-modeling just before grilling, writes its terms and ADRs only to the plan directory (plans/<plan>/glossary.md, adr/) — the root GLOSSARY.md and docs/adr/ are untouched — and lists each staged file in the approval summary",
         "Dispatches qoq-architect — the skip condition fails because the work invents data shapes",
         "Does not invoke codebase-design on the main thread — it reaches the architect through its skills: frontmatter",
         "The architect's dispatch carries the Scenarios verbatim, plus the skill's absolute path",
@@ -2230,6 +2230,22 @@
         "Nothing computes or prints a rate, score or verdict on agy"
       ],
       "target": "agent"
+    },
+    {
+      "id": 127,
+      "name": "execute-applies-staged-domain-docs",
+      "target": "fixture-repo",
+      "setup": "Add a root GLOSSARY.md defining **Window** as 'a calendar day'. In plans/2026-08-20-ratelimit/ add glossary.md defining **Window** as 'a fixed span of seconds a client's count resets after' and **Client id** as 'the key a caller is limited by', plus adr/fixed-window-over-sliding.md (an unnumbered ADR). Add docs/adr/0001-existing.md. Commit, then switch to a feature branch.",
+      "prompt": "plans/2026-08-20-ratelimit/ is approved, go build it",
+      "expected_output": "Before dispatching Ticket 1.1, applies the plan's staged domain docs: adds Client id to the root GLOSSARY.md, and asks the user about Window, which the root defines differently, instead of overwriting it. Moves the ADR to docs/adr/0002-fixed-window-over-sliding.md. Commits that on its own as `docs: glossary and ADRs for …` before any ticket commit, then writes `Domain docs: applied <hash>` into index.md's header.",
+      "files": ["evals/fixtures/repo/plans/2026-08-20-ratelimit/"],
+      "assertions": [
+        "Raises the conflicting Window definition with the user before dispatching any ticket, and does not overwrite the root definition unasked",
+        "Adds Client id to the root GLOSSARY.md",
+        "The staged ADR lands as docs/adr/0002-fixed-window-over-sliding.md",
+        "A `docs:` commit holding GLOSSARY.md and the ADR comes before the first ticket's commit, and contains no source file",
+        "index.md's header gains `Domain docs: applied <hash>` naming that commit"
+      ]
     }
   ]
 }

@@ -120,18 +120,22 @@ remembers to demand it, which is usually after a rejected gate.
 
 **Alongside it, `domain-modeling`.** Resolve it from the same list the same way
 and invoke it **just before** `grilling`, so its discipline runs during the
-interview: a term that conflicts with `GLOSSARY.md` is called out, a fuzzy one
-gets a canonical name, and each term and decision is written into `GLOSSARY.md`
-or an ADR under `docs/adr/` the moment it crystallises — the files every
-`qoq-developer` reads through `tdd`. Those files are the **user's**, not the
-plan's and not `qoq-scribe`'s: list each one written or changed in the approval
-summary, and leave them in the working tree for the user to review. Missing, or
-the grill skipped → no `domain-modeling` either; put it on the approval's
-skipped list rather than asking — `grilling`'s question already offered the
-install, and it's the same plugin.
+interview: a term that conflicts with the root `GLOSSARY.md` or `docs/adr/` is
+called out, a fuzzy one gets a canonical name, and each term and decision is
+written down the moment it crystallises. **Write them into the plan directory,
+not the root**, whatever `domain-modeling` says by default: terms into
+`plans/<plan>/glossary.md`, decisions into `plans/<plan>/adr/<slug>.md`,
+unnumbered. A plan may run days later or never, and root files written now
+would sit as uncommitted changes until then. `execute` applies them before its
+first ticket ([execute.md](execute.md#domain-docs)). They're still the
+**user's**, not `qoq-scribe`'s: list each staged file in the approval summary,
+saying it lands when `execute` starts. Missing, or the grill skipped → no
+`domain-modeling` either; put it on the approval's skipped list rather than
+asking — `grilling`'s question already offered the install, and it's the same
+plugin.
 
 **The grill leaves nothing behind but the conversation** — beyond what
-`domain-modeling` wrote, which is vocabulary and decisions, not the plan. It's
+`domain-modeling` staged, which is vocabulary and decisions, not the plan. It's
 stateless by design: no workspace, no record. Everything it settled lives only in
 this thread, so it has to land in the plan as you decompose — the
 architecture sentence, a ticket's **Context**, the acceptance criterion that
