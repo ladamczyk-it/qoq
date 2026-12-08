@@ -72,7 +72,7 @@ flowchart TD
         CHECK --> MODELS
         MODELS["**3. model-tiers.mjs** —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/>*prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case*"]
         MODELS --> ENG
-        ENG["**4. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in the config text, or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · *silent with every key off*"]
+        ENG["**4. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in the config text, or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
         ENG --> STATSN
         STATSN["**5. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
     end
@@ -1014,8 +1014,8 @@ flowchart TD
 flowchart TD
     AMAP["engines map from entry.mjs —<br/>held for the run, passed to inner commands"] --> AOPEN
     AOPEN["**open the phase's session** —<br/>qoq-‹run id›-‹name› · payload in the os tmpdir ·<br/>every path absolute · prompt: *you are qoq-‹agent›,<br/>read its file* + the native brief verbatim ·<br/>explore: plan.md's Explore brief"] --> ASEND
-    ASEND["**agy-bridge.mjs send** | **agy-validate.mjs**<br/>--role · --mode · a skill agy lacks is<br/>linked from Claude Code's install"] --> AV{"verdict"}
-    AV -->|use| AUSE(["the agent's YAML — routed<br/>as the reference says · Log and<br/>advisories name it ‹agent›@agy"])
+    ASEND["**agy-acp.mjs send** | **agy-validate.mjs**<br/>--role · --mode · a skill agy lacks is<br/>linked from Claude Code's install ·<br/>**transport: ipc** → agy-bridge.mjs, same args"] --> AV{"verdict"}
+    AV -->|use| AUSE(["the agent's YAML — routed<br/>as the reference says · Log and<br/>advisories name it ‹agent›@agy<br/>(‹agent›@agy:ipc on ipc)"])
     AV -->|"followup — MALFORMED ·<br/>ACTION_DENIED"| AFU["**one** send on the same session ·<br/>validated with --followup"]
     AFU --> AV2{"verdict"}
     AV2 -->|use| AUSE
@@ -1031,7 +1031,7 @@ flowchart TD
     AFB["**close the session**, then the **native**<br/>dispatch — cold, full brief, nothing from<br/>agy · Log: qoq-‹agent›@agy FAIL — tool-error"]
     AFB --> ANAT["**the native agent**"]
     AUSE --> ARECHK{"a recheck later<br/>in the phase?"}
-    ARECHK -->|yes| ARESET["**reset** — new conversation,<br/>same daemon · full recheck brief"]
+    ARECHK -->|yes| ARESET["**reset** — new session<br/>(ipc: same daemon) ·<br/>full recheck brief"]
     ARESET --> ASEND
     ARECHK -->|"phase ends"| ACLOSE(["**close** · report names each<br/>section's engine · no socket left"])
     ANAT --> ACLOSE

@@ -24,11 +24,22 @@ keys, plus `--agy` when the user typed it and you re-ran
 
 - **Pass it down.** `execute`'s sweeps and reviews read the map `execute` got.
   Nothing re-greps the config or re-probes.
-- **A `downgrade` verdict** (`AUTH_ERROR`, `BINARY_NOT_FOUND`, the bridge itself
+- **A `downgrade` verdict** (`AUTH_ERROR`, `BINARY_NOT_FOUND`, the agy client itself
   failing) sets every role to Claude for the rest of the run. Print
   `agy unavailable (<code>): <roles> run on Claude this run.` once. A `fallback`
   verdict changes nothing: the next phase tries `agy` again.
 - **Native agents never see it.** Their brief is the same as with every flag off.
+
+**Transport.** Every command in this file runs `agy-acp.mjs`, which drives
+`agy acp` with one process per call. A map line starting `transport: ipc` (the
+config asked for it, or `agy acp` is missing) means run each one as
+`agy-bridge.mjs` instead, with the same arguments (`send --stdin`, `reset`,
+`close`). The payload, the validator and every verdict stay the same. On
+`ipc`, the end-of-command leftover check becomes
+`ls /tmp/claude-agy-ipc-qoq-<run id>-*.sock`. Wherever this file writes the
+engine as `agy`, write `agy:ipc`, as in `qoq-sheriff@agy:ipc` and
+`sheriff (agy:ipc)`, so the retro can tell the two transports apart. Print an
+`agy acp unavailable` reason once, as it is.
 
 ## Paths are absolute
 
@@ -47,7 +58,7 @@ The one exception is what `agy` returns: its locations stay repo-relative
 
 ## Sessions
 
-One bridge session per **phase**, named `qoq-<run id>-<name>`. It opens at the
+One agy session per **phase**, named `qoq-<run id>-<name>`. It opens at the
 phase's first call and is closed when the phase ends, on every exit path:
 used, fallen back, user stop, error. Nothing carries `agy` context across
 phases, the way nothing carries it across cold agent dispatches.
@@ -63,10 +74,10 @@ phases, the way nothing carries it across cold agent dispatches.
 | `execute` end-of-plan pass | `plan-review-spec`                                | the gap decisions are made                                 |
 
 ```bash
-node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> close
+node <skill>/scripts/agy-acp.mjs --session qoq-<run id>-<name> close
 ```
 
-At the end of the command, `ls /tmp/claude-agy-ipc-qoq-<run id>-*.sock` must
+At the end of the command, `ls /tmp/claude-agy-acp-qoq-<run id>-*.json` must
 list nothing. Close any leftover and log it as `tool-error`.
 
 ## Dispatch
@@ -77,7 +88,7 @@ runs 6–8 minutes, and a foreground call is killed at 10. Act on the validator'
 output when the task completes:
 
 ```bash
-node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> send --stdin < <payload> \
+node <skill>/scripts/agy-acp.mjs --session qoq-<run id>-<name> send --stdin < <payload> \
   | node <skill>/scripts/agy-validate.mjs --role <role> [--mode <mode>] [--cwd <repo>]
 ```
 
@@ -98,7 +109,7 @@ checks every excerpt against the files there. `skills` is `["code-review"]` for 
 The architect's, the sheriff's and both reviewer axes' payloads also carry
 `"model": "gemini-4-neon-high"`: on real code the lighter settings missed most of
 what the native agents found. Explore gets agy's defaults.
-A skill `agy` doesn't have, the bridge links in from what Claude Code has
+A skill `agy` doesn't have, the client links in from what Claude Code has
 installed and lists in `skillsLinked`. One left in `skillsMissing` isn't
 installed in Claude Code either: name it in the report, as the native agent's
 `not loaded` line would.
@@ -163,9 +174,9 @@ judgment that is supposed to replace it. Review falls back **per axis**: a used
 `agy` axis stands beside a native one.
 
 **A recheck is cold too.** Within the phase, run
-`node <skill>/scripts/agy-bridge.mjs --session qoq-<run id>-<name> reset`, then
+`node <skill>/scripts/agy-acp.mjs --session qoq-<run id>-<name> reset`, then
 send the full recheck brief on the same session. `reset` drops the
-conversation and keeps the daemon. A primed reader shares the blind spots of
+conversation (on `ipc`, it keeps the daemon). A primed reader shares the blind spots of
 its own first pass. If the session is gone, the send starts a new one.
 
 ## Naming the engine

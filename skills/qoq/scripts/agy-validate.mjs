@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Turns one agy-bridge.mjs envelope into the one thing the main thread does
-// next, so references/agy.md's fallback table is applied the same way every
-// run rather than read by eye. Pipe the bridge into it:
+// Turns one agy-acp.mjs (or agy-bridge.mjs, same envelope) envelope into the
+// one thing the main thread does next, so references/agy.md's fallback table is
+// applied the same way every run rather than read by eye. Pipe the client into it:
 //
-//   node <skill>/scripts/agy-bridge.mjs --session <s> send --stdin < <payload> \
+//   node <skill>/scripts/agy-acp.mjs --session <s> send --stdin < <payload> \
 //     | node <skill>/scripts/agy-validate.mjs \
 //         --role sheriff|review-spec|review-standards|architect|explore [--mode <mode>] [--followup]
 //         [--cwd <repo>]   (explore: where its excerpts are checked)

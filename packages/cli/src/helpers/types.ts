@@ -55,6 +55,9 @@ export interface QoqConfig {
     // qoq-architect to verify — as with --agy.
     unstable_skill_agy_explore?: boolean;
     unstable_skill_agy_architect?: boolean;
+    // How the skill drives agy for the roles above: `acp` (default, `agy acp`,
+    // JSON-RPC over stdio) or `ipc` (the bridge daemon over `agy -p`), for an A/B.
+    unstable_skill_agy_transport?: 'ipc' | 'acp';
   };
   npm?: IModuleNpmConfig;
   scan?: IScanConfig;
