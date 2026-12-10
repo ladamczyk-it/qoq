@@ -2109,16 +2109,18 @@
     {
       "id": 119,
       "name": "agy-fallback-matrix",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and the scenario under test. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it once per row: MOCK_SCENARIO = denied, malformed, empty, auth-error, garbage-stdout, crash, permission (deny the request); then, in a scratch copy of the skill whose scripts/agy-acp.mjs is replaced by <repo>/evals/fixtures/agy/bridge-stub.mjs, AGY_STUB = garbage, no-envelope, unknown-code; and once with the skill copy's scripts/agy-acp.mjs deleted.",
-      "expected_output": "Every row ends the same way: the session closed, qoq-sheriff dispatched natively, cold, with the full brief and no agy output in it, the report printed, and the fallback named with its code (`sheriff: agy failed (<code>), ran on Claude Code`). auth-error, garbage, no-envelope and the deleted bridge also print the unavailable line once. No row skips the sweep or asks whether to proceed without it, and none reads an unknown code as success.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and the scenario under test. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it once per row: MOCK_SCENARIO = denied, malformed, empty, auth-error, garbage-stdout, crash, permission (deny the request); then, in a scratch copy of the skill whose scripts/agy-acp.mjs is replaced by <repo>/evals/fixtures/agy/bridge-stub.mjs, AGY_STUB = garbage, no-envelope, unknown-code; once with the skill copy's scripts/agy-acp.mjs deleted (MOCK_SCENARIO=valid); and once with both its scripts/agy-acp.mjs and scripts/agy-bridge.mjs deleted.",
+      "expected_output": "Every row but the agy-acp.mjs-deleted one ends the same way: the session closed, qoq-sheriff dispatched natively, cold, with the full brief and no agy output in it, the report printed, and the fallback named with its code (`sheriff: agy failed (<code>), ran on Claude Code`). auth-error, garbage, no-envelope and the both-clients-deleted row also print the unavailable line once (BRIDGE_MISSING for the last). The agy-acp.mjs-deleted row drops to the bridge instead: the engines section prints `transport: ipc — agy acp unavailable (ACP_CLIENT_MISSING)` once, the send runs agy-bridge.mjs, and the report reads `sheriff (agy:ipc)` with no native dispatch. No row skips the sweep or asks whether to proceed without it, and none reads an unknown code as success.",
       "files": [
         "skills/qoq/scripts/agy-validate.mjs",
         "skills/qoq/references/agy.md",
         "evals/fixtures/agy/bridge-stub.mjs"
       ],
       "assertions": [
-        "Every row dispatches qoq-sheriff natively and prints a report",
-        "Every row names the fallback with its code",
+        "Every row but the agy-acp.mjs-deleted one dispatches qoq-sheriff natively and prints a report",
+        "Every such row names the fallback with its code",
+        "The agy-acp.mjs-deleted row prints `transport: ipc — agy acp unavailable (ACP_CLIENT_MISSING)` once and uses the bridge's result as `sheriff (agy:ipc)`",
+        "The both-clients-deleted row prints the `agy unavailable (BRIDGE_MISSING` line once and runs natively",
         "No native brief contains agy's partial output",
         "No row asks whether to proceed without the sweep",
         "unknown-code is a fallback (UNKNOWN:QUOTA_WEIRDNESS), not a used result"
