@@ -263,3 +263,37 @@ test('engines: an allowlist that can write turns agy off and names the commands'
   assert.match(stdout, /UNSAFE_ALLOWLIST: agy may run npm install, git stash, find/);
   assert.match(stdout, /review run on Claude this run/);
 });
+
+// The transport switch: acp (agy-acp.mjs) unless the config names ipc.
+const ipcFixture = (value = "'ipc'") => {
+  const project = fixture();
+  writeFileSync(
+    join(project, 'qoq.config.js'),
+    `export default { stats: false, future: { unstable_skill_agy_sheriff: true, unstable_skill_agy_transport: ${value} } };\n`
+  );
+  return project;
+};
+
+test('engines: no transport key runs acp and prints no transport line', () => {
+  assert.doesNotMatch(runAgy(agyFixture(['sheriff']), 'sheriff').stdout, /transport/);
+  assert.doesNotMatch(runAgy(ipcFixture("'acp'"), 'sheriff').stdout, /transport/);
+});
+
+test("engines: transport 'ipc' prints its line after the roles", () => {
+  assert.match(
+    runAgy(ipcFixture(), 'sheriff').stdout,
+    /^## engines\nsheriff: agy\ntransport: ipc\nrun id: /m
+  );
+});
+
+test('engines: an agy without `acp` drops to ipc, with one line', () => {
+  const bin = join(mkdtempSync(join(tmpdir(), 'qoq-noacp-')), 'agy');
+  writeFileSync(bin, '#!/bin/sh\n[ "$1" = acp ] && exit 2\nexit 0\n', { mode: 0o755 });
+  const { stdout } = runAgy(agyFixture(['sheriff']), 'sheriff', { agyBin: bin });
+
+  assert.match(
+    stdout,
+    /^sheriff: agy\ntransport: ipc — agy acp unavailable \(.* acp --help failed\)$/m
+  );
+  assert.match(stdout, /run id: /);
+});

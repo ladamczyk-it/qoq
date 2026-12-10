@@ -1863,6 +1863,51 @@ is attribution: every Log line and advisory from an `agy`-run agent says
 `<agent>@agy`, a lesson quotes its Log line, and the user reads which engine was
 behind it.
 
+**Why ACP is the default and the bridge an opt-out.** `agy acp` speaks the
+Agent Client Protocol (JSON-RPC over stdio). It replaced `agy -p` behind the
+IPC bridge as the default once a real A/B came out even. On a sheriff snapshot
+of `evals/fixtures/repo`, 2 runs per transport took about 90 s on both, and all
+four returns were byte-identical. A trivial prompt took 5–11 s on both. Speed
+was a tie, so integration cost decided it. The bridge is ~1,480 vendored lines
+with a daemon, a socket, heartbeats and an idle TTL. The ACP client is one
+process per call on a published protocol. `future.unstable_skill_agy_transport:
+'ipc'` brings the bridge back for every role at once, for comparison, because
+comparing per role would mix two variables. ACP's token counts include cached
+input, so they aren't comparable with the bridge's.
+`agy-acp.mjs` takes the bridge's payload and prints the bridge's envelope, so
+the validator, the verdict table and every reference don't change. The only
+difference is the transport. The bridge's helpers (skill linking, the prompt
+compiler, the error classifier) are copied into it. The bridge is a byte copy
+of another project's and runs on import, so it can't be shared.
+
+There's no daemon: each `send` spawns `agy acp`, runs one prompt turn and
+exits. A follow-up `session/load`s the sessionId the last send filed in
+`/tmp`, and `reset` and `close` delete that file. A 2026-12-08 spike against
+agy 1.5.26 showed what ACP needs from the client:
+
+- `session/set_config_option` sets `mode` to `plan`, sets `model`, and sets
+  `thought_level`. agy -p's `gemini-4-neon-high` becomes model `gemini-4-neon`
+  plus level `high`.
+- In plan mode, agy refused a shell `touch` without asking for permission.
+- `session/load` works across processes, and its history replay is discarded.
+- A leading `/skill` still expands.
+
+Unlike `agy -p`, `agy acp` asks the client before running a command that's
+already on the allowlist. In the first real run it asked before `ls -la`.
+Rejecting everything ended the sheriff in `ACTION_DENIED` after 13 s, while
+IPC passed. So the client answers the way headless agy would:
+
+- It allows once any single, unchained command whose head is on the allowlist.
+  The probe has already refused any allowlist that could write.
+- It rejects everything else, and records each rejection as a denied action.
+  An empty answer after a rejection is `ACTION_DENIED`, as on the bridge.
+
+The client advertises no `fs` or `terminal` capability. Attribution is
+`<agent>@agy` on the default and `<agent>@agy:ipc` on the bridge. That keeps the comparison in
+the user's hands, the same way the "nothing scores agy" rule above does. If the
+installed agy lacks `acp`, the run drops to the bridge instead of to Claude:
+only the transport is missing, and agy itself still works.
+
 ## `feedback`
 
 **Why it asks at the end of a run as well as being a command.** Users rarely go

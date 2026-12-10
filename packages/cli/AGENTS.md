@@ -109,6 +109,7 @@ export default {
     unstable_skill_agy_review: false, // `/qoq review` and `execute`'s reviews: both axes on agy, as with --agy
     unstable_skill_agy_explore: false, // `/qoq plan`, `replan`: Explore on agy, as with --agy
     unstable_skill_agy_architect: false, // `/qoq plan`, `replan`: agy proposes, qoq-architect verifies, as with --agy
+    unstable_skill_agy_transport: 'acp', // how agy is driven for the roles above: 'acp' (`agy acp`) or 'ipc' (bridge)
   },
 
   configPaths: {

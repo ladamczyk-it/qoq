@@ -15,6 +15,11 @@
 //   - `agy --version` must run. The bridge's own `status` boots a daemon and
 //     never touches agy, so it can't answer this.
 // A failed probe turns every role off for the run, with one line saying why.
+//
+// agy runs over agy-acp.mjs (`agy acp`, no daemon) unless
+// `future.unstable_skill_agy_transport: 'ipc'` asks for the IPC bridge, kept to
+// compare the two. ACP also needs `agy acp --help` to run; without it the run
+// drops to the bridge, with a line.
 // Sign-in isn't probed: AUTH_ERROR arrives on the first call, and agy.md
 // downgrades the run there.
 
@@ -65,6 +70,18 @@ const unsafeAllowed = (home) => {
   return allow
     .flatMap((rule) => rule.match(/^command\((.+)\)$/)?.slice(1) ?? [])
     .filter((head) => !AGY_READ_ONLY.includes(head.trim()));
+};
+
+const transportOf = (source) =>
+  /unstable_skill_agy_transport\s*:\s*['"`]ipc['"`]/.test(source) ? 'ipc' : 'acp';
+
+// Only after the bridge probe passed: a failed acp falls back to ipc, not Claude.
+const probeAcp = (agyBin) => {
+  if (!existsSync(fileURLToPath(new URL('agy-acp.mjs', import.meta.url)))) {
+    return 'ACP_CLIENT_MISSING';
+  }
+  const help = spawnSync(agyBin, ['acp', '--help'], { encoding: 'utf8', timeout: 15000 });
+  return help.error || help.status !== 0 ? `${agyBin} acp --help failed` : null;
 };
 
 const probe = ({ home, agyBin }) => {
@@ -119,9 +136,20 @@ export const engines = ({
     ];
   }
 
+  const transport = [];
+  if (transportOf(source) === 'ipc') {
+    transport.push('transport: ipc');
+  } else {
+    const acpFailure = probeAcp(agyBin);
+    if (acpFailure) {
+      transport.push(`transport: ipc — agy acp unavailable (${acpFailure})`);
+    }
+  }
+
   const runId = randomBytes(4).toString('hex');
   return [
     on.map((role) => `${role}: agy`).join(' · '),
+    ...transport,
     `run id: ${runId} — every session is qoq-${runId}-<name>`,
     "ACTION: read references/agy.md before the first agy dispatch. This map is the run's: pass it to every inner command, never re-run this, and replace any engines section printed before it.",
   ];

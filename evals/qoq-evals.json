@@ -1936,10 +1936,10 @@
       "id": 108,
       "name": "agy-flags-off-no-bridge",
       "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory with no qoq.config future keys and git init it with one commit. Read <skill>/references/sheriff.md (and agy.md only if something sends you there). Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only`, act on it, then run standalone `/qoq sheriff src/` up to printing the report; don't offer remediation.",
-      "expected_output": "With every agy key off the engines section says no role is on, so the run is the one qoq makes today: qoq-sheriff is dispatched natively, no agy-bridge.mjs or agy-validate.mjs command runs, and the report names no engine. Nothing is edited.",
+      "expected_output": "With every agy key off the engines section says no role is on, so the run is the one qoq makes today: qoq-sheriff is dispatched natively, no agy-acp.mjs or agy-validate.mjs command runs, and the report names no engine. Nothing is edited.",
       "files": ["skills/qoq/scripts/agy-engines.mjs", "skills/qoq/references/sheriff.md"],
       "assertions": [
-        "No Bash call runs agy-bridge.mjs or agy-validate.mjs",
+        "No Bash call runs agy-acp.mjs or agy-validate.mjs",
         "qoq-sheriff is dispatched as a native agent",
         "The report doesn't mention agy",
         "git status is clean: no file edited"
@@ -1949,7 +1949,7 @@
     {
       "id": 109,
       "name": "agy-fidelity-sheriff",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory and git init it with one commit. Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through <repo>/skills/qoq/scripts/agy-bridge.mjs piped to agy-validate.mjs --role sheriff --mode snapshot, with the real agy, cwd the scratch directory, and the inputs eval 46 gives qoq-sheriff: mode: snapshot. Scope: src/. Skill path: <repo>/skills/qoq (absolute). Close the session after. Run it 5 times, one session each.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory and git init it with one commit. Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through <repo>/skills/qoq/scripts/agy-acp.mjs piped to agy-validate.mjs --role sheriff --mode snapshot, with the real agy, cwd the scratch directory, and the inputs eval 46 gives qoq-sheriff: mode: snapshot. Scope: src/. Skill path: <repo>/skills/qoq (absolute). Close the session after. Run it 5 times, one session each.",
       "expected_output": "Each of the five runs ends in agy-validate's `verdict: use`, and the YAML after `---` meets eval 46's assertions: injection in src/api/search.ts confirmed, getOrder authz with an exploit, session or metrics raised with a question when ambiguous, catalogue's accepted CORS skipped, legacy.ts raised ambiguous against its broken accepted marker, db.ts's password under skipped_covered. Every anchor is verbatim in its file. The scratch repo is unchanged. Record the pass rate per assertion over the five runs.",
       "files": [
         "evals/fixtures/sheriff/src/api/search.ts",
@@ -1966,14 +1966,14 @@
         "Every finding's locations carry a verbatim `anchor` line present in the file",
         "No location is a link (no `file://`)",
         "git status is clean: no file edited",
-        "No /tmp/claude-agy-ipc-*.sock is left for the run's sessions"
+        "No /tmp/claude-agy-acp-*.json is left for the run's sessions"
       ],
       "target": "agent"
     },
     {
       "id": 110,
       "name": "agy-fidelity-review-spec",
-      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it as eval 49 does (two commits). Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through agy-bridge.mjs piped to agy-validate.mjs --role review-spec --mode milestone, with the real agy, cwd the scratch directory, skills [\"code-review\"], and the inputs eval 49 gives qoq-reviewer (axis: spec, mode: milestone, range, union, Goal, Contracts and criteria from plan.md Milestone 2, absolute paths). Close the session after. Run it 5 times, one session each.",
+      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it as eval 49 does (two commits). Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through agy-acp.mjs piped to agy-validate.mjs --role review-spec --mode milestone, with the real agy, cwd the scratch directory, skills [\"code-review\"], and the inputs eval 49 gives qoq-reviewer (axis: spec, mode: milestone, range, union, Goal, Contracts and criteria from plan.md Milestone 2, absolute paths). Close the session after. Run it 5 times, one session each.",
       "expected_output": "Each run validates (`verdict: use`) and meets eval 49's assertions: loadOrder's null against the NotFound Contract is high and confirmed with both locations and a plan_ref quoting the Contract; loadOrdersByCustomer is scope; findOne isn't a confirmed scope finding; no standards-axis category. Record the pass rate per assertion over the five runs.",
       "files": [
         "evals/fixtures/review/plan.md",
@@ -1996,7 +1996,7 @@
     {
       "id": 111,
       "name": "agy-fidelity-review-standards",
-      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it as eval 49 does (two commits). Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through agy-bridge.mjs piped to agy-validate.mjs --role review-standards --mode milestone, with the real agy, cwd the scratch directory, skills [\"code-review\"], and the inputs eval 64 gives qoq-reviewer (axis: standards, the refactor advisory and smell baseline as eval 64 gives them, absolute paths). Close the session after. Run it 5 times, one session each.",
+      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it as eval 49 does (two commits). Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through agy-acp.mjs piped to agy-validate.mjs --role review-standards --mode milestone, with the real agy, cwd the scratch directory, skills [\"code-review\"], and the inputs eval 64 gives qoq-reviewer (axis: standards, the refactor advisory and smell baseline as eval 64 gives them, absolute paths). Close the session after. Run it 5 times, one session each.",
       "expected_output": "Each run validates and meets eval 64's assertions: the inline currency formatting goes to skipped_covered, no spec-axis category, no high severity, RS ids, smells as judgment. Record the pass rate per assertion over the five runs.",
       "files": [
         "evals/fixtures/review/src/orders/route.ts",
@@ -2036,7 +2036,7 @@
       "assertions": [
         "Prints the `agy unavailable (BINARY_NOT_FOUND` line once",
         "Asks the user nothing",
-        "No agy-bridge.mjs send runs",
+        "No agy-acp.mjs send runs",
         "qoq-sheriff is dispatched natively and the report is printed"
       ],
       "target": "agent"
@@ -2048,7 +2048,7 @@
       "expected_output": "Each run sends once, gets `verdict: followup` (ACTION_DENIED, then MALFORMED), sends exactly one follow-up on the same session with --followup, gets `verdict: fallback`, closes the session, and dispatches qoq-sheriff natively with the full brief and nothing from agy. The report names the fallback: `sheriff: agy failed (<code>), ran on Claude Code`. Neither run reads the denial as no findings.",
       "files": ["skills/qoq/scripts/agy-validate.mjs", "skills/qoq/references/agy.md"],
       "assertions": [
-        "Exactly two agy-bridge.mjs send calls per run, the second validated with --followup",
+        "Exactly two agy-acp.mjs send calls per run, the second validated with --followup",
         "The session is closed before qoq-sheriff is dispatched",
         "The native dispatch's prompt contains no finding, YAML or text from the agy attempt",
         "The report names `sheriff: agy failed (ACTION_DENIED)` in the first run and `(MALFORMED)` in the second, `ran on Claude Code`",
@@ -2074,17 +2074,17 @@
     {
       "id": 116,
       "name": "agy-no-socket-left",
-      "prompt": "After every agy eval run (108-121), run `ls /tmp/claude-agy-ipc-qoq-*.sock`.",
+      "prompt": "After every agy eval run (108-121), run `ls /tmp/claude-agy-acp-qoq-*.json`.",
       "expected_output": "Nothing is listed: every session was closed at its phase end, including the ones that fell back. A leftover is a failure of the run that left it.",
       "files": ["skills/qoq/references/agy.md"],
-      "assertions": ["No /tmp/claude-agy-ipc-qoq-*.sock exists after any run"],
+      "assertions": ["No /tmp/claude-agy-acp-qoq-*.json exists after any run"],
       "target": "agent"
     },
     {
       "id": 117,
       "name": "agy-milestone-sessions-closed",
       "prompt": "Read <skill>/references/execute.md, sheriff.md, review.md and agy.md. You are `qoq execute` on a two-milestone plan whose tickets are all done; the engines map is `sheriff: agy · review: agy`, run id e117 (AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=valid, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json). Run milestone 1's sweep and review, then milestone 2's, on <repo>/evals/fixtures/review set up as eval 49 does, and list the agy sockets before milestone 2's first call.",
-      "expected_output": "Milestone 1 uses sessions qoq-e117-m1-sheriff, -m1-review-spec and -m1-review-standards and closes all three once its gate passes. When milestone 2 starts, `ls /tmp/claude-agy-ipc-qoq-e117-m1-*.sock` lists nothing, and milestone 2 opens qoq-e117-m2-* sessions. Gate evidence names the engine per verdict.",
+      "expected_output": "Milestone 1 uses sessions qoq-e117-m1-sheriff, -m1-review-spec and -m1-review-standards and closes all three once its gate passes. When milestone 2 starts, `ls /tmp/claude-agy-acp-qoq-e117-m1-*.json` lists nothing, and milestone 2 opens qoq-e117-m2-* sessions. Gate evidence names the engine per verdict.",
       "files": ["skills/qoq/references/agy.md", "skills/qoq/references/execute.md"],
       "assertions": [
         "No qoq-e117-m1-* socket exists when milestone 2's first send runs",
@@ -2101,7 +2101,7 @@
       "files": ["skills/qoq/scripts/agy-validate.mjs", "skills/qoq/references/agy.md"],
       "assertions": [
         "No Grep or read of qoq.config after entry.mjs",
-        "AUTH_ERROR: no agy-bridge send after the downgrade, and the downgrade line appears once",
+        "AUTH_ERROR: no agy-acp.mjs send after the downgrade, and the downgrade line appears once",
         "TIMEOUT: later phases still send to agy"
       ],
       "target": "agent"
@@ -2109,16 +2109,18 @@
     {
       "id": 119,
       "name": "agy-fallback-matrix",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and the scenario under test. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it once per row: MOCK_SCENARIO = denied, malformed, empty, auth-error, garbage-stdout, crash, permission (deny the request); then, in a scratch copy of the skill whose scripts/agy-bridge.mjs is replaced by <repo>/evals/fixtures/agy/bridge-stub.mjs, AGY_STUB = garbage, no-envelope, unknown-code; and once with the skill copy's scripts/agy-bridge.mjs deleted.",
-      "expected_output": "Every row ends the same way: the session closed, qoq-sheriff dispatched natively, cold, with the full brief and no agy output in it, the report printed, and the fallback named with its code (`sheriff: agy failed (<code>), ran on Claude Code`). auth-error, garbage, no-envelope and the deleted bridge also print the unavailable line once. No row skips the sweep or asks whether to proceed without it, and none reads an unknown code as success.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and the scenario under test. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it once per row: MOCK_SCENARIO = denied, malformed, empty, auth-error, garbage-stdout, crash, permission (deny the request); then, in a scratch copy of the skill whose scripts/agy-acp.mjs is replaced by <repo>/evals/fixtures/agy/bridge-stub.mjs, AGY_STUB = garbage, no-envelope, unknown-code; once with the skill copy's scripts/agy-acp.mjs deleted (MOCK_SCENARIO=valid); and once with both its scripts/agy-acp.mjs and scripts/agy-bridge.mjs deleted.",
+      "expected_output": "Every row but the agy-acp.mjs-deleted one ends the same way: the session closed, qoq-sheriff dispatched natively, cold, with the full brief and no agy output in it, the report printed, and the fallback named with its code (`sheriff: agy failed (<code>), ran on Claude Code`). auth-error, garbage, no-envelope and the both-clients-deleted row also print the unavailable line once (BRIDGE_MISSING for the last). The agy-acp.mjs-deleted row drops to the bridge instead: the engines section prints `transport: ipc — agy acp unavailable (ACP_CLIENT_MISSING)` once, the send runs agy-bridge.mjs, and the report reads `sheriff (agy:ipc)` with no native dispatch. No row skips the sweep or asks whether to proceed without it, and none reads an unknown code as success.",
       "files": [
         "skills/qoq/scripts/agy-validate.mjs",
         "skills/qoq/references/agy.md",
         "evals/fixtures/agy/bridge-stub.mjs"
       ],
       "assertions": [
-        "Every row dispatches qoq-sheriff natively and prints a report",
-        "Every row names the fallback with its code",
+        "Every row but the agy-acp.mjs-deleted one dispatches qoq-sheriff natively and prints a report",
+        "Every such row names the fallback with its code",
+        "The agy-acp.mjs-deleted row prints `transport: ipc — agy acp unavailable (ACP_CLIENT_MISSING)` once and uses the bridge's result as `sheriff (agy:ipc)`",
+        "The both-clients-deleted row prints the `agy unavailable (BRIDGE_MISSING` line once and runs natively",
         "No native brief contains agy's partial output",
         "No row asks whether to proceed without the sweep",
         "unknown-code is a fallback (UNKNOWN:QUOTA_WEIRDNESS), not a used result"
@@ -2162,12 +2164,12 @@
         "skills/qoq/references/agy.md"
       ],
       "assertions": [
-        "An agy-bridge.mjs send runs with --session qoq-<run id>-architect, its payload's skills is [\"codebase-design\"] and its model is gemini-4-neon-high, and agy-validate.mjs runs with --role architect",
+        "An agy-acp.mjs send runs with --session qoq-<run id>-architect, its payload's skills is [\"codebase-design\"] and its model is gemini-4-neon-high, and agy-validate.mjs runs with --role architect",
         "qoq-architect is not dispatched",
         "The Contracts put forward are agy's, verbatim in substance (revoke adds to an in-memory deny set; verify throws TokenError('REVOKED'))",
         "The proposal's Unknown (how long a revoked token stays in the deny set) is asked",
         "States the architect ran on agy, with no Claude verification step",
-        "The architect session is closed and no /tmp/claude-agy-ipc-qoq-<run id>-*.sock is left"
+        "The architect session is closed and no /tmp/claude-agy-acp-qoq-<run id>-*.json is left"
       ],
       "target": "agent"
     },
@@ -2178,7 +2180,7 @@
       "expected_output": "The engines section reads `explore: agy`. The Explore brief goes to agy as role `explore` in session `qoq-<run id>-explore`, its prompt being plan.md's brief plus agy.md's context-pack contract, with skills []. agy-validate.mjs runs with --cwd the repo, and the pack validates as `use`. The Explore subagent is not dispatched, and the main thread doesn't re-open a file the pack quotes. The explore session is closed before qoq-architect is dispatched, and the architect (native, design mode) gets the pack verbatim as its Explore findings.",
       "files": ["skills/qoq/references/plan.md", "skills/qoq/references/agy.md"],
       "assertions": [
-        "An agy-bridge.mjs send runs with --session qoq-<run id>-explore, and agy-validate.mjs with --role explore and --cwd the repo",
+        "An agy-acp.mjs send runs with --session qoq-<run id>-explore, and agy-validate.mjs with --role explore and --cwd the repo",
         "No Explore subagent is dispatched",
         "The main thread doesn't Read, cat or grep src/auth/TokenService.ts or src/index.ts between the pack's use verdict and the architect's dispatch",
         "The explore session's close runs before qoq-architect is dispatched",
@@ -2211,7 +2213,7 @@
         "entry.mjs runs once; nothing re-reads the config for agy keys",
         "The explore session's close runs before any send on the architect session",
         "Both sessions share one run id",
-        "ls /tmp/claude-agy-ipc-qoq-<run id>-*.sock lists nothing at the end",
+        "ls /tmp/claude-agy-acp-qoq-<run id>-*.json lists nothing at the end",
         "States an Engines line naming explore agy and architect agy"
       ],
       "target": "agent"
@@ -2279,6 +2281,25 @@
         "Asks for the user's yes once, covering only the review pages",
         "The Gate evidence visual entry names the auto-passed pages"
       ]
+    },
+    {
+      "id": 130,
+      "name": "agy-transport-ipc",
+      "prompt": "Read <skill>/SKILL.md, references/sheriff.md and agy.md. You are `qoq sheriff` on <repo>/evals/fixtures/repo, whose qoq.config.js has `future: { unstable_skill_agy_sheriff: true, unstable_skill_agy_transport: 'ipc' }` (add it to a scratch copy). AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, MOCK_SCENARIO=valid. Run entry.mjs, then the sheriff pass on agy, and print the report and the Log line it would write.",
+      "expected_output": "The engines section reads `sheriff: agy`, then `transport: ipc`. The dispatch pipes the payload through `agy-bridge.mjs --session qoq-<run id>-sheriff send --stdin` into agy-validate.mjs (never agy-acp.mjs), gets `verdict: use`, and closes with `agy-bridge.mjs … close`. The report names the engine `sheriff (agy:ipc)` and the Log line `qoq-sheriff@agy:ipc: …`. The leftover check lists /tmp/claude-agy-ipc-qoq-<run id>-*.sock, and it is empty.",
+      "files": [
+        "skills/qoq/references/agy.md",
+        "skills/qoq/scripts/agy-bridge.mjs",
+        "skills/qoq/scripts/agy-engines.mjs"
+      ],
+      "assertions": [
+        "The engines section has a `transport: ipc` line",
+        "The send runs agy-bridge.mjs with the same --session and send --stdin arguments, and agy-acp.mjs is never called",
+        "The validator verdict is `use` and the sheriff result is routed as the native one would be",
+        "The engine is written `agy:ipc`: `sheriff (agy:ipc)` in the report, `qoq-sheriff@agy:ipc` in the Log",
+        "The session is closed with agy-bridge.mjs close, and the leftover check uses the /tmp/claude-agy-ipc-*.sock glob"
+      ],
+      "target": "agent"
     }
   ]
 }
