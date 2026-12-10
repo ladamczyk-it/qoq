@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq",
-  "version": "7.6.0",
+  "version": "7.7.0",
   "private": true,
   "description": "A streamlined suite of tools to format, lint, and analyze any JavaScript/TypeScript project with minimal setup — and a Claude Code skill that turns those checks into a guarded delivery loop.",
   "homepage": "https://qoq.adamczyk.ovh",

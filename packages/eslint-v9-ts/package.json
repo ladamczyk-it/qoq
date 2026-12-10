@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-eslint-v9-ts",
-  "version": "7.6.0",
+  "version": "7.7.0",
   "description": "Eslint flat config template for TS",
   "keywords": [
     "eslint TypeScript template",
@@ -44,8 +44,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ladamczyk/qoq-eslint-v9-js": "^7.6.0",
-    "@ladamczyk/qoq-utils": "^7.6.0",
+    "@ladamczyk/qoq-eslint-v9-js": "^7.7.0",
+    "@ladamczyk/qoq-utils": "^7.7.0",
     "eslint-import-resolver-typescript": "4.4.6",
     "typescript-eslint": "8.75.0"
   },

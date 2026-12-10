@@ -1,3 +1,17 @@
+# [7.7.0](https://github.com/ladamczyk-it/qoq/compare/v7.6.0...v7.7.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* bump packages ([937a9f0](https://github.com/ladamczyk-it/qoq/commit/937a9f094a48111faee6cfeb65cade0d972ccd63))
+* **qoq:** stop visual sign-off only on pages that need the user's eye ([816885c](https://github.com/ladamczyk-it/qoq/commit/816885c6c69d871dbd3c0e26d5df77caa5f8da80))
+* **skill:** stage plan glossary and ADRs until execute starts ([04a25e0](https://github.com/ladamczyk-it/qoq/commit/04a25e0fb01ad350652ed3f8a13b81dc42b69652))
+
+
+### Features
+
+* **qoq:** drive agy over ACP by default, IPC bridge as opt-out ([077e744](https://github.com/ladamczyk-it/qoq/commit/077e744ff456910a48b20209780f9015c23a0f65))
+
 # [7.6.0](https://github.com/ladamczyk-it/qoq/compare/v7.5.0...v7.6.0) (2026-12-06)
 
 
