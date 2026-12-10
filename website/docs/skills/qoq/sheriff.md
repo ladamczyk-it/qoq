@@ -81,6 +81,6 @@ Pass `--agy` on a standalone run, or set `future.unstable_skill_agy_sheriff: tru
 /qoq sheriff main..HEAD --agy
 ```
 
-- **Same contract, `gemini-4-neon-high` model.** `agy` reads `agents/qoq-sheriff.md` directly and runs in a background session (900 s default turn timeout) piped to `scripts/agy-validate.mjs`. Rechecks run `reset` on the session first so they stay cold.
+- **Same contract, `gemini-4-neon-high` model.** `agy` reads `agents/qoq-sheriff.md` directly and runs over ACP (`scripts/agy-acp.mjs`, one `agy acp` process per call) by default — or through the IPC bridge daemon (`scripts/agy-bridge.mjs`) when `future.unstable_skill_agy_transport: 'ipc'` is set — with a 900 s default turn timeout, piped to `scripts/agy-validate.mjs`. Rechecks run `reset` on the session first so they stay cold.
 - **Strict validation and cold fallback.** The validator checks the YAML schema, repo-relative `path:line` locations, and `intent_judged: false` in `snapshot` and `diff` modes. Only `verdict: use` is accepted; any failure after at most one follow-up closes the session and runs the native `qoq-sheriff` cold with nothing from `agy` carried in.
-- **Attribution.** Reports, Gate evidence (`sheriff (agy): 0 high`), `Log` lines (`qoq-sheriff@agy`), and advisories record which engine produced the verdict and name any fallback.
+- **Attribution.** Reports, Gate evidence (`sheriff (agy): 0 high`), `Log` lines (`qoq-sheriff@agy`), and advisories record which engine produced the verdict — using `agy:ipc` (`sheriff (agy:ipc)`, `qoq-sheriff@agy:ipc`) when running over the IPC bridge opt-out — and name any fallback.

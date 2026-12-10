@@ -10,6 +10,7 @@ keywords:
   - ESLint Prettier Knip config
   - AI quality gate
   - qoq future switches
+  - agy acp transport
 ---
 
 # QoQ configuration reference
@@ -45,6 +46,7 @@ A `qoq.config.ts` is type-stripped in memory (Node's `stripTypeScriptTypes`, hen
   - `unstable_skill_plan_jira`, `unstable_skill_plan_linear`, `unstable_skill_plan_trello` — allow `/qoq plan --tool <tracker>` and `/qoq execute --source <tracker>`. Unlike the others, the flag alone is not enough: without the matching switch the run stops before it starts, because only `local` is tested.
   - `unstable_skill_agy_sheriff`, `unstable_skill_agy_review` — run `qoq-sheriff` and both axes of `qoq-reviewer` on Antigravity (`agy`, on `gemini-4-neon-high`) instead of Claude, in `/qoq sheriff`, `/qoq review`, and every `/qoq execute` milestone (and per-ticket sweeps / end-of-plan pass), as if run with `--agy` (`execute` takes no `--agy` flag and reads these config keys only). `agy` reads each agent's own file and returns its exact output; any return that doesn't validate falls back cold to Claude Code, so a gate never skips. `agy` is used only when `agy --version` runs and `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` holds read-only commands only.
   - `unstable_skill_agy_explore`, `unstable_skill_agy_architect` — run `/qoq plan` and `/qoq replan` exploration (`Explore`) on `agy` (returning a verified YAML context pack) and `qoq-architect` on `agy` (on `gemini-4-neon-high`), as if run with `--agy`. Any return that doesn't validate falls back cold to Claude Code.
+  - `unstable_skill_agy_transport` — `'acp'` (default) or `'ipc'`: how the skill drives `agy` for the roles above. `'acp'` runs `agy acp` (Agent Client Protocol, JSON-RPC over stdio), one process per call with no daemon; `'ipc'` runs `agy -p` behind the IPC bridge daemon, with the same validation and fallback, so the two can be compared. If `agy acp --help` fails, the run drops to `'ipc'` with one line.
 - **`stats`** (`true | false`) — consent for [anonymous usage statistics](./index.mdx#usage-statistics). Left out of the config it means "not asked yet", and the CLI asks once — on the first interactive run that has a config file to record the answer in — then writes the key back here. Set it by hand to answer without being asked.
 - **`learning`** (`true | false`) — consent for the [qoq skill](./skills/qoq/index.md) to send its retro's planning and skill lessons (never code) to the learning sink. Separate from `stats`, which promises a count and nothing more. The CLI itself never reads it.
 
@@ -70,6 +72,7 @@ export default {
     unstable_skill_agy_review: true,
     unstable_skill_agy_explore: true,
     unstable_skill_agy_architect: true,
+    unstable_skill_agy_transport: 'acp', // default ('agy acp'); set 'ipc' for the bridge daemon
   },
 };
 ```

@@ -82,6 +82,8 @@ That last one is the point. Those are direct evidence that the old decomposition
 
 It's also why re-grilling costs almost nothing. The grill is handed everything settled so its frontier opens on the gaps, and here "settled" is enormous: the whole old plan, plus milestones that demonstrably work. A precise spec ends in one round. The grill is self-limiting, which is why `replan` has no skip mode.
 
+During Phase 1, `domain-modeling` writes where the plan stands: with no **`Domain docs`** header on `index.md`, it edits the staged `glossary.md` and `adr/` inside the plan directory (as in [`plan`](./plan.md#phase-1--the-requirements-get-sharpened-first)); once the header is set, delivery has started, so it edits the root `GLOSSARY.md` and `docs/adr/` on the plan's branch.
+
 ## Refuse on uncommitted changes
 
 If any file in the plan directory has uncommitted changes, `replan` **refuses and says why**: commit or stash first. Not a warning — a stop.

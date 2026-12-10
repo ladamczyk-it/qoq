@@ -2,7 +2,7 @@
 sidebar_position: 0
 sidebar_label: qoq
 title: qoq Claude Code skill commands, agents, and flags
-description: 'How the qoq Claude Code skill turns the AI quality gate into a delivery loop: 13 commands, 11 agents, cached discovery, and agy delegation.'
+description: 'How the qoq Claude Code skill turns the AI quality gate into a delivery loop: 13 commands, 11 agents, cached discovery, and agy ACP delegation.'
 keywords:
   - qoq skill
   - Claude Code skill
@@ -10,11 +10,12 @@ keywords:
   - guardrails for AI coding agents
   - qoq-agent-skills
   - Antigravity agy delegation
+  - agy ACP
 ---
 
 # qoq — the Claude Code delivery-loop skill
 
-A [Claude Code](https://claude.com/claude-code) **Agent Skill** that applies the QoQ — _quality over quantity_ — standard to a JavaScript/TypeScript codebase: a few high-confidence, intention-revealing changes over a long list of nitpicks. It is **one skill with thirteen commands and eleven subagents**, all starting from a single cached project discovery. This page reflects the **`qoq-agent-skills` marketplace v7.6.0** (`.claude-plugin/marketplace.json`) — since v6.1.1 the marketplace version is kept in lockstep with the `@ladamczyk/qoq-*` packages.
+A [Claude Code](https://claude.com/claude-code) **Agent Skill** that applies the QoQ — _quality over quantity_ — standard to a JavaScript/TypeScript codebase: a few high-confidence, intention-revealing changes over a long list of nitpicks. It is **one skill with thirteen commands and eleven subagents**, all starting from a single cached project discovery. This page reflects the **`qoq-agent-skills` marketplace v7.7.0** (`.claude-plugin/marketplace.json`) — since v6.1.1 the marketplace version is kept in lockstep with the `@ladamczyk/qoq-*` packages.
 
 | Command                     | What it does                                                                                                  |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -135,18 +136,19 @@ Either way, the agents are installed by the skill itself rather than by the inst
 
 `--docs`, `--scan`, `--diagrams`, `--agy` and the three trackers are experimental and off by default. Each has a config twin under [`future`](../../configuration.md#general) in `qoq.config.*`, which the skill finds with one grep over the file's source text — it never evaluates the config:
 
-| Turns on                               | Flag                               | `future` switch                 |
-| -------------------------------------- | ---------------------------------- | ------------------------------- |
-| per-milestone docs in `execute`        | `--docs`                           | `unstable_skill_docs`           |
-| vulnerability fixes in `bump`          | `--scan`                           | `unstable_skill_bump_with_scan` |
-| charts in `plan`/`replan`/docs         | `--diagrams`                       | `unstable_skill_diagrams`       |
-| a tracker for plan and execute         | `--tool` / `--source` + both       | `unstable_skill_plan_<tool>`    |
-| `qoq-sheriff` on Antigravity (`agy`)   | `--agy` (config only in `execute`) | `unstable_skill_agy_sheriff`    |
-| `qoq-reviewer` on Antigravity (`agy`)  | `--agy` (config only in `execute`) | `unstable_skill_agy_review`     |
-| `Explore` on Antigravity (`agy`)       | `--agy`                            | `unstable_skill_agy_explore`    |
-| `qoq-architect` on Antigravity (`agy`) | `--agy`                            | `unstable_skill_agy_architect`  |
+| Turns on                                           | Flag                               | `future` switch                 |
+| -------------------------------------------------- | ---------------------------------- | ------------------------------- |
+| per-milestone docs in `execute`                    | `--docs`                           | `unstable_skill_docs`           |
+| vulnerability fixes in `bump`                      | `--scan`                           | `unstable_skill_bump_with_scan` |
+| charts in `plan`/`replan`/docs                     | `--diagrams`                       | `unstable_skill_diagrams`       |
+| a tracker for plan and execute                     | `--tool` / `--source` + both       | `unstable_skill_plan_<tool>`    |
+| `qoq-sheriff` on Antigravity (`agy`)               | `--agy` (config only in `execute`) | `unstable_skill_agy_sheriff`    |
+| `qoq-reviewer` on Antigravity (`agy`)              | `--agy` (config only in `execute`) | `unstable_skill_agy_review`     |
+| `Explore` on Antigravity (`agy`)                   | `--agy`                            | `unstable_skill_agy_explore`    |
+| `qoq-architect` on Antigravity (`agy`)             | `--agy`                            | `unstable_skill_agy_architect`  |
+| `agy` transport (`'acp'` default, `'ipc'` opt-out) | config only                        | `unstable_skill_agy_transport`  |
 
-The trackers are the exception: the flag alone is refused. An untested write into a team's tracker is a per-project decision, not a per-run one, so without the matching switch the run stops in one line, before anything is asked or written. `--diagrams` in `execute` needs docs on as well, because the scribe's report is what the artist draws from. `execute` takes no `--agy` flag: its sheriff sweeps and reviews follow `future.unstable_skill_agy_sheriff` and `future.unstable_skill_agy_review` from `qoq.config` only. Standalone `/qoq document` and `/qoq mermaid` need no switch — typing them is the opt-in. `execute`'s security sweep and review are not switches at all: they run at every milestone, and the earlier `--review` flag and `future.unstable_skill_review` switch are gone.
+The trackers are the exception: the flag alone is refused. An untested write into a team's tracker is a per-project decision, not a per-run one, so without the matching switch the run stops in one line, before anything is asked or written. `--diagrams` in `execute` needs docs on as well, because the scribe's report is what the artist draws from. `execute` takes no `--agy` flag: its sheriff sweeps and reviews follow `future.unstable_skill_agy_sheriff` and `future.unstable_skill_agy_review` from `qoq.config` only, and `future.unstable_skill_agy_transport` (`'acp'` by default, or `'ipc'` to opt back into the IPC bridge daemon) applies across every `agy` role at once. Standalone `/qoq document` and `/qoq mermaid` need no switch — typing them is the opt-in. `execute`'s security sweep and review are not switches at all: they run at every milestone, and the earlier `--review` flag and `future.unstable_skill_review` switch are gone.
 
 Neither `--session-limit` nor `--weekly-limit` given means **no gate at all** — nothing is fetched, nothing printed. A plan run left alone finishes.
 
@@ -179,7 +181,7 @@ flowchart TD
         A["<b>1. agents</b> — sync agents/*.md into<br/>the project's .claude/agents/,<br/>delete the ones no longer shipped,<br/>keep the ones you edited"]
         A --> D["<b>2. discovery record</b> —<br/>hash the scripts block + the watched<br/>deps; current → nothing to do,<br/>stale → print hash + proposed + unresolved"]
         D --> M["<b>3. model tiers</b> —<br/>warn if ANTHROPIC_DEFAULT_*_MODEL<br/>maps a cheaper tier to a dearer family"]
-        M --> E["<b>4. engines</b> —<br/>resolve future.unstable_skill_agy_* or --agy,<br/>probe agy allowlist + agy --version<br/><i>silent when every key is off</i>"]
+        M --> E["<b>4. engines</b> —<br/>resolve future.unstable_skill_agy_* or --agy,<br/>probe agy allowlist + agy --version + agy acp --help<br/><i>silent when every key is off</i>"]
         E --> S["<b>5. usage stats</b> —<br/>qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md"]
     end
 
@@ -296,7 +298,7 @@ The agent frontmatter also sets how hard each one thinks and how long it may run
 
 ## How does experimental Antigravity (`agy`) delegation work?
 
-With `--agy` on `plan`, `replan`, `sheriff`, or `review` — or the matching `future.unstable_skill_agy_*` keys in `qoq.config` (the only way to enable it in `execute`) — qoq delegates read-only roles to Antigravity (`agy`) through a bundled IPC bridge (`scripts/agy-bridge.mjs`) and validates every response with `scripts/agy-validate.mjs`.
+With `--agy` on `plan`, `replan`, `sheriff`, or `review` — or the matching `future.unstable_skill_agy_*` keys in `qoq.config` (the only way to enable it in `execute`) — qoq delegates read-only roles to Antigravity (`agy`) over the Agent Client Protocol (`scripts/agy-acp.mjs`, driving `agy acp` via JSON-RPC over stdio with one process per call — no daemon and no socket) by default, or through the bundled IPC bridge daemon (`scripts/agy-bridge.mjs` over `agy -p`) when `future.unstable_skill_agy_transport: 'ipc'` is set, and validates every response with `scripts/agy-validate.mjs`.
 
 | Role               | Replaces                                | Model on `agy`       | Commands             |
 | ------------------ | --------------------------------------- | -------------------- | -------------------- |
@@ -308,7 +310,7 @@ With `--agy` on `plan`, `replan`, `sheriff`, or `review` — or the matching `fu
 
 `agy` reads each agent's own `agents/qoq-*.md` file directly (except `explore`, which has no agent file and returns a YAML context pack whose every excerpt is verified verbatim on disk), runs in `plan` mode, and never writes. Any skill `agy` lacks (`code-review`, `codebase-design`) is linked automatically from Claude Code's installed plugins.
 
-**One-time safety probe.** When any `agy` role is enabled, `entry.mjs` checks that `agy --version` succeeds and that `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` allows read-only commands only (`find` is excluded because prefix matching can't fence `-delete`/`-exec`). A failed probe (`UNSAFE_ALLOWLIST` or `BINARY_NOT_FOUND`) prints one `agy unavailable` line and runs on Claude Code without stopping to ask:
+**One-time safety probe and transport selection.** When any `agy` role is enabled, `entry.mjs` checks that `agy --version` succeeds and that `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` allows read-only commands only (`find` is excluded because prefix matching can't fence `-delete`/`-exec`). A failed probe (`UNSAFE_ALLOWLIST` or `BINARY_NOT_FOUND`) prints one `agy unavailable` line and runs on Claude Code without stopping to ask. On the default ACP transport, `entry.mjs` also checks `agy acp --help`; if `agy acp` is unavailable, the run drops to the IPC bridge with a single `transport: ipc — agy acp unavailable (<reason>)` line instead of dropping to Claude Code. Because `agy acp` prompts the client before running allowlisted commands, `agy-acp.mjs` allows once any single, unchained command whose head is on that read-only allowlist and rejects everything else (which triggers the same `ACTION_DENIED` handling):
 
 ```bash
 /qoq sheriff main..HEAD --agy
@@ -320,14 +322,16 @@ sheriff: agy
 run id: a1b2c3d4 — every session is qoq-a1b2c3d4-<name>
 ```
 
-**Phase-scoped sessions and validation invariant.** Each phase opens one background session (`qoq-<run id>-<name>`, 900 s default turn timeout) and closes it on every exit path; cold rechecks call `reset` on the session before sending the recheck brief. An `agy` return is accepted **only** when `agy-validate.mjs` returns `verdict: use`:
+When `future.unstable_skill_agy_transport: 'ipc'` is configured (or `agy acp` is unavailable), `## engines` includes a `transport: ipc` line so every dispatch in that run uses `scripts/agy-bridge.mjs` with the same payload and validator.
+
+**Phase-scoped sessions and validation invariant.** Each phase uses one session (`qoq-<run id>-<name>`, 900 s default turn timeout) and closes it on every exit path. Under the default ACP transport, each `send` spawns `agy acp` for one turn and exits, storing the `sessionId` in `/tmp/claude-agy-acp-qoq-<run id>-<name>.json` so a follow-up can `session/load` it; `reset` and `close` delete that file (on `ipc`, `reset` drops the conversation while keeping the bridge daemon and `close` removes `/tmp/claude-agy-ipc-qoq-<run id>-<name>.sock`). Cold rechecks always call `reset` before sending the recheck brief. An `agy` return is accepted **only** when `agy-validate.mjs` returns `verdict: use`:
 
 - `followup` (`MALFORMED` or `ACTION_DENIED`): at most one follow-up on the same session; a second failure falls back.
 - `ask` or `permission`: asks you on the main thread, then sends only the answer (or adds the approved `addDirs`) on the same session.
 - `fallback`: closes the session and runs the native Claude agent cold, with no partial `agy` findings carried in (`review` falls back per axis).
-- `downgrade` (`AUTH_ERROR`, `BINARY_NOT_FOUND`, or bridge failure): prints one `agy unavailable` line and switches every role to Claude Code for the rest of the run.
+- `downgrade` (`AUTH_ERROR`, `BINARY_NOT_FOUND`, or `agy` client failure): prints one `agy unavailable` line and switches every role to Claude Code for the rest of the run.
 
-**Engine attribution.** Every report, Gate evidence line, plan **Engines** header, `Log` line, advisory, and retro lesson names the engine that actually produced the verdict — `<agent>@agy` on passes and failures alike (e.g. `qoq-sheriff@agy: 0 high`), and `<role>: agy failed (<code>), ran on Claude Code` on fallbacks.
+**Engine attribution.** Every report, Gate evidence line, plan **Engines** header, `Log` line, advisory, and retro lesson names the engine that actually produced the verdict — `<agent>@agy` / `sheriff (agy)` on the default ACP transport and `<agent>@agy:ipc` / `sheriff (agy:ipc)` on the IPC bridge opt-out, on passes and failures alike, and `<role>: agy failed (<code>), ran on Claude Code` on fallbacks.
 
 ## Standing rules
 

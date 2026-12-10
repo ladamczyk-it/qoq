@@ -2,7 +2,7 @@
 sidebar_position: 6
 sidebar_label: execute
 title: /qoq execute TDD delivery loop, gates, and retro
-description: How /qoq execute delivers a qoq plan ticket by ticket with TDD, two pre-commit gates, milestone sheriff and review checks, escalation, and retro.
+description: How /qoq execute delivers a qoq plan ticket by ticket under TDD with pre-commit gates, domain docs, sheriff, review, visual sign-off, and retro.
 keywords:
   - qoq execute
   - qoq delivery loop
@@ -10,6 +10,7 @@ keywords:
   - AI quality gate
   - guardrails for AI coding agents
   - qoq-developer
+  - visual sign-off
 ---
 
 # `execute` — an approved plan in, delivered milestones out
@@ -30,8 +31,10 @@ flowchart TD
     EPROG -->|no| EBRANCH
     ERECON --> EBRANCH{"on the default<br/>branch?"}
     EBRANCH -->|yes| EASK(["<b>ASK THE USER</b><br/>branch first? plan/[name]"])
-    EASK -.-> EWAVE
-    EBRANCH -->|no| EWAVE
+    EASK -.-> EDOM
+    EBRANCH -->|no| EDOM
+    EDOM["<b>domain docs</b> — if staged glossary.md / adr/<br/>and no Domain docs header: merge terms,<br/>number ADRs, commit docs:, stamp header"]
+    EDOM --> EWAVE
 
     EWAVE["<b>next ticket</b> — the first whose<br/>deps are all done, in plan order"]
     EWAVE --> ELIM{"--session-limit or<br/>--weekly-limit given?"}
@@ -71,7 +74,7 @@ flowchart TD
     EMORE -->|no| EMGATE["<b>milestone gate</b><br/>qoq refactor --decisions auto over every<br/>file the milestone's tickets touched<br/><i>(its green base is a full qoq fix — Knip on)</i>,<br/>then the <b>full</b> suite + build"]
     EMGATE -->|red| ENEW["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
     ENEW --> EWAVE
-    EMGATE -->|green| ESH["<b>sheriff → review → visual sign-off</b><br/>security sweep · two-axis review <i>(or agy via config)</i> ·<br/>screenshots beside mockup if Visual sign-off names one"]
+    EMGATE -->|green| ESH["<b>sheriff → review → visual sign-off</b><br/>security sweep · two-axis review <i>(or agy via config)</i> ·<br/>screenshots at judged widths if Visual sign-off isn't no (stops on review pages)"]
     ESH -->|red| ENEW
     ESH -->|green| EDOCS["<b>document</b> — only with docs on<br/>qoq-scribe in plan mode, then a<br/>docs(m&lt;N&gt;) commit<br/><i>never stops the run</i>"]
     EDOCS --> EARCH["<b>deliver</b> — retro if retried · Outcome block<br/>on the milestone file · index row delivered ·<br/>later Context updated ·<br/><b>gate evidence, not 'green'</b>"]
@@ -110,6 +113,15 @@ Installed as the Claude Code plugin, qoq also shows the run's progress in a band
 - A ticket sitting at `in-progress` means a previous run died mid-flight. It's reconciled against `git log` — files committed → mark it `done`, otherwise re-dispatch — rather than asking you to remember what happened.
 - `Plan status: draft` goes back to [`plan`](./plan.md). An unapproved plan doesn't get executed.
 - **On the default branch, it asks first.** A plan run produces a commit per ticket, and that's not something to discover on `master` afterwards.
+
+### Domain docs
+
+After the branch check and before the first ticket dispatch, `execute` applies any domain docs that [`plan`](./plan.md#phase-1--the-requirements-get-sharpened-first) staged in `plans/<plan>/glossary.md` and `plans/<plan>/adr/*.md`. This step is skipped when neither exists (an imported plan has none) or when `index.md` already carries a **`Domain docs`** header.
+
+- **Terms** merge into the root `GLOSSARY.md`, one at a time. A new term is added, an identical definition is skipped, and a term the root defines differently prompts you (or the chief of staff on a cross-repo feature plan) before ticket 1 so existing code never silently changes meaning.
+- **ADRs** move into `docs/adr/`, each taking the next free sequential number at move time (they stay unnumbered while staged so parallel plans never claim the same number), with links between them rewritten to the new filenames.
+
+The merged glossary and numbered ADRs land in their own commit (`docs: glossary and ADRs for <plan>`, with `--no-verify` like a ticket commit), and `execute` stamps `Domain docs: applied <hash>` on `index.md`. Because you already reviewed the staged files at approval, nothing is asked unless a term clashes, and the header ensures a resumed run never applies them twice.
 
 ## One ticket at a time
 
@@ -224,7 +236,7 @@ When every ticket in a milestone is `done` or `blocked`:
 
 **Green** → **sheriff**, always: [`qoq-sheriff`](./sheriff.md#pipeline--from-execute) sweeps the milestone's combined diff for logic-level security problems, and its findings are routed, remediated or recorded before anything below runs. Then **review**, always: [`qoq-reviewer`](./review.md#the-milestone-review) reads the final diff, security fixes included, against the milestone's Goal, Contracts and criteria. Each can stop the run in two places (a question it can't proceed without, and a high-severity finding that needs your call); everything lesser becomes an advisory. Neither the sheriff nor the review has an off switch. When enabled in `qoq.config`, either or both run on [Antigravity (`agy`)](./index.md#how-does-experimental-antigravity-agy-delegation-work) with Claude Code as the cold fallback, and the milestone's `agy` sessions close when its gate passes or ends `blocked`.
 
-Then **visual sign-off**, when the milestone's **`Visual sign-off`** names a mockup: `execute` screenshots every page the milestone changed at each listed width, places each beside the mockup at the same width, and stops for your yes. Each difference you reject becomes a new ticket (like a red suite), and the verdict (`approved <YYYY-MM-DD>` or `rejected → <ticket ids>`) goes into **Gate evidence**.
+Then **visual sign-off**, when the milestone's **`Visual sign-off`** isn't `no`: `execute` screenshots every page the milestone changed at each listed width (or asks you for screenshots of every changed page when no browser tool is available). For each `obvious` ticket, it judges the screenshots against the ticket's request and the mockup itself: a match with no overflow (`scrollWidth > innerWidth`), clipping, or overlap auto-passes and is not shown to you; a mismatch, layout break, or uncertain call moves the ticket to `review`, logged on the ticket (a ticket is never moved from `review` back to `obvious`). Only `review` tickets' pages are placed beside the mockup at the same width — or beside the ticket's request when **`Visual sign-off`** is `<widths>, no mockup` — and stopped for your yes. If no page is `review`, there is no stop. Each difference you reject becomes a new ticket (like a red suite), and both the auto-passed count and the verdict (`<n> pages auto-passed · approved <YYYY-MM-DD>` or `rejected → <ticket ids>`) go into **Gate evidence**.
 
 Then **document**, when docs are on, then the **retro**, then **deliver**. [`qoq-scribe`](./document.md#plan-mode--from-executes-milestone-gate) runs in plan mode over the milestone — followed by `qoq-artist` when diagrams are on too — and its `docs(m<N>)` commit lands before the Outcome block is written, because the milestone file as the gate left it is its input. It never stops the run: a question or a finding becomes a **Docs advisory** in the Outcome block, walked through with you at the end of the run. Docs off → straight on.
 
@@ -238,7 +250,7 @@ Then **deliver**. Nothing moves: the milestone file stays where it is.
 
 The milestone row goes `in-progress` when its first ticket dispatches, and the plan's status goes `complete` with the last row delivered.
 
-**Record what the gates proved, not that they ran.** The Outcome block's **Gate evidence** field takes the refactor's verdict and the suite's result as reported, plus the sheriff's and the reviewer's verdicts (naming the engine per verdict when an `agy` role ran, e.g. `sheriff (agy): 0 high · review spec (agy): 2 medium · standards (agy): clean`), the visual sign-off verdict when applicable, and the retro's lesson count on the **Retro** line when it ran: "green" is a claim, `refactor clean, 412 passed / 0 failed` is evidence — and an Outcome block is read by people who can no longer see the run.
+**Record what the gates proved, not that they ran.** The Outcome block's **Gate evidence** field takes the refactor's verdict and the suite's result as reported, plus the sheriff's and the reviewer's verdicts (naming the engine per verdict when an `agy` role ran, e.g. `sheriff (agy): 0 high · review spec (agy): 2 medium · standards (agy): clean`, or `agy:ipc` on the IPC bridge transport), the visual sign-off auto-passes and verdict when applicable, and the retro's lesson count on the **Retro** line when it ran: "green" is a claim, `refactor clean, 412 passed / 0 failed` is evidence — and an Outcome block is read by people who can no longer see the run.
 
 ## Setup
 
@@ -246,7 +258,7 @@ The milestone row goes `in-progress` when its first ticket dispatches, and the p
 
 Then two checks before the first dispatch: are `qoq-developer`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` registered under `.claude/agents/`? If one isn't, `general-purpose` is dispatched with that agent file's body pasted in and told to invoke `tdd` with the Skill tool first, since `general-purpose` preloads nothing — for the developer, with the tier passed explicitly, since `general-purpose` otherwise inherits the session's model and quietly overrides the rating the plan made; for the ones that report, with the read-only prohibition restated, since `general-purpose` gets every tool and would arrive holding the ability to fix what it was dispatched to report.
 
-**Docs are experimental and off by default.** They're on only with `--docs`, or when `qoq.config.*` sets `future: { unstable_skill_docs: true }` — decided once here and stated in the run's opening line. **The sheriff** isn't a switch: it runs at every milestone gate, whether or not docs are on, and on every `Security sweep: ticket`. **The review** isn't a switch either: it runs at the milestone gate after the sheriff, and again once at the end of the plan, ending in a [sign-off](./review.md#the-end-of-plan-pass-and-the-sign-off). **On `agy`** is experimental and **config-only** — `execute` takes no `--agy` flag: its sweeps and reviews follow `future.unstable_skill_agy_sheriff` and `future.unstable_skill_agy_review` from `qoq.config`, stated in the opening line and held for the whole run. **The retro** is always on too, but only has something to say after a retry (or a user-rejected delivery before a `replan`). **Diagrams** are the same kind of switch — `--diagrams`, or `future.unstable_skill_diagrams: true` — and need docs on to do anything in `execute`.
+**Docs are experimental and off by default.** They're on only with `--docs`, or when `qoq.config.*` sets `future: { unstable_skill_docs: true }` — decided once here and stated in the run's opening line. **The sheriff** isn't a switch: it runs at every milestone gate, whether or not docs are on, and on every `Security sweep: ticket`. **The review** isn't a switch either: it runs at the milestone gate after the sheriff, and again once at the end of the plan, ending in a [sign-off](./review.md#the-end-of-plan-pass-and-the-sign-off). **On `agy`** is experimental and **config-only** — `execute` takes no `--agy` flag: its sweeps and reviews follow `future.unstable_skill_agy_sheriff`, `future.unstable_skill_agy_review`, and `future.unstable_skill_agy_transport` (`'acp'` default, `'ipc'` opt-out) from `qoq.config`, stated in the opening line and held for the whole run. **The retro** is always on too, but only has something to say after a retry (or a user-rejected delivery before a `replan`). **Diagrams** are the same kind of switch — `--diagrams`, or `future.unstable_skill_diagrams: true` — and need docs on to do anything in `execute`.
 
 When the last milestone is delivered, the order is: the [final retro](#the-final-retro), when any milestone had one; the end-of-plan review and its gap decisions; the advisory walkthrough of every milestone's Refactor, Docs, Security and Review advisories; then the sign-off. Refactor advisories are the milestone gate's judgement-tier findings: with no refactor beat in the ticket, they're the only place a shape problem in delivered code reaches you, so they're walked through even on a run with every experimental flag off.
 
@@ -254,7 +266,7 @@ When the last milestone is delivered, the order is: the [final retro](#the-final
 
 `execute`'s own learning step, always on. A milestone where every ticket landed first try has nothing to teach and gets no retro; one where any agent needed a second attempt does, because each retry is the plan, the project or the skill being wrong in a way the next run will repeat unless something changes.
 
-**Failure reasons.** A retro reads only what the `Log` holds, so every failure line has three parts: `<gate or agent> FAIL — <category> — <evidence>`, e.g. `qoq fix FAIL — convention — no-restricted-imports src/api.ts:12`. The gate or agent is `qoq fix`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-developer`, or `user` (for a delivery you rejected, logged by [`replan`](./replan.md)); when Antigravity ran the agent, it is written `<agent>@agy` (and retro lessons keep the `@agy` tag when quoting it). The orchestrator picks the category for a gate failure; the developer picks its own on a handoff (`blocker_category` in its return block). A ticket that contradicts itself is logged as `qoq-developer FAIL — misread-spec — "<sentence A>" vs "<sentence B>"` and filed by the retro as `planning · ticket-context` rather than against the developer. A handoff without a `blocker` and a `blocker_category` is sent back once for both, which costs no attempt, since nothing was tested. A `maxTurns` stop is logged as `budget`.
+**Failure reasons.** A retro reads only what the `Log` holds, so every failure line has three parts: `<gate or agent> FAIL — <category> — <evidence>`, e.g. `qoq fix FAIL — convention — no-restricted-imports src/api.ts:12`. The gate or agent is `qoq fix`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-developer`, or `user` (for a delivery you rejected, logged by [`replan`](./replan.md)); when Antigravity ran the agent, it is written `<agent>@agy` on the default ACP transport or `<agent>@agy:ipc` on the IPC bridge transport (and retro lessons keep the tag when quoting it). The orchestrator picks the category for a gate failure; the developer picks its own on a handoff (`blocker_category` in its return block). A ticket that contradicts itself is logged as `qoq-developer FAIL — misread-spec — "<sentence A>" vs "<sentence B>"` and filed by the retro as `planning · ticket-context` rather than against the developer. A handoff without a `blocker` and a `blocker_category` is sent back once for both, which costs no attempt, since nothing was tested. A `maxTurns` stop is logged as `budget`.
 
 | Category          | The attempt failed because                                                         |
 | ----------------- | ---------------------------------------------------------------------------------- |

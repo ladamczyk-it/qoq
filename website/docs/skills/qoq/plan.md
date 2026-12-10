@@ -2,7 +2,7 @@
 sidebar_position: 4
 sidebar_label: plan
 title: /qoq plan spec decomposition, contracts, and tickets
-description: How /qoq plan turns a spec into milestones and assertable tickets in ./plans/ through grilling, qoq-architect contracts, estimation, and --agy.
+description: How /qoq plan turns a spec into milestones and assertable tickets via grilling, staged domain docs, qoq-architect contracts, estimation, and --agy.
 keywords:
   - qoq plan
   - Claude Code planning skill
@@ -10,6 +10,7 @@ keywords:
   - spec to tickets
   - AI quality gate
   - Antigravity agy plan
+  - staged domain docs
 ---
 
 # `plan` — requirements in, an approved plan directory out
@@ -55,7 +56,7 @@ flowchart TD
 
     subgraph P3["Phase 3 — Breakdown"]
         direction TB
-        PDEC["<b>decompose</b> — per ticket:<br/>size XS/S/M <i>(never bigger)</i> · Files from search<br/>complexity → agent tier · Attempt cap if needed<br/>Context that stands alone (CSS quoted if UI)<br/><b>one-spec criteria, verified at plan time</b>"]
+        PDEC["<b>decompose</b> — per ticket:<br/>size XS/S/M <i>(never bigger)</i> · Files from search<br/>complexity → agent tier · Attempt cap if needed<br/>Context that stands alone (CSS quoted if UI)<br/>Visual check: obvious / review <i>(under visual sign-off)</i><br/><b>one-spec criteria, verified at plan time</b>"]
         PDEC --> PEST["<b>estimate.mjs</b> — tag the ticket,<br/>name the stack, ask what this<br/>project actually recorded last time"]
         PEST -->|"exit 1"| PESC["<b>escalate</b> — take the dearer tier,<br/>flag it for approval"]
         PEST -->|"exit 2"| PSPLIT2["<b>split</b> — tickets of this shape<br/>keep ending up blocked"]
@@ -65,7 +66,7 @@ flowchart TD
     end
 
     PREV --> PSAVE["save → ./plans/YYYY-MM-DD-[feature]/<br/>index.md + one file per milestone<br/><b>Plan status: draft</b>"]
-    PSAVE --> PAPPR(["<b>ASK THE USER</b> — approve.<br/>surfaced: new deps · model ceiling ·<br/>moved tiers · unverified premises ·<br/>agy engines · what was skipped"])
+    PSAVE --> PAPPR(["<b>ASK THE USER</b> — approve.<br/>surfaced: new deps · model ceiling ·<br/>moved tiers · Visual check tags ·<br/>unverified premises · staged glossary/ADRs ·<br/>agy engines · what was skipped"])
     PAPPR -.->|"changes"| PDEC
     PAPPR -.->|"approved"| PMARK["<b>Plan status: approved</b><br/>+ Commands header (from record)<br/>+ Engines header (when agy was on)"]
     PMARK --> PEXPORT{"--tool<br/>local?"}
@@ -97,9 +98,9 @@ It's checked **after** the one-ticket stop and **before** Phase 2 — the stop i
 
 - It invokes **`grilling`**, not `grill-me` — the latter is your front door to the same interview and can't be called from a skill, so looking for it would report it missing on a machine where it's installed.
 - **It's handed what's already settled**, not just the requirements file. The grill's rounds open on the frontier, so a precise spec produces one short round rather than a re-ask of its own contents. Deciding for you that your spec has no gaps is what costs.
-- **It leaves nothing behind but the conversation** — beyond what `domain-modeling` wrote (below), which is vocabulary and decisions, not the plan. So everything it settled has to land in the plan during decomposition, and **Requirements source** notes that the requirements were grilled.
-- **Work that produces UI adds three questions**, put through `grilling` or asked directly: is there an approved mockup, at which widths will its pages be judged (e.g. `375, 768, 1280px`), and does each milestone's sign-off need a visual approval step (screenshots beside the mockup)? Each answer lands in that milestone's **`Visual sign-off`** field (`no`, or `<mockup path> at <widths>`).
-- **`domain-modeling` runs alongside it.** It's resolved from the same available-skills list and invoked just before `grilling`, so its discipline runs during the interview: a term that conflicts with `GLOSSARY.md` is called out, a fuzzy one gets a canonical name, and each term and decision is written into `GLOSSARY.md` or an ADR under `docs/adr/` the moment it crystallises — the files every `qoq-developer` reads through `tdd`. Those files are **yours**, not the plan's: each one written or changed is listed in the approval summary and left in the working tree for you to review. Missing, or the grill skipped → no `domain-modeling` either, and it goes on the approval's skipped list rather than being asked about again.
+- **It leaves nothing behind but the conversation** — beyond what `domain-modeling` staged (below), which is vocabulary and decisions, not the plan. So everything it settled has to land in the plan during decomposition, and **Requirements source** notes that the requirements were grilled.
+- **Work that produces UI adds three questions**, put through `grilling` or asked directly: is there an approved mockup (none means screenshots are judged against each ticket's request), at which widths will its pages be judged (e.g. `375, 768, 1280px`), and does each milestone's sign-off need a visual approval step (screenshots beside the mockup or the request)? Each answer lands in that milestone's **`Visual sign-off`** field (`no`, `<mockup path> at <widths>`, or `<widths>, no mockup`).
+- **`domain-modeling` runs alongside it.** It's resolved from the same available-skills list and invoked just before `grilling`, so its discipline runs during the interview: a term that conflicts with the root `GLOSSARY.md` or `docs/adr/` is called out, a fuzzy one gets a canonical name, and each term and decision is written down the moment it crystallises — **staged inside the plan directory**, not in the repo root: terms go into `plans/<plan>/glossary.md` and decisions into `plans/<plan>/adr/<slug>.md`, unnumbered. Staging keeps the root clean when a plan runs days later or never; [`execute`](./execute.md#domain-docs) merges the terms and numbers the ADRs in their own `docs:` commit before ticket 1 starts. They are still **yours**, not `qoq-scribe`'s: each staged file is listed in the approval summary, noting that it lands when `execute` starts. Missing, or the grill skipped → no `domain-modeling` either, and it goes on the approval's skipped list rather than being asked about again.
 
 Missing → it asks once, with install-and-re-run recommended and "decompose what's written" a real option that gets taken at your word and reported in the approval summary.
 
@@ -149,7 +150,7 @@ Pass `--agy` on `/qoq plan` (or set `future.unstable_skill_agy_explore: true` an
 - **`explore` on `agy`**: returns a YAML **context pack** (`located` entries with `path`, `range`, `why`, and a verbatim `excerpt`, plus `conventions` and `tests`). `agy-validate.mjs --cwd <repo>` verifies every excerpt verbatim against its file at its range. On `use`, the main thread reads the pack without re-opening any file it names and passes it verbatim to the architect; any other verdict falls back cold to the native `Explore` subagent.
 - **`architect` on `agy`**: runs `qoq-architect` directly on `agy` (`gemini-4-neon-high`, reading `agents/qoq-architect.md` with `codebase-design` linked if needed). On `use`, its four sections become the plan's design; any other verdict falls back cold to the native `qoq-architect` dispatch.
 
-Both sessions close before the next stage starts. At approval, `plan` reports which engine ran each role (including any fallback) and writes an **`Engines`** header line into `index.md` (for example, `explore agy · architect agy`, or `architect Claude (agy failed: MALFORMED)`).
+Both sessions close before the next stage starts. At approval, `plan` reports which engine ran each role (including any fallback) and writes an **`Engines`** header line into `index.md` (for example, `explore agy · architect agy`, `explore agy:ipc · architect agy:ipc` on the IPC bridge opt-out, or `architect Claude (agy failed: MALFORMED)`).
 
 ## Phase 3 — acceptance criteria are assertions
 
@@ -183,7 +184,8 @@ Before approval, `plan` runs or quotes what a ticket depends on so a bad premise
 - **Ordered CI phases over shared files**: one scenario runs the phases in order against a fixture.
 - **Numeric tolerances and `&&` chains**: a tolerance names its nondeterministic sources, and an `&&` chain states which command still runs after a failure.
 - **Claims about tool behaviour, generated output, or copied text**: quote their source (`file:line`, doc URL, or command output) or are marked **vouched for by the user**. Values copied from source say so explicitly so the spec-axis reviewer reads any JSCPD clone as intended. A premise nobody can verify from the repo is marked **unverified**, surfaced at approval for you to vouch for, and tested by the ticket's first criterion.
-- **UI tickets ported from a mockup**: **Context** quotes every ported mockup CSS rule verbatim with its selector, and criteria assert computed styles and element boxes at each judged width (`at 375px .card computes padding: 16px and its box fits the viewport`), not mere element existence. Because jsdom lays nothing out, these specs require a real-browser runner (proposed as a new dependency at approval if absent).
+- **UI tickets under a `Visual sign-off`**: when ported from a mockup, **Context** quotes every ported mockup CSS rule verbatim with its selector, and criteria assert computed styles and element boxes at each judged width (`at 375px .card computes padding: 16px and its box fits the viewport`), not mere element existence. A ticket with no mockup (`<widths>, no mockup`) asserts its layout the same way — computed styles and element boxes at each width, never the stylesheet's text. Because jsdom lays nothing out, these specs require a real-browser runner (proposed as a new dependency at approval if absent).
+- **`Visual check` tags (`obvious` | `review`)**: in any milestone whose **`Visual sign-off`** isn't `no`, every ticket that changes a page gets a **`Visual check`** field judged from the request's wording (not from how easy the ticket looks). Tag it `obvious` when a screenshot settles the outcome by itself (e.g. `"put the plan cards side by side from 768px"`, an element order, or a stated spacing/size), and `review` for a matter of taste (`"make the hero feel more premium"`, an unpinned colour or typeface) or when nothing pins the outcome. In doubt, `review` (and an omitted field defaults to `review`). [`execute`](./execute.md#the-milestone-gate) auto-passes matching `obvious` pages and stops for your eye only on `review` pages — it may promote `obvious` to `review`, never downgrade `review` to `obvious`.
 
 ### How to slice
 
@@ -258,6 +260,7 @@ Before approval, the plan is read back as the cold subagent that will be handed 
 - **standalone `Context`** — enough that the ticket needs no other ticket, and no part of this conversation, to be done
 - **grants paired** — in a plan granting an unattended process anything, every grant wider than the minimum names its criterion
 - **mockup quoted** — every ticket porting a mockup quotes the CSS rules it ports and asserts their computed values
+- **visual check tagged** — every page-changing ticket under a visual sign-off is tagged `obvious` or `review`
 - **verified at plan time** — every embedded command ran, and every claim quotes its source or is marked vouched for or **unverified**
 
 A ticket failing any of these isn't ready to dispatch, and finding that out here costs one edit rather than three attempts and an escalation.
@@ -303,7 +306,7 @@ A plan can be one repo's share of a **cross-repo feature**, coordinated by a chi
 
 ## Approval, then handoff
 
-The plan is saved to `./plans/YYYY-MM-DD-<feature>/` — `index.md` with `Plan status: draft` and every milestone row `todo`, plus one `m<N>-<slug>.md` per milestone — then you're asked. Four things are surfaced because they're the ones worth vetoing or confirming: **new dependencies** any ticket needs — including any the architect _flagged_, since it never chooses one — the **model ceiling**, if a ticket is rated above the session's own model and no tier exists to escalate to, every ticket whose **tier the estimator moved** (with the bucket's record), and every proposed `Security sweep: ticket` plus every premise marked **unverified** (one you vouch for is re-marked **vouched for by the user**).
+The plan is saved to `./plans/YYYY-MM-DD-<feature>/` — `index.md` with `Plan status: draft` and every milestone row `todo`, plus one `m<N>-<slug>.md` per milestone — then you're asked. The approval summary surfaces everything worth vetoing, confirming, or flipping: **new dependencies** any ticket needs — including any the architect _flagged_, since it never chooses one — the **model ceiling**, if a ticket is rated above the session's own model and no tier exists to escalate to, every ticket whose **tier the estimator moved** (with the bucket's record), every proposed `Security sweep: ticket`, every ticket's **`Visual check`** tag (`obvious` or `review`, for you to flip), every premise marked **unverified** (one you vouch for is re-marked **vouched for by the user**), and every staged `plans/<plan>/glossary.md` or `plans/<plan>/adr/<slug>.md` file (noting it lands when `execute` starts).
 
 More things get reported here because you **can't see them from the plan**: whether the `grilling` round was skipped (and so `domain-modeling`), whether the architect was (or reported `codebase-design` not loaded), whether a **mockup render** was skipped, and — when an `agy` role was on — which engine ran each role and every fallback. None is a veto item, but they change how hard you should read the acceptance criteria and a `Contracts: none` respectively. With diagrams on, what the artist drew and declined is listed too, one line each.
 
