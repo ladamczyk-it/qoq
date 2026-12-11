@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -92,6 +92,32 @@ describe('PrettierExecutor', () => {
       getFileInfo.mockResolvedValue({ ignored: true, inferredParser: null });
 
       const result = await executor.run(baseOptions);
+
+      expect(check).not.toHaveBeenCalled();
+      expect(result).toBe(EExitCode.OK);
+    });
+  });
+
+  describe('staged files', () => {
+    const scoped = new PrettierExecutor(
+      { ...dummyModulesConfig, modules: { prettier: { sources: ['./src'] } } },
+      true,
+      true
+    );
+
+    beforeEach(() => {
+      mkdirSync(join(workdir, 'src'));
+      writeFileSync(join(workdir, 'src', 'c.ts'), 'const c=3');
+    });
+
+    it('should check a staged file inside the configured sources', async () => {
+      await scoped.run(baseOptions, ['src/c.ts']);
+
+      expect(check).toHaveBeenCalledTimes(1);
+    });
+
+    it('should skip a staged file outside the configured sources', async () => {
+      const result = await scoped.run(baseOptions, ['a.ts']);
 
       expect(check).not.toHaveBeenCalled();
       expect(result).toBe(EExitCode.OK);
