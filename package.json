@@ -28,6 +28,7 @@
     "prepare": "husky",
     "publish:full": "run-s husky:pre-push publish:release",
     "publish:release": "npx --package semantic-release --package @semantic-release/changelog --package @semantic-release/exec --package @semantic-release/git --package semantic-release-lerna -y semantic-release",
+    "publish:release:dry": "npm run publish:release -- --dry-run",
     "qoq:check": "qoq --check",
     "qoq:fix": "qoq --fix",
     "qoq:scan": "qoq scan",
