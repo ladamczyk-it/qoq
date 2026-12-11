@@ -679,7 +679,7 @@ flowchart TD
 
     subgraph TESTER["qoq-tester flow *(everything the agent does)*"]
         direction TB
-        A1["write the specs for this slice —<br/>**tdd**'s good test, mocking, anti-patterns,<br/>then test-conventions.md on top.<br/>select by `data-testid` — adding one is its<br/>only source edit.<br/>*not tdd's loop: the code already exists*"]
+        A1["write the specs for this slice —<br/>**tdd**'s good test, mocking, anti-patterns,<br/>then test-conventions.md on top.<br/>select by `data-testid` — adding one is its<br/>only source edit. assert i18n keys, never<br/>copy or exact versions.<br/>*not tdd's loop: the code already exists*"]
         A1 --> A2["run `test:one` on exactly those specs<br/>*the project's own script*, then<br/>`npx qoq staged` over the same specs<br/>*scoped, seconds, no reports*"]
         A2 -->|"red"| A4
         A2 -->|"green"| A3["**the full suite** —<br/>against the baseline it was given.<br/>*digest on: a new stderr entry is red*"]

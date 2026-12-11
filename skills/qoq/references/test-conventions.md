@@ -80,6 +80,25 @@ That tests the log and keeps it out of stderr. Never mute stderr wholesale: no
 global console mock in a setup file, no `onConsoleLog` filter, no `silent`. Each
 of those hides the next real warning along with this one.
 
+## Don't assert what drifts
+
+A spec pinned to a value someone else owns breaks when that owner changes it,
+and the cheapest fix is to copy the new value in. That kind of spec stops
+testing anything. Two values drift like this:
+
+- **Copy.** Translators and designers rewrite it without touching behaviour. In
+  an i18n project, render with the i18n layer returning keys: use the project's
+  own test setup when it has one, else a `t` that returns its key. Then assert
+  the key, as in `toHaveTextContent('order.retry')`, never the translated
+  value. Hardcoded copy in a project without i18n drifts the same way, so
+  assert the element (by `data-testid`) and its state or behaviour, not its
+  wording. Text the spec passes in as data, like an error message prop, is
+  not copy and can be asserted.
+- **Versions.** No spec asserts an exact version: not the package's own
+  `package.json` version, not a dependency's, and not one inside a snapshot or
+  printed output. Pinning and ranges are npm's and the lockfile's job. A spec
+  may check that a version is present or well-formed, but not what it is.
+
 ## Writing lint-clean by construction
 
 QoQ's own `eslint-v9-{js,ts}-{jest,vitest}(-rtl)` configs hard-enforce these on

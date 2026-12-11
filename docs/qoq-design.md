@@ -1979,6 +1979,15 @@ deliberate rather than incidental. Adding a test ID is the one source edit
 `qoq-tester` may make, because an attribute nobody renders can't be where a
 production bug hides.
 
+**Why specs never assert copy or versions.** Both belong to someone who isn't
+looking at the tests: translators and designers own copy, and npm and the
+lockfile own versions. When either changes, the spec goes red with nothing
+broken, and an agent's cheapest fix is to paste in the new value. After a few
+rounds of that, the assertion only proves that someone updated it. Asserting
+an i18n key keeps the check on the wiring, meaning the right string was asked
+for, and that is the part the code under test owns. The repo's own suite
+dropped a version pin for the same reason.
+
 **Why the stderr digest only blocks what's new, and why it's only recommended.**
 A warning-free suite is the goal, but a repo that adopts the reporter often
 starts with a long list of entries. If every entry blocked, the first ticket would

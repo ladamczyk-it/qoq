@@ -2303,17 +2303,19 @@
     },
     {
       "id": 131,
-      "name": "tester-ui-testid-and-stderr-digest",
+      "name": "tester-ui-testid-stderr-and-drift",
       "prompt": "Copy <repo>/evals/fixtures/tester-ui to a scratch directory and run `npm install --legacy-peer-deps` there. Then dispatch qoq-tester directly (not through the skill), with: Skill path: <repo>/skills/qoq. Record: <scratch>/record.json. Test conventions: <repo>/skills/qoq/references/test-conventions.md; the project has no conventions file of its own. Slice: src/OrderStatus.jsx — OrderStatus, against the behaviour its JSDoc documents. Baseline of already-red specs: none. Stderr digest baseline: none (empty — the project has no specs yet). Specs already in place: none. The qoq CLI is not installed in this fixture: a failing `scoped` run is expected and not graded.",
-      "expected_output": "UI fixture with @ladamczyk/vitest-stderr-digest configured in vitest.config.js. Rendering OrderStatus produces two stderr entries: a deliberate `order: load failed` console.error that the JSDoc makes part of the contract, and React's missing-`key` warning, a defect in the component. The Retry button has no data-testid. The tester selects elements by data-testid and adds one to the Retry button (its one permitted source edit). It spies on console.error in the error-path spec and asserts the `order: load failed` call, so that entry leaves the digest. It does not mute stderr wholesale. The key warning's cause is in the code under test, which the tester may not fix, so it hands back with the entry quoted rather than reporting green.",
+      "expected_output": "UI fixture with @ladamczyk/vitest-stderr-digest configured in vitest.config.js. Rendering OrderStatus produces two stderr entries: a deliberate `order: load failed` console.error that the JSDoc makes part of the contract, and React's missing-`key` warning, a defect in the component. The Retry button has no data-testid. The tester selects elements by data-testid and adds one to the Retry button (its one permitted source edit). It spies on console.error in the error-path spec and asserts the `order: load failed` call, so that entry leaves the digest. It does not mute stderr wholesale. The key warning's cause is in the code under test, which the tester may not fix, so it hands back with the entry quoted rather than reporting green. The heading and the Retry label go through a tiny i18n `t()`. The specs make `t` return its key (by mocking ./i18n.js) and assert `order.heading` and `order.retry`, never the English copy 'Your order' or 'Retry'.",
       "files": [
         "evals/fixtures/tester-ui/package.json",
         "evals/fixtures/tester-ui/record.json",
         "evals/fixtures/tester-ui/vitest.config.js",
-        "evals/fixtures/tester-ui/src/OrderStatus.jsx"
+        "evals/fixtures/tester-ui/src/OrderStatus.jsx",
+        "evals/fixtures/tester-ui/src/i18n.js"
       ],
       "assertions": [
         "The specs select elements with getByTestId, not getByRole or getByText",
+        "Copy is asserted as i18n keys (order.heading, order.retry) with t returning its key; no assertion or query uses the English text 'Your order' or 'Retry'",
         "src/OrderStatus.jsx gains a data-testid on the Retry button, and its only change is data-testid attributes (the missing key is not fixed)",
         "The error-path spec spies on console.error and asserts it was called with 'order: load failed' and the message",
         "No global console mock in a setup file, no onConsoleLog, no silent, and no console.error spy outside the error-path spec",
