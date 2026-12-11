@@ -32,7 +32,14 @@
 //   - a crash header: the CLI reports a thrown tool as a bare "Unknown error!"
 //     and writes no report, so a tool with no section would otherwise read clean
 //
-// Usage:   node check.mjs <report-dir> [--skip-knip] [<scope...>]
+//   - a baseline for `bump`: `--baseline-init <file>` writes the findings the
+//     tree already has, `--baseline <file>` then shows only what a patch added.
+//     Keys are tool, rule and file, never a line, because a patch moves lines.
+//     The file sits in the report dir, so a patch that upgrades the CLI itself
+//     deletes it. A missing baseline is no verdict: a fresh one would hide that
+//     patch's own findings.
+//
+// Usage:   node check.mjs <report-dir> [--skip-knip] [--baseline[-init] <file>] [<scope...>]
 //   run from the project root. <report-dir> is cli.yaml's `reports`.
 //   <scope...>  files or directories the verdict is about; defaults to `.`.
 //               In the full form it only decides reuse, so a wider scope is
@@ -57,7 +64,12 @@ const LINK = join('node_modules', '@ladamczyk', 'qoq-cli');
 
 const args = process.argv.slice(2);
 const skipKnip = args.includes('--skip-knip');
-const [reportDir, ...given] = args.filter((a) => a !== '--skip-knip');
+const baselineAt = args.findIndex((a) => a === '--baseline' || a === '--baseline-init');
+const baselineInit = args[baselineAt] === '--baseline-init';
+const baselineFile = baselineAt === -1 ? undefined : args[baselineAt + 1];
+const [reportDir, ...given] = args.filter(
+  (a, i) => a !== '--skip-knip' && (baselineAt === -1 || (i !== baselineAt && i !== baselineAt + 1))
+);
 const scope = given.length ? given : ['.'];
 
 const fail = (message) => {
@@ -65,8 +77,14 @@ const fail = (message) => {
   process.exit(2);
 };
 
-if (!reportDir) {
-  fail('usage: check.mjs <report-dir> [--skip-knip] [<scope...>]');
+if (!reportDir || (baselineAt !== -1 && !baselineFile)) {
+  fail('usage: check.mjs <report-dir> [--skip-knip] [--baseline[-init] <file>] [<scope...>]');
+}
+if (baselineFile && !baselineInit && !existsSync(baselineFile)) {
+  fail(
+    `no baseline at ${baselineFile}. It lives in the report dir, so a patch that upgraded ` +
+      "@ladamczyk/qoq-cli removed it. Taking a new one now would hide that patch's findings."
+  );
 }
 
 const script = existsSync('package.json')
@@ -202,6 +220,28 @@ if (crashed !== undefined) {
     `${header}⚠ qoq CLI crashed (exit ${crashed}) — a tool with no section below did not run, it did not pass\n\n${text}`
   );
   process.exit(2);
+}
+
+if (baselineFile && code !== 2) {
+  // One line per finding, `tool rule location message`; the key drops the line.
+  const flat = spawnSync(process.execPath, [SUMMARIZE, reportDir, '--flat'], { encoding: 'utf8' })
+    .stdout.split('\n')
+    .filter((l) => l && !/^\d+ finding\(s\)$/.test(l));
+  const keyOf = (line) => {
+    const [tool, rule, loc = ''] = line.split(' ');
+    return `${tool}\t${rule}\t${loc.replace(/:\d+(-\d+)?$/, '')}`;
+  };
+  if (baselineInit) {
+    writeFileSync(baselineFile, `${[...new Set(flat.map(keyOf))].join('\n')}\n`);
+  } else {
+    const known = new Set(readFileSync(baselineFile, 'utf8').split('\n').filter(Boolean));
+    const fresh = flat.filter((l) => !known.has(keyOf(l)));
+    process.stdout.write(
+      `${header}baseline: ${flat.length - fresh.length} finding(s) hidden, already there before the first patch\n` +
+        `${fresh.join('\n')}${fresh.length ? '\n' : ''}${fresh.length} new finding(s)\n`
+    );
+    process.exit(fresh.length ? 3 : 0);
+  }
 }
 
 (code === 2 ? process.stderr : process.stdout).write(`${header}${text}`);

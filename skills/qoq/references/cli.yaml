@@ -14,6 +14,9 @@ run:
   tools: npx qoq <tool>...
   scan: npx qoq scan --json
   format: npx qoq prettier --fix
+  drill: node <skill>/scripts/summarize.mjs <reports> --only <tool>[:<rule>] [--file <path>]
+  baseline: node <skill>/scripts/check.mjs <reports> --baseline[-init] <reports>/bump-baseline.tsv
+  stderr_new: node <skill>/scripts/stderr-new.mjs <baseline.json> <report.json> [--accepted]
 
 tool_names:
   [prettier, eslint, jscpd, knip, npm, stylelint, structurelint, skillslint, justify-disable]
@@ -38,13 +41,16 @@ facts:
   - ticket forms drop knip because half the milestone does not exist yet; the ticket gate drops npm too, whose findings are never about a ticket's files
 
 digest:
-  raw: open one report only for one finding's line numbers; clone code is read from the source files at the digest's line ranges
+  drill: the drill form lists every finding a capped digest group hid, one per line, `tool rule location message`
+  never_raw: never Read a *-report.json; each is one minified line, so reading part of it reads all of it. The drill form has every field an agent acts on
+  clones: clone code is in no report; read it from the source files at the drill form's line ranges
 
 may_run:
-  bump: [check, tools, scan]
-  fix: [check, ticket, fix, fix_if_symlinked]
-  qoq-developer: [ticket_scoped]
-  qoq-tester: [scoped]
+  bump: [check, baseline, tools, scan, drill]
+  fix: [check, ticket, fix, fix_if_symlinked, drill]
+  execute: [stderr_new]
+  qoq-developer: [ticket_scoped, stderr_new]
+  qoq-tester: [scoped, stderr_new]
   qoq-bumper: []
   qoq-designer: []
   document: [format]

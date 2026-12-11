@@ -138,7 +138,7 @@ Two commands, both the **project's own scripts** from the record:
 
 Those answer "does my work run", which is the question you're in a position to
 answer. With the stderr digest on, the last `test:one` report is compared against
-your baseline too. A new entry means you aren't green yet: fix it per
+your baseline too, with `stderr-new.mjs` (`test-conventions.md`). A new entry means you aren't green yet: fix it per
 `test-conventions.md`, or hand back with it quoted (`blocker_category:
 convention`).
 

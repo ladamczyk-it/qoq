@@ -52,10 +52,14 @@ the tracker. That is the only write, and it's a label, never a workflow column.
 state — an in-memory copy from earlier in the session goes stale the moment a
 ticket writes its commit hash back.
 
-Read `index.md` first: its header and its **Milestones** table, which says which
-milestone is next — the first row neither `delivered` nor `withdrawn` whose
-**Depends on** rows are all `delivered`. Then read **that milestone's file and
-nothing else of the plan**. A delivered milestone's file is history, and a later
+Read `index.md`'s header once per run. Then, before every ticket, run
+`node <skill>/scripts/ticket-brief.mjs plans/<plan>/`. It prints which milestone
+is next (the first row neither `delivered` nor `withdrawn` whose **Depends on**
+rows are all `delivered`), its tickets' status, and the next ticket's spec and
+the milestone's **Contracts**, as the plan has them. It never prints Logs or
+Execution blocks, which grow with every transition and aren't dispatch
+material. Read the milestone file itself only to write to it, and **nothing
+else of the plan**. A delivered milestone's file is history, and a later
 one's tickets are not this run's business until their turn; what an earlier
 milestone established reaches them through their own **Context**, written at
 delivery. The one exception is the end-of-plan pass, which reads every
@@ -166,10 +170,10 @@ Branch on the exit code:
 
 Every dispatch carries, verbatim:
 
-- the ticket's **id**, **Context**, **Files**, and **Acceptance criteria** —
-  never "see the plan", which resolves to nothing on the other side
-- the **milestone's `Contracts`**, verbatim — the shape its specs assert against.
-  `none` is a normal value and is worth passing as such.
+- the ticket's **id**, **Context**, **Files**, and **Acceptance criteria**, and
+  the **milestone's `Contracts`**: `ticket-brief.mjs`'s output from `next:` on,
+  pasted as is. Never "see the plan", which resolves to nothing on the other
+  side. A `Contracts` of `none` is a normal value and is passed as such.
 - the **record's path**, so the agent reads it rather than trusting a pasted copy
 - the **paths to `references/test-conventions.md` and
   `references/code-conventions.md`** in this skill — a subagent has no way to
@@ -444,7 +448,8 @@ which: the ticket is bad, or the session's own model is too small for it.
 
 When every ticket in a milestone is `done` or `blocked`:
 
-1. `qoq refactor --decisions auto <union of every ticket's files>` — the whole
+1. `qoq refactor --decisions auto <union of every ticket's files>`, the union
+   being `ticket-brief.mjs --union`'s output — the whole
    [refactor.md](refactor.md) procedure, not a reading of the files: its green
    base, then assessments 1–4 in order, `qoq-designer` dispatched for the
    fourth. A lead that reads the union itself and calls it clean has skipped
@@ -457,10 +462,10 @@ When every ticket in a milestone is `done` or `blocked`:
 2. The project's **full** build and test suite from the record — not the scoped
    variants a ticket gate uses. With the stderr digest on
    ([test-conventions.md](test-conventions.md#vitest-stderr-digest)), its report
-   is compared against `baseline-m<N>.json`. Before the milestone's first ticket
-   is dispatched, one full-suite run writes that file, and a resumed milestone
-   reuses it. Entries already in it are accepted without asking and listed on
-   **Gate evidence**. A new entry is red.
+   is compared against `baseline-m<N>.json` with `stderr-new.mjs --accepted`.
+   Before the milestone's first ticket is dispatched, one full-suite run writes
+   that file, and a resumed milestone reuses it. Its `ACCEPTED` lines are
+   accepted without asking and listed on **Gate evidence**. A `NEW` line is red.
 
 **This is where Knip runs, in full, and it is the first moment its answer is
 true.** Its green base is a plain `qoq fix` over the union — no `--skip-knip`,

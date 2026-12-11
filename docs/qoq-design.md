@@ -17,6 +17,7 @@ note — it reads as current and nothing contradicts it.
 
 | Topic                                         | Spec                             |
 | --------------------------------------------- | -------------------------------- |
+| [Handoffs](#handoffs)                         | `references/cli.yaml`            |
 | [The discovery record](#the-discovery-record) | `references/discovery.md`        |
 | [`fix`](#fix)                                 | `references/fix.md`              |
 | [`refactor`](#refactor)                       | `references/refactor.md`         |
@@ -468,6 +469,39 @@ dearer fallback this rule exists to stop.
 **Why derivation lives in the agent and not in the reference.** Two copies of
 "how the test command is derived" is the same duplication the record itself
 exists to prevent.
+
+## Handoffs
+
+**What crosses between a script, an agent and the main thread has one format per
+direction.** Scripts give agents plain text, one finding per line with a stable
+prefix (`tool rule location message`). Agents give the main thread their closing
+YAML block. JSON stays between machines: the CLI's reports, the discovery
+record, the check marker. The line format is the one a model reads without
+parsing, and Grep and Read's `offset`/`limit` can take part of it. JSON gives
+neither. A CLI report is one minified line, so "read only the slice you need"
+meant reading the whole file, and a capped digest group sent the fix loop there
+for every location it hid. The drill-down (`summarize.mjs --only`/`--file`)
+exists so nobody opens a report again.
+
+**Why a comparison is a script, never a read.** Three places used to diff two
+artifacts in the model's head: stderr entries against a baseline (developer,
+tester, the milestone gate), `bump`'s findings against its pre-patch check, and
+the next ticket against a milestone file whose Logs grow with every
+transition. Each rule was already stated exactly in prose, which made each one a
+script: `stderr-new.mjs`, `check.mjs --baseline`, `ticket-brief.mjs`. A
+mechanical diff done by a model costs both reports' tokens on every run and is
+the one kind of judgement nobody re-checks.
+
+**Why the bump baseline keys on tool, rule and file, and dies with the CLI.** A
+patch moves lines, so a line in the key would call every moved finding new. The
+file sits in the report dir with the rest of the CLI's output. A patch that
+upgrades `@ladamczyk/qoq-cli` replaces that directory, and the gate then refuses
+to run (no verdict) rather than take a new baseline, which would quietly bless
+that patch's own findings.
+
+**Why `--union` reads git, not the plan.** The milestone gate's scope is what
+the tickets changed. A developer's `files` can differ from the plan's **Files**
+list, and the commits are the only record that survives a compaction.
 
 ## `fix`
 

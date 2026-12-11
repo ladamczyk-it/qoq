@@ -215,3 +215,54 @@ test('no scope means the whole project, not a usage error', () => {
   assert.equal(bare.status, 0, bare.stderr);
   assert.deepEqual(calls(dir), ['--check --json']);
 });
+
+// bump's "no worse than the baseline": the script does the comparison, so the
+// model never diffs two digests in its head.
+const eslintAt = (...findings) => ({
+  'eslint-report.json': findings.map(([filePath, ruleId, line]) => ({
+    filePath,
+    messages: [{ ruleId, severity: 2, line, message: ruleId }],
+  })),
+});
+const rerunWith = (dir, fake) => {
+  writeFileSync(join(dir, 'fake.json'), JSON.stringify(fake));
+  utimesSync(join(dir, 'src', 'a.ts'), new Date(), new Date());
+};
+
+test('--baseline-init records the findings, and --baseline then shows only new ones', () => {
+  const dir = project({ fake: { exit: 1, write: eslintAt(['src/a.ts', 'no-var', 1]) } });
+  assert.equal(check(dir, '--baseline-init', 'base.tsv').status, 3);
+  assert.equal(readFileSync(join(dir, 'base.tsv'), 'utf8'), 'eslint\tno-var\tsrc/a.ts\n');
+
+  rerunWith(dir, {
+    exit: 1,
+    write: eslintAt(['src/a.ts', 'no-var', 7], ['src/a.ts', 'eqeqeq', 2]),
+  });
+  const { status, stdout } = check(dir, '--baseline', 'base.tsv');
+  assert.equal(status, 3);
+  assert.match(stdout, /^baseline: 1 finding\(s\) hidden/m);
+  assert.match(stdout, /^eslint eqeqeq src\/a\.ts:2 error eqeqeq$/m);
+  assert.doesNotMatch(
+    stdout,
+    /no-var/,
+    'a baseline finding that moved lines is still the baseline'
+  );
+});
+
+test('--baseline with nothing new passes', () => {
+  const dir = project({ fake: { exit: 1, write: eslintAt(['src/a.ts', 'no-var', 1]) } });
+  check(dir, '--baseline-init', 'base.tsv');
+  rerunWith(dir, { exit: 1, write: eslintAt(['src/a.ts', 'no-var', 1]) });
+  const { status, stdout } = check(dir, '--baseline', 'base.tsv');
+  assert.equal(status, 0, stdout);
+  assert.match(stdout, /^0 new finding\(s\)$/m);
+});
+
+test('a baseline that disappeared is no verdict, never a fresh baseline', () => {
+  const dir = project();
+  const { status, stderr } = check(dir, '--baseline', 'gone.tsv');
+  assert.equal(status, 2);
+  assert.match(stderr, /no baseline at gone\.tsv/);
+  assert.equal(existsSync(join(dir, 'gone.tsv')), false);
+  assert.deepEqual(calls(dir), [], 'nothing runs without a baseline to compare with');
+});

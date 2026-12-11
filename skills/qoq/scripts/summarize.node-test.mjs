@@ -135,3 +135,161 @@ test('flags an unparsable justify-disable report instead of dropping it', () => 
   const out = spawnSync(process.execPath, [SCRIPT, dir], { encoding: 'utf8' }).stdout;
   assert.match(out, /JUSTIFY-DISABLE {2}⚠ could not parse report: /);
 });
+
+// The drill-down exists so nobody opens a report for the locations a capped
+// group hid. A group of eight capped at six is the case it has to win.
+const drillOf = (reports, ...flags) => {
+  const dir = mkdtempSync(join(tmpdir(), 'summarize-'));
+  for (const [name, body] of Object.entries(reports)) {
+    writeFileSync(join(dir, name), JSON.stringify(body));
+  }
+  return spawnSync(process.execPath, [SCRIPT, dir, ...flags], { encoding: 'utf8' });
+};
+
+const eslintReport = [
+  {
+    filePath: 'src/a.ts',
+    messages: Array.from({ length: 8 }, (_, i) => ({
+      ruleId: 'no-unused-vars',
+      severity: 2,
+      line: i + 1,
+      message: `v${i} unused`,
+    })),
+  },
+  {
+    filePath: 'src/b.ts',
+    messages: [{ ruleId: 'eqeqeq', severity: 1, line: 3, message: 'use ===' }],
+  },
+];
+
+test('the default digest still caps a group, so the drill-down is what lists the rest', () => {
+  const out = digestOf({ 'eslint-report.json': eslintReport });
+  assert.match(out, /\(\+2 more\)/);
+  assert.doesNotMatch(out, /src\/a\.ts:8/);
+});
+
+test('--only <tool>:<rule> lists every finding of that rule, one per line, uncapped', () => {
+  const { stdout, status } = drillOf(
+    { 'eslint-report.json': eslintReport },
+    '--only',
+    'eslint:no-unused-vars'
+  );
+  assert.equal(status, 1);
+  assert.match(stdout, /^eslint no-unused-vars src\/a\.ts:8 error v7 unused$/m);
+  assert.doesNotMatch(stdout, /eqeqeq/);
+  assert.match(stdout, /^8 finding\(s\)$/m);
+});
+
+test('--file keeps only the findings in that file, across tools', () => {
+  const { stdout } = drillOf(
+    {
+      'eslint-report.json': eslintReport,
+      'prettier-report.json': { issues: ['src/b.ts', 'src/c.ts'] },
+    },
+    '--file',
+    'src/b.ts'
+  );
+  assert.match(stdout, /^eslint eqeqeq src\/b\.ts:3 warn use ===$/m);
+  assert.match(stdout, /^prettier format src\/b\.ts$/m);
+  assert.doesNotMatch(stdout, /src\/a\.ts|src\/c\.ts/);
+});
+
+test('a filter that matches nothing exits 0 with a zero count', () => {
+  const { stdout, status } = drillOf({ 'eslint-report.json': eslintReport }, '--only', 'knip');
+  assert.equal(status, 0);
+  assert.match(stdout, /^0 finding\(s\)$/m);
+});
+
+test('--only npm gives bump the version fields of every package that is not ok', () => {
+  const { stdout } = drillOf(
+    {
+      'npm-report.json': {
+        packages: [
+          { name: 'left', flags: ['ok'], current: '1.0.0', latest: '1.0.0' },
+          {
+            name: 'react',
+            flags: ['outdated'],
+            current: '18.2.0',
+            wanted: '18.2.0',
+            latestInMajor: '18.3.1',
+            latest: '19.1.0',
+            majorBump: true,
+            repository: 'https://github.com/facebook/react',
+          },
+        ],
+      },
+    },
+    '--only',
+    'npm'
+  );
+  assert.match(
+    stdout,
+    /^npm outdated react majorBump current=18\.2\.0 wanted=18\.2\.0 latestInMajor=18\.3\.1 latest=19\.1\.0 repository=https:\/\/github\.com\/facebook\/react$/m
+  );
+  assert.doesNotMatch(stdout, /left/);
+});
+
+test('--only scan reads scan-report.json, with its status, fix floor and install path', () => {
+  const { stdout, status } = drillOf(
+    {
+      'npm-report.json': { packages: [] },
+      'scan-report.json': {
+        status: 'findings',
+        adapter: 'osv',
+        findings: [
+          {
+            package: 'minimist',
+            version: '1.2.0',
+            id: 'GHSA-xxxx',
+            severity: 'critical',
+            fixVersion: '1.2.6',
+            dev: true,
+            via: [{ manifest: 'package.json', direct: 'mkdirp', parent: 'mkdirp' }],
+            url: 'https://osv.dev/GHSA-xxxx',
+          },
+        ],
+      },
+    },
+    '--only',
+    'scan'
+  );
+  assert.equal(status, 1);
+  assert.match(stdout, /^scan status=findings$/m);
+  assert.match(
+    stdout,
+    /^scan critical minimist@1\.2\.0 GHSA-xxxx fix=1\.2\.6 dev via=package\.json:mkdirp>mkdirp https:\/\/osv\.dev\/GHSA-xxxx$/m
+  );
+});
+
+test('the default digest ignores scan-report.json', () => {
+  const out = digestOf({
+    'npm-report.json': { packages: [] },
+    'scan-report.json': {
+      status: 'findings',
+      findings: [{ package: 'x', version: '1', id: 'A', severity: 'high' }],
+    },
+  });
+  assert.doesNotMatch(out, /scan|GHSA|\bA\b/i);
+});
+
+test('an ok package is never a finding, but --file shows its versions for a transitive fix', () => {
+  const reports = {
+    'npm-report.json': {
+      packages: [
+        {
+          name: 'mkdirp',
+          flags: ['ok'],
+          current: '0.5.6',
+          latestInMajor: '0.5.6',
+          latest: '3.0.1',
+        },
+      ],
+    },
+  };
+  const all = drillOf(reports, '--flat');
+  assert.equal(all.status, 0);
+  assert.doesNotMatch(all.stdout, /mkdirp/);
+  const one = drillOf(reports, '--only', 'npm', '--file', 'mkdirp');
+  assert.equal(one.status, 0);
+  assert.match(one.stdout, /^npm ok mkdirp current=0\.5\.6 latestInMajor=0\.5\.6 latest=3\.0\.1$/m);
+});

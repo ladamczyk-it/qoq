@@ -14,8 +14,9 @@ dirty tree. This isn't a warning to proceed past.
 
 The planning phase **writes nothing** — not the tree, not a patch file. It works
 out what's outdated with `npx qoq npm --json` (an explicit tool name skips the
-check's throttle; the result is `npm-report.json` in the record's report directory, read with
-the Read tool, never an inline `node -e`), groups minor and
+check's throttle), reads it through cli.yaml's `drill` form as `--only npm`
+(one line per package that isn't `ok`, with every version field below; never
+the report itself, never an inline `node -e`), groups minor and
 patch bumps, and plans **at most one major step per package**. Majors (and any
 package queued from a previous round's failure) get a `qoq-bumper` dispatch,
 which is the analysis itself and has to happen before the choice. Send every
@@ -47,7 +48,9 @@ when it's on.
 
 With it on, `npx qoq scan --json` writes `scan-report.json` to the same
 directory: known vulnerabilities in the lockfile, from OSV. Exit `1` only means a
-finding reached `scan.failOn`, so read the report, not the exit code. A package
+finding reached `scan.failOn`, so read the `drill` form's `--only scan` lines, not
+the exit code: its first line is the status, then one line per finding with its
+`fixVersion`, `dev` and `via` as `manifest:direct>parent`. A package
 that's vulnerable joins the plan even when `npm-report.json` flags it `ok`. One
 entry per package, whichever report raised it.
 
@@ -78,7 +81,8 @@ the run.
 
 `via` names each way the vulnerable package is installed: `manifest` declares
 `direct`, and `parent` requires the vulnerable package. What's newer comes from
-`npm-report.json`; never re-query it. `npm view` is only for what the report
+`--only npm --file <direct>`, which shows a package even when it's `ok`; never
+re-query it. `npm view` is only for what the report
 can't hold: the range a given release declares. Try, in order:
 
 1. **Bump `via.direct`**, in the `manifest` that declares it. A major goes to
@@ -140,11 +144,14 @@ build             →  green
 and all. In that order, cheapest signal first, so a formatting-level break
 doesn't cost a full suite run.
 
-**Green means no worse than the baseline.** Before the first patch, run the
-check once (cli.yaml's `check` form, nothing fixed) and keep its findings as the
-baseline: tool, rule, file. After each patch, `qoq fix` runs as always, but its
-loop acts only on findings the baseline doesn't have, and it passes when none
-are left. A baseline finding is never fixed here: it isn't the patch's, and
+**Green means no worse than the baseline.** Before the first patch, run cli.yaml's
+`baseline` form once with `--baseline-init`, nothing fixed: it writes the
+findings as tool, rule, file. After each patch, `qoq fix` runs its loop on the
+`baseline` form with `--baseline`, which prints only what the baseline doesn't
+have and passes when nothing is new. Exit 2 there with "no baseline" means the
+patch upgraded `@ladamczyk/qoq-cli` and took the file with it: stop and say so,
+because a fresh baseline would hide that patch's own findings. Delete the file
+when the run ends. A baseline finding is never fixed here: it isn't the patch's, and
 fixing it mixes unrelated edits into the patch. List the baseline once, in the
 final report. `test` and `build` get no baseline: either one red before the
 first patch → stop and say so, the same as a dirty tree.
