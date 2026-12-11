@@ -168,7 +168,7 @@ flowchart TD
         C00 -->|yes| C0{"reports current, **and** the marker<br/>says the same mode + script<br/>wrote them?"}
         C0 -->|"no"| RUN["empty the report files<br/>*a tool the script skips leaves no<br/>stale report behind*<br/>build first if the CLI is a symlink<br/>then `npm run qoq:check -- --json`<br/>*the project's flags hold*<br/>**with --skip-knip:** `npx qoq staged<br/>--json --skip-knip --skip-npm<br/>&lt;its flags&gt; &lt;files&gt;` instead<br/>*a ticket pays for its files only;<br/>qoq-cli below 6.4.1 → no verdict, upgrade*"]
         C0 -->|"yes"| DIG
-        RUN -->|"exit 0 or 1"| DIG["the digest, first line quoting<br/>the script that ran<br/>*never the raw reports*"]
+        RUN -->|"exit 0 or 1"| DIG["the digest, first line quoting<br/>the script that ran<br/>*never the raw reports — a capped group<br/>or a line number comes from<br/>`summarize.mjs --only` / `--file`*"]
         RUN -->|"crash, failed build"| NOV(["**exit 2: no verdict**<br/>partial digest under a ⚠ header<br/>*never PASS — nor is any exit but<br/>0 or 3: 1 is node failing to start it*"])
     end
 
@@ -229,14 +229,14 @@ flowchart TD
     LENSQ -->|missing| LENSASK(["**ASK THE USER** — before the<br/>green base, while a re-run is free.<br/>install &amp; re-run *(recommended)*,<br/>or proceed on 3 of 4 — assessment 4<br/>then runs with no counterweight"])
     LENSASK -.->|install| LENSSTOP(["**stop** — install, re-run.<br/>*nothing to clean up first*"])
     LENSASK -.->|proceed| GB
-    GB["dispatch **qoq fix** —<br/>establish a green base"]
+    GB["dispatch **qoq-refactorer** (Sonnet, unnamed)<br/>*(scope · interactive or auto · skill + record<br/>paths · ponytail resolved?)* — it runs<br/>**qoq fix** for a green base. *this thread<br/>only asks, dispatches and resumes*"]
     GB --> GBQ{"green?"}
     GBQ -->|no| GBSTOP(["**stop** — nothing to refactor<br/>against a red base"])
     GBQ -->|yes| SEQ
 
     SEQ["**one at a time, in order** — each<br/>waits for the last to return, no<br/>background dispatch<br/>1. JSCPD — honest read<br/>2. this project's own conventions<br/>3. ponytail<br/>4. design — **qoq-designer**<br/>*--decisions auto runs all four too —<br/>it changes who decides, not what runs.<br/>each reported: findings · none · skipped*"]
-    SEQ --> ASSESS["run assessment *N*"]
-    ASSESS -.->|"3 only"| LENS["dispatch **ponytail-review** under the<br/>name the list gave it, verbatim — bare<br/>(project) or **plugin:** prefixed, which<br/>do not resolve interchangeably.<br/>declined above = skipped, and named<br/>in the final summary"]
+    SEQ --> ASSESS["assessment *N* — 1–3 in the refactorer,<br/>4 on this thread"]
+    ASSESS -.->|"3 only"| LENS["**ponytail-review**, preloaded into the<br/>refactorer (`skills:`), else its Skill tool.<br/>declined above = skipped, and named<br/>in the final summary"]
     LENS -.-> AQ
     ASSESS -.->|"4 only"| DSGN["dispatch **qoq-designer** (Sonnet)<br/>*(scope, project root)*"]
 
@@ -249,15 +249,15 @@ flowchart TD
     end
 
     DSGN --> DSTACK
-    DOUT --> DREAD["**caller** opens only the asset files<br/>named — the deep stack-idiomatic write-up,<br/>before/after, and when it's wrong"]
+    DOUT --> DREAD["**the refactorer, resumed** with the designer's<br/>return, opens only the asset files named for<br/>what it applies — the deep stack-idiomatic<br/>write-up, before/after, and when it's wrong"]
     DREAD -.-> AQ
     ASSESS --> AQ{"findings?"}
     AQ -->|none| NEXT
     AQ -->|yes| ACC["**through code-conventions.md first** —<br/>ponytail's deletions included. a comment<br/>older than the run goes only if false or now<br/>carried by a name/type/test, quoted verbatim<br/>with why. *under --decisions auto it is<br/>never removed — an advisory*"]
-    ACC --> APPR(["**ASK THE USER**<br/>apply these?"])
+    ACC --> APPR(["**ASK THE USER**<br/>apply these?<br/>*the refactorer returned status: question;<br/>auto: mechanical applied, rest advisories*"])
     APPR -.->|no| NEXT
-    APPR -.->|yes| APPLY["apply the fixes"]
-    APPLY --> REGREEN["dispatch **qoq fix**<br/>re-green before the next one"]
+    APPR -.->|yes| APPLY["**resume the refactorer** with the<br/>answer — it applies the fixes"]
+    APPLY --> REGREEN["it runs **qoq fix**<br/>re-green before the next one"]
     REGREEN --> NEXT{"assessments left?"}
     NEXT -->|yes| ASSESS
     NEXT -->|no| RDONE(["**done** — what each<br/>assessment changed"])
@@ -267,8 +267,8 @@ flowchart TD
     classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
 
     class APPR,LENSASK user
-    class GB,REGREEN,LENS skill
-    class DSGN agent
+    class REGREEN,LENS skill
+    class DSGN,GB,APPLY agent
 ```
 
 ---
@@ -279,11 +279,11 @@ flowchart TD
 flowchart TD
     CLEAN{"worktree<br/>clean?"}
     CLEAN -->|no| BSTOP(["**stop** — commit or<br/>stash first"])
-    CLEAN -->|yes| PLAN["**impact analysis** — what's outdated<br/>*(`npx qoq npm --json` →<br/>`@ladamczyk/outdated` report:<br/>majorBump, latestInMajor, deprecated,<br/>stale, blocked, repository)*, minor/patch grouped,<br/>**one major step per package**<br/>*(nothing written, no patches yet)*"]
+    CLEAN -->|yes| PLAN["**impact analysis** — what's outdated<br/>*(`npx qoq npm --json`, read as<br/>`summarize.mjs --only npm` lines:<br/>majorBump, latestInMajor, deprecated,<br/>stale, blocked, repository)*, minor/patch grouped,<br/>**one major step per package**<br/>*(nothing written, no patches yet)*"]
     PLAN --> SCANQ{"scan on?<br/>*--scan, or qoq.config<br/>future.unstable_skill_bump_with_scan*"}
     SCANQ -->|"no — the default"| SCANOFF["one plan line: **scan off**,<br/>how to turn it on.<br/>*no transitive fixes, no overrides,<br/>no re-scan — never shown as clean*"]
     SCANOFF --> MAJ
-    SCANQ -->|yes| SCAN["**what's vulnerable** — `npx qoq scan --json`<br/>*(OSV: severity, fixVersion, dev, via)*<br/>vulnerable joins the plan even if not outdated,<br/>**fixVersion is the floor**<br/>*skipped / inconclusive → one line,<br/>never shown as clean*"]
+    SCANQ -->|yes| SCAN["**what's vulnerable** — `npx qoq scan --json`,<br/>read as `summarize.mjs --only scan` lines<br/>*(OSV: severity, fixVersion, dev, via)*<br/>vulnerable joins the plan even if not outdated,<br/>**fixVersion is the floor**<br/>*skipped / inconclusive → one line,<br/>never shown as clean*"]
     SCAN --> TRANS{"transitive?<br/>*(via has a parent)*"}
     TRANS -->|no| MAJ
     TRANS -->|yes| TPAR{"a release of **via.direct**<br/>pulls in ≥ fixVersion?<br/>*(latestInMajor, its range checked by npm view —<br/>provable only when direct is the parent;<br/>else unproven latestInMajor/latest)*"}
@@ -314,11 +314,11 @@ flowchart TD
 
     BAPPR -.->|"nothing picked"| BSTOP
     BAPPR -.->|"the chosen set"| MAKE["**now** write the git patches —<br/>one per bump or picked override,<br/>selected only<br/>*`package.json` only — never<br/>the lockfile*"]
-    MAKE --> BBASE["**baseline** — one check, nothing fixed<br/>*test or build already red → stop*"]
+    MAKE --> BBASE["**baseline** — `check.mjs --baseline-init`,<br/>nothing fixed: tool · rule · file<br/>*test or build already red → stop*"]
     BBASE --> BAPPLY
 
     BAPPLY["apply next patch<br/>+ reinstall<br/>*the install alone regenerates<br/>the lockfile; a failed install<br/>is a failed patch*"]
-    BAPPLY --> BVAL["**validate** — all three, in order<br/>`qoq fix` · `test` full suite · `build`<br/>*(commands from the record;<br/>fix acts only on findings<br/>not in the baseline)*"]
+    BAPPLY --> BVAL["**validate** — all three, in order<br/>`qoq fix` · `test` full suite · `build`<br/>*(commands from the record;<br/>fix runs `check.mjs --baseline`, which<br/>prints only findings not in it —<br/>baseline gone (a qoq-cli patch) → stop)*"]
     BVAL -->|passes| PREF["**qoq refactor --decisions auto**<br/>scope = this patch's files —<br/>*applies the safe tier,<br/>advises the rest*"]
     PREF -->|"changed nothing"| BMORE{"patches left?"}
     PREF -->|"changed something"| BREVAL["**re-validate** — test + build<br/>*(the refactor's own fix already ran)*"]
@@ -515,7 +515,7 @@ flowchart TD
     ECRIT -->|"no — prose, a title"| ECASK(["**ASK THE USER** for the assertions,<br/>quoted, all tickets in one question,<br/>before anything dispatches.<br/>*never infer them — an invented criterion<br/>is a bar the ticket sets for itself*"])
     ECASK -.-> ELOAD
     ECRIT -->|yes| ELOAD
-    ELOAD["**load the plan, fresh from disk**<br/>every time, resume or not: index.md,<br/>then the next milestone's file only<br/>*(./plans/[plan]/ — imported or not,<br/>nothing below knows the difference)*"]
+    ELOAD["**load the plan, fresh from disk**<br/>every time, resume or not: index.md's header,<br/>then `ticket-brief.mjs` — next milestone,<br/>ticket status, the next brief; no Logs<br/>*(./plans/[plan]/ — imported or not,<br/>nothing below knows the difference)*"]
     ELOAD --> ELEGACY{"a bare<br/>plans/[name].md?"}
     ELEGACY -->|yes| ELSTOP(["**stop** — the single-file layout,<br/>no longer run. name it; not converted"])
     ELEGACY -->|"no — a directory"| EREPO{"plan dir inside<br/>$CLAUDE_PROJECT_DIR?"}
@@ -556,7 +556,7 @@ flowchart TD
         T2 --> T3{"criteria<br/>left?"}
         T3 -->|"yes — one vertical slice<br/>at a time"| T1
         T3 -->|no| TADD["may **add** cases per tdd + test-conventions.md.<br/>**never change what a green assertion<br/>expects on your own judgment** — that is a<br/>hand-back with the criterion quoted.<br/>*a Gate 2 rejection is the one exception,<br/>and only for the assertions it cites*"]
-        TADD --> T4["**prove it runs** — the project's<br/>own `test:one` + `build` — digest on:<br/>a stderr entry not in `baseline.json`<br/>is red — then<br/>`npx qoq staged --skip-knip` over its files,<br/>**read whole** — findings print per tool,<br/>the closing summary doesn't repeat them<br/>*scoped and report-less: the<br/>digest and the gate stay<br/>with the caller*"]
+        TADD --> T4["**prove it runs** — the project's<br/>own `test:one` + `build` — digest on:<br/>a stderr entry `stderr-new.mjs` calls<br/>new against `baseline.json` is red — then<br/>`npx qoq staged --skip-knip` over its files,<br/>**read whole** — findings print per tool,<br/>the closing summary doesn't repeat them<br/>*scoped and report-less: the<br/>digest and the gate stay<br/>with the caller*"]
         T4 -->|"red, budget left"| T2
         T4 -->|"can't finish — budget spent, wrong<br/>Contract, unassertable criterion"| THAND(["**`status: handoff`** + `blocker` verbatim<br/>+ `blocker_category`, `files` on disk.<br/>*missing either → resumed once to<br/>give both, no attempt spent*.<br/>never narrow the ticket,<br/>never weaken the gate"])
         T4 -->|"green"| TRET["**`status: green`** — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `advisories`"]
@@ -603,8 +603,8 @@ flowchart TD
     EBLOCK -->|"**failure** — nothing delivered it<br/>*(the only thing that earns a split)*"| EREC
     EREC --> EMORE{"tickets left in<br/>the milestone?"}
     EMORE -->|yes| EWAVE
-    EMORE -->|no| EMGATE["**milestone 1 — qoq refactor --decisions auto**<br/>over the union of every ticket's files —<br/>**the whole refactor.md run**: green base,<br/>A1–A4, qoq-designer dispatched. *reading<br/>the union yourself is a skipped gate.*<br/>Gate evidence records each assessment.<br/>*the specs are in that union, so cross-ticket<br/>setup duplication and one boundary mocked<br/>three ways are already A2–A4's job<br/>(JSCPD skips specs) — no third gate*<br/>**its green base is a full qoq fix — knip on.**<br/>*first moment every consumer exists, so the<br/>first moment a dead-code finding is true*"]
-    EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**<br/>*digest on: a stderr entry not in<br/>`baseline-m‹N›.json` (one full run before<br/>the first ticket; old entries accepted,<br/>listed on Gate evidence) is red*"]
+    EMORE -->|no| EMGATE["**milestone 1 — qoq refactor --decisions auto**<br/>over the union of every ticket's files<br/>*(`ticket-brief.mjs --union`, from the commits)* —<br/>**the whole refactor.md run**: green base,<br/>A1–A4, qoq-designer dispatched. *reading<br/>the union yourself is a skipped gate.*<br/>Gate evidence records each assessment.<br/>*the specs are in that union, so cross-ticket<br/>setup duplication and one boundary mocked<br/>three ways are already A2–A4's job<br/>(JSCPD skips specs) — no third gate*<br/>**its green base is a full qoq fix — knip on.**<br/>*first moment every consumer exists, so the<br/>first moment a dead-code finding is true*"]
+    EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**<br/>*digest on: `stderr-new.mjs --accepted`<br/>against `baseline-m‹N›.json` (one full run before<br/>the first ticket); a NEW line is red,<br/>ACCEPTED ones go on Gate evidence*"]
     EMSUITE -->|red| ENEW
     EMSUITE -.->|"red twice"| EBISECT["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
     ENEW --> EWAVE
@@ -626,7 +626,8 @@ flowchart TD
     ERETQ -->|no| EARCH
     ERETQ -->|yes| ERET["**milestone retro** — qoq-retro at sonnet,<br/>cold, over the milestone file's Logs ·<br/>lessons typed **code · planning · skill**<br/>→ the file's ## Retro section.<br/>*proposals only: nothing applied mid-run*"]
     ERET --> EARCH
-    EARCH["**deliver with the evidence** — the refactor<br/>verdict and the suite result into the<br/>Outcome block at the top of the milestone<br/>file, not just 'green'. nothing moves:<br/>index row → delivered, later milestone<br/>files' Context updated"]
+    EARCH["**deliver with the evidence** — the refactor<br/>verdict and the suite result into the<br/>Outcome block at the top of the milestone<br/>file, not just 'green'. nothing moves:<br/>index row → delivered, later milestone<br/>files' Context updated, then the plan files<br/>committed: `docs(plan): deliver M‹N›`"]
+    EARCH -.->|"hook: context ≥ 70% of the<br/>auto-compact window"| ECOMPACT(["**ASK once** — `/compact` now, then<br/>`/qoq execute` resumes from the files,<br/>or carry on (no re-ask this milestone).<br/>*same offer after a ticket commit;<br/>never mid-ticket or mid-gate*"])
     EARCH --> EMS{"milestones<br/>left?"}
     EMS -->|yes| EWAVE
     EMS -->|no| EFRQ{"any milestone<br/>had a retro?"}
@@ -647,7 +648,7 @@ flowchart TD
     classDef note fill:#f59e0b1f,stroke:#f59e0b,stroke-width:2px
 
     class EDEV,EGATE2,ERET agent
-    class EASK,EPERM,EIMP,ECASK,EDWALK,ESOFF,ESIGN,EUNRES,EFRET,EVIS user
+    class EASK,EPERM,EIMP,ECASK,EDWALK,ESOFF,ESIGN,EUNRES,EFRET,EVIS,ECOMPACT user
     class ETDDSTOP user
     class EBACK,EMGATE,EGATE,EDOC,ESH,ERV,ERVPLAN skill
     class CONTRA note

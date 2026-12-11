@@ -72,9 +72,12 @@ and a tool with no section in it didn't run. Stop and report:
 NO VERDICT — qoq CLI crashed (exit 2); eslint, knip have no report
 ```
 
-**Read the digest, never a raw report wholesale.** If one finding needs a line
-number, open that one report and read only that slice. Clone code is in no report;
-read it from the source files at the digest's line ranges.
+**Read the digest, never a raw report.** A group capped at "(+N more)", or a
+finding whose line you need, comes from cli.yaml's `drill` form:
+`--only eslint:no-unused-vars` or `--file src/a.ts` lists every match on its own
+line. A report is one minified line of JSON, so a "slice" of it is all of it.
+Clone code is in no report; read it from the source files at the drill form's
+line ranges.
 
 **The digest's first line quotes the script that ran.** A `--skip-<tool>` in it
 is the project's choice: carry it into the verdict like `(knip skipped)`.

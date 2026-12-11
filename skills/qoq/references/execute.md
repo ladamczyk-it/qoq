@@ -15,6 +15,7 @@ itself** — its whole job is dispatch, gates, status, and recording delivery.
 - [Report the outcome back, once per ticket](#report-the-outcome-back-once-per-ticket)
 - [Escalation](#escalation)
 - [The milestone gate](#the-milestone-gate)
+- [Context on a long run](#context-on-a-long-run)
 - [When the last milestone is delivered](#when-the-last-milestone-is-delivered)
 - [Setup](#setup)
 
@@ -52,10 +53,14 @@ the tracker. That is the only write, and it's a label, never a workflow column.
 state — an in-memory copy from earlier in the session goes stale the moment a
 ticket writes its commit hash back.
 
-Read `index.md` first: its header and its **Milestones** table, which says which
-milestone is next — the first row neither `delivered` nor `withdrawn` whose
-**Depends on** rows are all `delivered`. Then read **that milestone's file and
-nothing else of the plan**. A delivered milestone's file is history, and a later
+Read `index.md`'s header once per run. Then, before every ticket, run
+`node <skill>/scripts/ticket-brief.mjs plans/<plan>/`. It prints which milestone
+is next (the first row neither `delivered` nor `withdrawn` whose **Depends on**
+rows are all `delivered`), its tickets' status, and the next ticket's spec and
+the milestone's **Contracts**, as the plan has them. It never prints Logs or
+Execution blocks, which grow with every transition and aren't dispatch
+material. Read the milestone file itself only to write to it, and **nothing
+else of the plan**. A delivered milestone's file is history, and a later
 one's tickets are not this run's business until their turn; what an earlier
 milestone established reaches them through their own **Context**, written at
 delivery. The one exception is the end-of-plan pass, which reads every
@@ -166,10 +171,10 @@ Branch on the exit code:
 
 Every dispatch carries, verbatim:
 
-- the ticket's **id**, **Context**, **Files**, and **Acceptance criteria** —
-  never "see the plan", which resolves to nothing on the other side
-- the **milestone's `Contracts`**, verbatim — the shape its specs assert against.
-  `none` is a normal value and is worth passing as such.
+- the ticket's **id**, **Context**, **Files**, and **Acceptance criteria**, and
+  the **milestone's `Contracts`**: `ticket-brief.mjs`'s output from `next:` on,
+  pasted as is. Never "see the plan", which resolves to nothing on the other
+  side. A `Contracts` of `none` is a normal value and is passed as such.
 - the **record's path**, so the agent reads it rather than trusting a pasted copy
 - the **paths to `references/test-conventions.md` and
   `references/code-conventions.md`** in this skill — a subagent has no way to
@@ -444,10 +449,11 @@ which: the ticket is bad, or the session's own model is too small for it.
 
 When every ticket in a milestone is `done` or `blocked`:
 
-1. `qoq refactor --decisions auto <union of every ticket's files>` — the whole
+1. `qoq refactor --decisions auto <union of every ticket's files>`, the union
+   being `ticket-brief.mjs --union`'s output — the whole
    [refactor.md](refactor.md) procedure, not a reading of the files: its green
-   base, then assessments 1–4 in order, `qoq-designer` dispatched for the
-   fourth. A lead that reads the union itself and calls it clean has skipped
+   base and assessments 1–3 in `qoq-refactorer`, then `qoq-designer` for the
+   fourth, applied by the refactorer resumed. A lead that reads the union itself and calls it clean has skipped
    the gate. `--decisions auto` because nobody is watching — the safe tier is applied and
    everything shape-changing comes back as an advisory. The specs are in that
    union, so cross-ticket spec problems — duplicated setup across four tickets,
@@ -457,10 +463,10 @@ When every ticket in a milestone is `done` or `blocked`:
 2. The project's **full** build and test suite from the record — not the scoped
    variants a ticket gate uses. With the stderr digest on
    ([test-conventions.md](test-conventions.md#vitest-stderr-digest)), its report
-   is compared against `baseline-m<N>.json`. Before the milestone's first ticket
-   is dispatched, one full-suite run writes that file, and a resumed milestone
-   reuses it. Entries already in it are accepted without asking and listed on
-   **Gate evidence**. A new entry is red.
+   is compared against `baseline-m<N>.json` with `stderr-new.mjs --accepted`.
+   Before the milestone's first ticket is dispatched, one full-suite run writes
+   that file, and a resumed milestone reuses it. Its `ACCEPTED` lines are
+   accepted without asking and listed on **Gate evidence**. A `NEW` line is red.
 
 **This is where Knip runs, in full, and it is the first moment its answer is
 true.** Its green base is a plain `qoq fix` over the union — no `--skip-knip`,
@@ -531,6 +537,9 @@ Then **deliver**. Nothing moves: the milestone file stays where it is.
    milestone established, while it's still in front of you. A later milestone's
    run reads only its own file, so a decision this one made reaches it here or
    not at all.
+4. Commit the plan files on their own, `docs(plan): deliver M<N>`, with
+   `--no-verify` like a ticket commit. The delivery is then in git, and it's the
+   second boundary where the compact offer below can come.
 
 The milestone row goes `in-progress` when its first ticket dispatches, and the
 plan's status goes `complete` with the last row delivered.
@@ -542,6 +551,20 @@ plus the sheriff's and the reviewer's verdicts, each naming its engine when an
 lesson count on the **Retro** line when it ran.
 "Green" is a claim; "refactor clean, 412 passed / 0 failed" is evidence, and an
 Outcome block is read by people who can no longer see the run.
+
+## Context on a long run
+
+The plan files are the run's whole state, so a compaction loses nothing the run
+needs. When the plugin's hooks are on, a compacted session is pointed back at the
+plan and at `ticket-brief.mjs`, and a run resumes exactly as a new one would.
+
+After a ticket commit or a delivery commit, the plugin's hook may add a note that
+context is at N% of the auto-compact window. Ask the user once then: compact now
+(they type `/compact`, then `/qoq execute <plan>` resumes from the files) or
+carry on. On carry on, don't ask again until the next milestone is delivered;
+auto-compact covers the rest. On a feature plan the question goes to the chief of
+staff. Never offer it anywhere else: mid-ticket or mid-gate, a compaction drops
+the return or digest the next step acts on.
 
 ## When the last milestone is delivered
 

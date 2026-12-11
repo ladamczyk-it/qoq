@@ -17,6 +17,7 @@ note — it reads as current and nothing contradicts it.
 
 | Topic                                         | Spec                             |
 | --------------------------------------------- | -------------------------------- |
+| [Handoffs](#handoffs)                         | `references/cli.yaml`            |
 | [The discovery record](#the-discovery-record) | `references/discovery.md`        |
 | [`fix`](#fix)                                 | `references/fix.md`              |
 | [`refactor`](#refactor)                       | `references/refactor.md`         |
@@ -469,6 +470,58 @@ dearer fallback this rule exists to stop.
 "how the test command is derived" is the same duplication the record itself
 exists to prevent.
 
+## Handoffs
+
+**What crosses between a script, an agent and the main thread has one format per
+direction.** Scripts give agents plain text, one finding per line with a stable
+prefix (`tool rule location message`). Agents give the main thread their closing
+YAML block. JSON stays between machines: the CLI's reports, the discovery
+record, the check marker. The line format is the one a model reads without
+parsing, and Grep and Read's `offset`/`limit` can take part of it. JSON gives
+neither. A CLI report is one minified line, so "read only the slice you need"
+meant reading the whole file, and a capped digest group sent the fix loop there
+for every location it hid. The drill-down (`summarize.mjs --only`/`--file`)
+exists so nobody opens a report again.
+
+**Why a comparison is a script, never a read.** Three places used to diff two
+artifacts in the model's head: stderr entries against a baseline (developer,
+tester, the milestone gate), `bump`'s findings against its pre-patch check, and
+the next ticket against a milestone file whose Logs grow with every
+transition. Each rule was already stated exactly in prose, which made each one a
+script: `stderr-new.mjs`, `check.mjs --baseline`, `ticket-brief.mjs`. A
+mechanical diff done by a model costs both reports' tokens on every run and is
+the one kind of judgement nobody re-checks.
+
+**Why the bump baseline keys on tool, rule and file, and dies with the CLI.** A
+patch moves lines, so a line in the key would call every moved finding new. The
+file sits in the report dir with the rest of the CLI's output. A patch that
+upgrades `@ladamczyk/qoq-cli` replaces that directory, and the gate then refuses
+to run (no verdict) rather than take a new baseline, which would quietly bless
+that patch's own findings.
+
+**Why `--union` reads git, not the plan.** The milestone gate's scope is what
+the tickets changed. A developer's `files` can differ from the plan's **Files**
+list, and the commits are the only record that survives a compaction.
+
+**Why a green return is the block alone.** The main thread branches on the YAML
+and never acts on the prose ahead of it, but it carries that prose for the rest
+of a plan run. Prose stays where the next step reads it: a developer's handoff,
+which briefs the next tier, and a finding's own evidence fields.
+
+**Why the main thread is built to be compacted rather than kept small enough.**
+A plan run outlives any context window it starts in, and the model can't run
+`/compact` itself. So the files are the state and the context is a cache:
+`ticket-brief.mjs` rebuilds everything a dispatch needs, a `SessionStart` hook
+with matcher `compact` points a compacted session back at it, and a compaction
+anywhere loses nothing. The 70% offer is a courtesy on top of that, not what
+makes it safe. It fires only at a commit (a ticket's, or a milestone's delivery,
+which is committed for exactly this reason), the two moments with nothing in
+flight, and it is measured against the auto-compact window, not the model's full
+window, because on a 1M model 70% of the full window is past the point where
+auto-compact already ran. Hooks get no context figure, so it reads the last
+assistant turn's `usage` from the transcript, and anything it can't work out is
+silence: a missed offer costs nothing, a wrong one stops an unattended run.
+
 ## `fix`
 
 **Why it loops.** Fixes cascade: Prettier reformats a file and ESLint now has an
@@ -525,6 +578,16 @@ Dispatching an agent per finding costs more than the fix and blurs that
 attribution.
 
 ## `refactor`
+
+**Why assessments 1–3 and every apply run in `qoq-refactorer`.** At a milestone
+gate the refactor is the main thread's biggest read: the whole union of files
+three times over, plus `ponytail-review`'s text loaded again every milestone. In
+an agent none of it reaches the thread that has to carry the plan, and
+`ponytail-review` is preloaded once per dispatch with `skills:`. The approvals
+stay on the main thread, because a subagent can't ask, so the agent stops on
+each assessment's findings and is resumed with the answer. Assessment 4 stays a
+main-thread dispatch because agents can't dispatch agents. The designer's
+return goes to the refactorer, which reads the one write-up it applies.
 
 **Why assessment 4 is this skill's own agent rather than an external lens.** The
 general-purpose design-pattern reviewers teach the Java-shaped GoF forms, and a

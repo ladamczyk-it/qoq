@@ -65,7 +65,7 @@ mock — that's the one question scope forecloses. Failures in the baseline are 
 yours. Failures outside it are.
 
 When the stderr digest is on, compare the full suite's report against the
-baseline you were handed, per `test-conventions.md`. A new entry is yours, like a
+baseline you were handed with `stderr-new.mjs`, per `test-conventions.md`. A new entry is yours, like a
 new failure, and blocks `green` the same way.
 
 **Then the CLI's `scoped` run**, over exactly the specs you wrote. Your dispatch

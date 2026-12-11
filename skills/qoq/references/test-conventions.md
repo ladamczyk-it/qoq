@@ -65,11 +65,13 @@ against. Write it next to the report as `baseline.json`. `qoq execute` writes
 one per milestone instead, as `baseline-m<N>.json`. A `test:one` report covers
 only the files it ran.
 
-**New is what blocks.** Compare the latest report's `entries` against the
-baseline's. An entry is new when the first line of its `message` isn't in the
-baseline, or when its `files` list names a file that the matching baseline entry
-doesn't. A higher `count` alone isn't new, because more tests legitimately print
-more. Entries already in the baseline aren't yours. A new entry means the work
+**New is what blocks.** An entry is new when the first line of its `message`
+isn't in the baseline, or when its `files` list names a file that the matching
+baseline entry doesn't. A higher `count` alone isn't new, because more tests
+legitimately print more. Entries already in the baseline aren't yours.
+`node <skill>/scripts/stderr-new.mjs <baseline> <report>` applies that rule and
+prints only the new entries, exit 3 when there are any. Run it rather than
+reading the two reports: both are whole-run JSON, and the diff is mechanical. A new entry means the work
 isn't done: fix it before you report green, and if you can't, hand back with
 the entry quoted verbatim.
 

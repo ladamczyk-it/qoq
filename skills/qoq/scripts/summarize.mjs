@@ -5,10 +5,19 @@
 // agent should NEVER read them directly — it reads this digest instead, and
 // only drills into a specific raw report when a finding needs more detail.
 //
-// Usage:   node summarize.mjs <report-dir>
+// Usage:   node summarize.mjs <report-dir> [--only <tool>[:<rule>]] [--file <path>]
 //   <report-dir>  where `qoq --check --json` wrote its reports — the CLI's own
 //                 default (bin/report inside the package), unless a caller
 //                 overrode it with --output
+//   --only, --file  the drill-down: instead of the capped digest, every matching
+//                 finding on its own line, `tool rule location message`. It is
+//                 how an agent gets the line numbers a capped group hid without
+//                 opening a report, which is one minified line of JSON, so
+//                 reading "one slice" of it means reading all of it.
+//   --flat        the same lines for every finding, no filter: what check.mjs's
+//                 --baseline compares.
+//                 `--only npm` adds each package's version fields for `bump`;
+//                 `--only scan` reads scan-report.json, which the digest never does.
 //
 // Exit code: 0 when no findings, 1 when any tool reported findings, 2 on a
 // usage/parse error. The non-zero "findings" code lets a caller branch without
@@ -20,10 +29,23 @@ import { join, relative } from 'node:path';
 // Max instances listed per group before "(+N more)".
 const MAX = 6;
 
-const reportDir = process.argv.slice(2).find((a) => !a.startsWith('--'));
+const argv = process.argv.slice(2);
+const flag = (name) => {
+  const i = argv.indexOf(name);
+  return i === -1 ? undefined : argv[i + 1];
+};
+const only = flag('--only');
+const onlyFile = flag('--file');
+const reportDir = argv.find(
+  (a, i) => !a.startsWith('--') && !['--only', '--file'].includes(argv[i - 1])
+);
+const [onlyTool, onlyRule] = only ? [only.split(':')[0], only.split(':').slice(1).join(':')] : [];
+const drill = Boolean(only || onlyFile || argv.includes('--flat'));
 
-if (!reportDir) {
-  process.stderr.write('usage: summarize.mjs <report-dir>\n');
+if (!reportDir || (argv.includes('--only') && !only) || (argv.includes('--file') && !onlyFile)) {
+  process.stderr.write(
+    'usage: summarize.mjs <report-dir> [--only <tool>[:<rule>]] [--file <path>]\n'
+  );
   process.exit(2);
 }
 
@@ -103,12 +125,18 @@ const nameOf = (x) =>
 const sections = [];
 let totalFindings = 0;
 
+// Every finding again, uncapped, for the drill-down: one line each.
+const flat = [];
+const add = (tool, rule, loc, msg = '') =>
+  flat.push({ tool, rule: String(rule), loc: String(loc), msg });
+
 // ---------- Prettier ----------
 // Report is written by PrettierExecutor's JS-API path: { issues: string[] } —
 // the list of files that are not Prettier-formatted (relative paths).
 const prettier = read('prettier-report.json');
 if (prettier && !prettier.__parseError) {
   const files = (prettier.issues ?? []).map(rel);
+  files.forEach((f) => add('prettier', 'format', f));
   if (files.length) {
     totalFindings += files.length;
     sections.push(
@@ -158,6 +186,12 @@ if (Array.isArray(eslint)) {
       }
       g.locs.push(`${fp}:${m.line ?? '?'}`);
       byRule.set(rule, g);
+      add(
+        'eslint',
+        rule,
+        `${fp}:${m.line ?? '?'}`,
+        `${isErr ? 'error' : 'warn'}${canFix ? ' fixable' : ''} ${m.message ?? ''}`.trim()
+      );
     }
   }
   const total = errors + warnings;
@@ -252,6 +286,7 @@ if (knip && !knip.__parseError) {
     }
   }
   const present = Object.entries(cats).filter(([, v]) => v.length);
+  present.forEach(([k, v]) => v.forEach((x) => add('knip', k.replace(/ /g, '-'), x)));
   const count = present.reduce((n, [, v]) => n + v.length, 0);
   if (count) {
     totalFindings += count;
@@ -275,6 +310,16 @@ const jscpd = read('jscpd-report.json');
 if (jscpd && !jscpd.__parseError) {
   const dups = jscpd.clones ?? [];
   const pct = jscpd.percentage;
+  for (const d of dups) {
+    const a = d.firstFile ?? {};
+    const b = d.secondFile ?? {};
+    add(
+      'jscpd',
+      'clone',
+      `${rel(a.name)}:${a.start ?? '?'}-${a.end ?? '?'} <=> ${rel(b.name)}:${b.start ?? '?'}-${b.end ?? '?'}`,
+      `${d.lines ?? '?'} lines, ${d.format ?? '?'}`
+    );
+  }
   if (dups.length) {
     totalFindings += dups.length;
     const pctStr = typeof pct === 'number' ? `${pct.toFixed(2)}% duplication` : 'duplication';
@@ -302,6 +347,31 @@ if (jscpd && !jscpd.__parseError) {
 const npm = read('npm-report.json');
 if (npm && !npm.__parseError) {
   const pkgs = (npm.packages ?? []).filter((p) => !p.flags?.includes('ok'));
+  // The fields `bump` plans from, so it never reads the report itself.
+  const fields = [
+    'current',
+    'wanted',
+    'latestInMajor',
+    'latest',
+    'deprecated',
+    'lastPublish',
+    'latestNode',
+    'unknown',
+    'repository',
+  ];
+  // An ok package is no finding, but bump needs its versions when a scan names it
+  // as `via.direct`: `--file <name>` shows it, and nothing else does.
+  for (const p of npm.packages ?? []) {
+    const kv = fields
+      .filter((k) => p[k] !== undefined && p[k] !== null && p[k] !== '')
+      .map((k) => `${k}=${typeof p[k] === 'object' ? (p[k].url ?? JSON.stringify(p[k])) : p[k]}`);
+    add(
+      'npm',
+      (p.flags ?? []).join(','),
+      p.name,
+      [p.majorBump ? 'majorBump' : '', ...kv].filter(Boolean).join(' ')
+    );
+  }
   const has = (flag) => pkgs.filter((p) => p.flags?.includes(flag));
   const upgrade = (p) => `${p.name} ${p.current}->${p.latest}`;
   const outdated = has('outdated');
@@ -358,6 +428,12 @@ if (Array.isArray(stylelint)) {
       }
       g.locs.push(`${fp}:${w.line ?? '?'}`);
       byRule.set(w.rule, g);
+      add(
+        'stylelint',
+        w.rule,
+        `${fp}:${w.line ?? '?'}`,
+        `${isErr ? 'error' : 'warn'}${w.fixable ? ' fixable' : ''} ${w.text ?? ''}`.trim()
+      );
     }
   }
   const warnings = count - errors;
@@ -390,6 +466,7 @@ if (structurelint && !structurelint.__parseError) {
     g.count++;
     g.locs.push(v.path ? rel(v.path) : '(root)');
     byType.set(type, g);
+    add('structurelint', type, v.path ? rel(v.path) : '(root)', v.message ?? '');
   }
   if (violations.length) {
     totalFindings += violations.length;
@@ -431,10 +508,19 @@ if (skillslint && !skillslint.__parseError) {
       }
       g.locs.push(`${fp}:${m.line ?? '?'}`);
       byRule.set(rule, g);
+      add(
+        'skillslint',
+        rule,
+        `${fp}:${m.line ?? '?'}`,
+        `${isErr ? 'error' : 'warn'} ${m.message ?? ''}`.trim()
+      );
     }
   }
   const textTotal = textErrors + textWarnings;
   const failingSkills = (skillslint.skills ?? []).filter((s) => !s.passed);
+  failingSkills.forEach((s) =>
+    add('skillslint', 'below-threshold', `/${s.name}`, `overall ${s.scores?.overall ?? '?'}`)
+  );
   const count = textTotal + failingSkills.length;
   if (count) {
     totalFindings += count;
@@ -484,6 +570,12 @@ if (justifyDisable && !justifyDisable.__parseError) {
     }
     g.locs.push(`${rel(v.path)}:${v.line ?? '?'}`);
     byRule.set(v.rule, g);
+    add(
+      'justify-disable',
+      v.rule,
+      `${rel(v.path)}:${v.line ?? '?'}`,
+      `${isErr ? 'error' : 'warn'} ${v.message ?? ''}`.trim()
+    );
   }
   if (violations.length) {
     // Warns count too, on purpose: the severity knob is the user's choice of how loud, and `/qoq fix` is meant to work warn findings as well.
@@ -501,6 +593,64 @@ if (justifyDisable && !justifyDisable.__parseError) {
   }
 } else if (justifyDisable?.__parseError) {
   sections.push(`JUSTIFY-DISABLE  ⚠ could not parse report: ${justifyDisable.__parseError}`);
+}
+
+// ---------- Drill-down ----------
+if (drill) {
+  const scanLines = [];
+  if (onlyTool === 'scan') {
+    // Read only on request: scan is a separate subcommand, never part of --check.
+    const scan = read('scan-report.json');
+    if (scan?.__parseError) {
+      process.stderr.write(`⚠ could not parse scan-report.json: ${scan.__parseError}\n`);
+      process.exit(2);
+    }
+    if (scan) {
+      const reason = scan.reason ? ` reason=${scan.reason}` : '';
+      scanLines.push(`scan status=${scan.status}${reason}`);
+      for (const f of scan.findings ?? []) {
+        const via = (f.via ?? [])
+          .map((v) => [`${v.manifest}:${v.direct}`, v.parent].filter(Boolean).join('>'))
+          .join(',');
+        add(
+          'scan',
+          f.severity,
+          `${f.package}@${f.version}`,
+          [
+            f.id,
+            `fix=${f.fixVersion ?? 'none'}`,
+            f.dev ? 'dev' : '',
+            via ? `via=${via}` : '',
+            f.url ?? '',
+          ]
+            .filter(Boolean)
+            .join(' ')
+        );
+      }
+    }
+  }
+  if (reportsFound === 0) {
+    process.stderr.write(`No *-report.json found in ${reportDir}.\n`);
+    process.exit(2);
+  }
+  const hits = flat.filter(
+    (f) =>
+      (f.rule !== 'ok' || onlyRule === 'ok' || f.loc === onlyFile) &&
+      (!onlyTool || f.tool === onlyTool) &&
+      (!onlyRule || f.rule === onlyRule) &&
+      (!onlyFile ||
+        f.loc === onlyFile ||
+        f.loc.startsWith(`${onlyFile}:`) ||
+        f.loc.includes(` ${onlyFile}:`) ||
+        f.loc.includes(`(${onlyFile})`))
+  );
+  const out = [
+    ...scanLines,
+    ...hits.map((f) => [f.tool, f.rule, f.loc, f.msg].filter(Boolean).join(' ')),
+  ];
+  const findings = hits.filter((f) => f.rule !== 'ok').length;
+  process.stdout.write(`${out.join('\n')}${out.length ? '\n' : ''}${findings} finding(s)\n`);
+  process.exit(findings ? 1 : 0);
 }
 
 if (reportsFound === 0) {
