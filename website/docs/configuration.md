@@ -101,6 +101,8 @@ The dependency check of `qoq --check` is [Outdated](https://outdated.adamczyk.ov
 
 Execution respects your `.prettierignore`.
 
+When running `qoq staged [files...]`, staged files narrow `prettier.sources` rather than widening it: staged paths are intersected with the expanded `prettier.sources` (or `[srcPath]` by default), so a staged file outside `sources` — such as a root `qoq.config.ts` when `sources` is `['./src']` — is skipped rather than failing a pre-commit hook that a full `qoq --check` passes. This matches how ESLint's `files` and Stylelint's glob already scope staged runs.
+
 ## JSCPD
 
 ```js

@@ -23,7 +23,7 @@ flowchart TD
     EARG --> ESRC{"--source"}
     ESRC -->|"jira / linear / trello"| EIMP["<b>import</b> — ask which epic/milestone/list,<br/>read it and its tickets into a plan directory,<br/>then continue as if it had always existed"]
     EIMP --> ELOAD
-    ESRC -->|"local (default)"| ELOAD["<b>load the plan, fresh from disk</b><br/>index.md, then the next<br/>milestone's file only"]
+    ESRC -->|"local (default)"| ELOAD["<b>load the plan, fresh from disk</b><br/>index.md's header, then <b>ticket-brief.mjs</b> —<br/>next milestone, statuses, next brief; no Logs"]
     ELOAD --> EDRAFT{"Plan status<br/>approved?"}
     EDRAFT -->|draft| EBACK["back to <b>qoq plan</b> —<br/>it was never signed off"]
     EDRAFT -->|approved| EPROG{"any ticket<br/>in-progress?"}
@@ -48,13 +48,13 @@ flowchart TD
 
     subgraph EDEV["qoq-developer flow — tdd: red → green"]
         direction TB
-        T1["<b>red</b> — one criterion at a time:<br/>a failing assertion, proved red"]
+        T1["<b>red</b> — one criterion at a time:<br/>a failing assertion, proved red<br/><i>digest on: save `baseline.json` first</i>"]
         T1 --> T2["<b>green</b> — the minimum that<br/>turns it green, then the next"]
-        T2 --> T4["<b>prove it</b> — the project's own `test:one`<br/>+ `build`, then <b>npx qoq staged --skip-knip</b><br/>over the files it touched"]
+        T2 --> T4["<b>prove it</b> — the project's own `test:one`<br/>+ `build` <i>(digest on: `stderr-new.mjs` clean)</i>,<br/>then <b>npx qoq staged --skip-knip</b><br/>over the files it touched"]
         T4 -->|"red"| T5{"3 attempts<br/>spent?"}
         T5 -->|no| T2
         T5 -->|"yes"| THAND(["<b>handoff report</b> —<br/>never narrow the ticket,<br/>never weaken the gate"])
-        T4 -->|"green"| TRET["hand back: <b>every file changed</b>"]
+        T4 -->|"green"| TRET["hand back: <b>YAML block only</b><br/><i>every file changed, spec + source</i>"]
     end
 
     EDISP --> T1
@@ -71,13 +71,14 @@ flowchart TD
     EBLOCK --> EREC
     EREC --> EMORE{"tickets left in<br/>the milestone?"}
     EMORE -->|yes| EWAVE
-    EMORE -->|no| EMGATE["<b>milestone gate</b><br/>qoq refactor --decisions auto over every<br/>file the milestone's tickets touched<br/><i>(its green base is a full qoq fix — Knip on)</i>,<br/>then the <b>full</b> suite + build"]
+    EMORE -->|no| EMGATE["<b>milestone gate</b><br/>qoq refactor --decisions auto over<br/>`ticket-brief.mjs --union` <i>(in qoq-refactorer +<br/>qoq-designer; green base has Knip on)</i>,<br/>then <b>full</b> suite + build <i>(digest on:<br/>`stderr-new.mjs --accepted` vs `baseline-m&lt;N&gt;.json`)</i>"]
     EMGATE -->|red| ENEW["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
     ENEW --> EWAVE
     EMGATE -->|green| ESH["<b>sheriff → review → visual sign-off</b><br/>security sweep · two-axis review <i>(or agy via config)</i> ·<br/>screenshots at judged widths if Visual sign-off isn't no (stops on review pages)"]
     ESH -->|red| ENEW
     ESH -->|green| EDOCS["<b>document</b> — only with docs on<br/>qoq-scribe in plan mode, then a<br/>docs(m&lt;N&gt;) commit<br/><i>never stops the run</i>"]
-    EDOCS --> EARCH["<b>deliver</b> — retro if retried · Outcome block<br/>on the milestone file · index row delivered ·<br/>later Context updated ·<br/><b>gate evidence, not 'green'</b>"]
+    EDOCS --> EARCH["<b>deliver</b> — retro if retried · Outcome block<br/>on the milestone file · index row delivered ·<br/>later Context updated · commit<br/>`docs(plan): deliver M&lt;N&gt;` (--no-verify)"]
+    EARCH -.->|"hook: context ≥ 70% of<br/>auto-compact window"| ECOMPACT(["<b>ASK once</b> — `/compact` now,<br/>then `/qoq execute` resumes from disk,<br/>or carry on <i>(also after a ticket commit)</i>"])
     EARCH --> EMS{"milestones<br/>left?"}
     EMS -->|yes| EWAVE
     EMS -->|no| EFIN(["<b>done</b> — plan delivered"])
@@ -87,7 +88,7 @@ flowchart TD
     classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
 
     class EDEV,EREV,ESH agent
-    class EASK,EUASK user
+    class EASK,EUASK,ECOMPACT user
     class EBACK,EMGATE,EGATE skill
 ```
 
@@ -107,7 +108,7 @@ Installed as the Claude Code plugin, qoq also shows the run's progress in a band
 
 **Load the plan fresh from disk every time**, resume or not: the files are the state, and an in-memory copy from earlier in the session goes stale the moment a ticket writes its commit hash back.
 
-- `index.md` is read first: its header and its **Milestones** table, which says which milestone is next — the first row neither `delivered` nor `withdrawn` whose **Depends on** rows are all `delivered`. Then **that milestone's file and nothing else of the plan**: a delivered milestone's file is history, and a later one's tickets aren't this run's business until their turn. What an earlier milestone established reaches them through their own **Context**, written at delivery. The one exception is the end-of-plan pass, which reads every milestone's **Outcome** block.
+- `index.md`'s header is read once per run. Then, before every ticket, `execute` runs `node <skill>/scripts/ticket-brief.mjs plans/<plan>/`: it prints which milestone is next — the first row neither `delivered` nor `withdrawn` whose **Depends on** rows are all `delivered` — its tickets' status, and the next ticket's spec plus the milestone's **Contracts** verbatim, omitting growing `Log` and `Execution` blocks. The milestone file itself is read only when writing to it, and **nothing else of the plan** is loaded: a delivered milestone's file is history, and a later one's tickets aren't this run's business until their turn. What an earlier milestone established reaches them through their own **Context**, written at delivery. The one exception is the end-of-plan pass, which reads every milestone's **Outcome** block.
 
 - **A plan with a `Feature` header line** is one repo's share of a [cross-repo feature](./plan.md#a-repos-share-of-a-feature). The cross-repo answer comes from `qoq`'s `scripts/feature-status.mjs`, and its `next` entry for this repo is the next milestone. A `<repo>:M<N>` dependency, or a master milestone that hasn't passed integration yet, counts like any other dependency that isn't delivered. When `next.runnable` is false the run stops at that milestone boundary and reports what `waitingOn` lists — a normal pause, not a blocked ticket. Every question the run would ask you goes to the chief of staff named in the launch prompt, with `SendMessage`, after the plan file is written.
 - A ticket sitting at `in-progress` means a previous run died mid-flight. It's reconciled against `git log` — files committed → mark it `done`, otherwise re-dispatch — rather than asking you to remember what happened.
@@ -127,7 +128,7 @@ The merged glossary and numbered ADRs land in their own commit (`docs: glossary 
 
 Tickets go out singly, in dependency order then plan order — the first whose dependencies are all `done`. No parallel mode exists, and no flag for one: two subagents committing into one index is a failure no gate catches. Because only one ticket is ever in flight, there's also no disjoint-`Files` constraint to maintain and no per-ticket scratch directory to isolate.
 
-Every dispatch goes out **unnamed** (resumed by its returned id, so finished developers do not linger as idle teammates) and carries, verbatim: the ticket's **id**, **Context**, **Files** and **Acceptance criteria** (never "see the plan", which resolves to nothing on the other side), the **milestone's `Contracts`** — the shape its specs assert against, with `none` a normal value worth passing as such — the **record's path**, the paths to the skill's **test and code conventions**, the **model** for the ticket's tier, and the attempt budget (three, or the ticket's **`Attempt cap`**) with explicit permission to hand the ticket back. After a failed gate the developer is resumed with the digest or verdict verbatim and which attempt this is; a fresh re-dispatch carries the full brief and the last return pasted in whole too.
+Every dispatch goes out **unnamed** (resumed by its returned id, so finished developers do not linger as idle teammates) and carries, verbatim: the ticket's **id**, **Context**, **Files**, **Acceptance criteria**, and the **milestone's `Contracts`** — pasted straight from `ticket-brief.mjs`'s output from `next:` on (never "see the plan", which resolves to nothing on the other side; `Contracts: none` is a normal value passed as such) — the **record's path**, the paths to the skill's **test and code conventions**, the **model** for the ticket's tier, and the attempt budget (three, or the ticket's **`Attempt cap`**) with explicit permission to hand the ticket back. After a failed gate the developer is resumed with the digest or verdict verbatim and which attempt this is; a fresh re-dispatch carries the full brief and the last return pasted in whole too.
 
 **Not the milestone's `Scenarios`.** Those are journey-level and a ticket is not — they'd be context the developer can't act on, and the one thing worse than missing context is context that invites work outside the `Files` list.
 
@@ -159,7 +160,7 @@ Armed, `usage-check.mjs` runs **before dispatching each ticket** rather than onc
 developer hands back → qoq fix --skip-knip (scoped) → qoq-test-reviewer → commit --no-verify
 ```
 
-The developer's return ends on a fixed block — `status`, `files`, `specs`, `advisories`, `comments_removed`, and on a handoff a `blocker`, its `blocker_kind` and its `blocker_category` (one of the [retro](#the-retro)'s failure categories). **`status: handoff` runs neither gate.** `blocker_kind: model` goes straight to [Escalation](#escalation). A return with no hand-back block, or a resume whose return never arrives, gets one `SendMessage` asking for the block — no attempt spent, logged as `hand-back re-requested` — before any gate runs on the tree; still none, or a `maxTurns` stop, goes to [Escalation](#escalation). `blocker_kind: plan` doesn't escalate, because the blocker is in the ticket and no tier is allowed to change the ticket: you get the `blocker` verbatim and are asked what the plan should say. The plan is edited only with your answer, then the ticket is dispatched fresh at its own tier with a fresh budget — it's a different ticket now, and its estimate is filed as `scope-expansion`.
+The developer returns a fixed YAML block — `status`, `files`, `specs`, `advisories`, `comments_removed`, and on a handoff a `blocker`, its `blocker_kind` and its `blocker_category` (one of the [retro](#the-retro)'s failure categories). On `green`, it returns only that YAML block with no prose ahead of it, so the orchestrating thread never accumulates unused narrative across tickets (on `handoff`, brief prose precedes the block to brief the next tier). **`status: handoff` runs neither gate.** `blocker_kind: model` goes straight to [Escalation](#escalation). A return with no hand-back block, or a resume whose return never arrives, gets one `SendMessage` asking for the block — no attempt spent, logged as `hand-back re-requested` — before any gate runs on the tree; still none, or a `maxTurns` stop, goes to [Escalation](#escalation). `blocker_kind: plan` doesn't escalate, because the blocker is in the ticket and no tier is allowed to change the ticket: you get the `blocker` verbatim and are asked what the plan should say. The plan is edited only with your answer, then the ticket is dispatched fresh at its own tier with a fresh budget — it's a different ticket now, and its estimate is filed as `scope-expansion`.
 
 A Gate 2 `APPROVED` carrying a `contract:` advisory (specs faithful to a Contract that itself looks wrong) also takes that `plan` path before the commit, using the advisory as the `blocker` so a wrong Contract is caught before milestone review. If you keep the Contract, the ticket commits as usual.
 
@@ -177,7 +178,7 @@ A Gate 2 `APPROVED` carrying a `contract:` advisory (specs faithful to a Contrac
 
 A `REJECTED` verdict is sent back to the developer (resumed) **verbatim, never summarised**. The developer is forbidden from editing a green assertion on its own judgment, and this verdict is its single exception — scoped to exactly the assertions the verdict cites. Summarise it and you've either widened that licence or destroyed it.
 
-**Both gates run here, not inside the developer.** A subagent composes nothing, so the developer proves its own work — the project's `test:one` and `build`, then the CLI's `staged --skip-knip` form over the files it touched — and hands back that list. Its own scoped run doesn't make Gate 1 redundant: `staged` writes no reports, so the digest and the retry budget that acts on it both live here. What it does is stop a whole dispatch-and-gate round being spent on a formatting finding.
+**Both gates run here, not inside the developer.** A subagent composes nothing, so the developer proves its own work — the project's `test:one` and `build`, then the CLI's `staged --skip-knip` form over the files it touched — and hands back that list. When the project configures [`@ladamczyk/vitest-stderr-digest`](./test.md#how-does-vitest-stderr-digest-gating-work), the developer also saves `baseline.json` from `test:one` on any existing specs in `Files` before making edits (or starts from an empty baseline when there are none) and compares its final `test:one` report against it with `scripts/stderr-new.mjs` — any new stderr entry blocks green and must be fixed or handed back (`blocker_category: convention`). Its own scoped run doesn't make Gate 1 redundant: `staged` writes no reports, so the digest and the retry budget that acts on it both live here. What it does is stop a whole dispatch-and-gate round being spent on a formatting finding.
 
 **The attempt budget is three, shared across both gates.** An attempt is an attempt whichever gate consumed it — and so is a developer that stops on its `maxTurns: 200` cap and comes back partial, which is a hand-back, never something to resume — separate counters would allow six rounds before the tier moved, double the worst-case spend on a ticket whose first three rounds already said it was mis-rated.
 
@@ -227,8 +228,8 @@ At the top rung there's nowhere to escalate to. The ticket is marked `blocked` a
 
 When every ticket in a milestone is `done` or `blocked`:
 
-1. [`refactor --decisions auto`](./refactor.md#--decisions-auto) over the union of every ticket's files — the whole refactor procedure (its green base, then assessments 1–4 in order, `qoq-designer` dispatched for the fourth), not a reading of the files: a lead that reads the union itself and calls it clean has skipped the gate. Nobody is watching, so the safe tier is applied and everything shape-changing comes back as an advisory. The specs are in that union, so cross-ticket spec problems (duplicated setup across four tickets, one boundary mocked three ways) are already assessment 1's job — no third gate is needed here.
-2. The project's **full** build and test suite from the record — not the scoped variants a ticket gate uses.
+1. [`refactor --decisions auto`](./refactor.md#--decisions-auto) over the union of every ticket's files — computed from the milestone's ticket commits in git by `node <skill>/scripts/ticket-brief.mjs plans/<plan>/ --union` — running the whole refactor procedure (its green base and assessments 1–3 in `qoq-refactorer`, then `qoq-designer` for the fourth, applied by `qoq-refactorer` resumed), not a reading of the files: a lead that reads the union itself and calls it clean has skipped the gate. Nobody is watching, so the safe tier is applied and everything shape-changing comes back as an advisory. The specs are in that union, so cross-ticket spec problems (duplicated setup across four tickets, one boundary mocked three ways) are already assessments 2–4's job (JSCPD skips spec files by default) — no third gate is needed here.
+2. The project's **full** build and test suite from the record — not the scoped variants a ticket gate uses. When [`@ladamczyk/vitest-stderr-digest`](./test.md#how-does-vitest-stderr-digest-gating-work) is configured, one full-suite run before the milestone's first ticket writes `baseline-m<N>.json` (reused on resume), and step 2 compares the full-suite report against it with `scripts/stderr-new.mjs --accepted`: any `NEW` entry is red, while `ACCEPTED` baseline entries are accepted without asking and recorded on **Gate evidence**.
 
 **This is where Knip runs, in full, and it's the first moment its answer is true.** The refactor's green base is a plain `fix` over the union — no `--skip-knip`, because every ticket that was going to consume an export now exists. What it reports here is real dead code: something a ticket built and nothing consumed, or an export stranded by a shape that changed halfway through. Deferring it costs one milestone of dead code sitting in an unreleased tree, and buys back every ticket that would otherwise have been sent round the loop to delete work it was told to write.
 
@@ -247,10 +248,33 @@ Then **deliver**. Nothing moves: the milestone file stays where it is.
 1. Its **Outcome** block is written at the top of the milestone file, above **Scope**. Gate advisories go into it; one that never reaches the Outcome block is as lost as one never looked for.
 2. The milestone's index row is set to `delivered <YYYY-MM-DD>`, with the **Delivered** sentence as its Summary.
 3. Later milestone files' ticket **Context** is updated with anything this milestone established, while it's still in front of you. A later milestone's run reads only its own file, so a decision this one made reaches it here or not at all.
+4. The plan files are committed on their own as `docs(plan): deliver M<N>` (with `--no-verify`, like a ticket commit), putting the delivery in git and marking the second clean boundary where the [compact offer](#how-does-execute-stay-light-on-context-during-long-runs) can fire.
 
 The milestone row goes `in-progress` when its first ticket dispatches, and the plan's status goes `complete` with the last row delivered.
 
-**Record what the gates proved, not that they ran.** The Outcome block's **Gate evidence** field takes the refactor's verdict and the suite's result as reported, plus the sheriff's and the reviewer's verdicts (naming the engine per verdict when an `agy` role ran, e.g. `sheriff (agy): 0 high · review spec (agy): 2 medium · standards (agy): clean`, or `agy:ipc` on the IPC bridge transport), the visual sign-off auto-passes and verdict when applicable, and the retro's lesson count on the **Retro** line when it ran: "green" is a claim, `refactor clean, 412 passed / 0 failed` is evidence — and an Outcome block is read by people who can no longer see the run.
+**Record what the gates proved, not that they ran.** The Outcome block's **Gate evidence** field takes the refactor's verdict and the suite's result as reported, plus any `ACCEPTED` stderr-digest entries when the reporter is on, the sheriff's and the reviewer's verdicts (naming the engine per verdict when an `agy` role ran, e.g. `sheriff (agy): 0 high · review spec (agy): 2 medium · standards (agy): clean`, or `agy:ipc` on the IPC bridge transport), the visual sign-off auto-passes and verdict when applicable, and the retro's lesson count on the **Retro** line when it ran: "green" is a claim, `refactor clean, 412 passed / 0 failed` is evidence — and an Outcome block is read by people who can no longer see the run.
+
+## How does `execute` stay light on context during long runs?
+
+**The plan files are the run's whole state, and context is only a cache.** A multi-milestone plan outlives the context window it starts in, so `execute` relies on scripts, lean subagent returns, and two Claude Code plugin hooks (`hooks/hooks.json` running `scripts/compact-hook.mjs`) so compaction anywhere loses nothing:
+
+- **Ticket briefs without growing Logs (`scripts/ticket-brief.mjs`).** Before each ticket, `ticket-brief.mjs` prints the next milestone, ticket statuses, the next ticket's spec verbatim, and the milestone's `Contracts` — never `Log` or `Execution` blocks. At the milestone gate, `--union` derives the refactor scope directly from git commits (`git show --name-only`), which survives compaction and reflects the files actually changed:
+
+  ```bash
+  node <skill>/scripts/ticket-brief.mjs plans/auth-refresh/
+  ```
+
+  ```text
+  milestone M2 Token rotation (in-progress) — plans/auth-refresh/m2-token-rotation.md
+    2.1 done Issue refresh tokens
+    2.2 todo Revoke on reuse
+
+  next: ticket 2.2
+  ...
+  ```
+
+- **Recovery after compaction (`SessionStart`, `matcher: "compact"`).** Whenever a session compacts while a plan under `plans/` has `Plan status: in-progress`, `compact-hook.mjs compact` points the session straight back to `references/execute.md` and `ticket-brief.mjs` so it resumes from disk identically to a fresh run.
+- **Boundary `/compact` offer (`PostToolUse`, `matcher: "Bash"`).** After a `git commit` (a ticket commit or `docs(plan): deliver M<N>`), `compact-hook.mjs commit` checks the last assistant turn's token usage against the auto-compact window (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else 400K for native-1M Claude models, else 200K). At **70% or higher**, `execute` asks you once: run `/compact` now (then `/qoq execute <plan>` resumes from the files) or carry on. On carry on, it doesn't ask again until the next milestone is delivered; on a cross-repo feature plan the question goes to the chief of staff. The offer never fires mid-ticket or mid-gate, where compaction would drop a return or digest in flight. Both hooks stay silent when no plan is `in-progress`.
 
 ## Setup
 

@@ -33,7 +33,7 @@ flowchart TD
         S{"reports newer than scope<br/>and same mode + script?"}
         S -->|"no — stale or missing"| RUN["clear old reports, run `npm run qoq:check -- --json`<br/><i>(or `qoq staged --json --skip-knip --skip-npm`<br/>for the ticket form)</i>"]
         S -->|"yes — current"| DIG
-        RUN --> DIG["run `summarize.mjs &lt;report dir&gt;`"]
+        RUN --> DIG["run `summarize.mjs &lt;report dir&gt;`<br/><i>drill capped groups via `--only` / `--file`</i>"]
         DIG --> SUM["print the <b>digest</b><br/>exit 0 clean · exit 3 findings ·<br/>anything else NO VERDICT"]
     end
 
@@ -84,7 +84,7 @@ At the top of every loop, `fix` runs `scripts/check.mjs` directly in one Bash ca
 node <skill>/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report [<scope>...]
 ```
 
-All command forms come from `references/cli.yaml`, where the report directory and the `check`, `ticket`, and `fix` forms are stated **once**. `check.mjs` spawns your project's `qoq:check` script outside the Bash tool, reuses reports only when demonstrably current (newer than the scope, written by the same mode and script body), clears stale reports before re-running, builds first if the CLI is symlinked, and prints the digest. Auto-fixes run your project's `qoq:fix` script verbatim.
+All command forms come from `references/cli.yaml`, where the report directory and the `check`, `ticket`, `fix`, `drill`, `baseline`, and `stderr_new` forms are stated **once**. `check.mjs` spawns your project's `qoq:check` script outside the Bash tool, reuses reports only when demonstrably current (newer than the scope, written by the same mode and script body), clears stale reports before re-running, builds first if the CLI is symlinked, and prints the digest. Auto-fixes run your project's `qoq:fix` script verbatim.
 
 **The `PreToolUse` hook refuses manual checks.** `scripts/npx-guard.mjs` blocks `npx qoq --check` (including `npm exec` / `npm x`) and `npm run qoq:check` run directly in Bash (exiting `2`) and points back to `scripts/check.mjs`. Running the CLI by hand skips report reuse and stale-report cleanup, and floods context with thousands of report lines instead of a digest.
 
@@ -98,7 +98,18 @@ All command forms come from `references/cli.yaml`, where the report directory an
 NO VERDICT — qoq CLI crashed (exit 2); eslint, knip have no report
 ```
 
-- **The digest, never the raw reports.** An ESLint or JSCPD report on a real codebase runs to tens of thousands of near-identical lines. A raw report is opened only when one specific finding needs a line number, and only that slice is read; clone code is read from the source files at the digest's line ranges.
+- **The digest and the drill-down, never raw `*-report.json` files.** Each CLI report is one minified line of JSON, so reading a "slice" of it reads the whole file. When a digest group is capped at `(+N more)` or a finding needs its exact line numbers, `fix` runs `cli.yaml`'s `drill` form (`summarize.mjs` with `--only <tool>[:<rule>]` and/or `--file <path>`), which prints every matching finding on its own `tool rule location message` line without re-running the CLI. Clone code is in no report; it is read from the source files at the drill form's line ranges:
+
+```bash
+node <skill>/scripts/summarize.mjs node_modules/@ladamczyk/qoq-cli/bin/report --only eslint:no-unused-vars
+```
+
+```text
+eslint no-unused-vars src/a.ts:1 error v0 unused
+eslint no-unused-vars src/a.ts:2 error v1 unused
+...
+8 finding(s)
+```
 
 ## Verifying a fix
 

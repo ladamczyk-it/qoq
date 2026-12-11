@@ -2,7 +2,7 @@
 sidebar_position: 0
 sidebar_label: qoq
 title: qoq Claude Code skill commands, agents, and flags
-description: 'How the qoq Claude Code skill turns the AI quality gate into a delivery loop: 13 commands, 11 agents, cached discovery, and agy ACP delegation.'
+description: 'How the qoq Claude Code skill turns the AI quality gate into a delivery loop: 13 commands, 12 agents, cached discovery, and agy ACP delegation.'
 keywords:
   - qoq skill
   - Claude Code skill
@@ -15,7 +15,7 @@ keywords:
 
 # qoq — the Claude Code delivery-loop skill
 
-A [Claude Code](https://claude.com/claude-code) **Agent Skill** that applies the QoQ — _quality over quantity_ — standard to a JavaScript/TypeScript codebase: a few high-confidence, intention-revealing changes over a long list of nitpicks. It is **one skill with thirteen commands and eleven subagents**, all starting from a single cached project discovery. This page reflects the **`qoq-agent-skills` marketplace v7.7.0** (`.claude-plugin/marketplace.json`) — since v6.1.1 the marketplace version is kept in lockstep with the `@ladamczyk/qoq-*` packages.
+A [Claude Code](https://claude.com/claude-code) **Agent Skill** that applies the QoQ — _quality over quantity_ — standard to a JavaScript/TypeScript codebase: a few high-confidence, intention-revealing changes over a long list of nitpicks. It is **one skill with thirteen commands and twelve subagents**, all starting from a single cached project discovery. This page reflects the **`qoq-agent-skills` marketplace v7.8.0** (`.claude-plugin/marketplace.json`) — since v6.1.1 the marketplace version is kept in lockstep with the `@ladamczyk/qoq-*` packages.
 
 | Command                     | What it does                                                                                                  |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -270,7 +270,7 @@ That block survives a reinstall, a deleted `node_modules`, and a fresh clone on 
 
 ## The agents
 
-Eleven, in `agents/`. Everything is pinned except four: `qoq-developer`, whose tier is a property of the ticket and passed at dispatch, `qoq-scribe`, whose tier follows its mode and is passed at dispatch, and `qoq-architect` and `qoq-sheriff`, which inherit the session's model because a design error propagates into every ticket that inherits the contract and a missed security finding ships. Never pin a tier on those four. `qoq-reviewer` is pinned to Sonnet and always starts cold: what keeps it clear of the author's blind spots is that it holds none of the author's context, so it reads the diff as a stranger would.
+Twelve, in `agents/`. Everything is pinned except four: `qoq-developer`, whose tier is a property of the ticket and passed at dispatch, `qoq-scribe`, whose tier follows its mode and is passed at dispatch, and `qoq-architect` and `qoq-sheriff`, which inherit the session's model because a design error propagates into every ticket that inherits the contract and a missed security finding ships. Never pin a tier on those four. `qoq-reviewer` is pinned to Sonnet and always starts cold: what keeps it clear of the author's blind spots is that it holds none of the author's context, so it reads the diff as a stranger would.
 
 | Agent               | Model      | Job                                                                    |
 | ------------------- | ---------- | ---------------------------------------------------------------------- |
@@ -279,6 +279,7 @@ Eleven, in `agents/`. Everything is pinned except four: `qoq-developer`, whose t
 | `qoq-developer`     | _dispatch_ | one ticket, red → green per criterion — one per ticket                 |
 | `qoq-test-reviewer` | Sonnet     | do the specs test the criteria — one per ticket, pre-commit            |
 | `qoq-tester`        | Sonnet     | write the specs for one slice — one per slice                          |
+| `qoq-refactorer`    | Sonnet     | green base, assessments 1–3, every apply — one per refactor            |
 | `qoq-designer`      | Sonnet     | stack → smells → patterns — [`refactor`](./refactor.md)'s assessment 4 |
 | `qoq-scribe`        | _dispatch_ | the why, as comments and docs — one per run or milestone               |
 | `qoq-artist`        | Sonnet     | a validated Mermaid chart, or a reasoned decline                       |
@@ -290,7 +291,7 @@ Sonnet handles the producers and judges — past a lookup, short of the caller's
 
 **Every dispatch passes the skill's absolute path.** An agent starts cold and can't derive it, and it's what `<skill>` stands for in every path an agent is told to run. On the one run where an agent isn't registered yet, `entry.mjs` prints the `general-purpose` fallback to dispatch instead — with the tier or the read-only prohibition restated by hand, since `general-purpose` otherwise inherits the session's model and every tool.
 
-The agent frontmatter also sets how hard each one thinks and how long it may run: `qoq-architect` pins `effort: high` so a low-effort session can't thin the contract every ticket inherits, and `qoq-bumper` and `qoq-designer` skip the project's `CLAUDE.md` (`omitClaudeMd`) because everything they act on arrives in the dispatch or the code. `qoq-developer` and `qoq-tester` are capped at `maxTurns: 200`; one that stops on the cap comes back marked partial, which is a hand-back that spends an attempt — never something to resume.
+The agent frontmatter also sets how hard each one thinks and how long it may run: `qoq-architect` pins `effort: high` so a low-effort session can't thin the contract every ticket inherits, and `qoq-bumper` and `qoq-designer` skip the project's `CLAUDE.md` (`omitClaudeMd`) because everything they act on arrives in the dispatch or the code. `qoq-developer`, `qoq-tester`, and `qoq-refactorer` are capped at `maxTurns: 200`; one that stops on the cap comes back marked partial, which is a hand-back that spends an attempt — never something to resume. To keep the main thread's context light across a multi-milestone run, `qoq-developer` (on `green`), `qoq-refactorer`, `qoq-reviewer`, and `qoq-sheriff` return only their YAML block with no prose ahead of it (brief prose stays on a developer `handoff`, which briefs the next tier, and inside each finding's own evidence fields).
 
 **Retries resume the agent.** When an agent goes back at the same tier with a digest, a verdict or an answer, the caller uses `SendMessage` to the agent that returned and sends only what's new — it still holds the files it read and its own last return, so a fresh retry would pay for them twice. Dispatches go out **unnamed** and resume by the id the dispatch returned, because a named agent lingers as an idle teammate after its work is done. A fresh dispatch with the full brief stays as the fallback when `SendMessage` is unavailable or the agent is gone, and is always used for escalations (a resumed agent keeps its model), a `plan` handoff you answered (a different ticket now), a `maxTurns` stop, and the cold judges (`qoq-sheriff`, `qoq-reviewer`, `qoq-test-reviewer`, `qoq-retro`). Wherever a `Log` records the retry, it says `resumed` or `fresh`.
 
@@ -351,7 +352,7 @@ Commands compose, but **only on the main thread** — a subagent cannot dispatch
 | Command    | Calls                                                                                                | Called by                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `fix`      | `scripts/check.mjs`, no agent                                                                        | `refactor`, `bump`, `execute`, `test`, `compress`                   |
-| `refactor` | `fix`                                                                                                | `bump`, `execute`, `test`                                           |
+| `refactor` | its own `qoq-refactorer` (which runs `fix`) and `qoq-designer`                                       | `bump`, `execute`, `test`                                           |
 | `bump`     | `fix`, `refactor` — both per patch                                                                   | —                                                                   |
 | `plan`     | `grilling` + `domain-modeling` (external), `mermaid`                                                 | —                                                                   |
 | `replan`   | `grilling` + `domain-modeling` (external), `mermaid`                                                 | —                                                                   |
@@ -364,11 +365,18 @@ Commands compose, but **only on the main thread** — a subagent cannot dispatch
 | `review`   | `code-review` (external), its own `qoq-reviewer` ×2 axes; `fix`; `sheriff`                           | `execute` — every milestone and once per plan, always               |
 | `feedback` | —                                                                                                    | every top-level command, at the end, when `learn.mjs --due` says so |
 
-Seven skills this one doesn't own are used, two ways. **On the main thread**, each is resolved from the available-skills list at the moment it's needed: `refactor`'s assessment 3 is `ponytail-review`; `plan` and `replan` open with `grilling`, with `domain-modeling` writing down the terms and decisions it settles; `compress` judges every cut against `writing-for-agents`; `review` frames its two axes on `code-review`. **Preloaded into an agent** by its `skills:` frontmatter, never invoked on the main thread: `tdd` under every spec `execute` and `test` write, and `codebase-design` under `qoq-architect`'s contracts. All seven normally arrive with qoq as plugin dependencies, and each reference states what to do when one is missing anyway — asking _before_ doing any work, while starting over is still free.
+Seven skills this one doesn't own are used, two ways. **On the main thread**, each is resolved from the available-skills list at the moment it's needed: `refactor` checks that `ponytail-review` is installed before dispatching anything; `plan` and `replan` open with `grilling`, with `domain-modeling` writing down the terms and decisions it settles; `compress` judges every cut against `writing-for-agents`; `review` frames its two axes on `code-review`. **Preloaded into an agent** by its `skills:` frontmatter, never invoked on the main thread: `tdd` under every spec `execute` and `test` write, `codebase-design` under `qoq-architect`'s contracts, and `ponytail-review` (`refactor`'s assessment 3) under `qoq-refactorer`. All seven normally arrive with qoq as plugin dependencies, and each reference states what to do when one is missing anyway — asking _before_ doing any work, while starting over is still free.
+
+## How do scripts and plugin hooks keep long runs light?
+
+What crosses between a script, an agent, and the main thread follows one format per direction so neither agents nor the orchestrating thread burn context on raw JSON or growing logs:
+
+- **Line-oriented script handoffs.** Four scripts replace manual JSON reading and in-head diffing with one plain-text line per finding: `scripts/summarize.mjs --only`/`--file` (drill-down for capped digest groups plus `bump`'s `--only npm` and `--only scan` views — agents never open `*-report.json`), `scripts/stderr-new.mjs` (new Vitest stderr entries against a baseline), `scripts/check.mjs --baseline[-init]` (`bump`'s pre-patch baseline comparison), and `scripts/ticket-brief.mjs` (the next ticket's spec and `Contracts` verbatim without growing Logs, plus `--union` from git commits for the milestone gate).
+- **Compaction hooks (`hooks/hooks.json`).** Installed as a Claude Code plugin, qoq registers `scripts/compact-hook.mjs` on `SessionStart` (`matcher: "compact"`) and `PostToolUse` (`matcher: "Bash"`). Because plan files on disk hold the whole state of an [`execute`](./execute.md#how-does-execute-stay-light-on-context-during-long-runs) run, a compacted session is pointed straight back at `references/execute.md` and `ticket-brief.mjs`, and after a ticket or delivery `git commit` at 70% of the auto-compact window the hook prompts `execute` to offer `/compact` once per milestone. Both hooks print nothing when no plan under `plans/` is `in-progress`.
 
 ## Test and code conventions
 
-`references/test-conventions.md` is the house rulebook — coverage philosophy, mocking, React Testing Library, MSW, and the lint rules that make a spec clean by construction. It sits on top of `tdd`'s base (what a good test is, seams, mocking, the red → green loop) and wins where the two conflict. Whoever writes a test reads both rather than reinventing a style.
+`references/test-conventions.md` is the house rulebook — coverage philosophy, mocking, React Testing Library and Playwright (`data-testid` element selection, with role/label queries reserved for accessibility criteria), MSW, never asserting drifting copy (assert i18n keys instead) or exact package versions, Vitest stderr-digest gating via [`@ladamczyk/vitest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/vitest-stderr-digest) and `scripts/stderr-new.mjs`, and the lint rules that make a spec clean by construction. It sits on top of `tdd`'s base (what a good test is, seams, mocking, the red → green loop) and wins where the two conflict. Whoever writes a test reads both rather than reinventing a style.
 
 `references/code-conventions.md` is its sibling for production code: names say what, comments say why, and a comment that predates the change is never removed without a recorded reason — it may be the only record of a decision. Both are read by whoever writes or tidies code. Where either conflicts with the project's own file — named on the record's `conventions` field — **the project's file wins**: it's human-written and knows things the skill can't infer.
 

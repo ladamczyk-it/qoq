@@ -1,7 +1,16 @@
 ---
 sidebar_position: 7
-title: test
-description: Unit and integration coverage on Vitest or Jest for code that already exists — sliced, written by qoq-tester, gated with fix, tidied with refactor.
+sidebar_label: test
+title: /qoq test Vitest/Jest coverage, qoq-tester, and stderr
+description: How /qoq test writes Vitest or Jest coverage with qoq-tester, enforces data-testid UI specs without copy assertions, and gates on Vitest stderr digests.
+keywords:
+  - qoq test
+  - qoq-tester
+  - Vitest Jest coverage Claude Code
+  - data-testid testing conventions
+  - vitest-stderr-digest
+  - AI quality gate
+  - Claude Code skill
 ---
 
 # `test` — coverage for code that already exists
@@ -21,22 +30,22 @@ flowchart TD
     TTDD -->|"no — no proceed-without"| TTSTOP(["<b>stop</b> — install mattpocock-skills,<br/>then run again"])
     TTDD -->|yes| TSCOPE["<b>agree the seams</b> — propose what to test,<br/>unit or integration, what each catches<br/>and misses. wait for the answer"]
 
-    TSCOPE --> TBASE["<b>run the full suite</b> —<br/>is the base green?"]
-    TBASE -->|"red"| TBASK(["<b>ASK THE USER</b> — pre-existing failures:<br/>skip them, or fix them first?"])
+    TSCOPE --> TBASE["<b>run the full suite</b> —<br/>is the base green?<br/><i>digest on: report → `baseline.json`;<br/>entries in it count as red base</i>"]
+    TBASE -->|"red"| TBASK(["<b>ASK THE USER</b> — pre-existing failures<br/>or stderr entries: skip them, or fix them first?"])
     TBASK -.->|"fix first"| TOLD["dispatch <b>qoq-tester</b><br/>over the failing specs"]
     TOLD --> TBASE
     TBASK -.->|"skip — recorded as the baseline"| TSLICE
     TBASE -->|"green"| TSLICE
 
     TSLICE["<b>slice the scope</b> — one coherent unit<br/>each: a file, a component, a behaviour"]
-    TSLICE --> TDISP["dispatch <b>qoq-tester</b><br/>(Sonnet, <b>one slice at a time</b>)<br/>hands it: conventions · commands ·<br/>the slice + agreed seams · the baseline"]
+    TSLICE --> TDISP["dispatch <b>qoq-tester</b><br/>(Sonnet, <b>one slice at a time</b>)<br/>hands it: conventions · commands ·<br/>the slice + agreed seams · the baseline<br/><i>(+ stderr digest baseline path)</i>"]
 
     subgraph TESTER["qoq-tester flow <i>(everything the agent does)</i>"]
         direction TB
-        A1["write the specs<br/>for this slice"]
+        A1["write the specs for this slice<br/><i>select UI by `data-testid` (adding one is<br/>its only source edit); assert i18n keys,<br/>never copy or exact versions</i>"]
         A1 --> A2["run `test:one` on exactly those specs —<br/><i>the project's own script,<br/>never the qoq CLI</i>"]
         A2 -->|"red"| A4
-        A2 -->|"green"| A3["<b>the full suite</b> —<br/>against the baseline it was given.<br/><i>a scoped run can't see a shared<br/>setup file or a global mock break</i>"]
+        A2 -->|"green"| A3["<b>the full suite</b> —<br/>against the baseline it was given<br/><i>digest on: `stderr-new.mjs` new entry is red</i>"]
         A3 -->|"green"| ASTG["<b>npx qoq staged</b> over those specs —<br/><i>seconds, and it spares a gate<br/>round on a lint finding</i>"]
         A3 -->|"red"| A4{"3 rewrites<br/>spent?"}
         A4 -->|"no — rewrite, don't patch"| A1
@@ -86,19 +95,21 @@ A red base is a question, not a stop, and the two answers are genuinely differen
 - **Skip** records the failing specs as the baseline. They're excluded from the post-write judgement and reported at the end, untouched.
 - **Fix first** is work this command is qualified to do — they're test files, its own material. They're rewritten under the same three-rewrite budget, then the base is re-checked.
 
+When the [Vitest stderr digest](#how-does-vitest-stderr-digest-gating-work) reporter is configured, the same base run's report is copied to `baseline.json`. Its entries are a red base of their own: shown to you with the same skip or fix-first choice as failing specs.
+
 What it never does is quietly absorb them into the new work's result. (Unlike [`refactor`](./refactor.md), which stops dead on a red base — the failing thing there isn't its own material.)
 
 ## Slices, one at a time
 
 The scope is cut into coherent units — a file, a component, a behaviour — and `qoq-tester` is dispatched once per slice, sequentially. Each slice ends with a full suite run whose whole purpose is attribution; if two agents are writing while it runs, a red result names neither of them. Sequential also means each slice starts from the tree the previous one left green.
 
-N slices is N full-suite runs — that cost is the design, not an oversight. Every dispatch carries the record's path, the paths to the skill's test and code conventions, the slice stated as narrowly as it can be stated, the baseline of already-red specs, and any specs already in place for this slice — a ticket's own hand-written assertions get rewritten to standard, not duplicated by a second file asserting the same thing.
+N slices is N full-suite runs — that cost is the design, not an oversight. Every dispatch carries the record's path, the paths to the skill's test and code conventions, the slice stated as narrowly as it can be stated, the baseline of already-red specs (with the stderr digest baseline's path when the reporter is on), and any specs already in place for this slice — a ticket's own hand-written assertions get rewritten to standard, not duplicated by a second file asserting the same thing.
 
-`qoq-tester` writes tests and **only** tests: a spec that fails because the code under test is broken is a finding it reports, never a licence to edit production source.
+`qoq-tester` writes tests and **only** tests: a spec that fails because the code under test is broken is a finding it reports, never a licence to edit production source. The **one exception** is adding a missing `data-testid` attribute to a component so a UI spec can select it — an attribute that changes no behaviour and is listed in `files`. A new stderr entry whose cause sits in the code under test (such as a missing React `key`) is a finding too: `qoq-tester` never fixes production code for it and hands back with the entry quoted.
 
 ## Two checks per slice, one refactor at the end
 
-1. **The tester's own proof, before it hands back.** `test:one` on the specs it wrote — they have to run and pass — then the full suite against the baseline it was given, because a scoped run can't tell you a new spec broke someone else's through a shared setup file or a global mock. Then `npx qoq staged` over those specs, which costs seconds and spares a gate round on a lint finding.
+1. **The tester's own proof, before it hands back.** `test:one` on the specs it wrote — they have to run and pass — then the full suite against the baseline it was given, because a scoped run can't tell you a new spec broke someone else's through a shared setup file or a global mock. When the Vitest stderr digest reporter is on, `qoq-tester` also checks the full-suite report against the baseline with `scripts/stderr-new.mjs` — any new stderr entry blocks `green` just like a new test failure. Then `npx qoq staged` over those specs, which costs seconds and spares a gate round on a lint finding.
 2. **[`fix`](./fix.md) from here, scoped to exactly those spec files.** This is the gate. It runs **last** rather than first, which inverts the obvious order for a reason: `fix` rewrites files — Prettier reformats, ESLint autofixes — so it has to be the thing that verifies its own rewrites, and it does, by re-running `test:one` on every file it touches and reverting any fix that goes red. A check placed before it would be validating a version about to change. If `fix` changed anything, the full suite is re-run before the next slice.
 
 **`refactor` runs once, after the last slice**, scoped to every file written. Green and gated is not the same as good, and test files are where near-duplicate arrange blocks and copy-pasted setup pile up fastest — nothing in `fix` has an opinion about that. Once rather than per slice, because duplication _between_ specs is most of what there is to find, and that isn't visible until they all exist.
@@ -114,3 +125,30 @@ When a slice comes back red the spec is **rewritten against what the run actuall
 `tdd` is the base — what a good test is, seams, mocking, the anti-patterns. The skill's own `test-conventions.md` is the house rulebook on top of it, and wins where the two conflict — React Testing Library and MSW conventions, and the lint rules that make a spec clean by construction (no `.only`/`.skip`, unique titles, at least one assertion per test, no conditionally-registered tests). It's readable on its own, so whoever writes a test in the project should read it rather than reinvent a style.
 
 The project's own conventions file, named on the record's `conventions` field, **wins over both** — it's human-written and knows things the skill can't infer.
+
+## Why do UI specs select by `data-testid` and skip copy or version assertions?
+
+UI specs in both React Testing Library (`getByTestId`) and Playwright (`page.getByTestId(...)`) select every element they read or act on by `data-testid` — including buttons and text containers (`getByText` on a button is still a selection):
+
+- **Stable hooks over incidental markup.** Copy, heading levels, roles, and translations change with design updates; a `data-testid` changes only on purpose. When an element has none, add one to the component (even `qoq-tester` is permitted that one edit). Query by role or label (`getByRole`, `getByLabelText`) only where a criterion itself is about accessibility, and never bypass Testing Library with `container.querySelector`.
+- **Never assert copy.** Translators and designers own wording. In an i18n project, render with the i18n layer returning keys (using the project's test setup, or a `t` returning its key) and assert the key — e.g. `expect(btn).toHaveTextContent('order.retry')` — never the translated string. Without i18n, assert the element by `data-testid` and its state or behaviour rather than hardcoded wording. Data the spec itself passes in (such as an error message prop) is not copy and may be asserted.
+- **Never assert exact versions.** No spec pins an exact version — not the package's own `package.json` version, not a dependency's, and not one inside a snapshot or printed output — because npm and the lockfile own versions. A spec may assert that a version is present or well-formed, never what exact string it equals.
+
+## How does Vitest stderr digest gating work?
+
+A passing test run that prints `act()` warnings, missing-`key` warnings, or stray `console.error` lines is hiding defects. For Vitest projects, the skill recommends [`@ladamczyk/vitest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/vitest-stderr-digest) (it never installs it itself, since configuring reporters edits your build config).
+
+- **When it is on.** Active whenever the Vitest config lists `@ladamczyk/vitest-stderr-digest` in `reporters`. The report sits at the reporter's `outputFile` option, or `.vitest/stderr-digest/report.json` by default.
+- **New entries block green.** Because every run overwrites the report, the skill saves a baseline copy next to it (`baseline.json` for `qoq test` and `qoq-developer`, `baseline-m<N>.json` for `qoq execute`'s milestone gate) and compares with `scripts/stderr-new.mjs`. An entry is **new** when the first line of its `message` is absent from the baseline, or when its `files` list names a file not in the matching baseline entry; a higher `count` alone is not new. Exit `0` means nothing new, `3` means new entries, and `2` means a usage or parse error:
+
+  ```bash
+  node <skill>/scripts/stderr-new.mjs .vitest/stderr-digest/baseline.json .vitest/stderr-digest/report.json
+  ```
+
+  ```text
+  NEW Warning: An update was not wrapped in act(...) — a.test.tsx
+        at Foo
+  1 new, 0 in baseline
+  ```
+
+- **Fix the cause, never mute wholesale.** Fix the un-awaited update, unmocked request, or missing `key`. When the code under test logs deliberately as part of its contract, spy on `console.error` or `console.warn` inside that specific spec and assert the call (keeping it out of stderr while testing the contract). Global console mocks in setup files, `onConsoleLog` filters, and `silent` are forbidden because they hide future warnings alongside the current one.
