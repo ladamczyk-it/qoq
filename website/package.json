@@ -20,7 +20,7 @@
     "@docusaurus/preset-classic": "3.10.2",
     "@docusaurus/theme-common": "3.10.2",
     "@docusaurus/theme-mermaid": "3.10.2",
-    "@internal/docusaurus-theme": "2.8.0",
+    "@internal/docusaurus-theme": "2.9.2",
     "@mdx-js/react": "3.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
