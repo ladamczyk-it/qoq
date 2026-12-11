@@ -549,14 +549,14 @@ flowchart TD
 
     subgraph EDEV["qoq-developer — red → green, per criterion, on tdd"]
         direction TB
-        T0["**read the record** — runner · globals ·<br/>React? · conventions file · commands ·<br/>how to invoke qoq. *first move*"]
+        T0["**read the record** — runner · globals ·<br/>React? · conventions file · commands ·<br/>how to invoke qoq. *first move*<br/>stderr digest on → `test:one` on the<br/>existing specs in Files, saved as<br/>`baseline.json`, before any edit"]
         T0 --> TB["read **tdd** (base), then<br/>test-conventions.md on top.<br/>*seams = the Contracts + criteria, agreed<br/>at plan approval. interface doubt → hand-back,<br/>never codebase-design. no refactor beat —<br/>that's the milestone's*"]
         TB --> T1["**RED** — the **next** criterion into an<br/>assertion **against the Contract**, in the<br/>project's dialect. run it: must fail, for<br/>the right reason. *the reviewer cannot run<br/>anything, so this is the empirical half*"]
         T1 --> T2["**GREEN** — the minimum that turns<br/>that one assertion. *a comment older than<br/>the ticket goes only if code-conventions.md<br/>accepts — listed verbatim in comments_removed*"]
         T2 --> T3{"criteria<br/>left?"}
         T3 -->|"yes — one vertical slice<br/>at a time"| T1
         T3 -->|no| TADD["may **add** cases per tdd + test-conventions.md.<br/>**never change what a green assertion<br/>expects on your own judgment** — that is a<br/>hand-back with the criterion quoted.<br/>*a Gate 2 rejection is the one exception,<br/>and only for the assertions it cites*"]
-        TADD --> T4["**prove it runs** — the project's<br/>own `test:one` + `build`, then<br/>`npx qoq staged --skip-knip` over its files,<br/>**read whole** — findings print per tool,<br/>the closing summary doesn't repeat them<br/>*scoped and report-less: the<br/>digest and the gate stay<br/>with the caller*"]
+        TADD --> T4["**prove it runs** — the project's<br/>own `test:one` + `build` — digest on:<br/>a stderr entry not in `baseline.json`<br/>is red — then<br/>`npx qoq staged --skip-knip` over its files,<br/>**read whole** — findings print per tool,<br/>the closing summary doesn't repeat them<br/>*scoped and report-less: the<br/>digest and the gate stay<br/>with the caller*"]
         T4 -->|"red, budget left"| T2
         T4 -->|"can't finish — budget spent, wrong<br/>Contract, unassertable criterion"| THAND(["**`status: handoff`** + `blocker` verbatim<br/>+ `blocker_category`, `files` on disk.<br/>*missing either → resumed once to<br/>give both, no attempt spent*.<br/>never narrow the ticket,<br/>never weaken the gate"])
         T4 -->|"green"| TRET["**`status: green`** — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `advisories`"]
@@ -604,7 +604,7 @@ flowchart TD
     EREC --> EMORE{"tickets left in<br/>the milestone?"}
     EMORE -->|yes| EWAVE
     EMORE -->|no| EMGATE["**milestone 1 — qoq refactor --decisions auto**<br/>over the union of every ticket's files —<br/>**the whole refactor.md run**: green base,<br/>A1–A4, qoq-designer dispatched. *reading<br/>the union yourself is a skipped gate.*<br/>Gate evidence records each assessment.<br/>*the specs are in that union, so cross-ticket<br/>setup duplication and one boundary mocked<br/>three ways are already A2–A4's job<br/>(JSCPD skips specs) — no third gate*<br/>**its green base is a full qoq fix — knip on.**<br/>*first moment every consumer exists, so the<br/>first moment a dead-code finding is true*"]
-    EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**"]
+    EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**<br/>*digest on: a stderr entry not in<br/>`baseline-m‹N›.json` (one full run before<br/>the first ticket; old entries accepted,<br/>listed on Gate evidence) is red*"]
     EMSUITE -->|red| ENEW
     EMSUITE -.->|"red twice"| EBISECT["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
     ENEW --> EWAVE
@@ -667,22 +667,22 @@ flowchart TD
     TTDD -->|"listed — preloaded into<br/>qoq-tester by its<br/>skills: frontmatter"| TSCOPE
     TSCOPE(["**ASK THE USER to confirm the seams** —<br/>each public interface to test, one line on<br/>what it catches and misses, unit or<br/>integration. *tdd: no test at an<br/>unconfirmed seam*"])
 
-    TSCOPE --> TBASE["**run the full suite** —<br/>is the base green?"]
-    TBASE -->|"red"| TBASK(["**ASK THE USER** — pre-existing failures:<br/>skip them, or fix them first?"])
+    TSCOPE --> TBASE["**run the full suite** —<br/>is the base green?<br/>*digest on: its report → `baseline.json`;<br/>entries in it count as red base*"]
+    TBASE -->|"red"| TBASK(["**ASK THE USER** — pre-existing failures<br/>or stderr entries: skip them, or fix them first?"])
     TBASK -.->|"fix first"| TOLD["dispatch **qoq-tester**<br/>over the failing specs"]
     TOLD --> TBASE
     TBASK -.->|"skip — recorded as the baseline"| TSLICE
     TBASE -->|"green"| TSLICE
 
     TSLICE["**slice the scope** — one coherent unit<br/>each: a file, a component, a behaviour"]
-    TSLICE --> TDISP["dispatch **qoq-tester**<br/>(Sonnet, **one slice at a time**)<br/>hands it: conventions · commands ·<br/>the slice + its agreed seams · the baseline"]
+    TSLICE --> TDISP["dispatch **qoq-tester**<br/>(Sonnet, **one slice at a time**)<br/>hands it: conventions · commands ·<br/>the slice + its agreed seams · the baseline<br/>(+ the digest baseline's path)"]
 
     subgraph TESTER["qoq-tester flow *(everything the agent does)*"]
         direction TB
-        A1["write the specs for this slice —<br/>**tdd**'s good test, mocking, anti-patterns,<br/>then test-conventions.md on top.<br/>*not tdd's loop: the code already exists*"]
+        A1["write the specs for this slice —<br/>**tdd**'s good test, mocking, anti-patterns,<br/>then test-conventions.md on top.<br/>select by `data-testid` — adding one is its<br/>only source edit. assert i18n keys, never<br/>copy or exact versions.<br/>*not tdd's loop: the code already exists*"]
         A1 --> A2["run `test:one` on exactly those specs<br/>*the project's own script*, then<br/>`npx qoq staged` over the same specs<br/>*scoped, seconds, no reports*"]
         A2 -->|"red"| A4
-        A2 -->|"green"| A3["**the full suite** —<br/>against the baseline it was given"]
+        A2 -->|"green"| A3["**the full suite** —<br/>against the baseline it was given.<br/>*digest on: a new stderr entry is red*"]
         A3 -->|"red"| A4{"3 rewrites<br/>spent?"}
         A4 -->|"no — rewrite, don't patch"| A1
         A4 -->|"yes"| AHAND(["**`status: handoff`** — `blocker`<br/>verbatim, `files` on disk.<br/>*a subagent can't ask*"])

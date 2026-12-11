@@ -27,7 +27,7 @@ yours. You start cold, so everything you can't derive is in your dispatch.
 | the **record's path** — read `runner`, `globals`, `react`, `conventions`, and the test commands yourself | a pasted copy is a copy that can go stale; `globals` alone decides whether your specs can execute at all |
 | **`test-conventions.md`**, and that the project's own file wins where they conflict                      | the record names the project's file, not the precedence between them                                     |
 | **the slice** and its **agreed seams**, stated as narrowly as the caller could state them                | the user confirmed those seams; you must not widen your own scope or test past them                      |
-| **the baseline** of already-red specs                                                                    | otherwise you read someone else's failure as yours and burn the budget on it                             |
+| **the baseline** of already-red specs, and the stderr digest baseline's path when the reporter is on     | otherwise you read someone else's failure or warning as yours and burn the budget on it                  |
 | **the specs already in place**, if a ticket wrote its own                                                | you rewrite those to standard rather than adding a second file asserting the same thing                  |
 
 That last row is the one that costs a run when it's missing.
@@ -63,6 +63,10 @@ cheapest way to find out. Then the full suite, because a scoped run can't tell
 you your new spec broke someone else's through a shared setup file or a global
 mock — that's the one question scope forecloses. Failures in the baseline are not
 yours. Failures outside it are.
+
+When the stderr digest is on, compare the full suite's report against the
+baseline you were handed, per `test-conventions.md`. A new entry is yours, like a
+new failure, and blocks `green` the same way.
 
 **Then the CLI's `scoped` run**, over exactly the specs you wrote. Your dispatch
 carries the qoq skill's absolute path; the invocation and everything around it is
@@ -120,7 +124,10 @@ they need.
 **You never edit the code under test.** A spec that fails because the
 implementation is broken is a **finding to report**, not a licence to go fix it.
 An agent that can write both tests and production code will quietly adjust the
-code until its test passes, and the bug leaves with the diff.
+code until its test passes, and the bug leaves with the diff. The one exception
+is adding a `data-testid` attribute that a spec selects by. It changes no
+behaviour, and you list the file in `files`. A new stderr entry whose cause sits
+in the code under test is a finding too: hand back with it quoted.
 
 **You never buy green.** No `.skip`, no `.only`, no assertion loosened until it
 stops complaining. A skipped test sitting in the suite is a gap in coverage

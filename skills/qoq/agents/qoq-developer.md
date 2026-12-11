@@ -63,6 +63,12 @@ can't call a skill:
 
 ## Red → green, one criterion at a time
 
+**Stderr digest first, when it's on** (`test-conventions.md`). Before you edit
+anything, run `test:one` on the existing specs in your Files list and save that
+report as `baseline.json`. You compare against it at the end, so stderr someone
+else left behind isn't charged to you. A ticket with no existing specs starts
+from an empty baseline.
+
 Take the acceptance criteria **in order, one per cycle** — `tdd`'s vertical
 slice, each criterion a tracer bullet for the next:
 
@@ -131,7 +137,10 @@ Two commands, both the **project's own scripts** from the record:
 ```
 
 Those answer "does my work run", which is the question you're in a position to
-answer.
+answer. With the stderr digest on, the last `test:one` report is compared against
+your baseline too. A new entry means you aren't green yet: fix it per
+`test-conventions.md`, or hand back with it quoted (`blocker_category:
+convention`).
 
 **Then the CLI's `ticket_scoped` run**, over exactly the files you changed. Your
 dispatch carries the qoq skill's absolute path; the invocation and everything

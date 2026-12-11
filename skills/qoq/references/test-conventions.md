@@ -22,15 +22,23 @@ When the record's `react` field is true:
 - `userEvent` over `fireEvent` — a click dispatches the full event sequence a
   browser would, not the single event `fireEvent` fires. Its methods are async:
   `await userEvent.click(...)`, never a bare call.
-- Query by role or accessible attribute (`getByRole`, `getByLabelText`) over test
-  IDs where practical. Whether the query is `screen.getByRole(...)` or
-  destructured off `render()` is a free choice — this repo's lint config has no
-  preference.
+- Select every element a spec reads or acts on (what it asserts, clicks or
+  types into) by `data-testid` (`getByTestId`); a `getByText` on a button is
+  still a selection. Copy, roles and labels change with design and
+  translation, and a test ID changes only when someone means it to. When the
+  element has none, add one to the component. Even `qoq-tester`, which
+  otherwise never touches source, may make that one edit. Query by role or
+  label (`getByRole`, `getByLabelText`) only where the criterion itself is about
+  accessibility. Whether the query is `screen.getByTestId(...)` or destructured
+  off `render()` is a free choice; this repo's lint config has no preference.
 - Query the DOM **only** through Testing Library's own functions. Reaching past
   them into `container.querySelector` couples the test to markup structure and
-  defeats the accessibility-first querying above.
+  bypasses the test-ID contract above.
 - `waitFor` over older callback-style async utilities for anything that resolves
   asynchronously — effects, data fetching, debounced updates.
+
+Playwright specs follow the same rule: `page.getByTestId(...)` first, role and
+label queries for accessibility criteria.
 
 ## MSW
 
@@ -38,6 +46,58 @@ Intercept API calls at the network boundary in UI↔API integration tests rather
 than mocking the fetch/HTTP client. Mocking the client couples the test to _how_
 the request is made; intercepting couples it to _what_ the API contract is, which
 is what the test should care about.
+
+## Vitest stderr digest
+
+A green run that prints warnings isn't finished: an `act()` warning, a key
+warning or a stray `console.error` is a bug the suite noticed and didn't report.
+For Vitest projects, recommend
+[`@ladamczyk/vitest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/vitest-stderr-digest)
+to the user. It's a reporter that writes every stderr message of a run, once
+each, ranked, into one JSON file. Never install it yourself.
+
+**It's on** when the Vitest config lists `@ladamczyk/vitest-stderr-digest` in
+`reporters`. The report is the path in its `outputFile` option, else
+`.vitest/stderr-digest/report.json`. Off → nothing below applies.
+
+**Every run overwrites the report**, so keep a copy of the run you compare
+against. Write it next to the report as `baseline.json`. `qoq execute` writes
+one per milestone instead, as `baseline-m<N>.json`. A `test:one` report covers
+only the files it ran.
+
+**New is what blocks.** Compare the latest report's `entries` against the
+baseline's. An entry is new when the first line of its `message` isn't in the
+baseline, or when its `files` list names a file that the matching baseline entry
+doesn't. A higher `count` alone isn't new, because more tests legitimately print
+more. Entries already in the baseline aren't yours. A new entry means the work
+isn't done: fix it before you report green, and if you can't, hand back with
+the entry quoted verbatim.
+
+**Fix the cause.** Usually that's an un-awaited update, a request nobody mocked,
+or a missing `key`. When the code under test logs on purpose, as part of its
+contract, spy on `console.error`/`console.warn` in that spec and assert the call.
+That tests the log and keeps it out of stderr. Never mute stderr wholesale: no
+global console mock in a setup file, no `onConsoleLog` filter, no `silent`. Each
+of those hides the next real warning along with this one.
+
+## Don't assert what drifts
+
+A spec pinned to a value someone else owns breaks when that owner changes it,
+and the cheapest fix is to copy the new value in. That kind of spec stops
+testing anything. Two values drift like this:
+
+- **Copy.** Translators and designers rewrite it without touching behaviour. In
+  an i18n project, render with the i18n layer returning keys: use the project's
+  own test setup when it has one, else a `t` that returns its key. Then assert
+  the key, as in `toHaveTextContent('order.retry')`, never the translated
+  value. Hardcoded copy in a project without i18n drifts the same way, so
+  assert the element (by `data-testid`) and its state or behaviour, not its
+  wording. Text the spec passes in as data, like an error message prop, is
+  not copy and can be asserted.
+- **Versions.** No spec asserts an exact version: not the package's own
+  `package.json` version, not a dependency's, and not one inside a snapshot or
+  printed output. Pinning and ranges are npm's and the lockfile's job. A spec
+  may check that a version is present or well-formed, but not what it is.
 
 ## Writing lint-clean by construction
 

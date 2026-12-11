@@ -60,6 +60,10 @@ jobs:
   own material. Rewrite them under the same three-rewrite budget, then re-check
   the base.
 
+When the stderr digest is on ([test-conventions.md](test-conventions.md#vitest-stderr-digest)),
+the same run's report is copied to `baseline.json`. Its entries are a red base
+of their own: show them, and ask skip or fix first, just as for red specs.
+
 What it never does is quietly absorb them into the new work's result. Unlike
 `refactor`, which stops dead on a red base, this command asks — the failing thing
 here is test code, which is its own material.
@@ -77,7 +81,8 @@ Every dispatch carries: the **record's path**, the **paths to
 skill (a subagent can't work out where
 the skill lives), the **slice** with its **agreed seams**
 stated as narrowly as you can state them, the
-**baseline** of already-red specs, and **any specs already in place** for this
+**baseline** of already-red specs (with the digest baseline's path when the
+reporter is on), and **any specs already in place** for this
 slice — a ticket's own hand-written assertions get rewritten to standard, not
 duplicated by a second file asserting the same thing.
 
