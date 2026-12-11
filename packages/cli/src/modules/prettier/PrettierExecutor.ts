@@ -27,16 +27,23 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     return 'prettier';
   }
 
-  protected prepare(
+  protected async prepare(
     _args: string[],
     _options: IExecutorOptions,
     files: string[] = []
   ): Promise<IPrettierContext> {
     const { srcPath, modules } = this.modulesConfig;
+    const sources = modules?.prettier?.sources ?? [srcPath];
 
-    return Promise.resolve({
-      patterns: files.length > 0 ? files : (modules?.prettier?.sources ?? [srcPath]),
-    });
+    if (files.length === 0) {
+      return { patterns: sources };
+    }
+
+    // Staged files narrow `sources`, never widen it: a file a full check skips
+    // must not fail a commit, matching ESLint's `files` and Stylelint's glob.
+    const scope = new Set((await expandPatterns(sources)).map(normalize));
+
+    return { patterns: files.filter((file) => scope.has(normalize(file))) };
   }
 
   protected async execute(
@@ -294,6 +301,8 @@ const expandPatterns = async (patterns: string[]): Promise<string[]> => {
 
   return [...new Set([...files, ...matched])].sort((a, b) => a.localeCompare(b));
 };
+
+const normalize = (path: string): string => toPosix(relative(process.cwd(), resolve(path)));
 
 // Prettier's logger prefixes warn/error lines with a coloured `[warn]`/`[error]`.
 const prefix = (level: 'warn' | 'error'): string =>
