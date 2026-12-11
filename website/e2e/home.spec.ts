@@ -45,7 +45,7 @@ test('home hero holds the terminal animation', async ({ page }) => {
 
 test('home page title is unchanged', async ({ request }) => {
   expect(await titleOf(await request.get('/'))).toBe(
-    'qoq: an AI quality gate for Claude Code and JavaScript/TypeScript projects | QoQ'
+    'qoq: an AI quality gate for Claude Code and JS/TS | QoQ'
   );
 });
 

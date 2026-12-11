@@ -54,6 +54,11 @@ test('the four pages have pairwise distinct og:image values', async ({ request }
   expect(new Set(ogImages).size).toBe(4);
 });
 
+test('/docs/ og:image and twitter:image default to the home card', async ({ request }) => {
+  expect(await metaContent(request, '/docs/', 'og:image')).toMatch(/\/img\/og\/home\.png$/u);
+  expect(await metaContent(request, '/docs/', 'twitter:image')).toMatch(/\/img\/og\/home\.png$/u);
+});
+
 test('head.ts exports titleOf, descriptionOf and metaContent', () => {
   expect(Object.keys(head).sort()).toStrictEqual(['descriptionOf', 'metaContent', 'titleOf']);
 });

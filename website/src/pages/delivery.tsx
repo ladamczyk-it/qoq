@@ -17,7 +17,7 @@ import styles from './delivery.module.css';
 const TITLE = 'qoq delivery loop: plan, execute, gate every ticket';
 
 const DESCRIPTION =
-  'An AI quality gate for Claude Code: the qoq Claude Code skill plans a spec into milestones and tickets, delivers each ticket test-first and gates it with the qoq CLI before it is committed.';
+  'An AI quality gate for Claude Code: the qoq skill plans a spec into milestones and tickets, then delivers each test-first and gates it before commit.';
 
 const KEYWORDS = [
   'AI quality gate',

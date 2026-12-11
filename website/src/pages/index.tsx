@@ -20,10 +20,10 @@ import { homePipeline } from '../flows/home';
 
 import styles from './index.module.css';
 
-const TITLE = 'qoq: an AI quality gate for Claude Code and JavaScript/TypeScript projects';
+const TITLE = 'qoq: an AI quality gate for Claude Code and JS/TS';
 
 const DESCRIPTION =
-  'qoq is an AI quality gate for Claude Code: one CLI runs Prettier, ESLint, Knip, JSCPD, Stylelint and npm checks and exits non-zero on findings, and the qoq skill turns it into a guarded delivery loop whose fix gate ends on pass or fail.';
+  'qoq is an AI quality gate for Claude Code: one CLI runs Prettier, ESLint, Knip, JSCPD and Stylelint, and a skill turns it into a guarded delivery loop.';
 
 const KEYWORDS = [
   'AI quality gate',

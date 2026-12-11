@@ -10,6 +10,8 @@ const config = createConfig({
   tagline: packageJson.description,
   version: packageJson.version,
   logo: 'img/qoq.svg',
+  // The cards live under img/og/, so the Theme's img/og.png default never finds one.
+  image: 'img/og/home.png',
 });
 
 const themeConfig = config.themeConfig as ThemeConfig;

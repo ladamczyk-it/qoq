@@ -1,7 +1,8 @@
 ---
 sidebar_position: 2
-title: Installation
-description: Install the CLI, run the Config Wizard, and wire up the generated config files.
+title: Install the QoQ CLI and Run the Config Wizard
+sidebar_label: Installation
+description: Install the qoq CLI as a dev dependency, run the Config Wizard to pick presets and generate config files, and add the warmup hook for fresh checkouts.
 ---
 
 # Installation

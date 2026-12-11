@@ -17,7 +17,7 @@ const LANES = ['A', 'B', 'C'];
 const TITLE = 'qoq-fullstack: parallel, guarded delivery across repos';
 
 const DESCRIPTION =
-  "Multi-repo feature delivery with Claude Code: the qoq-fullstack skill turns one feature into a business-only BRD, then runs every repo's own qoq plan and execute as parallel AI agents, each behind its AI quality gate.";
+  "Multi-repo feature delivery with Claude Code: qoq-fullstack turns a feature into a BRD, then runs each repo's qoq plan in parallel behind its quality gate.";
 
 const KEYWORDS = [
   'multi-repo feature delivery',
