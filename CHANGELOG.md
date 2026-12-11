@@ -1,3 +1,18 @@
+# [7.8.0](https://github.com/ladamczyk-it/qoq/compare/v7.7.0...v7.8.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* **cli:** limit staged prettier files to configured sources ([af18246](https://github.com/ladamczyk-it/qoq/commit/af1824610b7daa673954bd7e90b7d1174318e6a5))
+
+
+### Features
+
+* **qoq:** hand agents lines, not reports or diffs ([009cfee](https://github.com/ladamczyk-it/qoq/commit/009cfee2f565f90a7489624eba569ef69fc17279))
+* **qoq:** keep the main thread light on long runs ([be36e21](https://github.com/ladamczyk-it/qoq/commit/be36e21fec9520097f425ed48017cde0c895d890))
+* **qoq:** never assert copy or exact versions in specs ([c695fb8](https://github.com/ladamczyk-it/qoq/commit/c695fb890cff48d88c1d7f0b76c63fe61331bea0))
+* **qoq:** select UI elements by data-testid and gate on new stderr ([4519b4f](https://github.com/ladamczyk-it/qoq/commit/4519b4f18a48fc6d9a0a2704639b8f1692dd4fe6))
+
 # [7.7.0](https://github.com/ladamczyk-it/qoq/compare/v7.6.0...v7.7.0) (2026-12-10)
 
 
