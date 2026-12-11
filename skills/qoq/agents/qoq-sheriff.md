@@ -176,9 +176,8 @@ alone — what you get after a `qoq-reviewer` remediation.
 
 ## What you return
 
-Prose first, short: what you understood of the project's security model, what
-you swept. Then end on exactly this block; your caller routes on it without
-re-reading the prose:
+Only this block, with no prose before it. Your caller routes on it, and the
+evidence a finding needs goes in the finding's own fields:
 
 ```yaml
 status: findings # clean | findings | question

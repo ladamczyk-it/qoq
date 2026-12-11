@@ -229,14 +229,14 @@ flowchart TD
     LENSQ -->|missing| LENSASK(["**ASK THE USER** — before the<br/>green base, while a re-run is free.<br/>install &amp; re-run *(recommended)*,<br/>or proceed on 3 of 4 — assessment 4<br/>then runs with no counterweight"])
     LENSASK -.->|install| LENSSTOP(["**stop** — install, re-run.<br/>*nothing to clean up first*"])
     LENSASK -.->|proceed| GB
-    GB["dispatch **qoq fix** —<br/>establish a green base"]
+    GB["dispatch **qoq-refactorer** (Sonnet, unnamed)<br/>*(scope · interactive or auto · skill + record<br/>paths · ponytail resolved?)* — it runs<br/>**qoq fix** for a green base. *this thread<br/>only asks, dispatches and resumes*"]
     GB --> GBQ{"green?"}
     GBQ -->|no| GBSTOP(["**stop** — nothing to refactor<br/>against a red base"])
     GBQ -->|yes| SEQ
 
     SEQ["**one at a time, in order** — each<br/>waits for the last to return, no<br/>background dispatch<br/>1. JSCPD — honest read<br/>2. this project's own conventions<br/>3. ponytail<br/>4. design — **qoq-designer**<br/>*--decisions auto runs all four too —<br/>it changes who decides, not what runs.<br/>each reported: findings · none · skipped*"]
-    SEQ --> ASSESS["run assessment *N*"]
-    ASSESS -.->|"3 only"| LENS["dispatch **ponytail-review** under the<br/>name the list gave it, verbatim — bare<br/>(project) or **plugin:** prefixed, which<br/>do not resolve interchangeably.<br/>declined above = skipped, and named<br/>in the final summary"]
+    SEQ --> ASSESS["assessment *N* — 1–3 in the refactorer,<br/>4 on this thread"]
+    ASSESS -.->|"3 only"| LENS["**ponytail-review**, preloaded into the<br/>refactorer (`skills:`), else its Skill tool.<br/>declined above = skipped, and named<br/>in the final summary"]
     LENS -.-> AQ
     ASSESS -.->|"4 only"| DSGN["dispatch **qoq-designer** (Sonnet)<br/>*(scope, project root)*"]
 
@@ -249,15 +249,15 @@ flowchart TD
     end
 
     DSGN --> DSTACK
-    DOUT --> DREAD["**caller** opens only the asset files<br/>named — the deep stack-idiomatic write-up,<br/>before/after, and when it's wrong"]
+    DOUT --> DREAD["**the refactorer, resumed** with the designer's<br/>return, opens only the asset files named for<br/>what it applies — the deep stack-idiomatic<br/>write-up, before/after, and when it's wrong"]
     DREAD -.-> AQ
     ASSESS --> AQ{"findings?"}
     AQ -->|none| NEXT
     AQ -->|yes| ACC["**through code-conventions.md first** —<br/>ponytail's deletions included. a comment<br/>older than the run goes only if false or now<br/>carried by a name/type/test, quoted verbatim<br/>with why. *under --decisions auto it is<br/>never removed — an advisory*"]
-    ACC --> APPR(["**ASK THE USER**<br/>apply these?"])
+    ACC --> APPR(["**ASK THE USER**<br/>apply these?<br/>*the refactorer returned status: question;<br/>auto: mechanical applied, rest advisories*"])
     APPR -.->|no| NEXT
-    APPR -.->|yes| APPLY["apply the fixes"]
-    APPLY --> REGREEN["dispatch **qoq fix**<br/>re-green before the next one"]
+    APPR -.->|yes| APPLY["**resume the refactorer** with the<br/>answer — it applies the fixes"]
+    APPLY --> REGREEN["it runs **qoq fix**<br/>re-green before the next one"]
     REGREEN --> NEXT{"assessments left?"}
     NEXT -->|yes| ASSESS
     NEXT -->|no| RDONE(["**done** — what each<br/>assessment changed"])
@@ -267,8 +267,8 @@ flowchart TD
     classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
 
     class APPR,LENSASK user
-    class GB,REGREEN,LENS skill
-    class DSGN agent
+    class REGREEN,LENS skill
+    class DSGN,GB,APPLY agent
 ```
 
 ---
@@ -626,7 +626,8 @@ flowchart TD
     ERETQ -->|no| EARCH
     ERETQ -->|yes| ERET["**milestone retro** — qoq-retro at sonnet,<br/>cold, over the milestone file's Logs ·<br/>lessons typed **code · planning · skill**<br/>→ the file's ## Retro section.<br/>*proposals only: nothing applied mid-run*"]
     ERET --> EARCH
-    EARCH["**deliver with the evidence** — the refactor<br/>verdict and the suite result into the<br/>Outcome block at the top of the milestone<br/>file, not just 'green'. nothing moves:<br/>index row → delivered, later milestone<br/>files' Context updated"]
+    EARCH["**deliver with the evidence** — the refactor<br/>verdict and the suite result into the<br/>Outcome block at the top of the milestone<br/>file, not just 'green'. nothing moves:<br/>index row → delivered, later milestone<br/>files' Context updated, then the plan files<br/>committed: `docs(plan): deliver M‹N›`"]
+    EARCH -.->|"hook: context ≥ 70% of the<br/>auto-compact window"| ECOMPACT(["**ASK once** — `/compact` now, then<br/>`/qoq execute` resumes from the files,<br/>or carry on (no re-ask this milestone).<br/>*same offer after a ticket commit;<br/>never mid-ticket or mid-gate*"])
     EARCH --> EMS{"milestones<br/>left?"}
     EMS -->|yes| EWAVE
     EMS -->|no| EFRQ{"any milestone<br/>had a retro?"}
@@ -647,7 +648,7 @@ flowchart TD
     classDef note fill:#f59e0b1f,stroke:#f59e0b,stroke-width:2px
 
     class EDEV,EGATE2,ERET agent
-    class EASK,EPERM,EIMP,ECASK,EDWALK,ESOFF,ESIGN,EUNRES,EFRET,EVIS user
+    class EASK,EPERM,EIMP,ECASK,EDWALK,ESOFF,ESIGN,EUNRES,EFRET,EVIS,ECOMPACT user
     class ETDDSTOP user
     class EBACK,EMGATE,EGATE,EDOC,ESH,ERV,ERVPLAN skill
     class CONTRA note

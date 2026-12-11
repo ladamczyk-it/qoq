@@ -503,6 +503,25 @@ that patch's own findings.
 the tickets changed. A developer's `files` can differ from the plan's **Files**
 list, and the commits are the only record that survives a compaction.
 
+**Why a green return is the block alone.** The main thread branches on the YAML
+and never acts on the prose ahead of it, but it carries that prose for the rest
+of a plan run. Prose stays where the next step reads it: a developer's handoff,
+which briefs the next tier, and a finding's own evidence fields.
+
+**Why the main thread is built to be compacted rather than kept small enough.**
+A plan run outlives any context window it starts in, and the model can't run
+`/compact` itself. So the files are the state and the context is a cache:
+`ticket-brief.mjs` rebuilds everything a dispatch needs, a `SessionStart` hook
+with matcher `compact` points a compacted session back at it, and a compaction
+anywhere loses nothing. The 70% offer is a courtesy on top of that, not what
+makes it safe. It fires only at a commit (a ticket's, or a milestone's delivery,
+which is committed for exactly this reason), the two moments with nothing in
+flight, and it is measured against the auto-compact window, not the model's full
+window, because on a 1M model 70% of the full window is past the point where
+auto-compact already ran. Hooks get no context figure, so it reads the last
+assistant turn's `usage` from the transcript, and anything it can't work out is
+silence: a missed offer costs nothing, a wrong one stops an unattended run.
+
 ## `fix`
 
 **Why it loops.** Fixes cascade: Prettier reformats a file and ESLint now has an
@@ -559,6 +578,16 @@ Dispatching an agent per finding costs more than the fix and blurs that
 attribution.
 
 ## `refactor`
+
+**Why assessments 1–3 and every apply run in `qoq-refactorer`.** At a milestone
+gate the refactor is the main thread's biggest read: the whole union of files
+three times over, plus `ponytail-review`'s text loaded again every milestone. In
+an agent none of it reaches the thread that has to carry the plan, and
+`ponytail-review` is preloaded once per dispatch with `skills:`. The approvals
+stay on the main thread, because a subagent can't ask, so the agent stops on
+each assessment's findings and is resumed with the answer. Assessment 4 stays a
+main-thread dispatch because agents can't dispatch agents. The designer's
+return goes to the refactorer, which reads the one write-up it applies.
 
 **Why assessment 4 is this skill's own agent rather than an external lens.** The
 general-purpose design-pattern reviewers teach the Java-shaped GoF forms, and a

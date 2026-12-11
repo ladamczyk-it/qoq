@@ -209,9 +209,10 @@ question reaches them.
 
 ## What you return
 
-Prose first — what you understood of the record and, on a handoff, what you tried
-and what failed. Then end on exactly this block; your caller branches on it
-without re-reading the prose:
+On `green`, only this block: your caller branches on it, and prose it never acts
+on is context it carries for the rest of the plan. On a handoff, prose first,
+limited to what the block can't hold: what you tried, what failed, and where you
+got to. The next tier is briefed from it. Then end on exactly this block:
 
 ```yaml
 status: green # or handoff — nothing else

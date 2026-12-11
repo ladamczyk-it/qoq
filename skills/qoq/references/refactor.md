@@ -63,14 +63,31 @@ available-skills list afresh and finds it.
 Under `--decisions auto` there is nobody to ask: skip the assessment, run the
 rest, and return the gap as an advisory with the others.
 
+## Who does what
+
+**`qoq-refactorer` does the reading and the editing. This thread asks and
+dispatches.** Dispatch it unnamed, with the scope, `interactive` or `auto`, the
+skill's and the record's paths, and whether `ponytail-review` resolved above.
+It runs the green base and assessments 1–3, then returns its YAML block. On
+`status: question`, ask the user about that assessment's findings and resume it
+with the answer (SKILL.md). After its `status: done`, dispatch `qoq-designer` for
+assessment 4, then resume the refactorer with the designer's return and the
+user's decisions, or with `auto`. Four assessments over a scope is the bulk of a
+milestone gate's reading, and in an agent it never lands on the thread that has
+to carry a whole plan run.
+
+No `qoq-refactorer` registered yet → dispatch `general-purpose` with its file's
+body pasted in, at `sonnet`, and tell it to invoke `ponytail-review` with the
+Skill tool, since `general-purpose` preloads nothing.
+
 ## Green base first
 
-Open by dispatching `qoq fix` over the same scope, and refuse to start until it
-comes back clean. Refactoring on top of live findings is guesswork — you can't
+The refactorer opens with `fix`'s loop over the same scope, and goes no further
+until it comes back clean. Refactoring on top of live findings is guesswork — you can't
 tell what your change did from what was already broken, and the next `qoq fix`
 rewrites your work anyway.
 
-Not green → **stop, don't ask.** `fix` already asked its own "keep going?" and
+Not green (`status: red`) → **stop, don't ask.** `fix` already asked its own "keep going?" and
 already reported what it couldn't solve; asking again about the same wall is
 noise. The user fixes it or lowers the bar, then re-runs.
 
@@ -133,8 +150,8 @@ server modules in a React project is not a React scope. Take the line it opens
 with at face value unless the paths in front of you say otherwise — it's the
 cheapest place to catch a scan read against the wrong table.
 
-**Then you read the file it named**, and only that one. This split is the whole
-design:
+**Then the refactorer reads the file it named**, and only that one, when it
+applies the finding. This split is the whole design:
 
 - The write-ups are long, stack-specific, and there are twenty-one of them
   across the base catalogue and React's. Loading the catalogue to find out that
@@ -144,7 +161,8 @@ design:
   order that finds real problems instead of confirming ones you went looking for.
 - The refactoring itself needs the depth — the stack-idiomatic shape, the worked
   before/after, and the "when it's the wrong call" section — and it needs it in
-  the thread that talks to the user and applies the change. That's you.
+  the thread that applies the change. That's the refactorer, resumed with the
+  designer's return.
 
 Each write-up leads with the **cheaper thing the language or framework already
 offers**: a function parameter, a discriminated union, a `Record` of handlers, a
@@ -153,8 +171,9 @@ subtree needs. Take that answer when it holds. A pattern that buys nothing over
 a union type is ceremony proposed to a codebase that just finished assessment 3,
 and the user will be right to decline it.
 
-Present findings with the code in front of them, per the approval rules below —
-the pattern's name is not the argument, the cost it removes is.
+Present findings with the code in front of them, per the approval rules below:
+the location and the cost the designer named. The pattern's name is not the
+argument, the cost it removes is.
 
 Never substitute a general-purpose design-pattern reviewer for it. They teach the
 Java-shaped GoF forms, and a TypeScript codebase reaching for `AbstractFactory`
@@ -169,14 +188,16 @@ where a discriminated union does the job is worse than no assessment at all.
    never once up front for all four — the user who wants deduplication doesn't
    thereby want a pattern swap.
 3. **Declined → next assessment, unchanged.** A no is an answer, not a retry.
-4. **Approved → apply, then dispatch `qoq fix` again.** Reshaping code produces
+4. **Approved → resume the refactorer with the answer.** It applies, then runs
+   `fix` again. Reshaping code produces
    new formatting and lint findings, and the next assessment deserves the same
    green base the first one got. Cheap in practice: check.mjs's mtime scan
    short-circuits when nothing changed, so a re-green after an assessment that
    applied nothing costs a stat sweep.
 
-Report everything at the end, per assessment — including the ones that found
-nothing and the ones the user declined.
+Report everything at the end, per assessment, from the refactorer's `report`
+lines plus assessment 4: including the ones that found nothing and the ones the
+user declined.
 
 ## `--decisions auto`
 

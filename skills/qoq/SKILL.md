@@ -48,7 +48,7 @@ hooks:
 
 # QoQ — quality over quantity
 
-Thirteen commands, one shared discovery record, eleven agents.
+Thirteen commands, one shared discovery record, twelve agents.
 
 **This file routes.** Each command's reference owns its rules — read the one you
 need, not all of them.
@@ -180,7 +180,7 @@ Commands compose, but **only on the main thread**.
 | Command    | Calls                                                                                                | Called by                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `fix`      | `scripts/check.mjs`, no agent                                                                        | `refactor`, `bump`, `execute`, `test`, `compress`                   |
-| `refactor` | `fix`                                                                                                | `bump`, `execute`, `test`                                           |
+| `refactor` | its own `qoq-refactorer` (which runs `fix`) and `qoq-designer`                                       | `bump`, `execute`, `test`                                           |
 | `bump`     | `fix`, `refactor` — both per patch                                                                   | —                                                                   |
 | `plan`     | `grilling` + `domain-modeling` (external), `mermaid`                                                 | —                                                                   |
 | `replan`   | `grilling` + `domain-modeling` (external), `mermaid`                                                 | —                                                                   |
@@ -198,16 +198,16 @@ command should be reaching for it mid-task.
 
 Seven skills this one doesn't own are used, two ways. **On this thread**, looked up
 in **your own available-skills list** at the moment you need it, because that
-list is already in the thread's context and is never out of date: `refactor`'s
-assessment 3 is `ponytail-review` (assessment 4 is `qoq-designer`, which ships
-here); `plan` and `replan` open with `grilling`, the interview that closes the
+list is already in the thread's context and is never out of date: `refactor`
+checks that `ponytail-review` is there before it dispatches anything; `plan` and `replan` open with `grilling`, the interview that closes the
 gaps in a set of requirements before they become invented acceptance criteria,
 with `domain-modeling` writing down the terms and decisions it settles;
 `compress` judges every cut against `writing-for-agents`; `review` frames its
 two axes on `code-review` and pastes its smell baseline into the Standards one. **Preloaded into an
 agent** by its `skills:` frontmatter, never invoked here: `tdd` under every spec
-`execute` and `test` write, and `codebase-design` under `qoq-architect`'s
-contracts. All seven normally arrive with qoq as plugin dependencies; each
+`execute` and `test` write, `codebase-design` under `qoq-architect`'s
+contracts, and `ponytail-review`, `refactor`'s assessment 3, under
+`qoq-refactorer`. All seven normally arrive with qoq as plugin dependencies; each
 reference states what to do when one is missing anyway. An external skill's
 output format is written for a person reading that turn. Inside a qoq run its
 findings are the next step's input, never the turn's final text, so carry on to
@@ -264,7 +264,7 @@ read.
 
 ## Agents
 
-Eleven, in `agents/`. Each one's model is in its own frontmatter. Four have
+Twelve, in `agents/`. Each one's model is in its own frontmatter. Four have
 none: `qoq-developer` and `qoq-scribe` take the tier passed at dispatch (the
 ticket's rating, the scribe's mode), and `qoq-architect` and `qoq-sheriff`
 inherit the session's model, because a design error propagates into every
@@ -277,6 +277,7 @@ ticket and a missed security finding ships. Never pin a tier on those four.
 | `qoq-developer`     | one ticket, red → green per criterion — one per ticket      |
 | `qoq-test-reviewer` | do the specs test the criteria — one per ticket, pre-commit |
 | `qoq-tester`        | write the specs for one slice — one per slice               |
+| `qoq-refactorer`    | green base, assessments 1–3, every apply — one per refactor |
 | `qoq-designer`      | stack → smells → patterns — `refactor`'s assessment 4       |
 | `qoq-scribe`        | the why, as comments and docs — one per run or milestone    |
 | `qoq-artist`        | a validated Mermaid chart, or a reasoned decline            |

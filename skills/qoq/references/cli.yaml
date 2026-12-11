@@ -52,6 +52,7 @@ may_run:
   qoq-developer: [ticket_scoped, stderr_new]
   qoq-tester: [scoped, stderr_new]
   qoq-bumper: []
+  qoq-refactorer: [check, fix, fix_if_symlinked, drill]
   qoq-designer: []
   document: [format]
   qoq-scribe: []

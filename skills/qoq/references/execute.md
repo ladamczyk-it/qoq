@@ -15,6 +15,7 @@ itself** — its whole job is dispatch, gates, status, and recording delivery.
 - [Report the outcome back, once per ticket](#report-the-outcome-back-once-per-ticket)
 - [Escalation](#escalation)
 - [The milestone gate](#the-milestone-gate)
+- [Context on a long run](#context-on-a-long-run)
 - [When the last milestone is delivered](#when-the-last-milestone-is-delivered)
 - [Setup](#setup)
 
@@ -451,8 +452,8 @@ When every ticket in a milestone is `done` or `blocked`:
 1. `qoq refactor --decisions auto <union of every ticket's files>`, the union
    being `ticket-brief.mjs --union`'s output — the whole
    [refactor.md](refactor.md) procedure, not a reading of the files: its green
-   base, then assessments 1–4 in order, `qoq-designer` dispatched for the
-   fourth. A lead that reads the union itself and calls it clean has skipped
+   base and assessments 1–3 in `qoq-refactorer`, then `qoq-designer` for the
+   fourth, applied by the refactorer resumed. A lead that reads the union itself and calls it clean has skipped
    the gate. `--decisions auto` because nobody is watching — the safe tier is applied and
    everything shape-changing comes back as an advisory. The specs are in that
    union, so cross-ticket spec problems — duplicated setup across four tickets,
@@ -536,6 +537,9 @@ Then **deliver**. Nothing moves: the milestone file stays where it is.
    milestone established, while it's still in front of you. A later milestone's
    run reads only its own file, so a decision this one made reaches it here or
    not at all.
+4. Commit the plan files on their own, `docs(plan): deliver M<N>`, with
+   `--no-verify` like a ticket commit. The delivery is then in git, and it's the
+   second boundary where the compact offer below can come.
 
 The milestone row goes `in-progress` when its first ticket dispatches, and the
 plan's status goes `complete` with the last row delivered.
@@ -547,6 +551,20 @@ plus the sheriff's and the reviewer's verdicts, each naming its engine when an
 lesson count on the **Retro** line when it ran.
 "Green" is a claim; "refactor clean, 412 passed / 0 failed" is evidence, and an
 Outcome block is read by people who can no longer see the run.
+
+## Context on a long run
+
+The plan files are the run's whole state, so a compaction loses nothing the run
+needs. When the plugin's hooks are on, a compacted session is pointed back at the
+plan and at `ticket-brief.mjs`, and a run resumes exactly as a new one would.
+
+After a ticket commit or a delivery commit, the plugin's hook may add a note that
+context is at N% of the auto-compact window. Ask the user once then: compact now
+(they type `/compact`, then `/qoq execute <plan>` resumes from the files) or
+carry on. On carry on, don't ask again until the next milestone is delivered;
+auto-compact covers the rest. On a feature plan the question goes to the chief of
+staff. Never offer it anywhere else: mid-ticket or mid-gate, a compaction drops
+the return or digest the next step acts on.
 
 ## When the last milestone is delivered
 
