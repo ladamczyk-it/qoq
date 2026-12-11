@@ -1968,6 +1968,29 @@ and which TypeScript rules those configs switch off. Precedence runs one way —
 `tdd` < `test-conventions.md` < the project's own file — so every layer only
 has to state where it differs.
 
+**Why UI specs select by `data-testid`, against Testing Library's own advice.**
+Testing Library ranks role queries first, so that a test doubles as an
+accessibility check. Here the cost of that is higher than the gain. A role query
+breaks when a designer changes copy, a heading level or a translation. That
+failure is about markup and says nothing about behaviour, and an agent's cheapest
+fix is to rewrite the assertion. A test ID changes only on purpose. Accessibility
+still gets role queries, but only where a criterion asks for it, so the check is
+deliberate rather than incidental. Adding a test ID is the one source edit
+`qoq-tester` may make, because an attribute nobody renders can't be where a
+production bug hides.
+
+**Why the stderr digest only blocks what's new, and why it's only recommended.**
+A warning-free suite is the goal, but a repo that adopts the reporter often
+starts with a long list of entries. If every entry blocked, the first ticket would
+inherit all of them and either never finish or learn to mute stderr. So each
+check compares against a baseline taken before the work started: `qoq test`
+asks about the old entries the way it asks about red specs, and `qoq execute`
+accepts them mid-run and puts them on record. Comparing by the first line of a
+message plus its files, rather than by count, is what keeps a new test that
+legitimately calls a known-noisy path from failing. Installing the reporter edits
+the project's build config, which is the user's call, so the skill only
+recommends it and turns the check on when it finds the reporter configured.
+
 **Why `tdd` is resolved when it's needed and missing is a stop.** Same rule as
 `grilling` and `ponytail-review`: the available-skills list is in context and
 never out of date, while a path cached on the discovery record goes stale the

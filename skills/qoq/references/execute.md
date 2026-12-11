@@ -455,7 +455,12 @@ When every ticket in a milestone is `done` or `blocked`:
    skips spec files by default, so assessment 1 never sees them. No third gate is
    needed here.
 2. The project's **full** build and test suite from the record — not the scoped
-   variants a ticket gate uses.
+   variants a ticket gate uses. With the stderr digest on
+   ([test-conventions.md](test-conventions.md#vitest-stderr-digest)), its report
+   is compared against `baseline-m<N>.json`. Before the milestone's first ticket
+   is dispatched, one full-suite run writes that file, and a resumed milestone
+   reuses it. Entries already in it are accepted without asking and listed on
+   **Gate evidence**. A new entry is red.
 
 **This is where Knip runs, in full, and it is the first moment its answer is
 true.** Its green base is a plain `qoq fix` over the union — no `--skip-knip`,
