@@ -72,7 +72,7 @@ flowchart TD
         CHECK --> MODELS
         MODELS["**3. model-tiers.mjs** —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/>*prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case*"]
         MODELS --> ENG
-        ENG["**4. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in the config text, or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
+        ENG["**4. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
         ENG --> STATSN
         STATSN["**5. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
     end

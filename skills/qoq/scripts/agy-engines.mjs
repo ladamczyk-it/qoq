@@ -3,9 +3,8 @@
 // owns what the main thread does with it.
 //
 // A role is on when its `future.unstable_skill_agy_<role>` key is `true` in the
-// qoq.config source text (read, never evaluated, like every other future key),
-// or when the user typed `--agy` on a command that takes it. A role the command
-// never runs stays off.
+// config as the CLI resolves it (future-flags.mjs), or when the user typed
+// `--agy` on a command that takes it. A role the command never runs stays off.
 //
 // Then one probe, only if a role is on, with no daemon and no question:
 //   - agy's command allowlist must hold read-only heads only. agy stands in for
@@ -25,12 +24,13 @@
 
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { GIT_READ, READ_ONLY } from './agent-guard.mjs';
+import { flagOn, futureFlags } from './future-flags.mjs';
 
 const ROLES = {
   plan: ['explore', 'architect'],
@@ -45,15 +45,6 @@ const AGY_READ_ONLY = [
   ...READ_ONLY.filter((head) => head !== 'find'),
   ...GIT_READ.map((sub) => `git ${sub}`),
 ];
-
-const configSource = (project) => {
-  try {
-    const file = readdirSync(project).find((name) => /^qoq\.config\.[cm]?[jt]s$/.test(name));
-    return file ? readFileSync(join(project, file), 'utf8') : '';
-  } catch {
-    return '';
-  }
-};
 
 // `command(npm install)` → `npm install`; rules of other kinds aren't shell.
 const unsafeAllowed = (home) => {
@@ -71,9 +62,6 @@ const unsafeAllowed = (home) => {
     .flatMap((rule) => rule.match(/^command\((.+)\)$/)?.slice(1) ?? [])
     .filter((head) => !AGY_READ_ONLY.includes(head.trim()));
 };
-
-const transportOf = (source) =>
-  /unstable_skill_agy_transport\s*:\s*['"`]ipc['"`]/.test(source) ? 'ipc' : 'acp';
 
 // Only after the bridge probe passed: a failed acp falls back to ipc, not Claude.
 const probeAcp = (agyBin) => {
@@ -119,13 +107,17 @@ export const engines = ({
     ];
   }
 
-  const source = configSource(project);
-  const on = (ROLES[command] ?? []).filter(
-    (role) => agy || new RegExp(`unstable_skill_agy_${role}\\s*:\\s*true`).test(source)
-  );
+  const roles = ROLES[command] ?? [];
+  if (roles.length === 0) {
+    return null;
+  }
+  const { future, notice } = futureFlags(project);
+  const on = roles.filter((role) => agy || flagOn(future, `unstable_skill_agy_${role}`));
 
   if (on.length === 0) {
-    return null;
+    return notice
+      ? [notice, 'ACTION: print the line above once, as it is; every role runs on Claude.']
+      : null;
   }
 
   const failure = probe({ home, agyBin });
@@ -137,7 +129,7 @@ export const engines = ({
   }
 
   const transport = [];
-  if (transportOf(source) === 'ipc') {
+  if (future.unstable_skill_agy_transport === 'ipc') {
     transport.push('transport: ipc');
   } else {
     const acpFailure = probeAcp(agyBin);

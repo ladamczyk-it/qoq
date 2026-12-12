@@ -29,7 +29,8 @@
 //     one `project` section, and nothing runs.
 //
 //   - the engines map (agy-engines.mjs) is printed only when an agy role is on,
-//     so a run with every flag off reads exactly as it did before. `--agy` can't
+//     or to carry future-flags.mjs's notice that the CLI is too old to read the
+//     switches, so a run with every flag off reads exactly as it did before. `--agy` can't
 //     ride on the injected line, which carries no user text into a shell; the
 //     main thread re-runs this with `--agy --engines-only` when the user typed it.
 //

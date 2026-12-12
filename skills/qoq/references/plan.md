@@ -640,9 +640,8 @@ ask, don't map it to the nearest one.
 
 **The three trackers are experimental; only `local` is tested.** Each is on only
 when the project's `qoq.config.*` sets its own switch —
-`future: { unstable_skill_plan_jira: true }`, `…_linear`, `…_trello` — one Grep
-for `unstable_skill_plan_<tool>\s*:\s*true`, read as source text and never
-evaluated. Check it **before Phase 1**: switch off is a one-line stop that names
+`future: { unstable_skill_plan_jira: true }`, `…_linear`, `…_trello`, read
+through `future-flags.mjs` as SKILL.md says. Check it **before Phase 1**: switch off is a one-line stop that names
 the switch, with nothing grilled and nothing written, because finding out after
 approval would throw away the whole session. The flag alone never turns it on —
 an untested write into a team's tracker is a per-project decision, not a

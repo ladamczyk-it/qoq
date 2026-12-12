@@ -470,6 +470,25 @@ dearer fallback this rule exists to stop.
 "how the test command is derived" is the same duplication the record itself
 exists to prevent.
 
+## Future switches
+
+**Why the CLI resolves them, not a grep.** Every `future.unstable_skill_*` twin
+used to be one Grep over the config's source text, "never evaluated". That read
+`// unstable_skill_agy_explore: true` as on, along with a key outside `future`,
+the first of two duplicates, and nothing computed. A switch that turns on agy,
+a tracker write or a scan nobody enabled is the worst way for an experimental
+feature to fail. Not evaluating the file guarded nothing: the gate's own `qoq
+--check` loads it through cosmiconfig on every run. So `qoq config --json`
+prints the config exactly as that run sees it, and `future-flags.mjs` is the
+one reader. Only a literal `true` is on.
+
+**Why an old CLI means off, with no grep fallback.** A fallback would keep the
+false positive for exactly the projects that haven't upgraded, and keep two
+readers that can disagree. Off plus one notice fails safe: an experimental
+feature that doesn't run costs a line; one that runs uninvited can write to a
+team's tracker. The helper asks `qoq --help` before `config`, because an old
+CLI takes `config` as a tool name under its default command and runs checks.
+
 ## Handoffs
 
 **What crosses between a script, an agent and the main thread has one format per

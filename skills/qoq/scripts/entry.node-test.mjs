@@ -161,6 +161,7 @@ test('a feature parent folder stops the run and writes nothing', () => {
 // and a failed probe must fall back without a question: a gate never waits on
 // an optional helper.
 const MOCK_AGY = new URL('agy-bridge.mock-agy.mjs', import.meta.url).pathname;
+const MOCK_QOQ = new URL('future-flags.mock-qoq.mjs', import.meta.url).pathname;
 
 const agyHome = (allow = ['command(ls)', 'command(git diff)', 'command(grep)']) => {
   const home = mkdtempSync(join(tmpdir(), 'qoq-entry-home-'));
@@ -182,11 +183,32 @@ const agyFixture = (keys) => {
   return project;
 };
 
-const runAgy = (project, command, { home = agyHome(), agyBin = MOCK_AGY, extra = [] } = {}) =>
+const runAgy = (
+  project,
+  command,
+  { home = agyHome(), agyBin = MOCK_AGY, extra = [], qoq = {} } = {}
+) =>
   spawnSync(process.execPath, [SCRIPT, '--project', project, '--command', command, ...extra], {
     encoding: 'utf8',
-    env: { ...cleanEnv, HOME: home, AGY_BIN: agyBin },
+    env: { ...cleanEnv, HOME: home, AGY_BIN: agyBin, QOQ_BIN: MOCK_QOQ, ...qoq },
   });
+
+test('engines: a commented-out key stays off', () => {
+  const project = fixture();
+  writeFileSync(
+    join(project, 'qoq.config.js'),
+    'export default { stats: false, future: {\n  // unstable_skill_agy_sheriff: true,\n  /* unstable_skill_agy_explore: true */\n} };\n'
+  );
+  for (const command of ['sheriff', 'plan']) {
+    assert.doesNotMatch(runAgy(project, command).stdout, /^## engines$/m);
+  }
+});
+
+test('engines: a CLI without `config --json` prints the upgrade notice, roles on Claude', () => {
+  const { stdout } = runAgy(agyFixture(['sheriff']), 'sheriff', { qoq: { MOCK_QOQ: 'old' } });
+  assert.match(stdout, /^## engines\nfuture flags off: qoq CLI lacks `config --json`/m);
+  assert.doesNotMatch(stdout, /sheriff: agy/);
+});
 
 test('engines: silent with every agy key off', () => {
   for (const command of ['execute', 'review', 'sheriff', 'plan']) {
