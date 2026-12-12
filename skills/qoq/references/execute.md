@@ -32,7 +32,7 @@ history as it stands, and a live one is re-planned with `qoq plan`.
 
 **The three trackers are experimental**, on the same per-project switch as
 `plan --tool` ([plan.md](plan.md)): `future.unstable_skill_plan_<tool>: true` in
-`qoq.config`, grepped as source text. Check it first. Switch off is a one-line
+`qoq.config`, read through `future-flags.mjs` as SKILL.md says. Check it first. Switch off is a one-line
 stop naming it, before anything is asked or read from the tracker; the flag
 alone never turns it on.
 
@@ -617,9 +617,8 @@ ability to fix what it was dispatched to report.
 
 **Docs are experimental and off by default.** They're on only when the run was
 invoked with `--docs`, or when the project's `qoq.config.*` sets
-`future: { unstable_skill_docs: true }` — one Grep for
-`unstable_skill_docs\s*:\s*true` over the config file, read as source text and
-never evaluated. Decide it once here and say which in the run's opening line.
+`future: { unstable_skill_docs: true }`, read through `future-flags.mjs` as
+SKILL.md says. Decide it once here and say which in the run's opening line.
 **The sheriff** isn't a switch. It runs at every milestone gate and on every
 `Security sweep: ticket` ([sheriff.md](sheriff.md)). **The review** isn't a switch
 either. It runs at the milestone gate after the sheriff, and again once at the

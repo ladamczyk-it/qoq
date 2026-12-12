@@ -30,8 +30,8 @@ export interface QoqConfig {
   learning?: boolean;
   // `false` hides the qoq skill hint printed after a failing run and the wizard.
   hints?: boolean;
-  // Opt-ins for experimental features. The CLI itself reads none of them; the qoq
-  // skill reads them from this file's source text.
+  // Opt-ins for experimental features. The CLI itself acts on none of them; the
+  // qoq skill reads them through `qoq config --json`.
   future?: {
     // `qoq execute` documents each delivered milestone through qoq-scribe.
     unstable_skill_docs?: boolean;

@@ -30,6 +30,8 @@ const fixture = ({ cli = true } = {}) => {
 
 // A tier mapping exported in the developer's shell would add a `models` section
 // to every run, so those variables never reach the child.
+const MOCK_QOQ = new URL('future-flags.mock-qoq.mjs', import.meta.url).pathname;
+
 const cleanEnv = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => !/^ANTHROPIC_DEFAULT_\w+_MODEL$/.test(key))
 );
@@ -37,7 +39,7 @@ const cleanEnv = Object.fromEntries(
 const run = (project, command, home = mkdtempSync(join(tmpdir(), 'qoq-entry-home-'))) =>
   spawnSync(process.execPath, [SCRIPT, '--project', project, '--command', command], {
     encoding: 'utf8',
-    env: { ...cleanEnv, HOME: home },
+    env: { ...cleanEnv, HOME: home, QOQ_BIN: MOCK_QOQ },
   });
 
 test('a run reports all three checks', () => {
@@ -182,11 +184,32 @@ const agyFixture = (keys) => {
   return project;
 };
 
-const runAgy = (project, command, { home = agyHome(), agyBin = MOCK_AGY, extra = [] } = {}) =>
+const runAgy = (
+  project,
+  command,
+  { home = agyHome(), agyBin = MOCK_AGY, extra = [], qoq = {} } = {}
+) =>
   spawnSync(process.execPath, [SCRIPT, '--project', project, '--command', command, ...extra], {
     encoding: 'utf8',
-    env: { ...cleanEnv, HOME: home, AGY_BIN: agyBin },
+    env: { ...cleanEnv, HOME: home, AGY_BIN: agyBin, QOQ_BIN: MOCK_QOQ, ...qoq },
   });
+
+test('engines: a commented-out key stays off', () => {
+  const project = fixture();
+  writeFileSync(
+    join(project, 'qoq.config.js'),
+    'export default { stats: false, future: {\n  // unstable_skill_agy_sheriff: true,\n  /* unstable_skill_agy_explore: true */\n} };\n'
+  );
+  for (const command of ['sheriff', 'plan']) {
+    assert.doesNotMatch(runAgy(project, command).stdout, /^## engines$/m);
+  }
+});
+
+test('engines: a CLI without `config --json` prints the upgrade notice, roles on Claude', () => {
+  const { stdout } = runAgy(agyFixture(['sheriff']), 'sheriff', { qoq: { MOCK_QOQ: 'old' } });
+  assert.match(stdout, /^## engines\nfuture flags off: qoq CLI lacks `config --json`/m);
+  assert.doesNotMatch(stdout, /sheriff: agy/);
+});
 
 test('engines: silent with every agy key off', () => {
   for (const command of ['execute', 'review', 'sheriff', 'plan']) {

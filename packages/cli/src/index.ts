@@ -8,7 +8,7 @@ import cac from 'cac';
 
 import { PACKAGE_JSON_PATH } from './helpers/constants.ts';
 import { resolveCliRelativePath, toPosix } from './helpers/paths.ts';
-import { getConfig, initConfig, execute, scan } from './modules/index.ts';
+import { getConfig, initConfig, execute, loadUserConfig, scan } from './modules/index.ts';
 import { IExecuteOptions, IExecuteStagedOptions } from './modules/types.ts';
 
 import type { Command } from 'cac';
@@ -163,6 +163,13 @@ cli
       { ...options, fix: false, disableCache: false, concurrency: 'off', silent: !!options.silent },
       options.timeout === undefined ? undefined : Number(options.timeout)
     );
+  });
+
+cli
+  .command('config', 'Print qoq.config as resolved, as JSON (read by the qoq skill)')
+  .option('--json', 'JSON output, the only format')
+  .action(async () => {
+    process.stdout.write(`${JSON.stringify(await loadUserConfig())}\n`);
   });
 
 cli.help();

@@ -19,7 +19,7 @@ done.
 ## The engines map
 
 `entry.mjs` resolves it once per top-level command (the `future.unstable_skill_agy_*`
-keys, plus `--agy` when the user typed it and you re-ran
+keys, through `future-flags.mjs`, plus `--agy` when the user typed it and you re-ran
 `entry.mjs --agy --engines-only`) and probes `agy` once. Hold it for the run:
 
 - **Pass it down.** `execute`'s sweeps and reviews read the map `execute` got.

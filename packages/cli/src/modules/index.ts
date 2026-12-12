@@ -138,14 +138,26 @@ export const initConfig = async (
   return modulesConfig;
 };
 
+const searchUserConfig = () =>
+  cosmiconfig(moduleName, { searchStrategy: 'project', searchPlaces }).search();
+
+// `qoq config --json`: the file as the user wrote it, resolved the way every run
+// resolves it, so the skill reads future flags without grepping source text.
+// No wizard, no defaults merged, no stats.
+export const loadUserConfig = async (): Promise<{
+  filepath: string | null;
+  config: QoqConfig;
+}> => {
+  const result = await searchUserConfig();
+
+  return { filepath: result?.filepath ?? null, config: (result?.config as QoqConfig) ?? {} };
+};
+
 export const getConfig = async (
   workspaces: IModulesConfig['workspaces'],
   skipInit: boolean = false
 ): Promise<IModulesConfig> => {
-  const qoqConfig = await cosmiconfig(moduleName, {
-    searchStrategy: 'project',
-    searchPlaces,
-  }).search();
+  const qoqConfig = await searchUserConfig();
 
   if (!skipInit && !qoqConfig) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-call

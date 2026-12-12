@@ -38,8 +38,8 @@ the newest release needs a newer Node than this one — not a bump to attempt.
 
 **The vulnerability scan is experimental and off by default.** It's on only
 when the run was invoked with `--scan`, or when the project's `qoq.config.*` sets
-`future: { unstable_skill_bump_with_scan: true }`. To check the config, Grep its
-source text for `unstable_skill_bump_with_scan\s*:\s*true`; never evaluate it.
+`future: { unstable_skill_bump_with_scan: true }`, read through
+`future-flags.mjs` as SKILL.md says.
 Off → plan from `npm-report.json` alone: no scan, no transitive fixes, no
 override suggested or tested, no final re-scan. Say so in one plan line, `vulnerability
 scan off — run with --scan or set future.unstable_skill_bump_with_scan`, so the

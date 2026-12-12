@@ -124,7 +124,12 @@ it. Three things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`,
 `--source` and `--agy` are experimental, each with a `future.unstable_skill_*` twin in
 `qoq.config` (`--agy`'s are `unstable_skill_agy_sheriff` and `…_review`, which
 `execute` follows too, and `…_explore` and `…_architect` for `plan` and `replan`); the trackers need flag and twin both, and the flag alone is
-refused. `execute`'s security sweep and review run at every milestone, with no
+refused. A twin is read only through `node <skill>/scripts/future-flags.mjs
+--project <dir> <key>…`, one `<key>: on|off` line per key: it asks the
+project's CLI for the config as every `qoq --check` resolves it, so a
+commented-out key is off. Never grep the config for one — that is what reads a
+comment as on. A `notice:` line means the CLI is too old: every twin is off;
+print the notice once per run. `execute`'s security sweep and review run at every milestone, with no
 switch. `--decisions auto` is only for the two callers that can't stop to ask:
 `execute`'s milestone gate and `bump`. Neither `--tool` nor `--source` makes a
 tracker authoritative — the plan directory is the state

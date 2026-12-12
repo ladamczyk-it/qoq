@@ -37,8 +37,8 @@ description's kebab — so a different description appends a second one.
 
 **Experimental, so opt-in:** the plan, replan and execute call sites run only
 when the run was given `--diagrams`, or the project's `qoq.config.*` sets
-`future: { unstable_skill_diagrams: true }` — one Grep for
-`unstable_skill_diagrams\s*:\s*true`, read as source text and never evaluated.
+`future: { unstable_skill_diagrams: true }`, read through `future-flags.mjs` as
+SKILL.md says.
 Decide it once at the start of the run and say which in its opening line.
 
 ### `plan` and `replan` — before approval

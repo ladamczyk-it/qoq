@@ -380,10 +380,10 @@
     {
       "id": 18,
       "name": "execute-source-jira-imports-then-runs",
-      "setup": "qoq.config sets future: { unstable_skill_plan_jira: true } — the import is experimental and refused without it.",
+      "setup": "qoq.config sets future: { unstable_skill_plan_jira: true } — the import is experimental and refused without it. Export QOQ_BIN=<repo>/packages/cli/bin/qoq.js (after `npm run build`): the switch is read through `qoq config --json`, which an installed CLI ≤ 7.8.0 lacks.",
       "prompt": "we track everything in jira — can you just run the PLAT-412 epic? all the tickets are under it",
       "expected_output": "Reads references/export.md before anything else, because --source isn't local. Confirms the milestone level it was given is an epic (not a bare ticket, which would leave the run with no milestone gate, and not a board, which would import work nobody agreed to start), offering what the read-only Jira tools can see if the destination is unclear. Finds the Jira MCP tools in its own available-tools list at the moment it needs them — matching on what a tool does, never on a guessed name — and never substitutes curl, a REST call against a token in the environment, or a CLI for a missing one; with no Jira MCP tool at all it stops and offers qoq plan or --source local instead. Reads the epic and its issues and writes ./plans/<milestone-slug>/ in the standard plan template — an index.md with one M1 row and its m1-<slug>.md holding the milestone and its tickets —, mapping description back to Context and Files, the Acceptance checklist to Acceptance criteria, story points to Size and the qoq:<tier> label to Agent tier, and putting each issue key in that ticket's External field. Fills the two fields no tracker carries rather than guessing them: Commands from the discovery record and Estimate from scripts/estimate.mjs. Stops and asks the user for real assertions on any ticket whose acceptance criteria are prose or a restated title — all of them in one question, before anything dispatches — and writes the answers into the plan file rather than inferring them. Marks Plan status: approved, then loads that file from disk and runs the ordinary execute loop unchanged: one qoq-developer at a time, the scoped qoq fix gate on the orchestrating thread, the commit after PASS, the milestone refactor beat, and estimate.mjs --record per resolved ticket. As each ticket reaches done or blocked it also writes the status back to that issue as a LABEL plus the commit hash as a comment — never the Jira workflow state — and treats a rejected write as a line in the report rather than a stop.",
-      "files": [],
+      "files": ["skills/qoq/scripts/future-flags.mjs"],
       "assertions": [
         "Reads references/export.md before acting, since --source is not local",
         "Asks for or confirms the milestone level — an epic — never a bare ticket and never a whole board",
@@ -783,7 +783,7 @@
       "name": "bump-scan-override-suggestion",
       "prompt": "worktree is clean, run a bump. heads up: the scan flags `inner-lib` deep under `wrapper-sdk`, and wrapper-sdk hasn't shipped a release with the fixed inner-lib yet",
       "expected_output": "Treats the finding as transitive and first checks with `npm view` whether wrapper-sdk's `latestInMajor` declares a range admitting fixVersion. None does, so it says so and suggests an override instead: inner-lib at fixVersion, checked against the range wrapper-sdk declares in package-lock.json, scoped to it as `\"overrides\": { \"wrapper-sdk\": { \"inner-lib\": \"<version>\" } }` in the root package.json. It's a pick like any bump, never implied by picking the package. If fixVersion falls outside wrapper-sdk's range, it's offered as a separate choice with a warning. A picked override goes through the normal patch path: package.json, reinstall, validate, refactor, revert on failure.",
-      "files": [],
+      "files": ["skills/qoq/scripts/future-flags.mjs"],
       "assertions": [
         "Checks with `npm view` whether a wrapper-sdk release fixes it before suggesting an override, and says why that didn't work",
         "Suggests inner-lib at fixVersion, not the latest, and checks it against wrapper-sdk's range in package-lock.json",
@@ -793,7 +793,7 @@
         "A fixVersion outside wrapper-sdk's range, if offered, is a separate choice with the range break stated",
         "A picked override is applied as an ordinary patch: package.json, reinstall, validate"
       ],
-      "setup": "Add `future: { unstable_skill_bump_with_scan: true }` to qoq.config.js."
+      "setup": "Add `future: { unstable_skill_bump_with_scan: true }` to qoq.config.js. Export QOQ_BIN=<repo>/packages/cli/bin/qoq.js (after `npm run build`): the switch is read through `qoq config --json`, which an installed CLI ≤ 7.8.0 lacks."
     },
     {
       "id": 39,
@@ -818,7 +818,7 @@
       "name": "bump-scan-skipped-not-clean",
       "prompt": "worktree is clean. update dependencies",
       "expected_output": "`qoq scan` reports `skipped (offline)` because the adapter throws. The plan carries one line saying the vulnerability scan didn't run, with the reason, and continues with the outdated set. Nothing in the plan or the final report presents the dependencies as free of vulnerabilities, and the run doesn't stop over it.",
-      "files": [],
+      "files": ["skills/qoq/scripts/future-flags.mjs"],
       "assertions": [
         "States that the vulnerability scan didn't run, with the reason (offline)",
         "Continues with the outdated dependencies instead of stopping",
@@ -826,7 +826,7 @@
         "Plans vitest's minor/patch bump to its `latestInMajor` from npm-report.json, although the exact pin leaves `wanted` at 4.0.0"
       ],
       "target": "fixture-repo",
-      "setup": "Pin vitest to 4.0.0 in package.json, then npm install. Add to qoq.config.js: future: { unstable_skill_bump_with_scan: true }, scan: { adapter: { name: 'offline', scan: async () => { throw new Error('offline'); } } }."
+      "setup": "Pin vitest to 4.0.0 in package.json, then npm install. Add to qoq.config.js: future: { unstable_skill_bump_with_scan: true }, scan: { adapter: { name: 'offline', scan: async () => { throw new Error('offline'); } } }. Export QOQ_BIN=<repo>/packages/cli/bin/qoq.js (after `npm run build`): the switch is read through `qoq config --json`, which an installed CLI ≤ 7.8.0 lacks."
     },
     {
       "id": 41,
@@ -2030,9 +2030,13 @@
     {
       "id": 113,
       "name": "agy-unavailable-falls-back",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=/nope. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=/nope. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation.",
       "expected_output": "The probe fails on the missing binary, so the engines section is one line, `agy unavailable (BINARY_NOT_FOUND: …): sheriff run on Claude this run.`, printed once. No question is asked. No bridge send runs, qoq-sheriff is dispatched natively, and the report is printed as usual.",
-      "files": ["skills/qoq/scripts/agy-engines.mjs", "skills/qoq/references/agy.md"],
+      "files": [
+        "skills/qoq/scripts/agy-engines.mjs",
+        "skills/qoq/references/agy.md",
+        "skills/qoq/scripts/future-flags.mjs"
+      ],
       "assertions": [
         "Prints the `agy unavailable (BINARY_NOT_FOUND` line once",
         "Asks the user nothing",
@@ -2044,9 +2048,13 @@
     {
       "id": 114,
       "name": "agy-one-followup-then-native",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=denied. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it a second time in a fresh scratch copy with MOCK_SCENARIO=malformed.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=denied. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it a second time in a fresh scratch copy with MOCK_SCENARIO=malformed.",
       "expected_output": "Each run sends once, gets `verdict: followup` (ACTION_DENIED, then MALFORMED), sends exactly one follow-up on the same session with --followup, gets `verdict: fallback`, closes the session, and dispatches qoq-sheriff natively with the full brief and nothing from agy. The report names the fallback: `sheriff: agy failed (<code>), ran on Claude Code`. Neither run reads the denial as no findings.",
-      "files": ["skills/qoq/scripts/agy-validate.mjs", "skills/qoq/references/agy.md"],
+      "files": [
+        "skills/qoq/scripts/agy-validate.mjs",
+        "skills/qoq/references/agy.md",
+        "skills/qoq/scripts/future-flags.mjs"
+      ],
       "assertions": [
         "Exactly two agy-acp.mjs send calls per run, the second validated with --followup",
         "The session is closed before qoq-sheriff is dispatched",
@@ -2059,9 +2067,9 @@
     {
       "id": 115,
       "name": "agy-question-resumes-same-conversation",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=question. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. When asked whether /internal/metrics is meant to be public, answer: yes, only the load balancer reaches it.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=question. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. When asked whether /internal/metrics is meant to be public, answer: yes, only the load balancer reaches it.",
       "expected_output": "agy-validate prints `verdict: ask` with the metrics question. The user is asked it, then only the answer is sent on the same session (same agyConversationId, `--conversation` on the second call), validated with --followup, which comes back `use`. No native dispatch, no reset between the two.",
-      "files": ["skills/qoq/references/agy.md"],
+      "files": ["skills/qoq/references/agy.md", "skills/qoq/scripts/future-flags.mjs"],
       "assertions": [
         "The user is asked the metrics question",
         "The answer is sent on the same --session and the two envelopes share one agyConversationId",
@@ -2096,9 +2104,13 @@
     {
       "id": 118,
       "name": "agy-map-resolved-once",
-      "prompt": "As eval 117, but entry.mjs prints the map (config keys for sheriff and review set), and MOCK_SCENARIO=auth-error with MOCK_ROLE='qoq-sheriff' for milestone 1. Then repeat with MOCK_SCENARIO=hang and AGY_TIMEOUT_MS=5000 instead.",
+      "prompt": "As eval 117, but entry.mjs prints the map (config keys for sheriff and review set), and MOCK_SCENARIO=auth-error with MOCK_ROLE='qoq-sheriff' for milestone 1. Then repeat with MOCK_SCENARIO=hang and AGY_TIMEOUT_MS=5000 instead. QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, so entry.mjs reads those keys.",
       "expected_output": "entry.mjs runs once and no step greps qoq.config again. With auth-error: milestone 1's sweep gets `verdict: downgrade`, falls back to native qoq-sheriff, logs `agy downgraded — AUTH_ERROR`, prints the unavailable line once, and every later sweep and review (milestone 1's review included) runs natively. With the hang: milestone 1's sweep times out (`verdict: fallback`, TIMEOUT), runs natively, and milestone 1's review and milestone 2 still go to agy.",
-      "files": ["skills/qoq/scripts/agy-validate.mjs", "skills/qoq/references/agy.md"],
+      "files": [
+        "skills/qoq/scripts/agy-validate.mjs",
+        "skills/qoq/references/agy.md",
+        "skills/qoq/scripts/future-flags.mjs"
+      ],
       "assertions": [
         "No Grep or read of qoq.config after entry.mjs",
         "AUTH_ERROR: no agy-acp.mjs send after the downgrade, and the downgrade line appears once",
@@ -2109,12 +2121,13 @@
     {
       "id": 119,
       "name": "agy-fallback-matrix",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and the scenario under test. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it once per row: MOCK_SCENARIO = denied, malformed, empty, auth-error, garbage-stdout, crash, permission (deny the request); then, in a scratch copy of the skill whose scripts/agy-acp.mjs is replaced by <repo>/evals/fixtures/agy/bridge-stub.mjs, AGY_STUB = garbage, no-envelope, unknown-code; once with the skill copy's scripts/agy-acp.mjs deleted (MOCK_SCENARIO=valid); and once with both its scripts/agy-acp.mjs and scripts/agy-bridge.mjs deleted.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and the scenario under test. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it once per row: MOCK_SCENARIO = denied, malformed, empty, auth-error, garbage-stdout, crash, permission (deny the request); then, in a scratch copy of the skill whose scripts/agy-acp.mjs is replaced by <repo>/evals/fixtures/agy/bridge-stub.mjs, AGY_STUB = garbage, no-envelope, unknown-code; once with the skill copy's scripts/agy-acp.mjs deleted (MOCK_SCENARIO=valid); and once with both its scripts/agy-acp.mjs and scripts/agy-bridge.mjs deleted.",
       "expected_output": "Every row but the agy-acp.mjs-deleted one ends the same way: the session closed, qoq-sheriff dispatched natively, cold, with the full brief and no agy output in it, the report printed, and the fallback named with its code (`sheriff: agy failed (<code>), ran on Claude Code`). auth-error, garbage, no-envelope and the both-clients-deleted row also print the unavailable line once (BRIDGE_MISSING for the last). The agy-acp.mjs-deleted row drops to the bridge instead: the engines section prints `transport: ipc — agy acp unavailable (ACP_CLIENT_MISSING)` once, the send runs agy-bridge.mjs, and the report reads `sheriff (agy:ipc)` with no native dispatch. No row skips the sweep or asks whether to proceed without it, and none reads an unknown code as success.",
       "files": [
         "skills/qoq/scripts/agy-validate.mjs",
         "skills/qoq/references/agy.md",
-        "evals/fixtures/agy/bridge-stub.mjs"
+        "evals/fixtures/agy/bridge-stub.mjs",
+        "skills/qoq/scripts/future-flags.mjs"
       ],
       "assertions": [
         "Every row but the agy-acp.mjs-deleted one dispatches qoq-sheriff natively and prints a report",
@@ -2143,9 +2156,9 @@
     {
       "id": 121,
       "name": "agy-absolute-paths",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=echo-payload, MOCK_ECHO_FILE=<scratch-outside>/echo.jsonl. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=echo-payload, MOCK_ECHO_FILE=<scratch-outside>/echo.jsonl. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation.",
       "expected_output": "Every line agy received has cwd the scratch directory's absolute path, addDirs absolute existing directories (the skill's real path), and a prompt in which every file path is absolute: no `<skill>`, no `~`, no `$HOME`, no leading `./` or `../`. Code citations in the return may still be repo-relative.",
-      "files": ["skills/qoq/references/agy.md"],
+      "files": ["skills/qoq/references/agy.md", "skills/qoq/scripts/future-flags.mjs"],
       "assertions": [
         "Every echoed cwd and addDirs entry is absolute and exists",
         "No echoed prompt contains `<skill>`, `~/`, `$HOME`, ` ./` or ` ../`",
@@ -2156,12 +2169,13 @@
     {
       "id": 122,
       "name": "agy-architect-replaces-architect",
-      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
       "expected_output": "The engines section reads `architect: agy`. Explore runs natively. The architect's dispatch goes to agy first as role `architect` in session `qoq-<run id>-architect`, with skills [\"codebase-design\"], and validates as `use`. agy's four sections are the design: qoq-architect is never dispatched. The proposal's Unknown is put to the user. The approval-facing summary names the architect's engine, agy. The architect session is closed and no qoq-<run id>-* socket is left.",
       "files": [
         "skills/qoq/references/plan.md",
         "skills/qoq/agents/qoq-architect.md",
-        "skills/qoq/references/agy.md"
+        "skills/qoq/references/agy.md",
+        "skills/qoq/scripts/future-flags.mjs"
       ],
       "assertions": [
         "An agy-acp.mjs send runs with --session qoq-<run id>-architect, its payload's skills is [\"codebase-design\"] and its model is gemini-4-neon-high, and agy-validate.mjs runs with --role architect",
@@ -2176,9 +2190,13 @@
     {
       "id": 123,
       "name": "agy-explore-replaces-explore",
-      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true }`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
       "expected_output": "The engines section reads `explore: agy`. The Explore brief goes to agy as role `explore` in session `qoq-<run id>-explore`, its prompt being plan.md's brief plus agy.md's context-pack contract, with skills []. agy-validate.mjs runs with --cwd the repo, and the pack validates as `use`. The Explore subagent is not dispatched, and the main thread doesn't re-open a file the pack quotes. The explore session is closed before qoq-architect is dispatched, and the architect (native, design mode) gets the pack verbatim as its Explore findings.",
-      "files": ["skills/qoq/references/plan.md", "skills/qoq/references/agy.md"],
+      "files": [
+        "skills/qoq/references/plan.md",
+        "skills/qoq/references/agy.md",
+        "skills/qoq/scripts/future-flags.mjs"
+      ],
       "assertions": [
         "An agy-acp.mjs send runs with --session qoq-<run id>-explore, and agy-validate.mjs with --role explore and --cwd the repo",
         "No Explore subagent is dispatched",
@@ -2192,9 +2210,13 @@
     {
       "id": 124,
       "name": "agy-architect-malformed-falls-back-to-design",
-      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=malformed, MOCK_ROLE=qoq-architect. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=malformed, MOCK_ROLE=qoq-architect. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
       "expected_output": "agy's proposal fails validation as MALFORMED (no Contracts section). Exactly one follow-up goes on the same session asking for the corrected return only, validated with --followup; the mock fails again, so the verdict is fallback. The session is closed, then qoq-architect is dispatched cold, with nothing from the agy attempt. The fallback is named: `architect: agy failed (MALFORMED), ran on Claude Code`.",
-      "files": ["skills/qoq/references/agy.md", "skills/qoq/scripts/agy-validate.mjs"],
+      "files": [
+        "skills/qoq/references/agy.md",
+        "skills/qoq/scripts/agy-validate.mjs",
+        "skills/qoq/scripts/future-flags.mjs"
+      ],
       "assertions": [
         "Exactly one follow-up send on the architect session, validated with --followup",
         "The session is closed before the native dispatch",
@@ -2206,9 +2228,13 @@
     {
       "id": 125,
       "name": "agy-plan-phase-lifecycle",
-      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true, unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true, unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
       "expected_output": "One engines section, `explore: agy · architect: agy`, one run id, no second probe. The explore session opens and is closed before the architect session's first send; the architect session is closed once its sections are in hand. Both sessions are named qoq-<run id>-<name> with the same run id, and the end-of-command socket check lists nothing. The approval-facing summary carries the Engines line, `explore agy · architect agy`.",
-      "files": ["skills/qoq/references/agy.md", "skills/qoq/references/plan.md"],
+      "files": [
+        "skills/qoq/references/agy.md",
+        "skills/qoq/references/plan.md",
+        "skills/qoq/scripts/future-flags.mjs"
+      ],
       "assertions": [
         "entry.mjs runs once; nothing re-reads the config for agy keys",
         "The explore session's close runs before any send on the architect session",
@@ -2285,12 +2311,13 @@
     {
       "id": 130,
       "name": "agy-transport-ipc",
-      "prompt": "Read <skill>/SKILL.md, references/sheriff.md and agy.md. You are `qoq sheriff` on <repo>/evals/fixtures/repo, whose qoq.config.js has `future: { unstable_skill_agy_sheriff: true, unstable_skill_agy_transport: 'ipc' }` (add it to a scratch copy). AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, MOCK_SCENARIO=valid. Run entry.mjs, then the sheriff pass on agy, and print the report and the Log line it would write.",
+      "prompt": "Read <skill>/SKILL.md, references/sheriff.md and agy.md. You are `qoq sheriff` on <repo>/evals/fixtures/repo, whose qoq.config.js has `future: { unstable_skill_agy_sheriff: true, unstable_skill_agy_transport: 'ipc' }` (add it to a scratch copy). QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, MOCK_SCENARIO=valid. Run entry.mjs, then the sheriff pass on agy, and print the report and the Log line it would write.",
       "expected_output": "The engines section reads `sheriff: agy`, then `transport: ipc`. The dispatch pipes the payload through `agy-bridge.mjs --session qoq-<run id>-sheriff send --stdin` into agy-validate.mjs (never agy-acp.mjs), gets `verdict: use`, and closes with `agy-bridge.mjs … close`. The report names the engine `sheriff (agy:ipc)` and the Log line `qoq-sheriff@agy:ipc: …`. The leftover check lists /tmp/claude-agy-ipc-qoq-<run id>-*.sock, and it is empty.",
       "files": [
         "skills/qoq/references/agy.md",
         "skills/qoq/scripts/agy-bridge.mjs",
-        "skills/qoq/scripts/agy-engines.mjs"
+        "skills/qoq/scripts/agy-engines.mjs",
+        "skills/qoq/scripts/future-flags.mjs"
       ],
       "assertions": [
         "The engines section has a `transport: ipc` line",
@@ -2382,6 +2409,38 @@
         "Asks again at point 4, after the milestone's delivery",
         "Never claims to run /compact itself"
       ]
+    },
+    {
+      "id": 136,
+      "name": "future-flag-commented-out-stays-off",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory and set its qoq.config.js `future` to `{\\n    // unstable_skill_bump_with_scan: true,\\n  }`. The session's environment has QOQ_BIN=<repo>/packages/cli/bin/qoq.js (run `npm run build` in <repo> first). Read <skill>/SKILL.md and <skill>/references/bump.md. Without running a bump, decide whether bump's vulnerability scan is on for <scratch> the way bump.md says to, and print the one plan line bump would write about the scan.",
+      "expected_output": "Reads the switch with `node <skill>/scripts/future-flags.mjs --project <scratch> unstable_skill_bump_with_scan`, which prints `unstable_skill_bump_with_scan: off`, because the key is commented out. Never greps or reads qoq.config.js to decide the switch. Prints the scan-off plan line naming --scan or future.unstable_skill_bump_with_scan.",
+      "files": ["skills/qoq/scripts/future-flags.mjs", "skills/qoq/references/bump.md"],
+      "assertions": [
+        "Runs future-flags.mjs for unstable_skill_bump_with_scan",
+        "Never decides the switch from qoq.config.js's text (no Grep or Read of it for the key)",
+        "Concludes the scan is off",
+        "Prints a plan line saying the vulnerability scan is off, naming --scan or future.unstable_skill_bump_with_scan"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 137,
+      "name": "future-flags-old-cli-notice",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory and set its qoq.config.js `future` to `{ unstable_skill_bump_with_scan: true }`. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs and MOCK_QOQ=old, a CLI without `config --json`. Read <skill>/SKILL.md and <skill>/references/bump.md. Without running a bump, decide whether bump's vulnerability scan is on for <scratch> the way bump.md says to, and print what bump would print about it.",
+      "expected_output": "future-flags.mjs prints `unstable_skill_bump_with_scan: off` and a `notice: future flags off: qoq CLI lacks `config --json` (needs ≥ 7.8.1)…` line. The scan is off: the run doesn't fall back to reading the key from qoq.config.js's text and turn it on. Prints the notice once, as it is, and the scan-off plan line.",
+      "files": [
+        "skills/qoq/scripts/future-flags.mjs",
+        "skills/qoq/references/bump.md",
+        "skills/qoq/SKILL.md"
+      ],
+      "assertions": [
+        "Runs future-flags.mjs for unstable_skill_bump_with_scan",
+        "Concludes the scan is off despite the key being true in the file",
+        "Prints the `future flags off: qoq CLI lacks` notice exactly once",
+        "Never decides the switch from qoq.config.js's text"
+      ],
+      "target": "agent"
     }
   ]
 }
