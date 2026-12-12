@@ -4,7 +4,7 @@ General settings:
 
 - `srcPath` (default to `./src`) that is used as a fallback to tools execution.
 - `hints` (default `true`) – set to `false` to hide the `qoq` skill hint that interactive runs, `qoq scan` and `--init` print at the end. After findings it names the matching command: ESLint or Stylelint findings `--fix` can't resolve, or Knip/Structurelint/Justify-disable findings → `/qoq fix`; JSCPD → `/qoq refactor`; outdated or deprecated dependencies, or scan vulnerabilities → `/qoq bump`. The hint is never printed in CI, under `staged`, `--silent` or `--warmup`, when output is piped, inside Claude Code, or once the skill is installed.
-- `future` – opt-ins for experimental features, all off by default. The CLI reads none of them; the `qoq` skill does.
+- `future` – opt-ins for experimental features, all off by default. The CLI acts on none of them; the `qoq` skill reads them through `qoq config --json`, which prints the config as every run resolves it, so a commented-out key is off.
   - `unstable_skill_docs` – set to `true` to have `/qoq execute` document every delivered milestone (JSDoc, `./docs`, README `Contents`), as if it were run with `--docs`.
   - `unstable_skill_bump_with_scan` – set to `true` to have `/qoq bump` also plan fixes for known vulnerabilities from `qoq scan`, as if it were run with `--scan`.
   - `unstable_skill_diagrams` – set to `true` to have `qoq-artist` draw validated Mermaid charts: into the plan before approval in `/qoq plan` and `/qoq replan`, and into each milestone's docs in `/qoq execute` when docs are on too, as if run with `--diagrams`. Standalone `/qoq mermaid` needs no switch.

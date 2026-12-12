@@ -4,7 +4,7 @@ import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { camelFlags, cli } from './index.ts';
-import { execute, getConfig, initConfig, scan } from './modules/index.ts';
+import { execute, getConfig, initConfig, loadUserConfig, scan } from './modules/index.ts';
 
 vi.mock('@npmcli/package-json/lib/read-package', () => ({
   readPackage: vi.fn().mockResolvedValue({ workspaces: ['packages/*'] }),
@@ -26,6 +26,7 @@ vi.mock('./modules/index.ts', () => ({
   getConfig: vi.fn(),
   initConfig: vi.fn(),
   execute: vi.fn(),
+  loadUserConfig: vi.fn(),
   scan: vi.fn(),
 }));
 
@@ -58,6 +59,7 @@ describe('cli', () => {
     expect(names).toContain('');
     expect(names).toContain('staged');
     expect(names).toContain('scan');
+    expect(names).toContain('config');
   });
 
   describe('default command', () => {
@@ -287,5 +289,30 @@ describe('cli', () => {
 
       expect(scan).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('cli config command', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+    cli.unsetMatchedCommand();
+  });
+
+  it('should print the user config as one JSON line, never the wizard or a run', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    vi.mocked(loadUserConfig).mockResolvedValue({
+      filepath: '/p/qoq.config.ts',
+      config: { future: { unstable_skill_docs: true } },
+    });
+
+    await run('config', '--json');
+
+    expect(write).toHaveBeenCalledWith(
+      '{"filepath":"/p/qoq.config.ts","config":{"future":{"unstable_skill_docs":true}}}\n'
+    );
+    expect(getConfig).not.toHaveBeenCalled();
+    expect(initConfig).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+    write.mockRestore();
   });
 });
