@@ -46,12 +46,14 @@ const runBin = (bin, project, args) =>
   });
 
 /**
- * @returns {{ future: Record<string, unknown>, notice: string | null }}
+ * The project's qoq.config as the CLI resolves it; consent.mjs reads `stats`
+ * and `learning` from it too. A non-null notice means it couldn't be read.
+ * @returns {{ config: Record<string, unknown>, notice: string | null }}
  */
-export const futureFlags = (project) => {
+export const resolvedConfig = (project) => {
   const bin = findBin(project);
   if (!bin) {
-    return { future: {}, notice: NOTICE };
+    return { config: {}, notice: NOTICE };
   }
   // An old CLI reads `config` as a tool name under its default command, which
   // runs checks, so ask its help first: that only prints.
@@ -60,17 +62,25 @@ export const futureFlags = (project) => {
     help.status !== 0 ||
     !help.stdout.split('\n').some((line) => line.trim().startsWith('config '))
   ) {
-    return { future: {}, notice: NOTICE };
+    return { config: {}, notice: NOTICE };
   }
   const out = runBin(bin, project, ['config', '--json']);
   try {
     const [last] = out.stdout.trim().split('\n').slice(-1);
     const { config } = JSON.parse(last);
-    return { future: config?.future ?? {}, notice: null };
+    return { config: config ?? {}, notice: null };
   } catch {
     const [why] = (out.stderr || out.error?.message || `exit ${out.status}`).trim().split('\n');
-    return { future: {}, notice: `future flags off: \`qoq config --json\` failed (${why})` };
+    return { config: {}, notice: `future flags off: \`qoq config --json\` failed (${why})` };
   }
+};
+
+/**
+ * @returns {{ future: Record<string, unknown>, notice: string | null }}
+ */
+export const futureFlags = (project) => {
+  const { config, notice } = resolvedConfig(project);
+  return { future: config.future ?? {}, notice };
 };
 
 export const flagOn = (future, key) => future[key] === true;

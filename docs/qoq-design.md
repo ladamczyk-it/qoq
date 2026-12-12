@@ -480,7 +480,10 @@ a tracker write or a scan nobody enabled is the worst way for an experimental
 feature to fail. Not evaluating the file guarded nothing: the gate's own `qoq
 --check` loads it through cosmiconfig on every run. So `qoq config --json`
 prints the config exactly as that run sees it, and `future-flags.mjs` is the
-one reader. Only a literal `true` is on.
+one reader. Only a literal `true` is on. `consent.mjs` reads `stats` and
+`learning` through it too, for the same reason: a commented-out `// stats:
+true` must not count as a yes to sending anything. The config is still
+_written_ as source text; only reading moved.
 
 **Why an old CLI means off, with no grep fallback.** A fallback would keep the
 false positive for exactly the projects that haven't upgraded, and keep two
@@ -488,6 +491,8 @@ readers that can disagree. Off plus one notice fails safe: an experimental
 feature that doesn't run costs a line; one that runs uninvited can write to a
 team's tracker. The helper asks `qoq --help` before `config`, because an old
 CLI takes `config` as a tool name under its default command and runs checks.
+For consent the same CLI couldn't read an answer back, so `recordConsent`
+writes it to `~/.claude/qoq/consent.md` instead of asking on every run.
 
 ## Handoffs
 

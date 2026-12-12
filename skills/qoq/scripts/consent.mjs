@@ -1,6 +1,7 @@
 // Consent records shared by `stats.mjs` and `learn.mjs`. Each one is a single
 // boolean key, resolved in one order, most specific first:
-//   1. the project's own `qoq.config.*`, the same file the CLI reads `stats` from
+//   1. the project's own `qoq.config.*`, read as the CLI resolves it
+//      (future-flags.mjs), so a commented-out `// stats: true` is no answer
 //   2. ~/.claude/qoq/consent.md, for projects with no config, and the reason a
 //      decline doesn't get re-asked in every new checkout
 // Neither present means nobody has been asked, which only the caller can fix.
@@ -13,6 +14,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { resolvedConfig } from './future-flags.mjs';
+
 const CONFIG_FILES = ['qoq.config.ts', 'qoq.config.js', 'qoq.config.cjs', 'qoq.config.mjs'];
 
 const consentFile = () => join(homedir(), '.claude', 'qoq', 'consent.md');
@@ -20,10 +23,9 @@ const consentFile = () => join(homedir(), '.claude', 'qoq', 'consent.md');
 const findConfig = (projectDir) =>
   CONFIG_FILES.map((name) => join(projectDir, name)).find((path) => existsSync(path));
 
-// Read and write the config as source text, never as a parsed object: these
-// files import workspace packages and carry the user's comments, so evaluating
-// one is expensive and re-serializing it would throw their formatting away.
-// Both keys are unique in the schema, so a bare match is safe.
+// consent.md is this module's own file, so a bare match is safe there. The
+// config is only *written* as source text (re-serializing it would throw the
+// user's formatting away); it's read through the CLI, which sees comments.
 const readKey = (source, key) => {
   const match = new RegExp(`\\b${key}\\s*:\\s*(true|false)\\b`).exec(source);
 
@@ -31,8 +33,8 @@ const readKey = (source, key) => {
 };
 
 export const readConsent = (key, projectDir) => {
-  const config = findConfig(projectDir);
-  const fromConfig = config ? readKey(readFileSync(config, 'utf8'), key) : undefined;
+  const { config, notice } = resolvedConfig(projectDir);
+  const fromConfig = !notice && typeof config[key] === 'boolean' ? config[key] : undefined;
 
   if (fromConfig !== undefined) {
     return fromConfig;
@@ -95,10 +97,13 @@ const writeFile = (key, value) => {
 
 // The config is where the CLI looks too, so recording there means the user is
 // asked once by either entry point rather than once by each.
+// A CLI that can't resolve the config couldn't read the answer back, so it
+// goes to consent.md instead of being asked again on every run.
 export const recordConsent = (key, value, projectDir) => {
   const config = findConfig(projectDir);
+  const readable = config && !resolvedConfig(projectDir).notice;
 
-  if (!config || !writeConfig(config, key, value)) {
+  if (!readable || !writeConfig(config, key, value)) {
     writeFile(key, value);
   }
 };

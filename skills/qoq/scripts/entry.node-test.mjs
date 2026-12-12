@@ -30,6 +30,8 @@ const fixture = ({ cli = true } = {}) => {
 
 // A tier mapping exported in the developer's shell would add a `models` section
 // to every run, so those variables never reach the child.
+const MOCK_QOQ = new URL('future-flags.mock-qoq.mjs', import.meta.url).pathname;
+
 const cleanEnv = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => !/^ANTHROPIC_DEFAULT_\w+_MODEL$/.test(key))
 );
@@ -37,7 +39,7 @@ const cleanEnv = Object.fromEntries(
 const run = (project, command, home = mkdtempSync(join(tmpdir(), 'qoq-entry-home-'))) =>
   spawnSync(process.execPath, [SCRIPT, '--project', project, '--command', command], {
     encoding: 'utf8',
-    env: { ...cleanEnv, HOME: home },
+    env: { ...cleanEnv, HOME: home, QOQ_BIN: MOCK_QOQ },
   });
 
 test('a run reports all three checks', () => {
@@ -161,7 +163,6 @@ test('a feature parent folder stops the run and writes nothing', () => {
 // and a failed probe must fall back without a question: a gate never waits on
 // an optional helper.
 const MOCK_AGY = new URL('agy-bridge.mock-agy.mjs', import.meta.url).pathname;
-const MOCK_QOQ = new URL('future-flags.mock-qoq.mjs', import.meta.url).pathname;
 
 const agyHome = (allow = ['command(ls)', 'command(git diff)', 'command(grep)']) => {
   const home = mkdtempSync(join(tmpdir(), 'qoq-entry-home-'));

@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 const SCRIPT = new URL('stats.mjs', import.meta.url).pathname;
+const MOCK_QOQ = new URL('future-flags.mock-qoq.mjs', import.meta.url).pathname;
 
 const project = (configSource) => {
   const root = mkdtempSync(join(tmpdir(), 'qoq-stats-'));
@@ -29,10 +30,12 @@ const project = (configSource) => {
   return root;
 };
 
-const run = (root, home, ...args) =>
+// The config is read through `qoq config --json`; the mock resolves it as the CLI does.
+const run = (root, home, ...args) => runWith({}, root, home, ...args);
+const runWith = (env, root, home, ...args) =>
   spawnSync(process.execPath, [SCRIPT, ...args, '--project', root], {
     encoding: 'utf8',
-    env: { ...process.env, HOME: home },
+    env: { ...process.env, HOME: home, QOQ_BIN: MOCK_QOQ, ...env },
   });
 
 const home = () => mkdtempSync(join(tmpdir(), 'qoq-home-'));
@@ -130,6 +133,25 @@ test('a config whose export is not an inline object falls back rather than mangl
   assert.equal(run(root, dir, 'fix', '--consent', 'no').status, 0);
   assert.equal(readFileSync(join(root, 'qoq.config.js'), 'utf8').includes('stats'), false);
   assert.match(readFileSync(join(dir, '.claude', 'qoq', 'consent.md'), 'utf8'), /stats: false/);
+});
+
+test('a commented-out decline is no answer: it asks', () => {
+  const root = project(
+    "export default {\n  // stats: false,\n  prettier: { sources: ['.'] },\n};\n"
+  );
+
+  assert.equal(run(root, home(), 'fix').status, 1);
+});
+
+test('a CLI that cannot resolve the config: the answer goes to the home lockfile and is read back', () => {
+  const root = project(NO_STATS);
+  const dir = home();
+  const old = { MOCK_QOQ: 'old' };
+
+  assert.equal(runWith(old, root, dir, 'fix', '--consent', 'no').status, 0);
+  assert.equal(readFileSync(join(root, 'qoq.config.js'), 'utf8'), NO_STATS);
+  assert.match(readFileSync(join(dir, '.claude', 'qoq', 'consent.md'), 'utf8'), /stats: false/);
+  assert.equal(runWith(old, root, dir, 'fix').status, 0);
 });
 
 test('an unknown command is a usage error, not a silent send', () => {

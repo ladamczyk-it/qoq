@@ -14,13 +14,14 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 const SCRIPTS = new URL('.', import.meta.url).pathname;
+const MOCK_QOQ = new URL('future-flags.mock-qoq.mjs', import.meta.url).pathname;
 
 const dir = (prefix) => mkdtempSync(join(tmpdir(), prefix));
 
 const run = (script, root, home, ...args) =>
   spawnSync(process.execPath, [join(SCRIPTS, script), ...args, '--project', root], {
     encoding: 'utf8',
-    env: { ...process.env, HOME: home },
+    env: { ...process.env, HOME: home, QOQ_BIN: MOCK_QOQ },
   });
 
 const LESSON = ['--category', 'ticket-context', '--text', 'name the migration a ticket depends on'];
