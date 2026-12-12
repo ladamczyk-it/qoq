@@ -1,3 +1,14 @@
+## [7.8.1](https://github.com/ladamczyk-it/qoq/compare/v7.8.0...v7.8.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* bump packages ([74a8ecf](https://github.com/ladamczyk-it/qoq/commit/74a8ecfaed9daede6745716eec63a4d2fb22bae4))
+* **cli:** add `qoq config --json` to print the resolved config ([648887b](https://github.com/ladamczyk-it/qoq/commit/648887b735fb1f0b4f0c2a95f425d8a522d9a6e2))
+* **qoq:** read consent keys from the resolved config ([ea34761](https://github.com/ladamczyk-it/qoq/commit/ea347614226adefe2ea86c306ce72ab5031b933e))
+* **qoq:** read future flags from the resolved config ([6a2f1ea](https://github.com/ladamczyk-it/qoq/commit/6a2f1eac25fcba2d1e8bb8bfc012f131403a6556))
+* **website:** default docs og:image and shorter SEO titles and descriptions ([59d2f1e](https://github.com/ladamczyk-it/qoq/commit/59d2f1e5af870ddcbbd437aff722194aa2fb9923))
+
 # [7.8.0](https://github.com/ladamczyk-it/qoq/compare/v7.7.0...v7.8.0) (2026-12-11)
 
 
