@@ -25,7 +25,7 @@ interface IExecutor {
 //
 // `TContext` is whatever prepare() resolves for execute() to consume; run()
 // carries the value between them. It defaults to `void` for the executors that
-// need nothing — a tool whose whole input is the args array or modulesConfig.
+// need nothing — a tool whose whole input is modulesConfig.
 export abstract class AbstractExecutor<TContext = void> implements IExecutor {
   protected modulesConfig: IModulesConfig;
   protected silent: boolean;
@@ -110,8 +110,10 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
     return undefined;
   }
 
-  // Invariant part of run(), not a subclass hook: every cached tool takes the
-  // same two CLI args and the same warmup clear. Runs before prepare() so a
+  // Invariant part of run(), not a subclass hook: appends `--cache --cache-location`
+  // to args and, on warmup, clears the cache file. Executors drive JS APIs and
+  // take their cache options directly, so the args are not consumed as CLI flags;
+  // the warmup clear is the effective part. Runs before prepare() so a
   // warmed-up executor regenerates its config against an already-cleared cache.
   private applyCacheArgs(args: string[], options: IExecutorOptions): void {
     const cachePath = this.getCachePath();
