@@ -20,9 +20,8 @@ interface IExecutor {
 
 // Shared base for every executor: owns construction, the run() orchestration
 // (timing, messaging, cache args → prepare → warmup → execute, error handling)
-// and the prepare-error handler. The actual execute() — spawning a binary vs.
-// driving a JS API — is left to the two specialisations, AbstractCommandExecutor
-// and AbstractApiExecutor.
+// and the prepare-error handler. The actual execute() is left to the subclasses:
+// every tool drives its JS API, so AbstractApiExecutor is the one mid-level base.
 //
 // `TContext` is whatever prepare() resolves for execute() to consume; run()
 // carries the value between them. It defaults to `void` for the executors that
@@ -128,8 +127,7 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
     }
   }
 
-  // Resolves whatever execute() needs and, for spawned tools, pushes the tool's
-  // own args onto `args`. Its return value is handed to execute() by run() —
+  // Resolves whatever execute() needs. Its return value is handed to execute() by run() —
   // state shared through an instance field instead would make an executor
   // single-use by convention with nothing enforcing it.
   protected abstract prepare(
