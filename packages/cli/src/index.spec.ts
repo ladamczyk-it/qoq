@@ -316,3 +316,27 @@ describe('cli config command', () => {
     write.mockRestore();
   });
 });
+
+describe('--no-config-hints', () => {
+  it('should negate configHints when passed', () => {
+    const { options } = cli.parse(camelFlags(['node', 'qoq', '--no-config-hints']), {
+      run: false,
+    });
+
+    expect(options.configHints).toBe(false);
+  });
+
+  it('should default configHints to true when absent', () => {
+    const { options } = cli.parse(camelFlags(['node', 'qoq']), { run: false });
+
+    expect(options.configHints).toBe(true);
+  });
+
+  it('should keep the file after it as a positional', () => {
+    const { args } = cli.parse(camelFlags(['node', 'qoq', 'staged', '--no-config-hints', 'a.ts']), {
+      run: false,
+    });
+
+    expect(args).toStrictEqual(['a.ts']);
+  });
+});
