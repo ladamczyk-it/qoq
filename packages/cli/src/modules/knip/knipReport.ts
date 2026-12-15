@@ -23,7 +23,7 @@ export interface IKnipReport {
   suppressed: TKnipRow[];
 }
 
-export const KNIP_ISSUE_TITLES: Record<IssueType, string> = {
+const KNIP_ISSUE_TITLES: Record<IssueType, string> = {
   files: 'Unused files',
   subpaths: 'Unused subpaths',
   dependencies: 'Unused dependencies',

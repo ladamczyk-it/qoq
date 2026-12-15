@@ -126,12 +126,9 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
         ignoreUnresolved
       );
 
-      if (!workspaces && !extraWorkspaces) {
-        writeFileSync(
-          configFilePath,
-          formatCode(this.modulesConfig.configType, {}, [], JSON.stringify(configForFile))
-        );
-      } else {
+      let configToWrite: unknown = configForFile;
+
+      if (workspaces || extraWorkspaces) {
         // @todo entry and project are destructured only to drop them from `rest`
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { entry: srcEntry, project: srcProject, ...rest } = configForFile;
@@ -139,7 +136,7 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
         // so the root moves to "." unless npm workspaces already name every package.
         const rootWorkspaces = workspaces ?? ['.'];
 
-        const newConfigForMonorepo = {
+        configToWrite = {
           ...rest,
           workspaces: {
             ...rootWorkspaces.reduce(
@@ -155,12 +152,12 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
             ...extraWorkspaces,
           },
         };
-
-        writeFileSync(
-          configFilePath,
-          formatCode(this.modulesConfig.configType, {}, [], JSON.stringify(newConfigForMonorepo))
-        );
       }
+
+      writeFileSync(
+        configFilePath,
+        formatCode(this.modulesConfig.configType, {}, [], JSON.stringify(configToWrite))
+      );
 
       return Promise.resolve({ configFilePath });
     } catch (e) {
