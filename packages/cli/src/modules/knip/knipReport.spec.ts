@@ -2,7 +2,12 @@ import { stripVTControlCharacters } from 'util';
 
 import { describe, it, expect } from 'vitest';
 
-import { buildKnipReport, countKnipErrors, formatKnipIssues } from './knipReport.ts';
+import {
+  buildKnipReport,
+  countKnipErrors,
+  formatConfigurationHints,
+  formatKnipIssues,
+} from './knipReport.ts';
 
 import type { Issue, IssueType } from '@ladamczyk/qoq-knip/api';
 
@@ -151,5 +156,27 @@ describe('buildKnipReport', () => {
       ],
       suppressed: [],
     });
+  });
+});
+
+describe('formatConfigurationHints', () => {
+  const hints = {
+    configurationHints: [
+      { type: 'ignoreDependencies', identifier: 'lodash', filePath: `${CWD}/package.json` },
+    ],
+  } as unknown as TResults;
+
+  it('formats configuration hints', () => {
+    const options = { cwd: CWD, isDisableConfigHints: false } as unknown as TOptions;
+
+    expect(stripVTControlCharacters(formatConfigurationHints(options, hints))).toBe(
+      'Configuration hints (1)\n  package.json  lodash  ignoreDependencies'
+    );
+  });
+
+  it('prints no hints when disabled', () => {
+    const options = { cwd: CWD, isDisableConfigHints: true } as unknown as TOptions;
+
+    expect(formatConfigurationHints(options, hints)).toBe('');
   });
 });

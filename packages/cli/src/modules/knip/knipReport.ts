@@ -123,6 +123,22 @@ export const formatKnipIssues = (knipOptions: TKnipOptions, results: Results): s
     })
     .join('\n');
 
+export const formatConfigurationHints = (knipOptions: TKnipOptions, results: Results): string => {
+  const { configurationHints } = results;
+
+  if (knipOptions.isDisableConfigHints || configurationHints.length === 0) {
+    return '';
+  }
+
+  const rows = configurationHints.map(({ type, identifier, filePath }) => {
+    const file = filePath ? `${toPosix(relative(knipOptions.cwd, filePath))}  ` : '';
+
+    return `  ${file}${String(identifier)}  ${type}`;
+  });
+
+  return [pc.underline(`Configuration hints (${rows.length})`), ...rows].join('\n');
+};
+
 export const buildKnipReport = (knipOptions: TKnipOptions, results: Results): IKnipReport => {
   const types = includedTypes(knipOptions);
   const rows = new Map<string, TKnipRow>();

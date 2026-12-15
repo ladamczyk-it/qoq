@@ -9,7 +9,12 @@ import { EConfigType } from '../../helpers/types.ts';
 import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
-import { buildKnipReport, countKnipErrors, formatKnipIssues } from './knipReport.ts';
+import {
+  buildKnipReport,
+  countKnipErrors,
+  formatConfigurationHints,
+  formatKnipIssues,
+} from './knipReport.ts';
 import { IModuleKnipConfig } from './types.ts';
 
 interface IKnipContext {
@@ -51,7 +56,7 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
         args: {
           config: configFilePath,
           exclude: ['enumMembers'],
-          'no-config-hints': true,
+          'no-config-hints': !options.configHints,
           production: options.production,
           cache: !options.disableCache,
           'cache-location': KnipExecutor.CACHE_PATH,
@@ -68,10 +73,13 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
     if (options.json) {
       this.writeReport(buildKnipReport(knipOptions, results), options.output);
     } else {
-      const issues = formatKnipIssues(knipOptions, results);
+      const output = [
+        formatKnipIssues(knipOptions, results),
+        formatConfigurationHints(knipOptions, results),
+      ].filter(Boolean);
 
-      if (issues) {
-        process.stdout.write(`${issues}\n`);
+      if (output.length > 0) {
+        process.stdout.write(`${output.join('\n')}\n`);
       }
     }
 

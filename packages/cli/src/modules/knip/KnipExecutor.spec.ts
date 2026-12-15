@@ -56,6 +56,7 @@ const buildResults = (counters: Record<string, number>, hasConfigLoadErrors = fa
   counters,
   issues: counters.exports ? { exports: { 'a.ts': { foo: exportIssue } } } : {},
   hasConfigLoadErrors,
+  configurationHints: [],
 });
 
 const baseOptions: IExecutorOptions = {
@@ -281,6 +282,59 @@ describe('KnipExecutor knip run', () => {
         suppressed: [],
       });
       expect(stdoutText()).not.toContain('a.ts');
+    });
+  });
+
+  describe('config hints', () => {
+    const hintResults = {
+      counters: { exports: 0 },
+      issues: {},
+      hasConfigLoadErrors: false,
+      configurationHints: [
+        { type: 'ignoreDependencies', identifier: 'lodash', filePath: '/p/package.json' },
+      ],
+    };
+    const hintOptions = { ...knipOptions, isDisableConfigHints: false };
+    const hintsArg = (): unknown =>
+      (vi.mocked(createOptions).mock.calls[0]?.[0] as { args: Record<string, unknown> }).args[
+        'no-config-hints'
+      ];
+
+    it('shows config hints by default', async () => {
+      await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, configHints: true });
+
+      expect(hintsArg()).toBe(false);
+    });
+
+    it('hides config hints with --no-config-hints', async () => {
+      await new KnipExecutor(configWithKnip, true, true).run({
+        ...baseOptions,
+        configHints: false,
+      });
+
+      expect(hintsArg()).toBe(true);
+    });
+
+    it('hints never fail the run nor print under --json', async () => {
+      vi.mocked(createOptions).mockResolvedValue(hintOptions as never);
+      vi.mocked(main).mockResolvedValue(hintResults as never);
+
+      const code = await new KnipExecutor(configWithKnip, true, true).run({
+        ...baseOptions,
+        configHints: true,
+      });
+
+      expect(code).toBe(EExitCode.OK);
+      expect(stdoutText()).toContain('Configuration hints (1)');
+
+      stdoutSpy.mock.calls.length = 0;
+      await new KnipExecutor(configWithKnip, true, true).run({
+        ...baseOptions,
+        configHints: true,
+        json: 'true',
+      });
+
+      expect(stdoutText()).not.toContain('Configuration hints');
     });
   });
 
