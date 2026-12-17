@@ -99,7 +99,8 @@ not a path.
 | `/qoq execute [plans/<plan>/]`                 | omitted → ask, unless exactly one plan is approved     |
 | `/qoq execute --source jira`                   | import a milestone from there, run it — experimental   |
 | `/qoq execute <plan> --session-limit 60`       | stop before spending past 60% of the 5-hour limit      |
-| `/qoq execute <plan> --weekly-limit 80`        | same for the 7-day limit; both default to 100          |
+| `/qoq execute <plan> --session-limit-agy 80`   | cap one engine only: `-agy`, or `-cc` for Claude       |
+| `/qoq execute <plan> --weekly-limit 80`        | same for the 7-day limit; no flag, no limit            |
 | `/qoq execute <plan> --docs`                   | also document each milestone — experimental, opt-in    |
 | `/qoq test <what to cover>`                    | —                                                      |
 | `/qoq compress`                                | every `CLAUDE.md` and `AGENTS.md` git tracks           |

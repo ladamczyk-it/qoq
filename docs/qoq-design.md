@@ -1325,10 +1325,14 @@ six rounds before the tier moved, and the estimator takes one number anyway.
 **Why the usage gate is opt-in and per ticket.** A ceiling nobody asked for is
 a stop nobody expected, and the check costs an authenticated round trip per
 ticket, so a bare `qoq execute` fetches nothing at all — `--session-limit` /
-`--weekly-limit` are what arms it. It runs before every ticket rather than once
+`--weekly-limit`, plain or suffixed, are what arms it. It runs before every ticket rather than once
 at the start because the number it reports is about the run in progress, and a
 reading taken before the first dispatch describes a plan that hadn't spent
-anything yet. A yes at the ceiling disarms it for the rest of the run: usage
+anything yet. A plain flag caps both engines and a suffixed one caps one, and
+an engine no flag names is left alone. `agy` gets a second question a Claude
+breach has no counterpart for: its roles have a Claude dispatch to fall back
+on, while Claude's own work has nowhere to go, since `agy` only ever takes its
+roles. A yes at the ceiling disarms it for the rest of the run: usage
 only climbs, so the alternative is the identical question before every remaining
 ticket, which trains the user to answer without reading it.
 
