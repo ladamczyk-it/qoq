@@ -29,7 +29,7 @@ QoQ provides essential tooling to ensure code quality across all your projects:
 - **Structurelint** – Validate project file/folder structure (via `@ladamczyk/structurelint`).
 - **Skillslint** – Lint Claude Code skill documentation (via `@ladamczyk/skillslint`).
 - **Justify-disable** – Check that lint-disable comments carry a justification (via `@ladamczyk/justify-disable`).
-- **Dependency checks** – Flag outdated dependencies as an opt-in periodic tool, on a configurable cadence.
+- **Dependency checks** – Flag outdated dependencies (`outdated`), `engines.node` mismatches (`check-engine`) and TypeScript target suggestions (`check-target`) as opt-in periodic tools, on a configurable cadence.
 
 Most tools are available as an independent package under the `@ladamczyk/qoq-*` namespace, making it easy to integrate and customize. Structurelint, Skillslint and Justify-disable are optional integrations backed by separate `@ladamczyk/structurelint`, `@ladamczyk/skillslint` and `@ladamczyk/justify-disable` packages.
 

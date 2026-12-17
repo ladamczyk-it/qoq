@@ -103,7 +103,7 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
   }
 
   // Where this executor's cache file lives, or undefined for a tool that has no
-  // cache of its own (npm, Prettier, the self-check). Declaring the absence is
+  // cache of its own (outdated, Prettier, the self-check). Declaring the absence is
   // what lets those executors keep the shared prepare() step instead of
   // overriding it wholesale to dodge a cache they never had.
   protected getCachePath(): string | undefined {

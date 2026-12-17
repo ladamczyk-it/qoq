@@ -40,7 +40,7 @@ As mentioned above, every `ConfigHandler` must extend `AbstractConfigHandler`. I
 
 Every `Executor` extends `AbstractExecutor` through one mid-level base, `AbstractApiExecutor`:
 
-- **`AbstractApiExecutor`** – for tools driven via their JS API (Knip, Skillslint, Structurelint, Justify-disable); `AbstractPeriodicExecutor` extends it for the periodic tools, whose one leaf is `OutdatedExecutor`; implements `getCommandArgs()` as `[]` and adds a `writeReport()` helper for `--json` output. Its subclass `AbstractApiWithProgressExecutor` adds live per-file progress output for API-driven tools that stream over many files (ESLint, Prettier, Stylelint).
+- **`AbstractApiExecutor`** – for tools driven via their JS API (Knip, Skillslint, Structurelint, Justify-disable); `AbstractPeriodicExecutor` extends it for the periodic tools, whose leaves are `OutdatedExecutor`, `CheckEngineExecutor` and `CheckTargetExecutor`; implements `getCommandArgs()` as `[]` and adds a `writeReport()` helper for `--json` output. Its subclass `AbstractApiWithProgressExecutor` adds live per-file progress output for API-driven tools that stream over many files (ESLint, Prettier, Stylelint).
 
 Leaf classes typically implement:
 

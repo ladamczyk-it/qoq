@@ -100,7 +100,9 @@ const TOOLS = [
   ['Structurelint', 'structurelint'],
   ['Skillslint', 'skillslint'],
   ['Justify-disable', 'justify-disable'],
-  ['outdated (periodic)', 'outdated'],
+  ['outdated (periodic)', 'periodic-tools'],
+  ['check-engine (periodic)', 'periodic-tools'],
+  ['check-target (periodic)', 'periodic-tools'],
 ];
 
 const Home = (): ReactNode => (
@@ -176,7 +178,7 @@ const Home = (): ReactNode => (
           <SectionLabel>Included tools</SectionLabel>
           <div className={styles.tools}>
             {TOOLS.map(([name, id]) => (
-              <Link key={id} to={`/docs/configuration#${id}`}>
+              <Link key={name} to={`/docs/configuration#${id}`}>
                 {name}
               </Link>
             ))}
