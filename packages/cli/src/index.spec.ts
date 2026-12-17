@@ -350,6 +350,27 @@ describe('cli periodic flags', () => {
     );
   });
 
+  it('parses the new skip flags', async () => {
+    await run('--check', '--skip-check-engine', '--skip-check-target');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ skipCheckEngine: true, skipCheckTarget: true }),
+      undefined,
+      undefined
+    );
+  });
+
+  it('accepts --skip-check-target on staged', async () => {
+    await run('staged', '--skip-check-target', 'a.ts');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ skipCheckTarget: true }),
+      ['a.ts']
+    );
+  });
+
   it('should refuse --skip-npm with a pointer to --skip-outdated and run nothing', async () => {
     const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
 

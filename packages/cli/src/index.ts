@@ -30,6 +30,8 @@ const withCommonOptions = (command: Command): Command =>
       default: 'off',
     })
     .option('--skip-outdated', 'Skip the outdated periodic tool')
+    .option('--skip-check-engine', 'Skip the check-engine periodic tool')
+    .option('--skip-check-target', 'Skip the check-target periodic tool')
     // Declared only so cac accepts the removed flag; the actions refuse it.
     .option('--skip-npm', 'Removed: use --skip-outdated')
     .option('--skip-prettier', 'Skip Prettier formatting checks')

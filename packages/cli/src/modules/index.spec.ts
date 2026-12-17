@@ -40,6 +40,8 @@ const executors = vi.hoisted(() => {
     structurelint: make('Structurelint'),
     skillslint: make('Skillslint'),
     justifyDisable: make('Justify-disable'),
+    checkEngine: make('Check-engine'),
+    checkTarget: make('Check-target'),
     basic: make('Selfcheck'),
   };
 });
@@ -55,6 +57,12 @@ const scanExecutor = vi.hoisted(() => {
 
 vi.mock('./outdated/OutdatedExecutor.ts', () => ({
   OutdatedExecutor: executors.outdated.ctor,
+}));
+vi.mock('./check-engine/CheckEngineExecutor.ts', () => ({
+  CheckEngineExecutor: executors.checkEngine.ctor,
+}));
+vi.mock('./check-target/CheckTargetExecutor.ts', () => ({
+  CheckTargetExecutor: executors.checkTarget.ctor,
 }));
 vi.mock('./basic/BasicExecutor.ts', () => ({ BasicExecutor: executors.basic.ctor }));
 vi.mock('./knip/KnipExecutor.ts', () => ({ KnipExecutor: executors.knip.ctor }));
@@ -106,7 +114,7 @@ const configWithLinters: IModulesConfig = {
     structurelint: { structure: [] },
     skillslint: { path: './skills' },
     justifyDisable: {},
-    periodic: { every: 14, tools: ['outdated'] },
+    periodic: { every: 14, tools: ['outdated', 'check-engine', 'check-target'] },
   },
 };
 
@@ -297,6 +305,30 @@ describe('execute — periodic', () => {
     expect(outdated).toBeLessThan(executors.basic.run.mock.invocationCallOrder[0]!);
   });
 
+  it('runs every periodic tool last, in table order', async () => {
+    await execute(
+      {
+        ...dummyModulesConfig,
+        modules: {
+          justifyDisable: {},
+          periodic: { every: 14, tools: ['outdated', 'check-engine', 'check-target'] },
+        },
+      },
+      baseOptions
+    );
+
+    const justifyDisable = executors.justifyDisable.run.mock.invocationCallOrder[0]!;
+    const outdated = executors.outdated.run.mock.invocationCallOrder[0]!;
+    const checkEngine = executors.checkEngine.run.mock.invocationCallOrder[0]!;
+    const checkTarget = executors.checkTarget.run.mock.invocationCallOrder[0]!;
+    const selfcheck = executors.basic.run.mock.invocationCallOrder[0]!;
+
+    expect(justifyDisable).toBeLessThan(outdated);
+    expect(outdated).toBeLessThan(checkEngine);
+    expect(checkEngine).toBeLessThan(checkTarget);
+    expect(checkTarget).toBeLessThan(selfcheck);
+  });
+
   it('skips a periodic tool that is not enabled', async () => {
     await execute(withPeriodic({ every: 14, tools: [] }), baseOptions);
 
@@ -307,6 +339,12 @@ describe('execute — periodic', () => {
     await execute(withPeriodic({ every: 14, tools: ['outdated'] }), baseOptions, ['a.ts']);
 
     expect(executors.outdated.run).not.toHaveBeenCalled();
+  });
+
+  it('never runs check-engine in staged', async () => {
+    await execute(withPeriodic({ every: 14, tools: ['check-engine'] }), baseOptions, ['a.ts']);
+
+    expect(executors.checkEngine.run).not.toHaveBeenCalled();
   });
 
   it('honours --skip-outdated', async () => {
@@ -324,6 +362,13 @@ describe('execute — periodic', () => {
     expect(executors.outdated.spy.mock.calls[0]![3]).toBe(true);
     expect(executors.outdated.run).toHaveBeenCalledOnce();
     expect(executors.eslint.run).not.toHaveBeenCalled();
+  });
+
+  it('runs a named check-target ignoring the lock', async () => {
+    await execute(withPeriodic({ every: 14, tools: [] }), baseOptions, undefined, ['check-target']);
+
+    expect(executors.checkTarget.spy.mock.calls[0]![3]).toBe(true);
+    expect(executors.checkTarget.run).toHaveBeenCalledOnce();
   });
 
   it('rejects an unknown periodic tool', async () => {

@@ -16,6 +16,8 @@ import { QoqConfig } from '../helpers/types.ts';
 import { AbstractConfigHandler } from './abstract/AbstractConfigHandler.ts';
 import { BasicConfigHandler } from './basic/BasicConfigHandler.ts';
 import { BasicExecutor } from './basic/BasicExecutor.ts';
+import { CheckEngineExecutor } from './check-engine/CheckEngineExecutor.ts';
+import { CheckTargetExecutor } from './check-target/CheckTargetExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
 import { EslintExecutor } from './eslint/EslintExecutor.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
@@ -282,6 +284,8 @@ export const execute = async (
     silent,
     warmup,
     skipOutdated,
+    skipCheckEngine,
+    skipCheckTarget,
     skipPrettier,
     skipJscpd,
     skipKnip,
@@ -301,6 +305,9 @@ export const execute = async (
   if (modulesConfig.stats && !warmup) {
     void sendStats(getUsedOptions());
   }
+
+  // A named tool also ignores its periodic lock, so the executor sees it as its fourth argument.
+  const named = (name: string): boolean => !!tools?.includes(name);
 
   // One row per tool, in run order. `moduleKey` marks the tools that additionally
   // need their config block present (stylelint, structurelint, skillslint) —
@@ -341,13 +348,20 @@ export const execute = async (
     // Last, so lint output doesn't scroll it away.
     {
       name: 'outdated',
-      executor: new OutdatedExecutor(
-        modulesConfig,
-        hideMessages,
-        false,
-        !!tools?.includes('outdated')
-      ),
+      executor: new OutdatedExecutor(modulesConfig, hideMessages, false, named('outdated')),
       skip: skipOutdated,
+      periodic: true,
+    },
+    {
+      name: 'check-engine',
+      executor: new CheckEngineExecutor(modulesConfig, hideMessages, false, named('check-engine')),
+      skip: skipCheckEngine,
+      periodic: true,
+    },
+    {
+      name: 'check-target',
+      executor: new CheckTargetExecutor(modulesConfig, hideMessages, false, named('check-target')),
+      skip: skipCheckTarget,
       periodic: true,
     },
   ];
