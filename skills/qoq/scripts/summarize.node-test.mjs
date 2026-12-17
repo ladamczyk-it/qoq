@@ -52,7 +52,7 @@ test('says nothing about knip when knip found nothing', () => {
 });
 
 // @ladamczyk/outdated's schema v1 lists ok packages too; they must not reach the
-// digest, and the flags the old npm-outdated buckets never carried must.
+// digest, and flags the old npm-outdated report never carried must.
 test('reports outdated, deprecated, stale and blocked packages, skipping ok ones', () => {
   const pkg = (name, flags, extra = {}) => ({
     name,
@@ -62,7 +62,7 @@ test('reports outdated, deprecated, stale and blocked packages, skipping ok ones
     ...extra,
   });
   const out = digestOf({
-    'npm-report.json': {
+    'outdated-report.json': {
       schemaVersion: 1,
       packages: [
         pkg('fine', ['ok']),
@@ -76,7 +76,7 @@ test('reports outdated, deprecated, stale and blocked packages, skipping ok ones
       ],
     },
   });
-  assert.match(out, /NPM {2}3 package\(s\)/);
+  assert.match(out, /OUTDATED {2}3 package\(s\)/);
   assert.match(out, /major\s+x1\s+big 1\.0\.0->2\.0\.0/);
   assert.match(out, /minor\/patch\s+x1\s+small 1\.0\.0->1\.1\.0/);
   assert.match(out, /deprecated\s+x1\s+old: use new/);
@@ -85,11 +85,11 @@ test('reports outdated, deprecated, stale and blocked packages, skipping ok ones
   assert.doesNotMatch(out, /fine/);
 });
 
-test('says nothing about npm when every package is ok', () => {
+test('says nothing about outdated when every package is ok', () => {
   const out = digestOf({
-    'npm-report.json': { schemaVersion: 1, packages: [{ name: 'fine', flags: ['ok'] }] },
+    'outdated-report.json': { schemaVersion: 1, packages: [{ name: 'fine', flags: ['ok'] }] },
   });
-  assert.doesNotMatch(out, /NPM/);
+  assert.doesNotMatch(out, /OUTDATED/);
 });
 
 const violation = (path, line, rule, severity) => ({
@@ -200,10 +200,10 @@ test('a filter that matches nothing exits 0 with a zero count', () => {
   assert.match(stdout, /^0 finding\(s\)$/m);
 });
 
-test('--only npm gives bump the version fields of every package that is not ok', () => {
+test('--only outdated gives bump the version fields of every package that is not ok', () => {
   const { stdout } = drillOf(
     {
-      'npm-report.json': {
+      'outdated-report.json': {
         packages: [
           { name: 'left', flags: ['ok'], current: '1.0.0', latest: '1.0.0' },
           {
@@ -220,11 +220,11 @@ test('--only npm gives bump the version fields of every package that is not ok',
       },
     },
     '--only',
-    'npm'
+    'outdated'
   );
   assert.match(
     stdout,
-    /^npm outdated react majorBump current=18\.2\.0 wanted=18\.2\.0 latestInMajor=18\.3\.1 latest=19\.1\.0 repository=https:\/\/github\.com\/facebook\/react$/m
+    /^outdated outdated react majorBump current=18\.2\.0 wanted=18\.2\.0 latestInMajor=18\.3\.1 latest=19\.1\.0 repository=https:\/\/github\.com\/facebook\/react$/m
   );
   assert.doesNotMatch(stdout, /left/);
 });
@@ -232,7 +232,7 @@ test('--only npm gives bump the version fields of every package that is not ok',
 test('--only scan reads scan-report.json, with its status, fix floor and install path', () => {
   const { stdout, status } = drillOf(
     {
-      'npm-report.json': { packages: [] },
+      'outdated-report.json': { packages: [] },
       'scan-report.json': {
         status: 'findings',
         adapter: 'osv',
@@ -263,7 +263,7 @@ test('--only scan reads scan-report.json, with its status, fix floor and install
 
 test('the default digest ignores scan-report.json', () => {
   const out = digestOf({
-    'npm-report.json': { packages: [] },
+    'outdated-report.json': { packages: [] },
     'scan-report.json': {
       status: 'findings',
       findings: [{ package: 'x', version: '1', id: 'A', severity: 'high' }],
@@ -274,7 +274,7 @@ test('the default digest ignores scan-report.json', () => {
 
 test('an ok package is never a finding, but --file shows its versions for a transitive fix', () => {
   const reports = {
-    'npm-report.json': {
+    'outdated-report.json': {
       packages: [
         {
           name: 'mkdirp',
@@ -289,7 +289,122 @@ test('an ok package is never a finding, but --file shows its versions for a tran
   const all = drillOf(reports, '--flat');
   assert.equal(all.status, 0);
   assert.doesNotMatch(all.stdout, /mkdirp/);
-  const one = drillOf(reports, '--only', 'npm', '--file', 'mkdirp');
+  const one = drillOf(reports, '--only', 'outdated', '--file', 'mkdirp');
   assert.equal(one.status, 0);
-  assert.match(one.stdout, /^npm ok mkdirp current=0\.5\.6 latestInMajor=0\.5\.6 latest=3\.0\.1$/m);
+  assert.match(
+    one.stdout,
+    /^outdated ok mkdirp current=0\.5\.6 latestInMajor=0\.5\.6 latest=3\.0\.1$/m
+  );
+});
+
+const flagged = {
+  'outdated-report.json': {
+    packages: [
+      { name: 'mkdirp', flags: ['outdated'], current: '0.5.6', latest: '3.0.1', majorBump: true },
+    ],
+  },
+};
+
+test('outdated is advisory in the digest', () => {
+  const { stdout, status } = drillOf(flagged);
+  assert.equal(status, 0);
+  assert.match(stdout, /OUTDATED {2}1 package\(s\) need attention/);
+  assert.match(stdout, /advisory — never a gate finding/);
+});
+
+test('outdated stays out of --flat', () => {
+  const { stdout } = drillOf(flagged, '--flat');
+  assert.doesNotMatch(stdout, /^outdated /m);
+});
+
+test('bump drills outdated by package', () => {
+  const { stdout } = drillOf(flagged, '--only', 'outdated', '--file', 'mkdirp');
+  assert.match(stdout, /^outdated outdated mkdirp .*current=0\.5\.6 .*latest=3\.0\.1/m);
+});
+
+test('ignores the old npm report', () => {
+  const out = digestOf({ [`${'npm'}-report.json`]: flagged['outdated-report.json'] });
+  assert.doesNotMatch(out, /NPM|OUTDATED/);
+});
+
+const failingEngines = {
+  'check-engine-report.json': {
+    ok: false,
+    workspaces: [{ path: 'packages/a', status: 'fail', reason: 'incompatible', conflicts: [] }],
+  },
+};
+
+test('check-engine is advisory in the digest', () => {
+  const { stdout, status } = drillOf(failingEngines);
+  assert.equal(status, 0);
+  assert.match(stdout, /CHECK-ENGINE/);
+  assert.match(stdout, /packages\/a {2}incompatible/);
+  assert.match(stdout, /advisory — never a gate finding/);
+});
+
+const laggingTarget = {
+  'check-target-report.json': {
+    checkStatus: { status: 'lagging', message: 'm' },
+    suggestedTarget: 'ES2022',
+  },
+};
+
+test('check-target is advisory in the digest', () => {
+  const { stdout, status } = drillOf(laggingTarget);
+  assert.equal(status, 0);
+  assert.match(stdout, /CHECK-TARGET/);
+  assert.match(stdout, /lagging {2}m/);
+  assert.match(stdout, /suggested ES2022/);
+  assert.match(stdout, /advisory — never a gate finding/);
+});
+
+test('a passing check-engine report prints nothing', () => {
+  const { stdout } = drillOf({
+    'check-engine-report.json': { ok: true, workspaces: [{ path: '.', status: 'pass' }] },
+  });
+  assert.match(stdout, /No findings/);
+  assert.doesNotMatch(stdout, /CHECK-ENGINE/);
+});
+
+test('periodic tools stay out of --flat', () => {
+  const { stdout, status } = drillOf({ ...failingEngines, ...laggingTarget }, '--flat');
+  assert.equal(status, 0);
+  assert.doesNotMatch(stdout, /^check-(engine|target) /m);
+});
+
+test('a check-target report with nothing to fix prints nothing', () => {
+  for (const status of ['ok', 'no-tsconfig', 'no-browserslist']) {
+    const { stdout } = drillOf({
+      'check-target-report.json': { checkStatus: { status, message: 'm' } },
+    });
+    assert.doesNotMatch(stdout, /CHECK-TARGET/, status);
+  }
+});
+
+const eightFailingEngines = {
+  'check-engine-report.json': {
+    ok: false,
+    workspaces: Array.from({ length: 8 }, (_, i) => ({
+      path: `packages/w${i}`,
+      status: 'fail',
+      reason: 'incompatible',
+      conflicts: [],
+    })),
+  },
+};
+
+test('drills every failing check-engine workspace', () => {
+  const { stdout, status } = drillOf(eightFailingEngines, '--only', 'check-engine');
+  assert.equal(status, 0);
+  for (let i = 0; i < 8; i++) {
+    assert.match(stdout, new RegExp(`^check-engine fail packages/w${i} incompatible$`, 'm'));
+  }
+});
+
+test('drill rows stay advisory', () => {
+  const digest = drillOf(eightFailingEngines);
+  assert.equal(digest.status, 0);
+  assert.match(digest.stdout, /\(\+2 more workspaces\)/);
+  assert.match(digest.stdout, /^TOTAL: 0 finding\(s\)$/m);
+  assert.doesNotMatch(drillOf(eightFailingEngines, '--flat').stdout, /^check-engine /m);
 });

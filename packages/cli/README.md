@@ -2,11 +2,11 @@
 
 ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/ladamczyk-it/qoq/main.yml?logo=github&style=for-the-badge)
 ![Docusaurus Build Status](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fwp.hapi.ovh%2Fapi%2Fbadges%2Fladamczyk-it%2Fqoq%2Fcc.xml&query=%2FProjects%2FProject%2F%40lastBuildStatus&style=for-the-badge&logo=docusaurus&label=Docs)
-![NPM Downloads](https://img.shields.io/npm/dm/%40ladamczyk%2Fqoq-cli?logo=npm&style=for-the-badge)
+![npm Downloads](https://img.shields.io/npm/dm/%40ladamczyk%2Fqoq-cli?logo=npm&style=for-the-badge)
 
-![NPM Version](https://img.shields.io/npm/v/%40ladamczyk%2Fqoq-cli?label=NPM%20version)
-![NPM Unpacked Size](https://img.shields.io/npm/unpacked-size/%40ladamczyk%2Fqoq-cli?label=Size)
-![NPM License](https://img.shields.io/npm/l/%40ladamczyk%2Fqoq-cli?label=License&color=blue)
+![npm Version](https://img.shields.io/npm/v/%40ladamczyk%2Fqoq-cli?label=npm%20version)
+![npm Unpacked Size](https://img.shields.io/npm/unpacked-size/%40ladamczyk%2Fqoq-cli?label=Size)
+![npm License](https://img.shields.io/npm/l/%40ladamczyk%2Fqoq-cli?label=License&color=blue)
 
 [![Homepage](https://img.shields.io/github/package-json/homepage/ladamczyk-it/qoq?label=Homepage&color=orange&style=plastic)](https://qoq.adamczyk.ovh/)
 [![Author](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fladamczyk-it%2Fqoq%2Frefs%2Fheads%2Fmaster%2Fpackage.json&query=%24.author.name&label=Author&color=orange&style=plastic)](https://adamczyk.ovh/)
@@ -31,8 +31,15 @@ The same CLI is the gate behind the `qoq` Claude Code skill, a guarded delivery 
 
 **Default checks** run on every command and need no configuration. Each can be skipped for a single run with its `--skip-*` flag:
 
-- **npm packages check** – flags outdated, deprecated and stale dependencies via `@ladamczyk/outdated`, throttled to `npm.checkOutdatedEvery` days (`--skip-npm`).
 - **Prettier** formatting (`--skip-prettier`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **ESLint** linting (`--skip-eslint`).
+
+**Periodic tools** are opt-in and advisory. They run on full runs at most once every `periodic.every` days (default 14), set through `periodic.tools`:
+
+- `outdated` flags outdated, deprecated and stale dependencies via `@ladamczyk/outdated`. Skip it for one run with `--skip-outdated`.
+- `check-engine` checks the `engines.node` settings of your dependencies via the optional peer `@ladamczyk/check-engine`. Skip it with `--skip-check-engine`.
+- `check-target` suggests the latest safe TypeScript target from Browserslist coverage via the optional peer `@ladamczyk/check-target`. It needs a browserslist config. Skip it with `--skip-check-target`.
+
+An enabled tool whose peer isn't installed fails the run. See [periodic tools docs](./docs/CONFIG.md#periodic-tools).
 
 **Optional checks** run only when their config block is present in `qoq.config.js`; omit the block to disable them, or skip for a single run with the matching `--skip-*` flag:
 

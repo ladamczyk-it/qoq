@@ -1,0 +1,35 @@
+import { suggestSkill } from '../../helpers/skillHint.ts';
+import { TPeriodicToolName } from '../../helpers/types.ts';
+import { AbstractPeriodicExecutor } from '../abstract/AbstractPeriodicExecutor.ts';
+import { IExecutorOptions } from '../types.ts';
+
+export class OutdatedExecutor extends AbstractPeriodicExecutor {
+  getName(): string {
+    return 'Outdated';
+  }
+
+  protected getCommandName(): TPeriodicToolName {
+    return 'outdated';
+  }
+
+  // `--json` writes @ladamczyk/outdated's schema v3 result verbatim for
+  // summarize.mjs; a plain run prints its table of problems.
+  protected async runPeriodicTool(options: IExecutorOptions): Promise<void> {
+    const { check, formatTable } = await import('@ladamczyk/outdated');
+    const result = await check();
+
+    if (
+      result.packages.some(
+        ({ flags }) => flags.includes('outdated') || flags.includes('deprecated')
+      )
+    ) {
+      suggestSkill('bump');
+    }
+
+    if (options.json) {
+      this.writeReport(result, options.output);
+    } else if (!this.silent) {
+      process.stdout.write(formatTable(result, { now: new Date() }));
+    }
+  }
+}

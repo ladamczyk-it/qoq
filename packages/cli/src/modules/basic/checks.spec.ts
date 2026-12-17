@@ -4,6 +4,9 @@ import { QoqConfig } from '../../helpers/types.ts';
 
 import { areRulesEqual, collectRedundancies, normalizeRuleEntry, TRulesRecord } from './checks.ts';
 
+// `npm` is no longer a QoqConfig key, so a leftover only reaches the check untyped.
+const withLeftoverNpm = (npm: unknown): QoqConfig => ({ npm }) as unknown as QoqConfig;
+
 describe('normalizeRuleEntry', () => {
   it('should map numeric severities to their string form', () => {
     expect(normalizeRuleEntry(0)).toStrictEqual(['off']);
@@ -40,7 +43,7 @@ describe('areRulesEqual', () => {
 describe('collectRedundancies', () => {
   it('should return nothing for a clean config', () => {
     const config: QoqConfig = {
-      npm: { checkOutdatedEvery: 7 },
+      periodic: { every: 7, tools: ['outdated'] },
       jscpd: { threshold: 5 },
       stylelint: { strict: true, template: 'qoq-stylelint-css' },
       skillslint: { path: './docs/skills' },
@@ -53,11 +56,28 @@ describe('collectRedundancies', () => {
     expect(collectRedundancies({})).toStrictEqual([]);
   });
 
-  it('should flag npm.checkOutdatedEvery when it matches the default', () => {
-    const warnings = collectRedundancies({ npm: { checkOutdatedEvery: 1 } });
+  it('flags the default period', () => {
+    const warnings = collectRedundancies({ periodic: { every: 14, tools: ['outdated'] } });
 
     expect(warnings).toStrictEqual([
-      { tool: 'npm', path: 'npm.checkOutdatedEvery', value: '1', reason: 'default' },
+      { tool: 'periodic', path: 'periodic.every', value: '14', reason: 'default' },
+    ]);
+  });
+
+  it('never flags periodic.tools or a custom period', () => {
+    expect(collectRedundancies({ periodic: { every: 7, tools: ['outdated'] } })).toStrictEqual([]);
+  });
+
+  it('flags a leftover npm block', () => {
+    const warnings = collectRedundancies(withLeftoverNpm({ checkOutdatedEvery: 3 }));
+
+    expect(warnings).toStrictEqual([
+      {
+        tool: 'npm',
+        path: 'npm',
+        value: '{"checkOutdatedEvery":3}',
+        reason: 'removed',
+      },
     ]);
   });
 
@@ -178,7 +198,7 @@ describe('collectRedundancies', () => {
 
   it('should detect redundancy across multiple tools in one pass', () => {
     const config: QoqConfig = {
-      npm: { checkOutdatedEvery: 1 },
+      periodic: { every: 14, tools: ['outdated'] },
       jscpd: { threshold: 2 },
       stylelint: { strict: false, template: 'qoq-stylelint-css' },
       // Default path, but must not be flagged — it is skillslint's activation key.
@@ -189,7 +209,7 @@ describe('collectRedundancies', () => {
     const warnings = collectRedundancies(config, { 0: { 'no-console': 'off' } });
 
     expect(warnings.map((warning) => warning.path)).toStrictEqual([
-      'npm.checkOutdatedEvery',
+      'periodic.every',
       'jscpd.threshold',
       'stylelint.strict',
       'eslint[0].rules.no-console',

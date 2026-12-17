@@ -13,8 +13,9 @@ dirty tree. This isn't a warning to proceed past.
 ## The plan is an impact analysis, not a patch set
 
 The planning phase **writes nothing** — not the tree, not a patch file. It works
-out what's outdated with `npx qoq npm --json` (an explicit tool name skips the
-check's throttle), reads it through cli.yaml's `drill` form as `--only npm`
+out what's outdated with `npx qoq outdated --json` (a named periodic tool runs
+whatever `periodic.tools` says, ignores the period and leaves the lock
+untouched), reads it through cli.yaml's `drill` form as `--only outdated`
 (one line per package that isn't `ok`, with every version field below; never
 the report itself, never an inline `node -e`), groups minor and
 patch bumps, and plans **at most one major step per package**. Majors (and any
@@ -40,7 +41,7 @@ the newest release needs a newer Node than this one — not a bump to attempt.
 when the run was invoked with `--scan`, or when the project's `qoq.config.*` sets
 `future: { unstable_skill_bump_with_scan: true }`, read through
 `future-flags.mjs` as SKILL.md says.
-Off → plan from `npm-report.json` alone: no scan, no transitive fixes, no
+Off → plan from `outdated-report.json` alone: no scan, no transitive fixes, no
 override suggested or tested, no final re-scan. Say so in one plan line, `vulnerability
 scan off — run with --scan or set future.unstable_skill_bump_with_scan`, so the
 plan is never read as clean. Everything below that names the scan applies only
@@ -51,7 +52,7 @@ directory: known vulnerabilities in the lockfile, from OSV. Exit `1` only means 
 finding reached `scan.failOn`, so read the `drill` form's `--only scan` lines, not
 the exit code: its first line is the status, then one line per finding with its
 `fixVersion`, `dev` and `via` as `manifest:direct>parent`. A package
-that's vulnerable joins the plan even when `npm-report.json` flags it `ok`. One
+that's vulnerable joins the plan even when `outdated-report.json` flags it `ok`. One
 entry per package, whichever report raised it.
 
 - **`skipped` or `inconclusive`** (offline, a timeout, no `package-lock.json`
@@ -81,7 +82,7 @@ the run.
 
 `via` names each way the vulnerable package is installed: `manifest` declares
 `direct`, and `parent` requires the vulnerable package. What's newer comes from
-`--only npm --file <direct>`, which shows a package even when it's `ok`; never
+`--only outdated --file <direct>`, which shows a package even when it's `ok`; never
 re-query it. `npm view` is only for what the report
 can't hold: the range a given release declares. Try, in order:
 

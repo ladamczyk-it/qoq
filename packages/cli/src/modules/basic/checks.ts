@@ -2,7 +2,7 @@ import isEqual from 'react-fast-compare';
 
 import { QoqConfig } from '../../helpers/types.ts';
 import { JscpdConfigHandler } from '../jscpd/JscpdConfigHandler.ts';
-import { NpmConfigHandler } from '../npm/NpmConfigHandler.ts';
+import { PeriodicConfigHandler } from '../periodic/PeriodicConfigHandler.ts';
 
 // Stylelint has no dedicated default constant — `strict` simply defaults to false
 // in both StylelintConfigHandler.getModulesFromConfig branches.
@@ -12,7 +12,7 @@ type TRuleSeverity = 0 | 1 | 2 | 'off' | 'warn' | 'error' | (string & {});
 type TRuleEntry = TRuleSeverity | [TRuleSeverity, ...unknown[]];
 export type TRulesRecord = Record<string, TRuleEntry>;
 
-type TRedundancyReason = 'default' | 'base-config';
+type TRedundancyReason = 'default' | 'base-config' | 'removed';
 
 export interface IRedundancyWarning {
   tool: string;
@@ -69,8 +69,18 @@ export const collectRedundancies = (
 ): IRedundancyWarning[] => {
   const warnings: IRedundancyWarning[] = [];
 
-  if (config.npm?.checkOutdatedEvery === NpmConfigHandler.DEFAULT_CHECK_OUTDATED_EVERY) {
-    warnings.push(defaultWarning('npm', 'npm.checkOutdatedEvery', config.npm.checkOutdatedEvery));
+  // npm left QoqConfig, so a leftover block is untyped and is never a default to match.
+  if (Object.hasOwn(config, 'npm')) {
+    warnings.push({
+      tool: 'npm',
+      path: 'npm',
+      value: formatValue((config as Record<string, unknown>).npm),
+      reason: 'removed',
+    });
+  }
+
+  if (config.periodic?.every === PeriodicConfigHandler.DEFAULT_PERIOD_IN_DAYS) {
+    warnings.push(defaultWarning('periodic', 'periodic.every', config.periodic.every));
   }
 
   if (config.jscpd?.threshold === JscpdConfigHandler.DEFAULT_THRESHOLD) {
@@ -88,7 +98,8 @@ export const collectRedundancies = (
   // activated solely by its block, and `path` is the required activating key —
   // remove it and the check can no longer run. Equal to the default or not, it is
   // mandatory, so it is never redundant. The same exemption applies to any future
-  // optional tool's activation key.
+  // optional tool's activation key. `periodic.tools` is one too: it is what turns the
+  // periodic tools on, so it is never flagged either.
 
   (config.eslint ?? []).forEach((entry, index) => {
     const baseRules = baseRulesByIndex[index];

@@ -128,7 +128,7 @@ they need it.
 
 **Why the gate runs the project's `qoq:check`, and only that name (2026-11-22).**
 For a while the gate was a constant, `npx qoq --check --json`. That ignored the
-project's own script: a `"qoq:check": "qoq --check --skip-npm"` still ran npm.
+project's own script: a `"qoq:check": "qoq --check --skip-outdated"` still ran outdated.
 Now `check.mjs` runs `npm run qoq:check -- --json` and the `fix` form runs
 `npm run qoq:fix`, both verbatim, so the project's flags hold. No skip parser:
 the script is the source of truth, and quoting it on the digest's first line
@@ -353,7 +353,7 @@ together, which the old wording contradicted. `refactor`'s assessments stay
 sequential for their own reason: each one reads the tree the previous left.
 
 **Why the bumper starts at the repository URL.** `@ladamczyk/outdated` (run
-through `qoq`'s npm check, so the skill never needs a second `npx`) already hands over each package's `repository`, so the changelog is one shallow clone
+through `qoq outdated`, so the skill never needs a second `npx`) already hands over each package's `repository`, so the changelog is one shallow clone
 away — greppable, with real tags, instead of a search that has to find the right
 repo first. `WebSearch` stays as the last rung for packages that ship nothing
 readable there, not as the default.
@@ -573,8 +573,8 @@ to the full run would have kept old projects slow without telling anyone, and
 the upgrade is one install.
 Nothing is lost: JSCPD and Structurelint ignore the file list and still read
 the whole repo, and the milestone gate is still the full `qoq:check`. The ticket
-form also skips npm-outdated, whose answer is never about a ticket's files and
-costs network calls on every one. The other scoped callers (`test`, a hand-run
+form never runs periodic tools, which `staged` doesn't take, so only knip is
+dropped. The other scoped callers (`test`, a hand-run
 `fix <files>`) keep the full run, since they run once rather than per ticket.
 
 **Why Knip is the one tool with an opt-out.** Every other tool answers a question
@@ -676,7 +676,14 @@ the usual way overrides break things at runtime with nothing failing at
 install. Scoping the override to the parent and keeping it inside the parent's
 declared range limits that, but doesn't remove it, so it stays the fallback.
 
-**Why `npm view` only for declared ranges.** `npm-report.json` already has
+**Why the periodic sections are advisory in the digest.** `outdated`,
+`check-engine` and `check-target` run periodically, so their sections are
+printed as advisory: they never count toward `totalFindings` and never appear
+in `--flat`. A throttled period that expires mid-change would otherwise show
+their results as new findings the gate has to answer for, when nothing in the
+change caused them. `bump` still plans from `outdated-report.json`.
+
+**Why `npm view` only for declared ranges.** `outdated-report.json` already has
 `current`, `latestInMajor` and `latest` for every direct dependency, and the lockfile
 already has each installed parent's declared ranges. Asking the registry for
 either again is a second, possibly disagreeing, answer to a question already

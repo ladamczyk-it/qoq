@@ -77,12 +77,26 @@ export class BasicExecutor extends AbstractExecutor {
 
   private printWarnings(warnings: IRedundancyWarning[]): void {
     const label = warnings.length === 1 ? 'entry' : 'entries';
+    // A removed key is not redundant, it is stale: the header has to say the user must act.
+    const hasRemoved = warnings.some((warning) => warning.reason === 'removed');
 
     process.stdout.write(
-      c.yellow(`\nConfig health check found ${warnings.length} redundant ${label}:\n`)
+      c.yellow(
+        hasRemoved
+          ? `\nConfig health check found ${warnings.length} entries to update:\n`
+          : `\nConfig health check found ${warnings.length} redundant ${label}:\n`
+      )
     );
 
     warnings.forEach((warning) => {
+      if (warning.reason === 'removed') {
+        process.stdout.write(
+          c.yellow(`  • ${warning.path} — removed, use periodic.tools: ['outdated']\n`)
+        );
+
+        return;
+      }
+
       const reason =
         warning.reason === 'default'
           ? 'matches the tool default'

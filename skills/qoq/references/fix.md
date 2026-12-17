@@ -39,11 +39,11 @@ to ticket 3, and the fix this command would apply is deleting it.
 
 So `execute` passes `--skip-knip` on its per-ticket gate, and this command runs
 the `ticket` form instead of `check`. That form runs `qoq staged` over the given
-files, with `qoq:check`'s own flags forwarded, and skips npm-outdated too: its
-findings are never about a ticket's files, and the milestone gate runs it. A
-ticket pays for its files, not the repo's. **Carry both skips into the verdict
-line** — `PASS — 0 findings across 4 tools (knip, npm skipped)` — because a
-caller reading a bare PASS will believe dead code was checked for.
+files, with `qoq:check`'s own flags forwarded, and skips Knip. `staged` never
+runs the periodic tools, so Knip is the only skip. A ticket pays for its files,
+not the repo's. **Carry the skip into the verdict line** —
+`PASS — 0 findings across 4 tools (knip skipped)` — because a caller reading a
+bare PASS will believe dead code was checked for.
 
 Only a caller who knows the code is mid-flight may ask for it. A bare `/qoq fix`
 never skips a tool on its own: with no next ticket coming, the finding is just

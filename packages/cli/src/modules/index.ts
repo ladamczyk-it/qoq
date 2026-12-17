@@ -6,6 +6,7 @@ import c from 'picocolors';
 import prompts from 'prompts';
 
 import { formatExecutionTime } from '../helpers/common.ts';
+import { TerminateExecutorGracefully } from '../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { formatCode } from '../helpers/formatCode.ts';
 import { installPackages } from '../helpers/packages.ts';
 import { printSkillHint, shouldShowSkillHint, suggestSkill } from '../helpers/skillHint.ts';
@@ -15,6 +16,8 @@ import { QoqConfig } from '../helpers/types.ts';
 import { AbstractConfigHandler } from './abstract/AbstractConfigHandler.ts';
 import { BasicConfigHandler } from './basic/BasicConfigHandler.ts';
 import { BasicExecutor } from './basic/BasicExecutor.ts';
+import { CheckEngineExecutor } from './check-engine/CheckEngineExecutor.ts';
+import { CheckTargetExecutor } from './check-target/CheckTargetExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
 import { EslintExecutor } from './eslint/EslintExecutor.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
@@ -23,8 +26,9 @@ import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableCon
 import { JustifyDisableExecutor } from './justify-disable/JustifyDisableExecutor.ts';
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
 import { KnipExecutor } from './knip/KnipExecutor.ts';
-import { NpmConfigHandler } from './npm/NpmConfigHandler.ts';
-import { NpmExecutor } from './npm/NpmExecutor.ts';
+import { OutdatedExecutor } from './outdated/OutdatedExecutor.ts';
+import { PeriodicConfigHandler } from './periodic/PeriodicConfigHandler.ts';
+import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
 import { PrettierConfigHandler } from './prettier/PrettierConfigHandler.ts';
 import { PrettierExecutor } from './prettier/PrettierExecutor.ts';
 import { ScanExecutor } from './scan/ScanExecutor.ts';
@@ -46,6 +50,7 @@ interface IExecutorEntry {
   };
   skip?: boolean | undefined;
   moduleKey?: keyof IModulesConfig['modules'];
+  periodic?: boolean;
 }
 
 const moduleName = 'qoq';
@@ -64,7 +69,7 @@ const getHandlersBySequence = (
   config: QoqConfig
 ): AbstractConfigHandler[] => [
   new BasicConfigHandler(modulesConfig, config),
-  new NpmConfigHandler(modulesConfig, config),
+  new PeriodicConfigHandler(modulesConfig, config),
   new KnipConfigHandler(modulesConfig, config),
   new PrettierConfigHandler(modulesConfig, config),
   new EslintConfigHandler(modulesConfig, config),
@@ -160,6 +165,7 @@ export const getConfig = async (
   const qoqConfig = await searchUserConfig();
 
   if (!skipInit && !qoqConfig) {
+    // @todo prompts.prompt is untyped
     // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     const { config } = await prompts.prompt({
       type: 'toggle',
@@ -199,6 +205,78 @@ export const getConfig = async (
   return getModulesFromConfig(config, workspaces);
 };
 
+// A periodic row follows its config (or the named tools) and never runs on `staged`;
+// a per-run row keeps the tools filter and its optional config block.
+const shouldRunRow = (
+  { name, skip, moduleKey, periodic }: IExecutorEntry,
+  modulesConfig: IModulesConfig,
+  files?: string[],
+  tools?: string[]
+): boolean => {
+  if (skip) {
+    return false;
+  }
+
+  if (periodic) {
+    return !files && (tools ?? modulesConfig.modules.periodic?.tools ?? []).includes(name);
+  }
+
+  return (!tools || tools.includes(name)) && !(moduleKey && !modulesConfig.modules[moduleKey]);
+};
+
+const failRun = (message: string): never => {
+  process.stderr.write(c.red(`${message}\n`));
+  process.exit(EExitCode.EXCEPTION);
+
+  throw new TerminateExecutorGracefully();
+};
+
+// `staged` never gets here: a hook must not fail on a config problem a full run reports.
+const validatePeriodicRun = (
+  modulesConfig: IModulesConfig,
+  registry: IExecutorEntry[],
+  tools?: string[]
+): void => {
+  const periodicNames = Object.keys(PERIODIC_TOOL_PACKAGES);
+  const { every, tools: periodicTools } = modulesConfig.modules.periodic ?? {
+    every: PeriodicConfigHandler.DEFAULT_PERIOD_IN_DAYS,
+    tools: [],
+  };
+
+  if (!Number.isInteger(every) || every < 0) {
+    failRun(
+      `Invalid \`periodic.every\`: ${JSON.stringify(every)}. Expected a whole number of days, 0 or more.`
+    );
+  }
+
+  if (!Array.isArray(periodicTools)) {
+    failRun('Invalid `periodic.tools`: expected an array of tool names.');
+  }
+
+  for (const tool of periodicTools) {
+    if (!periodicNames.includes(tool)) {
+      failRun(
+        `Invalid \`periodic.tools\` entry "${tool}". Allowed values: ${periodicNames.join(', ')}.`
+      );
+    }
+  }
+
+  const perRunNames = registry.filter(({ periodic }) => !periodic).map(({ name }) => name);
+
+  for (const tool of tools ?? []) {
+    if (!perRunNames.includes(tool) && !periodicNames.includes(tool)) {
+      const hint =
+        tool === 'npm'
+          ? "\n`npm` was removed: run `qoq outdated`, or add 'outdated' to `periodic.tools`."
+          : '';
+
+      failRun(
+        `Unknown tool "${tool}". Per-run tools: ${perRunNames.join(', ')}. Periodic tools: ${periodicNames.join(', ')}.${hint}`
+      );
+    }
+  }
+};
+
 export const execute = async (
   modulesConfig: IModulesConfig,
   options: IExecutorOptions,
@@ -208,7 +286,9 @@ export const execute = async (
   const {
     silent,
     warmup,
-    skipNpm,
+    skipOutdated,
+    skipCheckEngine,
+    skipCheckTarget,
     skipPrettier,
     skipJscpd,
     skipKnip,
@@ -220,7 +300,6 @@ export const execute = async (
   } = options;
 
   const hideMessages = !!silent || !!warmup;
-  const shouldRun = (name: string) => !tools || tools.includes(name);
 
   const consoleTimeName = `Total execution time:`;
   const startTime = performance.now();
@@ -230,15 +309,13 @@ export const execute = async (
     void sendStats(getUsedOptions());
   }
 
+  // A named tool also ignores its periodic lock, so the executor sees it as its fourth argument.
+  const named = (name: string): boolean => !!tools?.includes(name);
+
   // One row per tool, in run order. `moduleKey` marks the tools that additionally
   // need their config block present (stylelint, structurelint, skillslint) —
   // that gate is the only real difference between the rows.
   const registry: IExecutorEntry[] = [
-    {
-      name: 'npm',
-      executor: new NpmExecutor(modulesConfig, hideMessages, false, !!tools?.includes('npm')),
-      skip: skipNpm,
-    },
     { name: 'knip', executor: new KnipExecutor(modulesConfig, hideMessages), skip: skipKnip },
     {
       name: 'prettier',
@@ -271,16 +348,39 @@ export const execute = async (
       skip: skipJustifyDisable,
       moduleKey: 'justifyDisable',
     },
+    // Last, so lint output doesn't scroll it away.
+    {
+      name: 'outdated',
+      executor: new OutdatedExecutor(modulesConfig, hideMessages, false, named('outdated')),
+      skip: skipOutdated,
+      periodic: true,
+    },
+    {
+      name: 'check-engine',
+      executor: new CheckEngineExecutor(modulesConfig, hideMessages, false, named('check-engine')),
+      skip: skipCheckEngine,
+      periodic: true,
+    },
+    {
+      name: 'check-target',
+      executor: new CheckTargetExecutor(modulesConfig, hideMessages, false, named('check-target')),
+      skip: skipCheckTarget,
+      periodic: true,
+    },
   ];
+
+  if (!files) {
+    validatePeriodicRun(modulesConfig, registry, tools);
+  }
 
   const responses: Record<string, EExitCode> = {};
 
-  for (const { name, executor, skip, moduleKey } of registry) {
-    if (skip || !shouldRun(name) || (moduleKey && !modulesConfig.modules[moduleKey])) {
+  for (const entry of registry) {
+    if (!shouldRunRow(entry, modulesConfig, files, tools)) {
       continue;
     }
 
-    responses[executor.getName()] = await executor.run(options, files);
+    responses[entry.executor.getName()] = await entry.executor.run(options, files);
   }
 
   // Not a tool: the self-check runs unconditionally, after everything it reports on.
@@ -296,7 +396,7 @@ export const execute = async (
     process.stderr.write(c.red(`\nQoQ found some ${key} errors!\n\n`));
   });
 
-  // ESLint, Stylelint, npm and scan suggest from inside their executors, where the cause is known.
+  // ESLint, Stylelint, outdated and scan suggest from inside their executors, where the cause is known.
   if (failed.some((key) => ['Knip', 'Structurelint', 'Justify-disable'].includes(key))) {
     suggestSkill('fix');
   }

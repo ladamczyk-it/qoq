@@ -111,7 +111,7 @@ describe('cli', () => {
 
     it('should forward skip flags to execute', async () => {
       await run(
-        '--skip-npm',
+        '--skip-outdated',
         '--skip-eslint',
         '--skip-stylelint',
         '--skip-skillslint',
@@ -121,7 +121,7 @@ describe('cli', () => {
       expect(execute).toHaveBeenCalledWith(
         dummyConfig,
         expect.objectContaining({
-          skipNpm: true,
+          skipOutdated: true,
           skipEslint: true,
           skipStylelint: true,
           skipSkillslint: true,
@@ -314,6 +314,84 @@ describe('cli config command', () => {
     expect(initConfig).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
     write.mockRestore();
+  });
+});
+
+describe('cli periodic flags', () => {
+  beforeEach(() => {
+    vi.mocked(getConfig).mockResolvedValue(dummyConfig as never);
+    vi.mocked(execute).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    cli.unsetMatchedCommand();
+    process.exitCode = undefined;
+  });
+
+  it('should parse --skip-outdated on the default command', async () => {
+    await run('--check', '--skip-outdated');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ skipOutdated: true }),
+      undefined,
+      undefined
+    );
+  });
+
+  it('should accept --skip-outdated on staged', async () => {
+    await run('staged', '--skip-outdated', 'a.ts');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ skipOutdated: true }),
+      ['a.ts']
+    );
+  });
+
+  it('parses the new skip flags', async () => {
+    await run('--check', '--skip-check-engine', '--skip-check-target');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ skipCheckEngine: true, skipCheckTarget: true }),
+      undefined,
+      undefined
+    );
+  });
+
+  it('accepts --skip-check-target on staged', async () => {
+    await run('staged', '--skip-check-target', 'a.ts');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ skipCheckTarget: true }),
+      ['a.ts']
+    );
+  });
+
+  it('should refuse --skip-npm with a pointer to --skip-outdated and run nothing', async () => {
+    const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+    await run('--check', '--skip-npm');
+
+    expect(stderrWrite).toHaveBeenCalledWith('`--skip-npm` was removed: use `--skip-outdated`.\n');
+    expect(process.exitCode).toBe(2);
+    expect(execute).not.toHaveBeenCalled();
+
+    stderrWrite.mockRestore();
+  });
+
+  it('should pass a periodic tool name through as a positional', async () => {
+    await run('outdated', '--json');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ json: true }),
+      undefined,
+      ['outdated']
+    );
   });
 });
 

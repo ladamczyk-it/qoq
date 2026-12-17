@@ -14,9 +14,9 @@
 //
 // The ticket form (`--skip-knip`) doesn't run that script: it runs `qoq staged`
 // over the scope, with the script's own flags forwarded, so a ticket pays for its
-// files and not the repo's. Knip and npm-outdated are skipped there — Knip's
-// answer is false mid-milestone, npm's is never about the ticket's files — and
-// the milestone gate's full run is where both are true. A script flag `staged`
+// files and not the repo's. Knip is skipped there — its answer is false
+// mid-milestone — and the milestone gate's full run is where it is true.
+// Periodic tools never run in `staged`. A script flag `staged`
 // doesn't take is no verdict rather than a gate quietly running something else.
 //
 // What it does that no npm script can:
@@ -102,7 +102,7 @@ if (!script) {
 // forwarded faithfully.
 const stagedArgs = (body) => {
   const [bin, ...tokens] = body.trim().split(/\s+/);
-  const out = new Set(['--json', '--skip-knip', '--skip-npm']);
+  const out = new Set(['--json', '--skip-knip']);
   if (bin !== 'qoq' || !tokens.includes('--check')) {
     fail(
       `the ticket gate needs "qoq:check" to be a single \`qoq --check …\` command, got: ${body}`
@@ -177,6 +177,7 @@ const reuse =
   marker?.mode === mode && marker?.script === script && reportsCurrent(reportDir, scope).current;
 
 let crashed;
+let crashedStderr = [];
 
 if (!reuse) {
   if (existsSync(reportDir)) {
@@ -196,18 +197,21 @@ if (!reuse) {
     }
   }
 
+  // stderr is piped so an exit 2's reason (a missing package's install hint) survives.
+  const spawnOptions = { stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' };
   const run = skipKnip
-    ? spawnSync('npx', ['--no', 'qoq', 'staged', ...forwarded, ...given], { stdio: 'ignore' })
-    : spawnSync('npm', ['run', '-s', 'qoq:check', '--', '--json'], { stdio: 'ignore' });
+    ? spawnSync('npx', ['--no', 'qoq', 'staged', ...forwarded, ...given], spawnOptions)
+    : spawnSync('npm', ['run', '-s', 'qoq:check', '--', '--json'], spawnOptions);
   if (run.status !== 0 && run.status !== 1) {
     crashed = run.status ?? run.signal;
+    crashedStderr = (run.stderr ?? '').trim().split('\n').filter(Boolean).slice(-20);
   } else if (existsSync(reportDir)) {
     writeFileSync(markerPath, `${JSON.stringify({ mode, script })}\n`);
   }
 }
 
 const header = `gate: qoq:check → ${script}${
-  skipKnip ? ` → qoq staged ${forwarded.join(' ')} <scope> (ticket: knip, npm skipped)` : ''
+  skipKnip ? ` → qoq staged ${forwarded.join(' ')} <scope> (ticket: knip skipped)` : ''
 }${reuse ? ' (reports reused)' : ''}\n`;
 // Spawned, not imported: summarize.mjs is a top-level script, and its exit code
 // (0 none, 1 findings, 2 no reports) is the verdict.
@@ -216,8 +220,9 @@ const text = `${digest.stdout}${digest.stderr}`;
 const code = digest.status;
 
 if (crashed !== undefined) {
+  const relayed = crashedStderr.map((line) => `  stderr: ${line}\n`).join('');
   process.stdout.write(
-    `${header}⚠ qoq CLI crashed (exit ${crashed}) — a tool with no section below did not run, it did not pass\n\n${text}`
+    `${header}⚠ qoq CLI crashed (exit ${crashed}) — a tool with no section below did not run, it did not pass\n${relayed}\n${text}`
   );
   process.exit(2);
 }

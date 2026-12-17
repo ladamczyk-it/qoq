@@ -166,7 +166,7 @@ flowchart TD
         C00{"package.json has<br/>a qoq:check script?"}
         C00 -->|no| NOV
         C00 -->|yes| C0{"reports current, **and** the marker<br/>says the same mode + script<br/>wrote them?"}
-        C0 -->|"no"| RUN["empty the report files<br/>*a tool the script skips leaves no<br/>stale report behind*<br/>build first if the CLI is a symlink<br/>then `npm run qoq:check -- --json`<br/>*the project's flags hold*<br/>**with --skip-knip:** `npx qoq staged<br/>--json --skip-knip --skip-npm<br/>&lt;its flags&gt; &lt;files&gt;` instead<br/>*a ticket pays for its files only;<br/>qoq-cli below 6.4.1 → no verdict, upgrade*"]
+        C0 -->|"no"| RUN["empty the report files<br/>*a tool the script skips leaves no<br/>stale report behind*<br/>build first if the CLI is a symlink<br/>then `npm run qoq:check -- --json`<br/>*the project's flags hold*<br/>**with --skip-knip:** `npx qoq staged<br/>--json --skip-knip<br/>&lt;its flags&gt; &lt;files&gt;` instead<br/>*a ticket pays for its files only;<br/>qoq-cli below 6.4.1 → no verdict, upgrade*"]
         C0 -->|"yes"| DIG
         RUN -->|"exit 0 or 1"| DIG["the digest, first line quoting<br/>the script that ran<br/>*never the raw reports — a capped group<br/>or a line number comes from<br/>`summarize.mjs --only` / `--file`*"]
         RUN -->|"crash, failed build"| NOV(["**exit 2: no verdict**<br/>partial digest under a ⚠ header<br/>*never PASS — nor is any exit but<br/>0 or 3: 1 is node failing to start it*"])
@@ -279,7 +279,7 @@ flowchart TD
 flowchart TD
     CLEAN{"worktree<br/>clean?"}
     CLEAN -->|no| BSTOP(["**stop** — commit or<br/>stash first"])
-    CLEAN -->|yes| PLAN["**impact analysis** — what's outdated<br/>*(`npx qoq npm --json`, read as<br/>`summarize.mjs --only npm` lines:<br/>majorBump, latestInMajor, deprecated,<br/>stale, blocked, repository)*, minor/patch grouped,<br/>**one major step per package**<br/>*(nothing written, no patches yet)*"]
+    CLEAN -->|yes| PLAN["**impact analysis** — what's outdated<br/>*(`npx qoq outdated --json`, read as<br/>`summarize.mjs --only outdated` lines:<br/>majorBump, latestInMajor, deprecated,<br/>stale, blocked, repository)*, minor/patch grouped,<br/>**one major step per package**<br/>*(nothing written, no patches yet)*"]
     PLAN --> SCANQ{"scan on?<br/>*--scan, or qoq.config<br/>future.unstable_skill_bump_with_scan*"}
     SCANQ -->|"no — the default"| SCANOFF["one plan line: **scan off**,<br/>how to turn it on.<br/>*no transitive fixes, no overrides,<br/>no re-scan — never shown as clean*"]
     SCANOFF --> MAJ
@@ -567,7 +567,7 @@ flowchart TD
 
     EDISP --> T0
     EDISP -.->|"model error — the tier<br/>has no model on this host"| EUNRES(["**not an attempt** — no estimate filed,<br/>no escalation. `model-tiers.mjs --failed`:<br/>name the tier, ASK for an id + local/user<br/>scope, `--set` only once confirmed, then<br/>re-dispatch at the same tier<br/>*never another tier on our own, never<br/>a model choice in memory*"])
-    TRET --> EGATE["**GATE 1 — qoq fix --skip-knip**, scoped<br/>to the developer's `files`:<br/>`qoq staged` over just those files,<br/>npm skipped too (milestone runs it).<br/>*knip is the one tool that can't be scoped —<br/>it asks whether an export is reachable in a<br/>repo missing every ticket after this one, so<br/>it calls ticket 4's dependency dead code and<br/>the gate sends ticket 3 back to delete it*"]
+    TRET --> EGATE["**GATE 1 — qoq fix --skip-knip**, scoped<br/>to the developer's `files`:<br/>`qoq staged` over just those files,<br/>periodic tools never run in `staged`.<br/>*knip is the one tool that can't be scoped —<br/>it asks whether an export is reachable in a<br/>repo missing every ticket after this one, so<br/>it calls ticket 4's dependency dead code and<br/>the gate sends ticket 3 back to delete it*"]
     EGATE -->|FAIL| EATT
     EGATE -->|PASS| ESHARED{"ticket adds a spec under<br/>**shared-state** test config?<br/>*the record's runner config: globalSetup,<br/>isolate: false, one worker, a shared<br/>DB / server / fixture setup file*"}
     ESHARED -->|"yes — the record's full `test`, once"| ESUITE1{"green?<br/>*a scoped run can't see a leak<br/>into another spec file*"}

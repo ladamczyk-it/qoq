@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
 
+import { TerminateExecutorGracefully } from '../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { suggestSkill } from '../helpers/skillHint.ts';
 import { sendStats } from '../helpers/stats.ts';
 
@@ -12,17 +13,25 @@ import { IExecutorOptions, IModulesConfig } from './types.ts';
 const executors = vi.hoisted(() => {
   const make = (name: string) => {
     const run = vi.fn();
+    const spy = vi.fn();
 
     class StubExecutor {
       run = run;
-      getName = (): string => name;
+
+      constructor(...args: unknown[]) {
+        spy(...args);
+      }
+
+      getName(): string {
+        return name;
+      }
     }
 
-    return { run, ctor: StubExecutor };
+    return { run, spy, ctor: StubExecutor };
   };
 
   return {
-    npm: make('NPM'),
+    outdated: make('Outdated'),
     knip: make('Knip'),
     prettier: make('Prettier'),
     jscpd: make('JSCPD'),
@@ -31,6 +40,9 @@ const executors = vi.hoisted(() => {
     structurelint: make('Structurelint'),
     skillslint: make('Skillslint'),
     justifyDisable: make('Justify-disable'),
+    checkEngine: make('Check-engine'),
+    checkTarget: make('Check-target'),
+    basic: make('Selfcheck'),
   };
 });
 
@@ -43,7 +55,16 @@ const scanExecutor = vi.hoisted(() => {
   return { run, ctor };
 });
 
-vi.mock('./npm/NpmExecutor.ts', () => ({ NpmExecutor: executors.npm.ctor }));
+vi.mock('./outdated/OutdatedExecutor.ts', () => ({
+  OutdatedExecutor: executors.outdated.ctor,
+}));
+vi.mock('./check-engine/CheckEngineExecutor.ts', () => ({
+  CheckEngineExecutor: executors.checkEngine.ctor,
+}));
+vi.mock('./check-target/CheckTargetExecutor.ts', () => ({
+  CheckTargetExecutor: executors.checkTarget.ctor,
+}));
+vi.mock('./basic/BasicExecutor.ts', () => ({ BasicExecutor: executors.basic.ctor }));
 vi.mock('./knip/KnipExecutor.ts', () => ({ KnipExecutor: executors.knip.ctor }));
 vi.mock('./prettier/PrettierExecutor.ts', () => ({ PrettierExecutor: executors.prettier.ctor }));
 vi.mock('./jscpd/JscpdExecutor.ts', () => ({ JscpdExecutor: executors.jscpd.ctor }));
@@ -93,6 +114,7 @@ const configWithLinters: IModulesConfig = {
     structurelint: { structure: [] },
     skillslint: { path: './skills' },
     justifyDisable: {},
+    periodic: { every: 14, tools: ['outdated', 'check-engine', 'check-target'] },
   },
 };
 
@@ -122,7 +144,7 @@ describe('execute', () => {
   it('should skip tools whose skip flag is set', async () => {
     await execute(configWithLinters, {
       ...baseOptions,
-      skipNpm: true,
+      skipOutdated: true,
       skipKnip: true,
       skipPrettier: true,
       skipJscpd: true,
@@ -132,7 +154,7 @@ describe('execute', () => {
       skipSkillslint: true,
     });
 
-    expect(executors.npm.run).not.toHaveBeenCalled();
+    expect(executors.outdated.run).not.toHaveBeenCalled();
     expect(executors.knip.run).not.toHaveBeenCalled();
     expect(executors.prettier.run).not.toHaveBeenCalled();
     expect(executors.jscpd.run).not.toHaveBeenCalled();
@@ -155,7 +177,7 @@ describe('execute', () => {
     await execute(configWithLinters, baseOptions, undefined, ['eslint']);
 
     expect(executors.eslint.run).toHaveBeenCalledOnce();
-    expect(executors.npm.run).not.toHaveBeenCalled();
+    expect(executors.outdated.run).not.toHaveBeenCalled();
     expect(executors.prettier.run).not.toHaveBeenCalled();
     expect(executors.stylelint.run).not.toHaveBeenCalled();
   });
@@ -166,7 +188,7 @@ describe('execute', () => {
     await execute(configWithLinters, baseOptions, files);
 
     expect(executors.eslint.run).toHaveBeenCalledWith(baseOptions, files);
-    expect(executors.npm.run).toHaveBeenCalledWith(baseOptions, files);
+    expect(executors.outdated.run).not.toHaveBeenCalled();
   });
 
   it('should flag a non-OK exit code and report it on stderr', async () => {
@@ -237,6 +259,188 @@ describe('execute', () => {
 
     expect(process.exitCode).toBe(EExitCode.ERROR);
     expect(suggestSkill).toHaveBeenCalledWith('fix');
+  });
+});
+
+describe('execute — periodic', () => {
+  const withPeriodic = (periodic: unknown): IModulesConfig =>
+    ({
+      ...dummyModulesConfig,
+      modules: { ...dummyModulesConfig.modules, periodic },
+    }) as IModulesConfig;
+
+  let exitMock: ReturnType<typeof vi.spyOn>;
+  let stderrMock: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    exitMock = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+
+    Object.values(executors).forEach(({ run, spy }) => {
+      run.mockResolvedValue(EExitCode.OK);
+      spy.mockClear();
+    });
+    process.exitCode = undefined;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Object.values(executors).forEach(({ run }) => run.mockReset());
+    process.exitCode = undefined;
+  });
+
+  it('runs periodic tools last', async () => {
+    await execute(
+      {
+        ...dummyModulesConfig,
+        modules: { justifyDisable: {}, periodic: { every: 14, tools: ['outdated'] } },
+      },
+      baseOptions
+    );
+
+    const [outdated] = executors.outdated.run.mock.invocationCallOrder;
+
+    expect(outdated).toBeGreaterThan(executors.justifyDisable.run.mock.invocationCallOrder[0]!);
+    expect(outdated).toBeLessThan(executors.basic.run.mock.invocationCallOrder[0]!);
+  });
+
+  it('runs every periodic tool last, in table order', async () => {
+    await execute(
+      {
+        ...dummyModulesConfig,
+        modules: {
+          justifyDisable: {},
+          periodic: { every: 14, tools: ['outdated', 'check-engine', 'check-target'] },
+        },
+      },
+      baseOptions
+    );
+
+    const justifyDisable = executors.justifyDisable.run.mock.invocationCallOrder[0]!;
+    const outdated = executors.outdated.run.mock.invocationCallOrder[0]!;
+    const checkEngine = executors.checkEngine.run.mock.invocationCallOrder[0]!;
+    const checkTarget = executors.checkTarget.run.mock.invocationCallOrder[0]!;
+    const selfcheck = executors.basic.run.mock.invocationCallOrder[0]!;
+
+    expect(justifyDisable).toBeLessThan(outdated);
+    expect(outdated).toBeLessThan(checkEngine);
+    expect(checkEngine).toBeLessThan(checkTarget);
+    expect(checkTarget).toBeLessThan(selfcheck);
+  });
+
+  it('skips a periodic tool that is not enabled', async () => {
+    await execute(withPeriodic({ every: 14, tools: [] }), baseOptions);
+
+    expect(executors.outdated.run).not.toHaveBeenCalled();
+  });
+
+  it('never runs periodic tools in staged', async () => {
+    await execute(withPeriodic({ every: 14, tools: ['outdated'] }), baseOptions, ['a.ts']);
+
+    expect(executors.outdated.run).not.toHaveBeenCalled();
+  });
+
+  it('never runs check-engine in staged', async () => {
+    await execute(withPeriodic({ every: 14, tools: ['check-engine'] }), baseOptions, ['a.ts']);
+
+    expect(executors.checkEngine.run).not.toHaveBeenCalled();
+  });
+
+  it('honours --skip-outdated', async () => {
+    await execute(withPeriodic({ every: 14, tools: ['outdated'] }), {
+      ...baseOptions,
+      skipOutdated: true,
+    });
+
+    expect(executors.outdated.run).not.toHaveBeenCalled();
+  });
+
+  it('runs a named periodic tool ignoring the lock', async () => {
+    await execute(withPeriodic({ every: 14, tools: [] }), baseOptions, undefined, ['outdated']);
+
+    expect(executors.outdated.spy.mock.calls[0]![3]).toBe(true);
+    expect(executors.outdated.run).toHaveBeenCalledOnce();
+    expect(executors.eslint.run).not.toHaveBeenCalled();
+  });
+
+  it('runs a named check-target ignoring the lock', async () => {
+    await execute(withPeriodic({ every: 14, tools: [] }), baseOptions, undefined, ['check-target']);
+
+    expect(executors.checkTarget.spy.mock.calls[0]![3]).toBe(true);
+    expect(executors.checkTarget.run).toHaveBeenCalledOnce();
+  });
+
+  it('rejects an unknown periodic tool', async () => {
+    await expect(
+      execute(withPeriodic({ every: 14, tools: ['outdatd'] }), baseOptions)
+    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
+
+    expect(exitMock).toHaveBeenCalledWith(2);
+    expect(stderrMock).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'Invalid `periodic.tools` entry "outdatd". Allowed values: outdated, check-engine, check-target.\n'
+      )
+    );
+  });
+
+  it('rejects a non-array periodic.tools', async () => {
+    await expect(
+      execute(withPeriodic({ every: 14, tools: 'outdated' }), baseOptions)
+    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
+
+    expect(exitMock).toHaveBeenCalledWith(2);
+    expect(stderrMock).toHaveBeenCalledWith(
+      expect.stringContaining('Invalid `periodic.tools`: expected an array of tool names.')
+    );
+    Object.values(executors).forEach(({ run }) => expect(run).not.toHaveBeenCalled());
+  });
+
+  it('rejects a negative period', async () => {
+    await expect(
+      execute(withPeriodic({ every: -1, tools: [] }), baseOptions)
+    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
+
+    expect(exitMock).toHaveBeenCalledWith(2);
+    expect(stderrMock).toHaveBeenCalledWith(
+      expect.stringContaining('Invalid `periodic.every`: -1.')
+    );
+  });
+
+  it.each([1.5, '7'])('rejects a non-integer period %j', async (every) => {
+    await expect(execute(withPeriodic({ every, tools: [] }), baseOptions)).rejects.toBeInstanceOf(
+      TerminateExecutorGracefully
+    );
+
+    expect(exitMock).toHaveBeenCalledWith(2);
+  });
+
+  it('points npm at the periodic tools', async () => {
+    await expect(
+      execute(withPeriodic({ every: 14, tools: [] }), baseOptions, undefined, ['npm'])
+    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
+
+    expect(exitMock).toHaveBeenCalledWith(2);
+    expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('Unknown tool "npm"'));
+    expect(stderrMock).toHaveBeenCalledWith(
+      expect.stringContaining("run `qoq outdated`, or add 'outdated' to `periodic.tools`")
+    );
+  });
+
+  it('rejects an unknown tool name', async () => {
+    await expect(
+      execute(withPeriodic({ every: 14, tools: [] }), baseOptions, undefined, ['foo'])
+    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
+
+    expect(exitMock).toHaveBeenCalledWith(2);
+    expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('Unknown tool "foo"'));
+    expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('Periodic tools: outdated'));
+  });
+
+  it('does not validate periodic config in staged', async () => {
+    await execute(withPeriodic({ every: 14, tools: ['outdatd'] }), baseOptions, ['a.ts']);
+
+    expect(exitMock).not.toHaveBeenCalled();
   });
 });
 

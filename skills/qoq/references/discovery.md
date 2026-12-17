@@ -28,7 +28,7 @@ resolved from the available-skills list at the moment it's needed.
 
 **How the qoq CLI is invoked is the project's `qoq:check` and `qoq:fix`
 scripts**, run verbatim by the forms in [cli.yaml](cli.yaml). Their flags are the
-project's choice (`--skip-npm`, say). The record only says they exist.
+project's choice (`--skip-knip`, say). The record only says they exist.
 
 ## The record
 

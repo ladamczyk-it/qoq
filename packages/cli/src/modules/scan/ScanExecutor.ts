@@ -128,7 +128,7 @@ export class ScanExecutor extends AbstractApiExecutor {
     super(modulesConfig, silent, hideTimer);
   }
 
-  // Advisory like NpmExecutor: every failure becomes a `skipped` or `inconclusive`
+  // Advisory like the periodic tools: every failure becomes a `skipped` or `inconclusive`
   // status, since a throw out of execute() would process.exit(2) via run().
   protected async execute(_args: string[], options: IExecutorOptions): Promise<EExitCode> {
     const cfg = this.modulesConfig.rawConfig?.scan ?? {};

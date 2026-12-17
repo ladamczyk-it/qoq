@@ -14,6 +14,9 @@ const rules = {
 export default {
   stats: true,
   learning: true,
+  periodic: {
+    tools: ['outdated', 'check-engine'],
+  },
   prettier: {
     sources: ['.'],
   },

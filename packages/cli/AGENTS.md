@@ -1,6 +1,6 @@
 # @ladamczyk/qoq-cli — Agent Context
 
-`@ladamczyk/qoq-cli` orchestrates Prettier, ESLint, Knip, JSCPD, Stylelint, Structurelint, Skillslint, Justify-disable, and npm-outdated checks behind the commands below, plus an on-demand `scan`. It reads `qoq.config.js` from the consumer project root, generates tool-specific config files at runtime into its own `bin/` directory, and delegates to each tool.
+`@ladamczyk/qoq-cli` orchestrates Prettier, ESLint, Knip, JSCPD, Stylelint, Structurelint, Skillslint, Justify-disable, and the periodic `outdated`, `check-engine` and `check-target` checks behind the commands below, plus an on-demand `scan`. It reads `qoq.config.js` from the consumer project root, generates tool-specific config files at runtime into its own `bin/` directory, and delegates to each tool.
 
 ## Commands
 
@@ -10,22 +10,23 @@ qoq --check             # full quality check (CI / pre-push)
 qoq staged [files]      # check the given files only (pre-commit / lint-staged)
 qoq --fix               # auto-fix across all tools
 qoq [tools...]          # run only the named tools, e.g. `qoq eslint prettier`
+qoq outdated            # run the periodic outdated check now, ignoring its period; leaves its lock untouched
 qoq scan [flags]        # on-demand vulnerability scan of package-lock.json; never part of the checks
 ```
 
 Check commands accept these flags (`scan` takes only `--json`, `--output`, `--timeout`, `--production`, `--graph`, `--silent`; see `docs/CONFIG.md#scan`):
 
-| Flag                                                                                         | Effect                                                                |
-| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `--disable-cache`                                                                            | Skip caching for all tools                                            |
-| `--skip-{prettier,jscpd,knip,eslint,npm,stylelint,structurelint,skillslint,justify-disable}` | Skip individual tools                                                 |
-| `--concurrency <off\|auto>`                                                                  | Run tools concurrently where possible                                 |
-| `--production`                                                                               | Run Knip in production mode                                           |
-| `--no-config-hints`                                                                          | Hide Knip config hints (shown by default)                             |
-| `--silent`                                                                                   | Suppress QoQ output                                                   |
-| `--warmup`                                                                                   | Pre-generate config files without running tools                       |
-| `--json`                                                                                     | Write each tool's output to a JSON file in `--output`                 |
-| `--output <path>`                                                                            | Directory for JSON reports (default: `bin/report`); requires `--json` |
+| Flag                                                                                                                        | Effect                                                                |
+| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `--disable-cache`                                                                                                           | Skip caching for all tools                                            |
+| `--skip-{prettier,jscpd,knip,eslint,outdated,check-engine,check-target,stylelint,structurelint,skillslint,justify-disable}` | Skip individual tools                                                 |
+| `--concurrency <off\|auto>`                                                                                                 | Run tools concurrently where possible                                 |
+| `--production`                                                                                                              | Run Knip in production mode                                           |
+| `--no-config-hints`                                                                                                         | Hide Knip config hints (shown by default)                             |
+| `--silent`                                                                                                                  | Suppress QoQ output                                                   |
+| `--warmup`                                                                                                                  | Pre-generate config files without running tools                       |
+| `--json`                                                                                                                    | Write each tool's output to a JSON file in `--output`                 |
+| `--output <path>`                                                                                                           | Directory for JSON reports (default: `bin/report`); requires `--json` |
 
 Add `"postinstall": "qoq --warmup"` to the consumer's `package.json` so IDEs get valid ESLint/Stylelint configs immediately after `npm install`.
 
@@ -33,8 +34,9 @@ Add `"postinstall": "qoq --warmup"` to the consumer's `package.json` so IDEs get
 
 **Default checks** run on every command unless explicitly skipped with the matching `--skip-*` flag:
 
-- **npm packages check** — `@ladamczyk/outdated`'s JS API (table of problems; under `--json` the schema v1 result is written verbatim to `npm-report.json`), advisory — a failure warns and never fails the run, throttled to `npm.checkOutdatedEvery` days (`--skip-npm`)
 - **Prettier** (`--skip-prettier`), **JSCPD** (`--skip-jscpd`), **Knip** (`--skip-knip`), **ESLint** (`--skip-eslint`)
+
+**Periodic tools** run only when listed in `periodic.tools`, on full runs at most once per `periodic.every` days (default 14, `0` = every run), last and never on `staged`. `outdated` is `@ladamczyk/outdated`'s JS API (table of problems; under `--json` the schema v3 result is written verbatim to `outdated-report.json`). `check-engine` (`@ladamczyk/check-engine`'s `check()`; under `--json` its Report is written to `check-engine-report.json`) and `check-target` (`@ladamczyk/check-target`'s `analyzeTarget()`; under `--json` its result is written to `check-target-report.json`) are optional peers: install each one you enable, or the run fails with exit 2. Advisory: a failure warns and never fails the run. Skip one run with `--skip-outdated`, `--skip-check-engine` or `--skip-check-target`. See `docs/CONFIG.md#periodic-tools`.
 
 **Optional checks** run only when their config block is present in `qoq.config.js`; omit the block to disable them, or skip for a single run with the matching `--skip-*` flag:
 
@@ -119,8 +121,9 @@ export default {
     stylelint: '/stylelint.config.js',
   },
 
-  npm: {
-    checkOutdatedEvery: 1, // days between dependency checks; 0 = every run
+  periodic: {
+    every: 14, // days between periodic checks; 0 = every full run
+    tools: ['outdated'], // opt-in: outdated, check-engine, check-target; absent or [] runs none
   },
 
   prettier: {
@@ -205,7 +208,7 @@ QoQ writes tool configs into its own `bin/` at runtime — the consumer project 
 | `eslint.config.{m,c}js`              | One `defineConfig({ extends: [configs.base, …], …block })` per `eslint` entry: each template's `configs.base` is extended and scoped to that entry's `files`/`ignores`, with the entry's own keys applied last so they win; includes `.gitignore` patterns. Templates use `eslint-config-prettier` (not `eslint-plugin-prettier`), so Prettier never runs through ESLint's rule pipeline — it only runs as its own standalone check |
 | `knip.config.{m,c}js`                | Monorepo-aware: maps `workspaces` into Knip's workspace config                                                                                                                                                                                                                                                                                                                                                                      |
 | `stylelint.config.{m,c}js`           | Plain JSON config: the `stylelint` block verbatim, with the template package prepended to `extends` so stylelint's own cascade merges it (consumer rules win; plugins/overrides concatenate)                                                                                                                                                                                                                                        |
-| `.npm-outdated-lock`                 | Timestamp file that throttles npm checks to `checkOutdatedEvery` days                                                                                                                                                                                                                                                                                                                                                               |
+| `.<tool>-lock`                       | Timestamp file per periodic tool (`.outdated-lock`) that throttles it to `periodic.every` days                                                                                                                                                                                                                                                                                                                                      |
 | `.<tool>cache`                       | Per-tool cache directories (cleared on `--warmup`)                                                                                                                                                                                                                                                                                                                                                                                  |
 | `report/eslint-report.json`          | ESLint findings (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                                                   |
 | `report/knip-report.json`            | Knip findings (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                                                     |
