@@ -45,7 +45,7 @@
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
-    "@ladamczyk/check-engine": "latest",
+    "@ladamczyk/check-engine": "7.9.0",
     "@ladamczyk/justify-disable": "1.0.1",
     "@ladamczyk/qoq-cli": "latest",
     "@ladamczyk/qoq-eslint-v9-ts": "latest",
