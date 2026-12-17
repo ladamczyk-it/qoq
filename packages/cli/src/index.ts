@@ -47,10 +47,12 @@ const withCommonOptions = (command: Command): Command =>
 // cac 7.1.0 lists boolean flags for mri under their camelCase name while mri
 // sees `--skip-knip`, so the flag swallows the next positional as its value —
 // the first file lint-staged appends. Handing mri the camelCase spelling fixes it.
+// A `--no-` flag keeps its spelling: mri negates on that literal prefix and never
+// reads a value for it, so it swallows nothing.
 export const camelFlags = (argv: string[]): string[] =>
   argv.map((arg) =>
     arg.replace(
-      /^--([a-z]+(?:-[a-z]+)+)$/,
+      /^--(?!no-)([a-z]+(?:-[a-z]+)+)$/,
       (_, name: string) =>
         `--${name.replace(/-([a-z])/g, (__, char: string) => char.toUpperCase())}`
     )
@@ -102,6 +104,7 @@ withCommonOptions(
     'Run quality checks on a specific file list (e.g. for use with lint-staged)'
   )
 )
+  // @todo cac hands the action its positionals before the options object
   // eslint-disable-next-line @typescript-eslint/default-param-last
   .action(async (files: string[] = [], options: IExecuteStagedOptions) => {
     // Nothing to check is not a failure: say so and exit 0 rather than

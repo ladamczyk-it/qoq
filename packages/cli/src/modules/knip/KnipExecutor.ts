@@ -1,33 +1,97 @@
 import { writeFileSync } from 'fs';
 
 import { getKnipConfig } from '@ladamczyk/qoq-knip';
-import { EExitCode, getRelativePath } from '@ladamczyk/qoq-utils';
-import c from 'picocolors';
+import { EExitCode } from '@ladamczyk/qoq-utils';
 
 import { formatCode } from '../../helpers/formatCode.ts';
 import { resolveCliPackagePath, resolveCliRelativePath } from '../../helpers/paths.ts';
 import { EConfigType } from '../../helpers/types.ts';
-import { AbstractCommandExecutor } from '../abstract/AbstractCommandExecutor.ts';
+import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
+import {
+  buildKnipReport,
+  countKnipErrors,
+  formatConfigurationHints,
+  formatKnipIssues,
+} from './knipReport.ts';
 import { IModuleKnipConfig } from './types.ts';
 
-export class KnipExecutor extends AbstractCommandExecutor {
+interface IKnipContext {
+  configFilePath: string;
+}
+
+export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
   static readonly CACHE_PATH = resolveCliRelativePath('/bin/.knipcache');
 
   protected getCommandName(): string {
     return 'knip';
   }
 
-  protected getCommandArgs(): string[] {
-    return ['--exclude', 'enumMembers', '--no-config-hints'];
-  }
-
   protected getCachePath(): string {
     return KnipExecutor.CACHE_PATH;
   }
 
-  protected prepare(args: string[], options: IExecutorOptions): Promise<void> {
+  protected async execute(
+    _args: string[],
+    options: IExecutorOptions,
+    { configFilePath }: IKnipContext
+  ): Promise<string | EExitCode> {
+    // Knip's own CLI installs this guard; `main` doesn't, and an unhandled rejection
+    // from a plugin would otherwise kill qoq with a bare stack trace.
+    const onUnhandledRejection = (reason: unknown): void => {
+      this.handlePrepareError(reason);
+    };
+    let knipOptions;
+    let results;
+
+    process.on('unhandledRejection', onUnhandledRejection);
+
+    try {
+      // Imported inside the try so a qoq-knip without ./api reports a real message.
+      const { createOptions, main } = await import('@ladamczyk/qoq-knip/api');
+
+      // Knip's autofix is deliberately never enabled: no fix, fix-type or allow-remove-files.
+      knipOptions = await createOptions({
+        args: {
+          config: configFilePath,
+          exclude: ['enumMembers'],
+          'no-config-hints': !options.configHints,
+          production: options.production,
+          cache: !options.disableCache,
+          'cache-location': KnipExecutor.CACHE_PATH,
+          'no-progress': Boolean(options.json),
+        },
+      });
+      results = await main(knipOptions);
+    } catch (error) {
+      return this.handlePrepareError(error);
+    } finally {
+      process.off('unhandledRejection', onUnhandledRejection);
+    }
+
+    if (options.json) {
+      this.writeReport(buildKnipReport(knipOptions, results), options.output);
+    } else {
+      const output = [
+        formatKnipIssues(knipOptions, results),
+        formatConfigurationHints(knipOptions, results),
+      ].filter(Boolean);
+
+      if (output.length > 0) {
+        process.stdout.write(`${output.join('\n')}\n`);
+      }
+    }
+
+    // Exit 2 rather than returning EXCEPTION: a non-OK return reads as "findings" (exit 1).
+    if (results.hasConfigLoadErrors) {
+      return this.handlePrepareError(new Error('Knip failed to load a configuration file'));
+    }
+
+    return countKnipErrors(knipOptions, results) > 0 ? EExitCode.ERROR : EExitCode.OK;
+  }
+
+  protected prepare(): Promise<IKnipContext> {
     try {
       const {
         srcPath,
@@ -62,19 +126,17 @@ export class KnipExecutor extends AbstractCommandExecutor {
         ignoreUnresolved
       );
 
-      if (!workspaces && !extraWorkspaces) {
-        writeFileSync(
-          configFilePath,
-          formatCode(this.modulesConfig.configType, {}, [], JSON.stringify(configForFile))
-        );
-      } else {
+      let configToWrite: unknown = configForFile;
+
+      if (workspaces || extraWorkspaces) {
+        // @todo entry and project are destructured only to drop them from `rest`
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { entry: srcEntry, project: srcProject, ...rest } = configForFile;
         // Once Knip sees `workspaces`, top-level entry/project no longer apply to the root,
         // so the root moves to "." unless npm workspaces already name every package.
         const rootWorkspaces = workspaces ?? ['.'];
 
-        const newConfigForMonorepo = {
+        configToWrite = {
           ...rest,
           workspaces: {
             ...rootWorkspaces.reduce(
@@ -90,32 +152,16 @@ export class KnipExecutor extends AbstractCommandExecutor {
             ...extraWorkspaces,
           },
         };
-
-        writeFileSync(
-          configFilePath,
-          formatCode(this.modulesConfig.configType, {}, [], JSON.stringify(newConfigForMonorepo))
-        );
       }
 
-      args.push('-c', getRelativePath(configFilePath));
+      writeFileSync(
+        configFilePath,
+        formatCode(this.modulesConfig.configType, {}, [], JSON.stringify(configToWrite))
+      );
 
-      if (options.production) {
-        args.push('--production');
-      }
-
-      if (options.fix) {
-        args.push('--fix');
-      }
-
-      if (options.json) {
-        args.push(`--reporter json > "${options.output}/knip-report.json"`);
-      }
-
-      return Promise.resolve();
-    } catch {
-      process.stderr.write(c.red(`Can't load ${this.getName()} package config!\n`));
-
-      return process.exit(EExitCode.EXCEPTION);
+      return Promise.resolve({ configFilePath });
+    } catch (e) {
+      return this.handlePrepareError(e);
     }
   }
 }

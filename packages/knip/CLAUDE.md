@@ -11,7 +11,8 @@ npm test      # from the repo root — no per-package test script
 
 ## Internal architecture
 
-Two source files:
+Three source files:
 
 - **`src/knipConfig.ts`** — `getKnipConfig()` factory that assembles a plain Knip config object from its parameters, all with defaults
 - **`src/index.ts`** — re-exports `getKnipConfig` and calls it four times to produce the `jsConfig`, `jsReactConfig`, `tsConfig`, and `tsReactConfig` convenience exports
+- **`src/api.ts`** — re-exports knip's `main` and `createOptions` (plus types) as the ESM-only `./api` subpath, built as its own rolldown entry with `knip/session` kept external

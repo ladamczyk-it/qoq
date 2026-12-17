@@ -20,13 +20,12 @@ interface IExecutor {
 
 // Shared base for every executor: owns construction, the run() orchestration
 // (timing, messaging, cache args → prepare → warmup → execute, error handling)
-// and the prepare-error handler. The actual execute() — spawning a binary vs.
-// driving a JS API — is left to the two specialisations, AbstractCommandExecutor
-// and AbstractApiExecutor.
+// and the prepare-error handler. The actual execute() is left to the subclasses:
+// every tool drives its JS API, so AbstractApiExecutor is the one mid-level base.
 //
 // `TContext` is whatever prepare() resolves for execute() to consume; run()
 // carries the value between them. It defaults to `void` for the executors that
-// need nothing — a tool whose whole input is the args array or modulesConfig.
+// need nothing — a tool whose whole input is modulesConfig.
 export abstract class AbstractExecutor<TContext = void> implements IExecutor {
   protected modulesConfig: IModulesConfig;
   protected silent: boolean;
@@ -111,8 +110,10 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
     return undefined;
   }
 
-  // Invariant part of run(), not a subclass hook: every cached tool takes the
-  // same two CLI args and the same warmup clear. Runs before prepare() so a
+  // Invariant part of run(), not a subclass hook: appends `--cache --cache-location`
+  // to args and, on warmup, clears the cache file. Executors drive JS APIs and
+  // take their cache options directly, so the args are not consumed as CLI flags;
+  // the warmup clear is the effective part. Runs before prepare() so a
   // warmed-up executor regenerates its config against an already-cleared cache.
   private applyCacheArgs(args: string[], options: IExecutorOptions): void {
     const cachePath = this.getCachePath();
@@ -128,8 +129,7 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
     }
   }
 
-  // Resolves whatever execute() needs and, for spawned tools, pushes the tool's
-  // own args onto `args`. Its return value is handed to execute() by run() —
+  // Resolves whatever execute() needs. Its return value is handed to execute() by run() —
   // state shared through an instance field instead would make an executor
   // single-use by convention with nothing enforcing it.
   protected abstract prepare(

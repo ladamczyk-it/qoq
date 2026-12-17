@@ -1,7 +1,8 @@
 import { writeFileSync } from 'fs';
 
 import { getKnipConfig } from '@ladamczyk/qoq-knip';
-import { EExitCode, executeCommand } from '@ladamczyk/qoq-utils';
+import { createOptions, main } from '@ladamczyk/qoq-knip/api';
+import { EExitCode } from '@ladamczyk/qoq-utils';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
@@ -19,10 +20,44 @@ vi.mock('@ladamczyk/qoq-knip', () => ({
   getKnipConfig: vi.fn(() => ({ entry: ['index.ts'], project: ['src/**'] })),
 }));
 
-vi.mock('@ladamczyk/qoq-utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@ladamczyk/qoq-utils')>()),
-  executeCommand: vi.fn(),
+const api = vi.hoisted(() => ({
+  loadError: undefined as Error | undefined,
+  createOptions: vi.fn(),
+  main: vi.fn(),
 }));
+
+// A getter is the only way to make the dynamic import's destructuring fail on demand.
+vi.mock('@ladamczyk/qoq-knip/api', () => ({
+  get createOptions(): unknown {
+    if (api.loadError) {
+      throw api.loadError;
+    }
+
+    return api.createOptions;
+  },
+  main: api.main,
+}));
+
+const knipOptions = {
+  cwd: '/p',
+  includedIssueTypes: { exports: true },
+  rules: { exports: 'error' },
+};
+
+const exportIssue = {
+  type: 'exports',
+  filePath: '/p/a.ts',
+  symbol: 'foo',
+  line: 1,
+  col: 2,
+};
+
+const buildResults = (counters: Record<string, number>, hasConfigLoadErrors = false): unknown => ({
+  counters,
+  issues: counters.exports ? { exports: { 'a.ts': { foo: exportIssue } } } : {},
+  hasConfigLoadErrors,
+  configurationHints: [],
+});
 
 const baseOptions: IExecutorOptions = {
   output: 'out',
@@ -57,28 +92,32 @@ const getWrittenConfig = (): Record<string, unknown> => {
   >;
 };
 
-const getArgs = (): string[] => {
-  const [firstCall] = vi.mocked(executeCommand).mock.calls;
-  const [, args] = firstCall ?? [];
+const writtenTo = (spy: { mock: { calls: unknown[][] } }): string =>
+  spy.mock.calls.map(([chunk]) => String(chunk)).join('');
 
-  return args as string[];
-};
+let stdoutSpy: { mock: { calls: unknown[][] } };
+let stderrSpy: { mock: { calls: unknown[][] } };
+const stdoutText = (): string => writtenTo(stdoutSpy);
+const stderrText = (): string => writtenTo(stderrSpy);
+
+beforeEach(() => {
+  stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+  vi.spyOn(console, 'time').mockImplementation(() => undefined);
+  vi.spyOn(console, 'timeEnd').mockImplementation(() => undefined);
+  vi.mocked(createOptions).mockResolvedValue(knipOptions as never);
+  vi.mocked(main).mockResolvedValue(buildResults({ exports: 0 }) as never);
+});
+
+afterEach(() => {
+  api.loadError = undefined;
+  vi.restoreAllMocks();
+  vi.mocked(createOptions).mockReset();
+  vi.mocked(main).mockReset();
+  vi.mocked(writeFileSync).mockClear();
+});
 
 describe('KnipExecutor', () => {
-  beforeEach(() => {
-    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-    vi.spyOn(console, 'time').mockImplementation(() => undefined);
-    vi.spyOn(console, 'timeEnd').mockImplementation(() => undefined);
-    vi.mocked(executeCommand).mockResolvedValue(EExitCode.OK as never);
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.mocked(executeCommand).mockReset();
-    vi.mocked(writeFileSync).mockClear();
-  });
-
   describe('getName', () => {
     it('should return the capitalized command name', () => {
       expect(new KnipExecutor(configWithKnip, true, true).getName()).toBe('Knip');
@@ -86,27 +125,11 @@ describe('KnipExecutor', () => {
   });
 
   describe('run', () => {
-    it('should write the generated config and pass it via -c with config hints disabled', async () => {
-      const executor = new KnipExecutor(configWithKnip, true, true);
-
-      await executor.run(baseOptions);
+    it('should write the generated config', async () => {
+      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
 
       expect(getKnipConfig).toHaveBeenCalled();
       expect(writeFileSync).toHaveBeenCalled();
-      const args = getArgs();
-      expect(args).toContain('-c');
-      expect(args).toContain('--no-config-hints');
-    });
-
-    it('should append --production, --fix and the json reporter when requested', async () => {
-      const executor = new KnipExecutor(configWithKnip, true, true);
-
-      await executor.run({ ...baseOptions, production: true, fix: true, json: 'true' });
-
-      const args = getArgs();
-      expect(args).toContain('--production');
-      expect(args).toContain('--fix');
-      expect(args).toContain('--reporter json > "out/knip-report.json"');
     });
 
     it('should keep entry and project at the top level when there are no workspaces', async () => {
@@ -173,6 +196,215 @@ describe('KnipExecutor', () => {
       await executor.run(baseOptions);
 
       expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+    });
+  });
+});
+
+describe('KnipExecutor knip run', () => {
+  describe('knip arguments', () => {
+    const lastArgs = (): Record<string, unknown> =>
+      (vi.mocked(createOptions).mock.calls[0]?.[0] as { args: Record<string, unknown> }).args;
+
+    it('passes the generated config and cache to createOptions', async () => {
+      await new KnipExecutor(configWithKnip, true, true).run({
+        ...baseOptions,
+        disableCache: false,
+      });
+
+      expect(vi.mocked(createOptions).mock.calls[0]?.[0]).toStrictEqual({
+        args: {
+          config: expect.stringMatching(/^\/.*bin\/knip\.config\.[mc]js$/) as string,
+          exclude: ['enumMembers'],
+          'no-config-hints': true,
+          production: undefined,
+          cache: true,
+          'cache-location': KnipExecutor.CACHE_PATH,
+          'no-progress': false,
+        },
+      });
+    });
+
+    it('maps run options onto knip args', async () => {
+      await new KnipExecutor(configWithKnip, true, true).run({
+        ...baseOptions,
+        production: true,
+        disableCache: true,
+        json: 'true',
+      });
+
+      expect(lastArgs()).toMatchObject({ production: true, cache: false, 'no-progress': true });
+    });
+
+    it('never enables knip fixes', async () => {
+      await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, fix: true });
+
+      const call = vi.mocked(createOptions).mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(lastArgs()).not.toHaveProperty('fix');
+      expect(lastArgs()).not.toHaveProperty('fix-type');
+      expect(lastArgs()).not.toHaveProperty('allow-remove-files');
+      expect(call).not.toHaveProperty('isFix');
+    });
+  });
+
+  describe('results', () => {
+    it('fails on error-severity issues', async () => {
+      vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }) as never);
+
+      const code = await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+
+      expect(code).toBe(EExitCode.ERROR);
+      expect(stdoutText()).toContain('Unused exports (1)');
+    });
+
+    it('passes on warn-only issues', async () => {
+      vi.mocked(createOptions).mockResolvedValue({
+        ...knipOptions,
+        rules: { exports: 'warn' },
+      } as never);
+      vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }) as never);
+
+      const code = await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+
+      expect(code).toBe(EExitCode.OK);
+      expect(stdoutText()).not.toContain('Unused exports');
+    });
+
+    it('writes the report instead of printing', async () => {
+      vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }) as never);
+
+      await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, json: 'true' });
+
+      const reportCall = vi
+        .mocked(writeFileSync)
+        .mock.calls.find(([path]) => path === 'out/knip-report.json');
+      expect(JSON.parse(reportCall?.[1] as string)).toStrictEqual({
+        issues: [{ file: 'a.ts', exports: [{ name: 'foo', line: 1, col: 2 }] }],
+        suppressed: [],
+      });
+      expect(stdoutText()).not.toContain('a.ts');
+    });
+  });
+
+  describe('config hints', () => {
+    const hintResults = {
+      counters: { exports: 0 },
+      issues: {},
+      hasConfigLoadErrors: false,
+      configurationHints: [
+        { type: 'ignoreDependencies', identifier: 'lodash', filePath: '/p/package.json' },
+      ],
+    };
+    const hintOptions = { ...knipOptions, isDisableConfigHints: false };
+    const hintsArg = (): unknown =>
+      (vi.mocked(createOptions).mock.calls[0]?.[0] as { args: Record<string, unknown> }).args[
+        'no-config-hints'
+      ];
+
+    it('shows config hints by default', async () => {
+      await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, configHints: true });
+
+      expect(hintsArg()).toBe(false);
+    });
+
+    it('hides config hints with --no-config-hints', async () => {
+      await new KnipExecutor(configWithKnip, true, true).run({
+        ...baseOptions,
+        configHints: false,
+      });
+
+      expect(hintsArg()).toBe(true);
+    });
+
+    it('hints never fail the run nor print under --json', async () => {
+      vi.mocked(createOptions).mockResolvedValue(hintOptions as never);
+      vi.mocked(main).mockResolvedValue(hintResults as never);
+
+      const code = await new KnipExecutor(configWithKnip, true, true).run({
+        ...baseOptions,
+        configHints: true,
+      });
+
+      expect(code).toBe(EExitCode.OK);
+      expect(stdoutText()).toContain('Configuration hints (1)');
+
+      stdoutSpy.mock.calls.length = 0;
+      await new KnipExecutor(configWithKnip, true, true).run({
+        ...baseOptions,
+        configHints: true,
+        json: 'true',
+      });
+
+      expect(stdoutText()).not.toContain('Configuration hints');
+    });
+  });
+
+  describe('failures', () => {
+    let exitMock: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+    });
+
+    it("exits 2 with knip's message when knip throws", async () => {
+      vi.mocked(createOptions).mockRejectedValue(
+        new Error('Unable to find x', { cause: new Error('y') })
+      );
+
+      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+
+      expect(stderrText()).toContain("Can't load Knip package config! Unable to find x Caused by:");
+      expect(stderrText()).not.toContain('Unknown error!');
+      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+    });
+
+    it('exits 2 when the api subpath is missing', async () => {
+      api.loadError = new Error('Cannot find package');
+
+      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+
+      expect(stderrText()).toContain("Can't load Knip package config! Cannot find package");
+      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+    });
+
+    it('reports findings then exits 2 on config load errors', async () => {
+      vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }, true) as never);
+
+      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+
+      expect(stdoutText()).toContain('Unused exports (1)');
+      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+    });
+
+    it('should report and exit when config generation throws', async () => {
+      vi.mocked(getKnipConfig).mockImplementationOnce(() => {
+        throw new Error('boom');
+      });
+
+      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+
+      expect(stderrText()).toContain("Can't load Knip package config! boom");
+      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+    });
+  });
+
+  describe('unhandled rejections', () => {
+    it('guards unhandled rejections only while knip runs', async () => {
+      const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+      const before = process.listeners('unhandledRejection');
+      vi.mocked(main).mockImplementation(() => {
+        const ours = process.listeners('unhandledRejection').filter((l) => !before.includes(l));
+        for (const listener of ours) {
+          (listener as (reason: unknown) => void)(new Error('late failure'));
+        }
+
+        return Promise.resolve(buildResults({ exports: 0 }) as never);
+      });
+
+      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+
+      expect(stderrText()).toContain("Can't load Knip package config! late failure");
+      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(process.listeners('unhandledRejection')).toStrictEqual(before);
     });
   });
 });

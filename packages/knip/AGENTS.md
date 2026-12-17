@@ -32,3 +32,7 @@ import { jsConfig, jsReactConfig, tsConfig, tsReactConfig } from '@ladamczyk/qoq
 | `jsReactConfig` | `src/index.jsx` | `src/**/*.{js,jsx}`        |
 | `tsConfig`      | `src/index.ts`  | `src/**/*.{js,ts}`         |
 | `tsReactConfig` | `src/index.tsx` | `src/**/*.{js,jsx,ts,tsx}` |
+
+### `./api`
+
+`@ladamczyk/qoq-knip/api` — knip's `main`/`createOptions` for `@ladamczyk/qoq-cli`, ESM only.

@@ -27,4 +27,9 @@ export default defineConfig([
       },
     ],
   },
+  {
+    input: { api: `${sourceDir}/api.ts` },
+    external: [...external, 'knip/session'],
+    output: { dir: './lib', format: 'esm', entryFileNames: '[name].mjs' },
+  },
 ]);
