@@ -24,7 +24,7 @@ import { JustifyDisableExecutor } from './justify-disable/JustifyDisableExecutor
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
 import { KnipExecutor } from './knip/KnipExecutor.ts';
 import { NpmConfigHandler } from './npm/NpmConfigHandler.ts';
-import { NpmExecutor } from './npm/NpmExecutor.ts';
+import { OutdatedExecutor } from './outdated/OutdatedExecutor.ts';
 import { PrettierConfigHandler } from './prettier/PrettierConfigHandler.ts';
 import { PrettierExecutor } from './prettier/PrettierExecutor.ts';
 import { ScanExecutor } from './scan/ScanExecutor.ts';
@@ -236,7 +236,7 @@ export const execute = async (
   const registry: IExecutorEntry[] = [
     {
       name: 'npm',
-      executor: new NpmExecutor(modulesConfig, hideMessages, false, !!tools?.includes('npm')),
+      executor: new OutdatedExecutor(modulesConfig, hideMessages, false, !!tools?.includes('npm')),
       skip: skipNpm,
     },
     { name: 'knip', executor: new KnipExecutor(modulesConfig, hideMessages), skip: skipKnip },

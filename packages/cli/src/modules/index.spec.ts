@@ -43,7 +43,9 @@ const scanExecutor = vi.hoisted(() => {
   return { run, ctor };
 });
 
-vi.mock('./npm/NpmExecutor.ts', () => ({ NpmExecutor: executors.npm.ctor }));
+vi.mock('./outdated/OutdatedExecutor.ts', () => ({
+  OutdatedExecutor: executors.npm.ctor,
+}));
 vi.mock('./knip/KnipExecutor.ts', () => ({ KnipExecutor: executors.knip.ctor }));
 vi.mock('./prettier/PrettierExecutor.ts', () => ({ PrettierExecutor: executors.prettier.ctor }));
 vi.mock('./jscpd/JscpdExecutor.ts', () => ({ JscpdExecutor: executors.jscpd.ctor }));
