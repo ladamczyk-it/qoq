@@ -29,7 +29,6 @@ const REPORTS = [
   'eslint-report.json',
   'knip-report.json',
   'jscpd-report.json',
-  'npm-report.json',
   'stylelint-report.json',
   'structurelint-report.json',
   'skillslint-report.json',

@@ -16,7 +16,7 @@
 //                 reading "one slice" of it means reading all of it.
 //   --flat        the same lines for every finding, no filter: what check.mjs's
 //                 --baseline compares.
-//                 `--only npm` adds each package's version fields for `bump`;
+//                 `--only outdated` adds each package's version fields for `bump`;
 //                 `--only scan` reads scan-report.json, which the digest never does.
 //
 // Exit code: 0 when no findings, 1 when any tool reported findings, 2 on a
@@ -340,11 +340,13 @@ if (jscpd && !jscpd.__parseError) {
   sections.push(`JSCPD  ⚠ could not parse report: ${jscpd.__parseError}`);
 }
 
-// ---------- npm outdated ----------
-// Report is written by NpmExecutor's --json path: @ladamczyk/outdated's schema v3
+// ---------- outdated (advisory) ----------
+// Report is written by OutdatedExecutor's --json path: @ladamczyk/outdated's schema v3
 // verbatim. `packages` always lists the ok ones too, so they are filtered here.
+// The section is advisory: its rows never count toward totalFindings and never reach --flat
+// (check.mjs's baseline), only the `--only outdated` drill that bump uses.
 // `blocked` is informational (latest needs a newer Node) — shown, never counted.
-const npm = read('npm-report.json');
+const npm = read('outdated-report.json');
 if (npm && !npm.__parseError) {
   const pkgs = (npm.packages ?? []).filter((p) => !p.flags?.includes('ok'));
   // The fields `bump` plans from, so it never reads the report itself.
@@ -366,7 +368,7 @@ if (npm && !npm.__parseError) {
       .filter((k) => p[k] !== undefined && p[k] !== null && p[k] !== '')
       .map((k) => `${k}=${typeof p[k] === 'object' ? (p[k].url ?? JSON.stringify(p[k])) : p[k]}`);
     add(
-      'npm',
+      'outdated',
       (p.flags ?? []).join(','),
       p.name,
       [p.majorBump ? 'majorBump' : '', ...kv].filter(Boolean).join(' ')
@@ -385,16 +387,15 @@ if (npm && !npm.__parseError) {
   ].filter(([, items]) => items.length);
   const total = pkgs.filter((p) => p.flags?.some((f) => f !== 'blocked')).length;
   if (groups.length) {
-    totalFindings += total;
     const lines = groups.map(
       ([name, items]) => `  ${name.padEnd(11)} x${items.length}  ${cap(items)}`
     );
     sections.push(
-      `NPM  ${total} package(s) need attention  [judgment needed — check changelogs before major bumps]\n${lines.join('\n')}`
+      `OUTDATED  ${total} package(s) need attention  [judgment needed — check changelogs before major bumps]\n  advisory — never a gate finding\n${lines.join('\n')}`
     );
   }
 } else if (npm?.__parseError) {
-  sections.push(`NPM  ⚠ could not parse report: ${npm.__parseError}`);
+  sections.push(`OUTDATED  ⚠ could not parse report: ${npm.__parseError}`);
 }
 
 // ---------- Stylelint (optional) ----------
@@ -636,7 +637,7 @@ if (drill) {
   const hits = flat.filter(
     (f) =>
       (f.rule !== 'ok' || onlyRule === 'ok' || f.loc === onlyFile) &&
-      (!onlyTool || f.tool === onlyTool) &&
+      (onlyTool ? f.tool === onlyTool : f.tool !== 'outdated') &&
       (!onlyRule || f.rule === onlyRule) &&
       (!onlyFile ||
         f.loc === onlyFile ||
@@ -648,7 +649,7 @@ if (drill) {
     ...scanLines,
     ...hits.map((f) => [f.tool, f.rule, f.loc, f.msg].filter(Boolean).join(' ')),
   ];
-  const findings = hits.filter((f) => f.rule !== 'ok').length;
+  const findings = hits.filter((f) => f.rule !== 'ok' && f.tool !== 'outdated').length;
   process.stdout.write(`${out.join('\n')}${out.length ? '\n' : ''}${findings} finding(s)\n`);
   process.exit(findings ? 1 : 0);
 }
