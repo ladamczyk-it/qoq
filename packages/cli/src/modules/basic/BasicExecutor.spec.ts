@@ -36,10 +36,6 @@ const writes: string[] = [];
 const withRawConfig = (rawConfig: QoqConfig, silent = false) =>
   new BasicExecutor({ ...dummyModulesConfig, rawConfig }, silent, true);
 
-// shortcut: `npm` left QoqConfig in Ticket 1.3; removed with the legacy check in Ticket 1.4
-const legacyNpm = (checkOutdatedEvery: number): QoqConfig =>
-  ({ npm: { checkOutdatedEvery } }) as unknown as QoqConfig;
-
 describe('BasicExecutor', () => {
   beforeEach(() => {
     writes.length = 0;
@@ -73,7 +69,10 @@ describe('BasicExecutor', () => {
     });
 
     it('should not warn for a clean config', async () => {
-      const executor = withRawConfig({ ...legacyNpm(7), jscpd: { threshold: 5 } });
+      const executor = withRawConfig({
+        periodic: { every: 7, tools: ['outdated'] },
+        jscpd: { threshold: 5 },
+      });
 
       const result = await executor.run(baseOptions);
 
@@ -83,7 +82,7 @@ describe('BasicExecutor', () => {
 
     it('should warn about entries that match a tool default', async () => {
       const executor = withRawConfig({
-        ...legacyNpm(1),
+        periodic: { every: 14, tools: ['outdated'] },
         jscpd: { threshold: 2 },
       });
 
@@ -91,8 +90,28 @@ describe('BasicExecutor', () => {
       const output = writes.join('');
 
       expect(output).toContain('found 2 redundant entries');
-      expect(output).toContain('npm.checkOutdatedEvery = 1 — matches the tool default');
+      expect(output).toContain('periodic.every = 14 — matches the tool default');
       expect(output).toContain('jscpd.threshold = 2 — matches the tool default');
+    });
+
+    it('prints a removed key', async () => {
+      const executor = withRawConfig({ npm: { checkOutdatedEvery: 3 } } as unknown as QoqConfig);
+
+      await executor.run(baseOptions);
+      const output = writes.join('');
+
+      expect(output).toContain('Config health check found 1 entries to update:\n');
+      expect(output).toContain("  • npm — removed, use periodic.tools: ['outdated']\n");
+    });
+
+    it('prints the default period', async () => {
+      const executor = withRawConfig({ periodic: { every: 14, tools: ['outdated'] } });
+
+      await executor.run(baseOptions);
+      const output = writes.join('');
+
+      expect(output).toContain('Config health check found 1 redundant entry:\n');
+      expect(output).toContain('  • periodic.every = 14 — matches the tool default\n');
     });
 
     it('should not warn about an optional tool activation key (skillslint.path)', async () => {
