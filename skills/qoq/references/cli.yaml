@@ -19,7 +19,7 @@ run:
   stderr_new: node <skill>/scripts/stderr-new.mjs <baseline.json> <report.json> [--accepted]
 
 tool_names:
-  [prettier, eslint, jscpd, knip, npm, stylelint, structurelint, skillslint, justify-disable]
+  [prettier, eslint, jscpd, knip, outdated, stylelint, structurelint, skillslint, justify-disable]
 narrow: --skip-<tool>
 exit: { 0: clean, 1: findings }
 

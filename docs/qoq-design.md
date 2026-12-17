@@ -353,7 +353,7 @@ together, which the old wording contradicted. `refactor`'s assessments stay
 sequential for their own reason: each one reads the tree the previous left.
 
 **Why the bumper starts at the repository URL.** `@ladamczyk/outdated` (run
-through `qoq`'s npm check, so the skill never needs a second `npx`) already hands over each package's `repository`, so the changelog is one shallow clone
+through `qoq outdated`, so the skill never needs a second `npx`) already hands over each package's `repository`, so the changelog is one shallow clone
 away — greppable, with real tags, instead of a search that has to find the right
 repo first. `WebSearch` stays as the last rung for packages that ship nothing
 readable there, not as the default.
@@ -676,7 +676,13 @@ the usual way overrides break things at runtime with nothing failing at
 install. Scoping the override to the parent and keeping it inside the parent's
 declared range limits that, but doesn't remove it, so it stays the fallback.
 
-**Why `npm view` only for declared ranges.** `npm-report.json` already has
+**Why the outdated section is advisory in the digest.** `bump` plans from
+`outdated-report.json`, but the digest prints that section as advisory: its
+rows never count toward `totalFindings` and never appear in `--flat`. A
+throttled period that expires mid-bump would otherwise show packages as new
+findings the gate has to answer for, when nothing in the change caused them.
+
+**Why `npm view` only for declared ranges.** `outdated-report.json` already has
 `current`, `latestInMajor` and `latest` for every direct dependency, and the lockfile
 already has each installed parent's declared ranges. Asking the registry for
 either again is a second, possibly disagreeing, answer to a question already
