@@ -6,6 +6,7 @@ import c from 'picocolors';
 
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { resolveCliPackagePath } from '../../helpers/paths.ts';
+import { TPeriodicToolName } from '../../helpers/types.ts';
 import { PeriodicConfigHandler } from '../periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../periodic/types.ts';
 import { IExecutorOptions, IModulesConfig } from '../types.ts';
@@ -54,6 +55,8 @@ export abstract class AbstractPeriodicExecutor extends AbstractApiExecutor {
     return super.run(options, files, stdio, captureOutput);
   }
 
+  protected abstract getCommandName(): TPeriodicToolName;
+
   protected abstract runPeriodicTool(options: IExecutorOptions): Promise<void>;
 
   protected prepare(): Promise<void> {
@@ -90,8 +93,7 @@ export abstract class AbstractPeriodicExecutor extends AbstractApiExecutor {
   // Unlike a failed run, a missing package is the user's to fix, so it fails the
   // run whether or not the tool is due.
   private exitUnlessInstalled(): void {
-    const packageName =
-      PERIODIC_TOOL_PACKAGES[this.getCommandName() as keyof typeof PERIODIC_TOOL_PACKAGES];
+    const packageName = PERIODIC_TOOL_PACKAGES[this.getCommandName()];
 
     if (isPackageInstalled(packageName)) {
       return;

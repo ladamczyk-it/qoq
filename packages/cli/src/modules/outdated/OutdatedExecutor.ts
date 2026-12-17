@@ -1,4 +1,5 @@
 import { suggestSkill } from '../../helpers/skillHint.ts';
+import { TPeriodicToolName } from '../../helpers/types.ts';
 import { AbstractPeriodicExecutor } from '../abstract/AbstractPeriodicExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
@@ -7,7 +8,7 @@ export class OutdatedExecutor extends AbstractPeriodicExecutor {
     return 'Outdated';
   }
 
-  protected getCommandName(): string {
+  protected getCommandName(): TPeriodicToolName {
     return 'outdated';
   }
 

@@ -346,9 +346,9 @@ if (jscpd && !jscpd.__parseError) {
 // The section is advisory: its rows never count toward totalFindings and never reach --flat
 // (check.mjs's baseline), only the `--only outdated` drill that bump uses.
 // `blocked` is informational (latest needs a newer Node) — shown, never counted.
-const npm = read('outdated-report.json');
-if (npm && !npm.__parseError) {
-  const pkgs = (npm.packages ?? []).filter((p) => !p.flags?.includes('ok'));
+const outdatedReport = read('outdated-report.json');
+if (outdatedReport && !outdatedReport.__parseError) {
+  const pkgs = (outdatedReport.packages ?? []).filter((p) => !p.flags?.includes('ok'));
   // The fields `bump` plans from, so it never reads the report itself.
   const fields = [
     'current',
@@ -363,7 +363,7 @@ if (npm && !npm.__parseError) {
   ];
   // An ok package is no finding, but bump needs its versions when a scan names it
   // as `via.direct`: `--file <name>` shows it, and nothing else does.
-  for (const p of npm.packages ?? []) {
+  for (const p of outdatedReport.packages ?? []) {
     const kv = fields
       .filter((k) => p[k] !== undefined && p[k] !== null && p[k] !== '')
       .map((k) => `${k}=${typeof p[k] === 'object' ? (p[k].url ?? JSON.stringify(p[k])) : p[k]}`);
@@ -394,8 +394,8 @@ if (npm && !npm.__parseError) {
       `OUTDATED  ${total} package(s) need attention  [judgment needed — check changelogs before major bumps]\n  advisory — never a gate finding\n${lines.join('\n')}`
     );
   }
-} else if (npm?.__parseError) {
-  sections.push(`OUTDATED  ⚠ could not parse report: ${npm.__parseError}`);
+} else if (outdatedReport?.__parseError) {
+  sections.push(`OUTDATED  ⚠ could not parse report: ${outdatedReport.__parseError}`);
 }
 
 // ---------- Stylelint (optional) ----------

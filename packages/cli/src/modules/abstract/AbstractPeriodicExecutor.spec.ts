@@ -27,7 +27,7 @@ vi.mock('@ladamczyk/qoq-utils', async (importOriginal) => ({
 const runPeriodicTool = vi.fn<(options: IExecutorOptions) => Promise<void>>();
 
 class StubPeriodicExecutor extends AbstractPeriodicExecutor {
-  protected getCommandName(): string {
+  protected getCommandName(): 'outdated' {
     return 'outdated';
   }
 
