@@ -3,4 +3,5 @@
 // read it.
 export const PERIODIC_TOOL_PACKAGES = {
   outdated: '@ladamczyk/outdated',
+  'check-engine': '@ladamczyk/check-engine',
 } as const;

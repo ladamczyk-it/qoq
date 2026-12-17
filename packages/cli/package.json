@@ -52,6 +52,7 @@
     "react-fast-compare": "3.2.4"
   },
   "devDependencies": {
+    "@ladamczyk/check-engine": "7.9.0",
     "@types/micromatch": "4.0.10",
     "@types/prompts": "2.4.9",
     "rimraf": "6.1.4",
@@ -59,6 +60,7 @@
     "typescript": "7.0.2"
   },
   "peerDependencies": {
+    "@ladamczyk/check-engine": "^7.9.0",
     "@ladamczyk/justify-disable": "^1.0.1",
     "@ladamczyk/outdated": "^2.1.1",
     "@ladamczyk/qoq-eslint-v9-js": "^7",
@@ -83,6 +85,9 @@
     "@ladamczyk/structurelint": "^1.1.6"
   },
   "peerDependenciesMeta": {
+    "@ladamczyk/check-engine": {
+      "optional": true
+    },
     "@ladamczyk/justify-disable": {
       "optional": true
     },

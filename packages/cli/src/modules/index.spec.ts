@@ -334,7 +334,7 @@ describe('execute — periodic', () => {
     expect(exitMock).toHaveBeenCalledWith(2);
     expect(stderrMock).toHaveBeenCalledWith(
       expect.stringContaining(
-        'Invalid `periodic.tools` entry "outdatd". Allowed values: outdated.\n'
+        'Invalid `periodic.tools` entry "outdatd". Allowed values: outdated, check-engine.\n'
       )
     );
   });

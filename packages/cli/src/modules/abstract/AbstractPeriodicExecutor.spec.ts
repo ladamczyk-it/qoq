@@ -79,7 +79,10 @@ describe('AbstractPeriodicExecutor', () => {
   });
 
   it('exposes the periodic tool table', () => {
-    expect(PERIODIC_TOOL_PACKAGES).toStrictEqual({ outdated: '@ladamczyk/outdated' });
+    expect(PERIODIC_TOOL_PACKAGES).toStrictEqual({
+      outdated: '@ladamczyk/outdated',
+      'check-engine': '@ladamczyk/check-engine',
+    });
   });
 
   it('runs and writes the lock when there is no lock', async () => {
