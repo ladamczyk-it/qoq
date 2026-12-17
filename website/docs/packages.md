@@ -96,9 +96,4 @@ Shared internal helpers used across the QoQ packages.
 
 ## `check-engine`
 
-A standalone CLI that validates your project's own `engines.node` against the `engines.node` ranges declared by its dependencies, in every workspace of a monorepo (discovered from `workspaces`), and reports each workspace before exiting once. It also prints an advisory with the current and maintained Node LTS versions. Run `check-engine -h` for options:
-
-- `--include <list>` — also check `dev`, `peer` and `optional` dependency groups (comma-separated)
-- `--no-lts` — skip the Node LTS lookup and its advisory
-- `--json` — write the report as JSON to stdout
-- `--quiet` — print nothing to stderr when every workspace passes
+A standalone [`engines.node` compatibility checker](https://check-engine.adamczyk.ovh/), published as `@ladamczyk/check-engine` in [its own repository](https://github.com/ladamczyk-it/check-engine) with its own release cadence — like Structurelint and Skillslint, it isn't versioned lockstep with the `qoq-*` packages.

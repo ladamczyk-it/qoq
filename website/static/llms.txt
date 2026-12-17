@@ -26,7 +26,7 @@ Gotchas: edit `qoq.config.*`, not generated configs; `template` names are unscop
 - [Introduction](https://qoq.adamczyk.ovh/docs/): One CLI and config for JS/TS checks plus the Claude Code delivery-loop skill.
 - [Installation](https://qoq.adamczyk.ovh/docs/installation): CLI install, Config Wizard, `qoq --warmup`, and CLI flags.
 - [Configuration](https://qoq.adamczyk.ovh/docs/configuration): `qoq.config.{js,ts}` sections, defaults, `scan`, health check, `future` switches.
-- [Packages](https://qoq.adamczyk.ovh/docs/packages): `@ladamczyk/qoq-*` CLI, ESLint v9 presets, formatters, analyzers, `check-engine`.
+- [Packages](https://qoq.adamczyk.ovh/docs/packages): `@ladamczyk/qoq-*` CLI, ESLint v9 presets, formatters, analyzers.
 - [qoq skill](https://qoq.adamczyk.ovh/docs/skills/qoq/): 13 commands, 12 agents, discovery cache, 10 flags, `agy` ACP, compaction hooks.
 - [/qoq fix](https://qoq.adamczyk.ovh/docs/skills/qoq/fix): Check/fix loop via `check.mjs`, `summarize.mjs` drill-down, `--skip-knip`, exit codes.
 - [/qoq refactor](https://qoq.adamczyk.ovh/docs/skills/qoq/refactor): Four judgement passes on a green base via `qoq-refactorer`, `qoq-designer`, `--decisions auto`.

@@ -55,7 +55,6 @@ second stale trigger blurb in every session's context.
 - `hooks/` — the plugin's Claude Code hooks module (`execute`'s plan band, and the `qoq-fullstack` feature board in a chief of staff's session), auto-discovered at the plugin root (a marketplace entry can't name it by path); `claude plugin test` runs its `*.test.tsx`, not vitest
 - `packages/cli` — the `qoq` CLI binary; main orchestrator
 - `packages/utils` — shared utilities
-- `packages/check-engine` — node version enforcement
 - `packages/eslint-v9-*` — ESLint flat config templates (JS/TS × framework × test runner). Each package exports its own delta layer plus `configs.*` `defineConfig` arrays composed from its ancestry, so ESLint's own per-file cascade does the merging instead of a pre-merge step
 - `packages/prettier[-with-json-sort]` — Prettier config templates
 - `packages/knip` — Knip config template
