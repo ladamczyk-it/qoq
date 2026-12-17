@@ -128,7 +128,7 @@ they need it.
 
 **Why the gate runs the project's `qoq:check`, and only that name (2026-11-22).**
 For a while the gate was a constant, `npx qoq --check --json`. That ignored the
-project's own script: a `"qoq:check": "qoq --check --skip-npm"` still ran npm.
+project's own script: a `"qoq:check": "qoq --check --skip-outdated"` still ran outdated.
 Now `check.mjs` runs `npm run qoq:check -- --json` and the `fix` form runs
 `npm run qoq:fix`, both verbatim, so the project's flags hold. No skip parser:
 the script is the source of truth, and quoting it on the digest's first line
@@ -573,8 +573,8 @@ to the full run would have kept old projects slow without telling anyone, and
 the upgrade is one install.
 Nothing is lost: JSCPD and Structurelint ignore the file list and still read
 the whole repo, and the milestone gate is still the full `qoq:check`. The ticket
-form also skips npm-outdated, whose answer is never about a ticket's files and
-costs network calls on every one. The other scoped callers (`test`, a hand-run
+form never runs periodic tools, which `staged` doesn't take, so only knip is
+dropped. The other scoped callers (`test`, a hand-run
 `fix <files>`) keep the full run, since they run once rather than per ticket.
 
 **Why Knip is the one tool with an opt-out.** Every other tool answers a question

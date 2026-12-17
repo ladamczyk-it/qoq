@@ -31,6 +31,7 @@ fs.mkdirSync('${REPORTS}', { recursive: true });
 for (const [name, body] of Object.entries(cfg.write ?? {})) {
   fs.writeFileSync('${REPORTS}/' + name, JSON.stringify(body));
 }
+if (cfg.stderr) process.stderr.write(cfg.stderr + '\\n');
 process.exit(cfg.exit ?? 0);
 `;
 
@@ -86,11 +87,11 @@ test('no qoq:check script is no verdict, and says what to add', () => {
 });
 
 test('stale reports run the project script with --json appended', () => {
-  const dir = project({ qoqCheck: 'qoq --check --skip-npm' });
+  const dir = project({ qoqCheck: 'qoq --check --skip-outdated' });
   const { status, stdout } = check(dir);
   assert.equal(status, 0, stdout);
-  assert.deepEqual(calls(dir), ['--check --skip-npm --json']);
-  assert.match(stdout, /gate: qoq:check → qoq --check --skip-npm\n/);
+  assert.deepEqual(calls(dir), ['--check --skip-outdated --json']);
+  assert.match(stdout, /gate: qoq:check → qoq --check --skip-outdated\n/);
   assert.match(stdout, /No findings/);
 });
 
@@ -115,10 +116,10 @@ test('a changed script body or mode re-runs', () => {
   check(dir);
   check(dir, '--skip-knip');
   assert.equal(calls(dir).length, 2, 'ticket after full');
-  assert.equal(calls(dir)[1], 'staged --json --skip-knip --skip-npm src');
+  assert.equal(calls(dir)[1], 'staged --json --skip-knip src');
 
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-  pkg.scripts['qoq:check'] = 'qoq --check --skip-npm';
+  pkg.scripts['qoq:check'] = 'qoq --check --skip-outdated';
   writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
   check(dir, '--skip-knip');
   assert.equal(calls(dir).length, 3, 'new script body');
@@ -134,18 +135,36 @@ test('a report from an earlier run is gone after a run that skipped its tool', (
   assert.doesNotMatch(stdout, /ESLINT/);
 });
 
-test('the ticket form says knip and npm were skipped', () => {
+test('ticket header names only knip', () => {
   const { stdout } = check(project(), '--skip-knip');
-  assert.match(stdout, /knip, npm skipped/);
+  assert.match(stdout, /\(ticket: knip skipped\)/);
+});
+
+test('ticket form forces only --json and --skip-knip', () => {
+  const dir = project();
+  check(dir, '--skip-knip');
+  assert.deepEqual(calls(dir), ['staged --json --skip-knip src']);
+});
+
+test('forwards --skip-outdated', () => {
+  const dir = project({ qoqCheck: 'qoq --check --skip-outdated' });
+  check(dir, '--skip-knip');
+  assert.deepEqual(calls(dir), ['staged --json --skip-knip --skip-outdated src']);
+});
+
+test('relays the CLI stderr when it exits 2', () => {
+  const msg = 'Missing package: npm i -D @ladamczyk/check-target';
+  const dir = project({ fake: { exit: 2, stderr: msg } });
+  const { status, stdout } = check(dir, '--skip-knip');
+  assert.equal(status, 2);
+  assert.match(stdout, /stderr: Missing package: npm i -D @ladamczyk\/check-target/);
 });
 
 test('the ticket form runs staged over its files with the script flags forwarded', () => {
   const dir = project({ qoqCheck: 'qoq --check --skip-jscpd --concurrency auto' });
   const { status, stdout } = check(dir, '--skip-knip');
   assert.equal(status, 0, stdout);
-  assert.deepEqual(calls(dir), [
-    'staged --json --skip-knip --skip-npm --skip-jscpd --concurrency=auto src',
-  ]);
+  assert.deepEqual(calls(dir), ['staged --json --skip-knip --skip-jscpd --concurrency=auto src']);
 });
 
 test('a qoq:check flag staged has no equivalent is no verdict in the ticket form', () => {

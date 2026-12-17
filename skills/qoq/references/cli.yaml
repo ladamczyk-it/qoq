@@ -37,8 +37,9 @@ facts:
   - no --json, no reports, no digest
   - never pass --output
   - scan is a subcommand, not a tool name; it reads package-lock.json, needs the network, and is never part of --check
-  - knip, jscpd, npm and structurelint ignore the file list; staged runs them repo-wide
-  - ticket forms drop knip because half the milestone does not exist yet; the ticket gate drops npm too, whose findings are never about a ticket's files
+  - knip, jscpd and structurelint ignore the file list; staged runs them repo-wide
+  - periodic tools (outdated in M1) run only on full runs, at most once a period, and are advisory; staged never runs them
+  - ticket forms drop knip because half the milestone does not exist yet; staged never runs periodic tools, so knip is all the ticket gate drops
 
 digest:
   drill: the drill form lists every finding a capped digest group hid, one per line, `tool rule location message`
