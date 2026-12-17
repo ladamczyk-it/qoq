@@ -22,7 +22,7 @@ Check commands accept these flags (`scan` takes only `--json`, `--output`, `--ti
 | `--skip-{prettier,jscpd,knip,eslint,outdated,check-engine,check-target,stylelint,structurelint,skillslint,justify-disable}` | Skip individual tools                                                 |
 | `--concurrency <off\|auto>`                                                                                                 | Run tools concurrently where possible                                 |
 | `--production`                                                                                                              | Run Knip in production mode                                           |
-| `--no-config-hints`                                                                                                         | Hide Knip config hints (shown by default)                             |
+| `--config-hints`                                                                                                            | Show Knip config hints (hidden by default)                            |
 | `--silent`                                                                                                                  | Suppress QoQ output                                                   |
 | `--warmup`                                                                                                                  | Pre-generate config files without running tools                       |
 | `--json`                                                                                                                    | Write each tool's output to a JSON file in `--output`                 |

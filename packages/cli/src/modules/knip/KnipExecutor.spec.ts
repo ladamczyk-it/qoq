@@ -300,13 +300,13 @@ describe('KnipExecutor knip run', () => {
         'no-config-hints'
       ];
 
-    it('shows config hints by default', async () => {
+    it('shows config hints with --config-hints', async () => {
       await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, configHints: true });
 
       expect(hintsArg()).toBe(false);
     });
 
-    it('hides config hints with --no-config-hints', async () => {
+    it('hides config hints when configHints is false', async () => {
       await new KnipExecutor(configWithKnip, true, true).run({
         ...baseOptions,
         configHints: false,

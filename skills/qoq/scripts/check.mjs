@@ -115,7 +115,7 @@ const stagedArgs = (body) => {
     }
     if (
       /^--skip-[a-z-]+$/.test(token) ||
-      ['--disable-cache', '--no-config-hints', '--silent'].includes(token)
+      ['--disable-cache', '--config-hints', '--silent'].includes(token)
     ) {
       out.add(token);
     } else if (token === '--concurrency' && tokens[i + 1]) {
