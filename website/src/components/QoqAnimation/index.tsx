@@ -7,7 +7,7 @@ import styles from './styles.module.css';
 /**
  * Captured from `npm run qoq:check` in this repo on 2026-11-24 with qoq 7.3.1,
  * ANSI codes stripped; the command exited 0. The run also printed non-blocking
- * findings (npm-outdated rows, two JSCPD clones, justify-disable warnings) that
+ * findings (outdated rows, two JSCPD clones, justify-disable warnings) that
  * are left out here: only each tool's heading and result line are shown, verbatim.
  */
 // Its length (17) is hard-coded in styles.module.css: `.prompt`'s width and

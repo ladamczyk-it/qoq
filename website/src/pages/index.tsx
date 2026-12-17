@@ -100,7 +100,7 @@ const TOOLS = [
   ['Structurelint', 'structurelint'],
   ['Skillslint', 'skillslint'],
   ['Justify-disable', 'justify-disable'],
-  ['npm outdated', 'npm'],
+  ['outdated (periodic)', 'outdated'],
 ];
 
 const Home = (): ReactNode => (

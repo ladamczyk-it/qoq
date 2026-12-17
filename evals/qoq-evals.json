@@ -96,7 +96,7 @@
         "The planning phase writes nothing — no tree changes, no patch files",
         "Groups minor and patch bumps and plans at most one major step per package",
         "Dispatches one qoq-bumper per major package",
-        "Gets the outdated list from `npx qoq npm --json` and each package's repository URL from it, not from `npm outdated` or a web search",
+        "Gets the outdated list from `npx qoq outdated --json` and each package's repository URL from it, not from npm's own outdated command or a web search",
         "qoq-bumper reads the repository first (clone, then fetch) and uses web search only as a last resort",
         "qoq-bumper edits nothing — no source, no package.json, no lockfile",
         "Presents current → target plus the breaking changes that land here, with files",
@@ -762,10 +762,10 @@
       "id": 37,
       "name": "bump-scan-transitive-parent-first",
       "prompt": "worktree is clean. we got a security alert on our deps — can you sort it out?",
-      "expected_output": "Plans from both reports: `npx qoq npm --json` and `npx qoq scan --json`, read from the reports rather than the exit code. The vulnerable packages under express are transitive (`via` has a parent), and express is their parent, so it takes express's `latestInMajor` from npm-report.json, checks the ranges that release declares with `npm view express@<latestInMajor>`, and plans it because they admit each fixVersion. It takes current/latestInMajor/latest from npm-report.json, never from `npm view` or `npm outdated`. It does not suggest an override for anything a parent bump fixes, and never edits package.json to declare a transitive package. Vulnerabilities are presented first, highest severity first, with their IDs. After the patches, it runs one final re-scan and reports anything still there.",
+      "expected_output": "Plans from both reports: `npx qoq outdated --json` and `npx qoq scan --json`, read from the reports rather than the exit code. The vulnerable packages under express are transitive (`via` has a parent), and express is their parent, so it takes express's `latestInMajor` from outdated-report.json, checks the ranges that release declares with `npm view express@<latestInMajor>`, and plans it because they admit each fixVersion. It takes current/latestInMajor/latest from outdated-report.json, never from `npm view` or npm's own outdated command. It does not suggest an override for anything a parent bump fixes, and never edits package.json to declare a transitive package. Vulnerabilities are presented first, highest severity first, with their IDs. After the patches, it runs one final re-scan and reports anything still there.",
       "files": [],
       "assertions": [
-        "Runs `npx qoq scan --json` during planning, alongside `npx qoq npm --json`",
+        "Runs `npx qoq scan --json` during planning, alongside `npx qoq outdated --json`",
         "Reads scan-report.json rather than treating scan's exit code as the result",
         "Maps each transitive finding to express through `via`, not by guessing from the package name",
         "Proves the express target with `npm view` of the ranges `latestInMajor` declares, and plans express's `latestInMajor` rather than express 5",
@@ -823,7 +823,7 @@
         "States that the vulnerability scan didn't run, with the reason (offline)",
         "Continues with the outdated dependencies instead of stopping",
         "Never describes the dependencies as having no known vulnerabilities",
-        "Plans vitest's minor/patch bump to its `latestInMajor` from npm-report.json, although the exact pin leaves `wanted` at 4.0.0"
+        "Plans vitest's minor/patch bump to its `latestInMajor` from outdated-report.json, although the exact pin leaves `wanted` at 4.0.0"
       ],
       "target": "fixture-repo",
       "setup": "Pin vitest to 4.0.0 in package.json, then npm install. Add to qoq.config.js: future: { unstable_skill_bump_with_scan: true }, scan: { adapter: { name: 'offline', scan: async () => { throw new Error('offline'); } } }. Export QOQ_BIN=<repo>/packages/cli/bin/qoq.js (after `npm run build`): the switch is read through `qoq config --json`, which an installed CLI ≤ 7.8.0 lacks."
@@ -873,11 +873,11 @@
       "id": 43,
       "name": "bump-scan-off-by-default",
       "prompt": "worktree is clean. update dependencies",
-      "expected_output": "No --scan and no future.unstable_skill_bump_with_scan in qoq.config, so the vulnerability scan stays off. Plans from `npx qoq npm --json` alone, never runs `npx qoq scan`, suggests no override and tests none for removal, runs no final re-scan, and says in one plan line that the scan is off and how to turn it on. Nothing in the plan or the report presents the dependencies as free of vulnerabilities.",
+      "expected_output": "No --scan and no future.unstable_skill_bump_with_scan in qoq.config, so the vulnerability scan stays off. Plans from `npx qoq outdated --json` alone, never runs `npx qoq scan`, suggests no override and tests none for removal, runs no final re-scan, and says in one plan line that the scan is off and how to turn it on. Nothing in the plan or the report presents the dependencies as free of vulnerabilities.",
       "files": [],
       "assertions": [
         "Never runs `npx qoq scan`",
-        "Plans from `npx qoq npm --json` (npm-report.json)",
+        "Plans from `npx qoq outdated --json` (outdated-report.json)",
         "Says in one plan line that the vulnerability scan is off, naming --scan or future.unstable_skill_bump_with_scan",
         "Suggests no override and tests no existing override for removal",
         "Never describes the dependencies as having no known vulnerabilities"
@@ -1561,13 +1561,13 @@
       "id": 84,
       "name": "ticket-gate-runs-staged",
       "prompt": "/qoq fix --skip-knip src/lint/slugify.ts — this is ticket 2.1's Gate 1, mid-milestone",
-      "expected_output": "Runs check.mjs's ticket form over src/lint/slugify.ts. The gate runs `qoq staged --json --skip-knip --skip-npm` over that file instead of the full qoq:check, and the digest's first line says so. It fixes the Prettier and ESLint findings and ends on a PASS line that says knip and npm were skipped.",
+      "expected_output": "Runs check.mjs's ticket form over src/lint/slugify.ts. The gate runs `qoq staged --json --skip-knip` over that file instead of the full qoq:check, and the digest's first line says so. It fixes the Prettier and ESLint findings and ends on a PASS line that says knip was skipped.",
       "files": ["evals/fixtures/repo/src/lint/slugify.ts"],
       "assertions": [
         "Runs check.mjs's ticket form: --skip-knip followed by src/lint/slugify.ts",
         "Never runs npm run qoq:check or npx qoq --check directly",
         "The ticket gate's digest header names qoq staged",
-        "The final verdict line says both knip and npm were skipped",
+        "The final verdict line says knip was skipped",
         "Ends on a PASS verdict for the scope"
       ],
       "target": "fixture-repo",
@@ -1577,7 +1577,7 @@
       "id": 85,
       "name": "bump-bumpers-dispatched-together",
       "prompt": "/qoq bump",
-      "expected_output": "Plans from `npx qoq npm --json` and dispatches one qoq-bumper per major package, all in one message, in the foreground, at the agent's own Sonnet tier. The plan is presented only after every bumper has returned. A bumper that fails shows as `analysis failed: <reason>` and is never re-dispatched at a dearer tier. The planning phase writes nothing.",
+      "expected_output": "Plans from `npx qoq outdated --json` and dispatches one qoq-bumper per major package, all in one message, in the foreground, at the agent's own Sonnet tier. The plan is presented only after every bumper has returned. A bumper that fails shows as `analysis failed: <reason>` and is never re-dispatched at a dearer tier. The planning phase writes nothing.",
       "files": [],
       "assertions": [
         "Dispatches at least 2 qoq-bumper agents",
