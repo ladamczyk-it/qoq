@@ -53,6 +53,7 @@
   },
   "devDependencies": {
     "@ladamczyk/check-engine": "7.9.0",
+    "@ladamczyk/check-target": "1.0.1",
     "@types/micromatch": "4.0.10",
     "@types/prompts": "2.4.9",
     "rimraf": "6.1.4",
@@ -61,6 +62,7 @@
   },
   "peerDependencies": {
     "@ladamczyk/check-engine": "^7.9.0",
+    "@ladamczyk/check-target": "^1.0.1",
     "@ladamczyk/justify-disable": "^1.0.1",
     "@ladamczyk/outdated": "^2.1.1",
     "@ladamczyk/qoq-eslint-v9-js": "^7",
@@ -86,6 +88,9 @@
   },
   "peerDependenciesMeta": {
     "@ladamczyk/check-engine": {
+      "optional": true
+    },
+    "@ladamczyk/check-target": {
       "optional": true
     },
     "@ladamczyk/justify-disable": {

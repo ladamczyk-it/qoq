@@ -82,6 +82,7 @@ describe('AbstractPeriodicExecutor', () => {
     expect(PERIODIC_TOOL_PACKAGES).toStrictEqual({
       outdated: '@ladamczyk/outdated',
       'check-engine': '@ladamczyk/check-engine',
+      'check-target': '@ladamczyk/check-target',
     });
   });
 
