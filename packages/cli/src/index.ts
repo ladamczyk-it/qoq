@@ -29,7 +29,9 @@ const withCommonOptions = (command: Command): Command =>
     .option('--concurrency <type>', 'Run tools in parallel when possible. [off | auto]', {
       default: 'off',
     })
-    .option('--skip-npm', 'Skip npm dependency/package checks')
+    .option('--skip-outdated', 'Skip the outdated periodic tool')
+    // Declared only so cac accepts the removed flag; the actions refuse it.
+    .option('--skip-npm', 'Removed: use --skip-outdated')
     .option('--skip-prettier', 'Skip Prettier formatting checks')
     .option('--skip-jscpd', 'Skip JSCPD copy-paste detection')
     .option('--skip-knip', 'Skip Knip unused-exports/dead-code checks')
@@ -43,6 +45,17 @@ const withCommonOptions = (command: Command): Command =>
     .option('--output <path>', 'Directory for JSON reports (requires --json)', {
       default: resolveCliRelativePath('/bin/report'),
     });
+
+const refuseRemovedSkipNpm = (options: { skipNpm?: boolean }): boolean => {
+  if (!options.skipNpm) {
+    return false;
+  }
+
+  process.stderr.write('`--skip-npm` was removed: use `--skip-outdated`.\n');
+  process.exitCode = 2;
+
+  return true;
+};
 
 // cac 7.1.0 lists boolean flags for mri under their camelCase name while mri
 // sees `--skip-knip`, so the flag swallows the next positional as its value —
@@ -68,7 +81,11 @@ withCommonOptions(
   .option('--warmup', 'Pre-generate tool configs in bin/ without running any checks')
   .option('--production', 'Run tools in production mode (excludes dev-only rules)')
 
-  .action(async (tools: string[], options: IExecuteOptions) => {
+  .action(async (tools: string[], options: IExecuteOptions & { skipNpm?: boolean }) => {
+    if (refuseRemovedSkipNpm(options)) {
+      return;
+    }
+
     const { workspaces } = (await readPackage(PACKAGE_JSON_PATH)) as { workspaces?: string[] };
     const { init, fix, disableCache, concurrency, json, output } = options;
 
@@ -106,7 +123,11 @@ withCommonOptions(
 )
   // @todo cac hands the action its positionals before the options object
   // eslint-disable-next-line @typescript-eslint/default-param-last
-  .action(async (files: string[] = [], options: IExecuteStagedOptions) => {
+  .action(async (files: string[] = [], options: IExecuteStagedOptions & { skipNpm?: boolean }) => {
+    if (refuseRemovedSkipNpm(options)) {
+      return;
+    }
+
     // Nothing to check is not a failure: say so and exit 0 rather than
     // silently widening the run to the whole repo.
     if (files.length === 0) {
