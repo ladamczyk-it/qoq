@@ -52,7 +52,7 @@ test('says nothing about knip when knip found nothing', () => {
 });
 
 // @ladamczyk/outdated's schema v1 lists ok packages too; they must not reach the
-// digest, and the flags the old npm-outdated buckets never carried must.
+// digest, and the flags the outdated buckets never carried must.
 test('reports outdated, deprecated, stale and blocked packages, skipping ok ones', () => {
   const pkg = (name, flags, extra = {}) => ({
     name,
