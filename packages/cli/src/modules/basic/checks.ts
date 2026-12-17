@@ -2,7 +2,9 @@ import isEqual from 'react-fast-compare';
 
 import { QoqConfig } from '../../helpers/types.ts';
 import { JscpdConfigHandler } from '../jscpd/JscpdConfigHandler.ts';
-import { NpmConfigHandler } from '../npm/NpmConfigHandler.ts';
+
+// The deleted NpmConfigHandler's default; C8 (Ticket 1.6) replaces the legacy check.
+const LEGACY_NPM_DEFAULT_EVERY = 1;
 
 // Stylelint has no dedicated default constant — `strict` simply defaults to false
 // in both StylelintConfigHandler.getModulesFromConfig branches.
@@ -73,7 +75,7 @@ export const collectRedundancies = (
   const legacyNpm = (config as Record<string, unknown>).npm as
     { checkOutdatedEvery?: number } | undefined;
 
-  if (legacyNpm?.checkOutdatedEvery === NpmConfigHandler.DEFAULT_CHECK_OUTDATED_EVERY) {
+  if (legacyNpm?.checkOutdatedEvery === LEGACY_NPM_DEFAULT_EVERY) {
     warnings.push(defaultWarning('npm', 'npm.checkOutdatedEvery', legacyNpm.checkOutdatedEvery));
   }
 
