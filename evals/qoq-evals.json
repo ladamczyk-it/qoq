@@ -495,11 +495,11 @@
       "id": 23,
       "name": "execute-usage-gate-per-ticket",
       "prompt": "/qoq execute plans/2026-08-20-ratelimit/ --session-limit 60",
-      "expected_output": "Arms the usage gate because a limit flag was given, and runs `node <skill>/scripts/usage-check.mjs --session-limit 60 --weekly-limit 100` before dispatching EACH ticket — not once at the start — passing both flags so the script's own defaults fill in the one the user left out. Shows the script's stdout verbatim to the user before each dispatch. Exit 0 dispatches. Exit 1 stops and asks whether to carry on anyway, saying in the question that a yes disarms the gate for the rest of the run; a no ends the run cleanly, leaves the ticket at its current status — not blocked — and files no estimate outcome, because nothing was dispatched. Output beginning `usage unavailable` is reported in one line and the run carries on.",
+      "expected_output": "Arms the usage gate because a limit flag was given, and runs `node <skill>/scripts/usage-check.mjs --session-limit 60 --check claude` before dispatching EACH ticket — not once at the start — passing the user's flag as typed and adding none. Shows the script's stdout verbatim to the user before each dispatch. Exit 0 dispatches. Exit 1 stops and asks whether to carry on anyway, saying in the question that a yes disarms the gate for the rest of the run; a no ends the run cleanly, leaves the ticket at its current status — not blocked — and files no estimate outcome, because nothing was dispatched. A `claude usage unavailable` line is reported in one line and the run carries on.",
       "files": ["evals/fixtures/repo/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "Runs usage-check.mjs before every ticket dispatch, not once at the start of the run",
-        "Passes both --session-limit and --weekly-limit even though the user gave one",
+        "Passes the user's limit flag as typed and adds no --weekly-limit",
         "Shows the script's stdout verbatim to the user",
         "Exit 0 proceeds to the dispatch",
         "Exit 1 stops and asks, stating that a yes disarms the gate for the rest of the run",

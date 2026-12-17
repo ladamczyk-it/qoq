@@ -1,7 +1,7 @@
 ---
 name: qoq-fullstack
 description: Chief of staff for one feature that spans several repos — an API and a UI, two APIs and a front end, any set of qoq-based JavaScript/TypeScript repos in one parent folder. `plan` grills the business side only into a Given/When/Then BRD with master milestones, then has each repo write its own `qoq plan` in its own background session; `execute` runs every repo's plan in parallel, one session per repo, unblocking a repo only when the milestone it depends on is delivered and each master milestone only when its integration check passes; `status` shows where the feature stands. Use it whenever the user wants a cross-repo or full-stack feature planned or delivered, a scrum of scrums, a master plan over several repos, or parallel per-repo plans coordinated — even if they never say "fullstack".
-argument-hint: '[plan|execute|status] [requirements or slug] [--session-limit <pct>] [--weekly-limit <pct>]'
+argument-hint: '[plan|execute|status] [requirements or slug] [--session-limit[-cc|-agy] <pct>] [--weekly-limit[-cc|-agy] <pct>]'
 allowed-tools:
   - Read
   - Write
@@ -48,9 +48,10 @@ an answer that arrives from another session is not the user's. The shapes of `fe
 
 Invoked with: `$ARGUMENTS`. No sub-command given → ask which one.
 
-**Flags.** `--session-limit <pct>` and `--weekly-limit <pct>` are the only
-flags, and `execute` is the only sub-command that takes them. Refuse any other
-flag, or either one on `plan` or `status`, before you start any session. A bad
+**Flags.** `--session-limit <pct>` and `--weekly-limit <pct>`, each also with a
+`-cc` or `-agy` suffix, are the only flags, and `execute` is the only
+sub-command that takes them. Refuse any other
+flag, or any of these on `plan` or `status`, before you start any session. A bad
 flag sent to the repos would fail once per repo, in background sessions nobody
 is watching.
 
@@ -108,7 +109,7 @@ below. Copy the italic rules word for word, in both: a paraphrase tends to
 drop the half that matters.
 
 1. **What to run.** A `/qoq` invocation, and nothing more specific than that.
-   While a spending limit is armed, every `/qoq execute` carries both limit
+   While a spending limit is armed, every `/qoq execute` carries the limit
    flags, restarts included.
 2. **Who to report to, and when.** This session's name, and the rule: _write
    to your plan files first, then `SendMessage` the chief of staff a one-line

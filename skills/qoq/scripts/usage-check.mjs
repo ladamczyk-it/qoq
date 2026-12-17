@@ -1,37 +1,38 @@
 #!/usr/bin/env node
-// How much of the plan's limits is left, and may `execute` spend it?
+// How much of the Claude and agy limits is left, and may `execute` spend it?
 //
-// `qoq execute` runs one ticket after another unattended for as long as the
-// plan has tickets, so it is the one command that can drain a session or a
-// week's budget while nobody is watching. This answers the question it asks
-// before each ticket: what is consumed now, and does that cross the ceiling
-// the user set with --session-limit / --weekly-limit.
+// `qoq execute` runs one ticket after another unattended, so it asks this before
+// each ticket. A script rather than prose, because an eyeballed "looks fine"
+// over a number the model never fetched reads the same as a real check.
 //
-// It's a script rather than prose for the skill to carry out because the
-// numbers come from an authenticated endpoint and the comparison is a `>=`
-// nobody should be re-deciding per ticket — an eyeballed "looks fine" over a
-// number the model never fetched is indistinguishable from a real check in the
-// transcript.
+// Usage:   node usage-check.mjs [--session-limit[-cc|-agy] <pct>]
+//                              [--weekly-limit[-cc|-agy] <pct>] [--check claude,agy]
+//   A plain flag caps both engines; -cc (Claude) or -agy caps one and wins over
+//   the plain flag. An engine with no flag is not checked; an engine with one
+//   flag gets 100 for the other window.
+//   --check   the engines still gated this run. Default `claude`.
 //
-// Usage:   node usage-check.mjs [--session-limit <pct>] [--weekly-limit <pct>]
-//   --session-limit  percent of the 5-hour session limit execution may consume
-//   --weekly-limit   percent of the 7-day limit execution may consume
-//   Both default to 100 — the gate then fires only on an exhausted limit.
+// Exit code: 0 proceed, 1 an engine reached its limit, 2 usage error.
+// stdout is one line per window, then per engine `LIMIT REACHED: <engine> …`
+// (over the user's ceiling), `USED UP: <engine> …` (nothing left), or
+// `<engine> usage unavailable: …`.
 //
-// Exit code: 0 proceed, 1 a limit is reached — show stdout to the user and ask
-// before dispatching the next ticket, 2 usage error (a limit isn't a
-// percentage). stdout is one line per window, meant to be shown as-is.
-//
-// A failed fetch is exit 0 with `usage unavailable` on stdout, not a stop: the
-// endpoint being down is not a reason to wedge a plan, and the account's real
-// limits enforce themselves regardless of whether this check ran.
+// A failed read is not a stop: the account's real limits enforce themselves.
 
+import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage';
+// execute's agy roles (sheriff, review) all run on a Gemini model.
+const AGY_GROUP = 'Gemini Models';
+const SUFFIX = { claude: 'cc', agy: 'agy' };
+const WINDOWS = [
+  { key: 'five_hour', flag: 'session-limit', bucket: '5h', label: 'session (5h)' },
+  { key: 'seven_day', flag: 'weekly-limit', bucket: 'weekly', label: 'weekly (7d)' },
+];
 
 // Number(), not parseInt: parseInt('90abc') is 90, and a typo that silently
 // becomes a valid ceiling is the one failure this script exists to stop. Above
@@ -49,24 +50,76 @@ export const parseLimit = (name, value) => {
   return parsed;
 };
 
+const FLAGS = [...WINDOWS.flatMap(({ flag }) => [flag, `${flag}-cc`, `${flag}-agy`]), 'check'].map(
+  (name) => `--${name}`
+);
+
+// A misspelled flag must not read as "no limit".
+export const parseArgs = (args) => {
+  const given = {};
+  for (let index = 0; index < args.length; index += 2) {
+    if (!FLAGS.includes(args[index])) {
+      throw new Error(`unknown argument "${args[index]}"`);
+    }
+    given[args[index].slice(2)] = args[index + 1] ?? '';
+  }
+  const check = (given.check ?? 'claude').split(',').filter(Boolean);
+  const unknown = check.find((engine) => !SUFFIX[engine]);
+  if (unknown) {
+    throw new Error(`--check takes claude and agy (got "${unknown}")`);
+  }
+  // Every value is validated, checked engine or not, so a typo fails at once.
+  Object.entries(given)
+    .filter(([name]) => name !== 'check')
+    .forEach(([name, value]) => parseLimit(name, value));
+
+  return Object.fromEntries(
+    check.flatMap((engine) => {
+      const raw = WINDOWS.map(({ flag }) => [
+        flag,
+        given[`${flag}-${SUFFIX[engine]}`] ?? given[flag],
+      ]);
+      return raw.every(([, value]) => value === undefined)
+        ? []
+        : [[engine, raw.map(([flag, value]) => parseLimit(flag, value))]];
+    })
+  );
+};
+
 // At the limit counts as reached: a ceiling of 80 means execution stops having
-// spent 80%, not after overrunning it.
-export const verdict = (usage, { sessionLimit, weeklyLimit }) => {
-  const windows = [
-    { label: 'session (5h)', used: usage.five_hour.utilization, limit: sessionLimit },
-    { label: 'weekly (7d)', used: usage.seven_day.utilization, limit: weeklyLimit },
-  ];
+// spent 80%, not after overrunning it. `limits` is [session, weekly].
+export const verdict = (engine, usage, limits) => {
+  const windows = WINDOWS.map(({ key, label }, index) => ({
+    label,
+    used: usage[key].utilization,
+    limit: limits[index],
+  }));
   const lines = windows.map(
     ({ label, used, limit }) =>
-      `${label}: ${used}% used of ${limit}% allowed — ${Math.max(0, limit - used)}% headroom`
+      `${engine} ${label}: ${used}% used of ${limit}% allowed — ${Math.max(0, limit - used)}% headroom`
   );
   const reached = windows.filter(({ used, limit }) => used >= limit);
-  return {
-    ok: reached.length === 0,
-    lines: reached.length
-      ? [...lines, `LIMIT REACHED: ${reached.map(({ label }) => label).join(', ')}`]
-      : lines,
-  };
+  if (reached.length) {
+    const kind = reached.some(({ used }) => used >= 100) ? 'USED UP' : 'LIMIT REACHED';
+    lines.push(`${kind}: ${engine} ${reached.map(({ label }) => label).join(', ')}`);
+  }
+  return { ok: reached.length === 0, lines };
+};
+
+// agy reports what remains, per model group. Floored, after trimming float
+// noise, so 99.9% used is not yet "used up".
+export const agyUsage = (raw) => {
+  const group = JSON.parse(raw).command.data.groups.find(({ name }) => name === AGY_GROUP);
+  return Object.fromEntries(
+    WINDOWS.map(({ key, bucket }) => {
+      const found = group?.buckets.find(({ window }) => window === bucket);
+      if (typeof found?.remaining_fraction !== 'number') {
+        throw new Error(`no ${bucket} quota for "${AGY_GROUP}" in agy /usage`);
+      }
+      const used = Math.floor(Math.round((1 - found.remaining_fraction) * 1e8) / 1e6);
+      return [key, { utilization: used }];
+    })
+  );
 };
 
 const loadToken = () => {
@@ -92,36 +145,42 @@ const fetchUsage = async (token) => {
   return res.json();
 };
 
+// `/usage` makes no model call and saves no conversation.
+const fetchAgyUsage = () => {
+  const run = spawnSync(process.env.AGY_BIN || 'agy', ['-p=/usage', '--output-format', 'json'], {
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+  if (run.error || run.status !== 0) {
+    const why = run.error ? run.error.code : `exited ${run.status}`;
+    throw new Error(`agy /usage ${why}`);
+  }
+  return agyUsage(run.stdout);
+};
+
+const READ = { claude: () => fetchUsage(loadToken()), agy: fetchAgyUsage };
+
 // import.meta.url is realpath'd and argv[1] isn't, so compare real paths: through
 // the .claude/skills/qoq symlink this block otherwise never runs and the gate
 // exits 0 with nothing on stdout.
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  const args = process.argv.slice(2);
-  const flag = (name) => {
-    const index = args.indexOf(`--${name}`);
-    return index === -1 ? undefined : args[index + 1];
-  };
-
-  let limits;
+  let engines;
   try {
-    limits = {
-      sessionLimit: parseLimit('session-limit', flag('session-limit')),
-      weeklyLimit: parseLimit('weekly-limit', flag('weekly-limit')),
-    };
+    engines = parseArgs(process.argv.slice(2));
   } catch (error) {
     process.stderr.write(`usage-check: ${error.message}\n`);
     process.exit(2);
   }
 
-  let usage;
-  try {
-    usage = await fetchUsage(loadToken());
-  } catch (error) {
-    process.stdout.write(`usage unavailable: ${error.message}\n`);
-    process.exit(0);
+  let reached = false;
+  for (const [engine, limits] of Object.entries(engines)) {
+    try {
+      const { ok, lines } = verdict(engine, await READ[engine](), limits);
+      process.stdout.write(`${lines.join('\n')}\n`);
+      reached ||= !ok;
+    } catch (error) {
+      process.stdout.write(`${engine} usage unavailable: ${error.message}\n`);
+    }
   }
-
-  const { ok, lines } = verdict(usage, limits);
-  process.stdout.write(`${lines.join('\n')}\n`);
-  process.exit(ok ? 0 : 1);
+  process.exit(reached ? 1 : 0);
 }

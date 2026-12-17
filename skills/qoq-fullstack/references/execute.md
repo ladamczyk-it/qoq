@@ -51,41 +51,46 @@ Then give one line per repo: its branch, and each delivered milestone's
 
 ## Spending limits
 
-`--session-limit <pct>` and `--weekly-limit <pct>` mean what they mean in
-`qoq`'s execute reference, which owns them. Either flag arms the limit, and a
-flag left out defaults to 100. Neither given → no limit, no check, and no flags
-forwarded. The limits are for the whole account, so this thread and every repo
-session draw on the same number. They last for this run only: a later
-`/qoq-fullstack execute` without them has no limit, and nothing is written to
-the BRD or `feature.json`.
+`--session-limit <pct>` and `--weekly-limit <pct>`, each also as `-cc` (Claude)
+or `-agy`, mean what they mean in `qoq`'s limits reference
+(`${CLAUDE_SKILL_DIR}/../qoq/references/limits.md`), which owns them. None given
+→ no limit, no check, no flags forwarded. The limits are for the whole account,
+and this thread and every repo session draw on the same numbers. They last for
+this run only: a later `/qoq-fullstack execute` without them has no limit, and
+nothing is written to the BRD or `feature.json`.
 
-**Your own check.** At the start of every loop round, before you wake or
-instruct anyone, run:
+**Your own check.** This thread dispatches nothing to `agy`, so it checks Claude
+only. With a plain or `-cc` flag, at the start of every loop round, before you
+wake or instruct anyone, run:
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/../qoq/scripts/usage-check.mjs --session-limit <pct> --weekly-limit <pct>
+node ${CLAUDE_SKILL_DIR}/../qoq/scripts/usage-check.mjs <the user's limit flags>
 ```
 
-Pass both, always: the user's number for each flag they gave, and 100 for
-the one they left out. Show its stdout verbatim. Exit 0 → carry on. Stdout
-starting `usage unavailable` → say so in one line and carry on. Exit 1 → the
-question below.
+Show its stdout verbatim. Exit 0 → carry on. A `claude usage unavailable` line →
+say so and carry on. Exit 1 → ask, as below.
 
-**The repos' checks.** Every `/qoq execute` you send carries
-`--session-limit <pct> --weekly-limit <pct>`, so each repo also checks before
-every ticket, which is how a milestone already under way stops.
+**The repos' checks.** Every `/qoq execute` you send carries the user's limit
+flags, so each repo also checks before every ticket, which is how a milestone
+already under way stops.
 
-**One question for the whole run.** Your own check and the repos reach the
-limit at nearly the same time, so the same "carry on anyway?" question would
-arrive N times. Ask the user once, whichever arrives first, and say in the
-question that the answer applies to every repo and to this thread for the rest
-of the run. Then:
+**Each question once for the whole run.** Every session reaches a limit at
+nearly the same time, so the same question would arrive N times. `qoq` has
+three: carry on past the Claude limit, carry on using `agy` past its limit,
+continue on Claude Code only. Ask the user each once, whichever source raises it
+first, and say in the question that the answer applies to every repo and to this
+thread for the rest of the run. Any repo that asks the same one later gets the
+user's answer, quoted as theirs. That passes their decision on. It isn't one
+made here. Then:
 
-- Any repo that asks afterwards gets the user's answer, quoted as theirs. That
-  passes the user's decision on. It isn't one made here.
-- **Yes** → the limit is off: no more checks of your own, and later wakes and
-  restarts send `/qoq execute <planDir>` without the flags.
-- **No** → wake nothing new and run no integration check. The repos stop
-  cleanly, as `qoq` does. Leave `Feature status` at `in-progress` and end
-  with: _Limit reached. Resume with `/qoq-fullstack execute <slug>
---session-limit <pct> --weekly-limit <pct>` once the window rolls over._
+- **Yes, past the Claude limit** → no more checks of your own, and later wakes
+  and restarts carry only `agy`'s numbers, as `-agy` flags.
+- **Yes, `agy` past its limit** → later ones carry only Claude's numbers, as
+  `-cc` flags.
+- **Yes, Claude Code only** → keep the flags. A restarted repo turns `agy` on
+  from its config again and asks again; answer it from this one.
+- **No, `agy` past its limit** → ask the Claude Code only question.
+- **No** to either of the other two → wake nothing new and run no integration
+  check. The repos stop cleanly, as `qoq` does. Leave `Feature status` at
+  `in-progress` and end with: _Limit reached. Resume with `/qoq-fullstack
+execute <slug>` and the same limit flags once the window rolls over._

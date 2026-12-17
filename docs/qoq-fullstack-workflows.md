@@ -71,8 +71,8 @@ flowchart TD
     PSETUP --> PLOOP["**feature-status.mjs**<br/>*the files are the state*"]
     PLOOP --> PLIM{"limit armed?<br/>**usage-check.mjs**"}
     PLIM -->|"off, or under it"| PWAKE
-    PLIM -->|"reached — or a repo<br/>relays its limit question"| PLASK(["**ASK THE USER — once**<br/>for every repo and this thread.<br/>*later repo questions get<br/>that answer, quoted*"])
-    PLASK -->|"yes → limit off"| PWAKE
+    PLIM -->|"reached — or a repo<br/>relays its limit question"| PLASK(["**ASK THE USER — each question once**<br/>Claude limit · agy limit · Claude only?<br/>*later repo questions get<br/>that answer, quoted*"])
+    PLASK -->|"yes"| PWAKE
     PLASK -->|no| PLSTOP["wake nothing, no integration ·<br/>status stays in-progress ·<br/>resume with the same flags"]
     PWAKE["each repo with **next.runnable**,<br/>idle or gone → **qoq execute** in it,<br/>+ both limit flags while armed.<br/>*repos in parallel; one ticket<br/>at a time inside each*"]
     PWAKE --> PDUE{"a master milestone<br/>integrationDue?"}

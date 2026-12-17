@@ -538,11 +538,17 @@ flowchart TD
     ETDD -->|"listed — preloaded into the<br/>developer and test-reviewer<br/>by their skills: frontmatter"| EWAVE
 
     EWAVE["**next ticket** — the first whose<br/>deps are all done, in plan order"]
-    EWAVE --> ELIM{"--session-limit or<br/>--weekly-limit given?"}
+    EWAVE --> ELIM{"a --session-limit or<br/>--weekly-limit flag given?<br/>*plain, -cc or -agy*"}
     ELIM -->|"neither — no gate,<br/>nothing fetched"| EDISP
-    ELIM -->|"either — the other<br/>defaults to 100"| EUSE["**usage-check.mjs** — before *each*<br/>ticket, headroom shown to the user<br/>verbatim. *`usage unavailable`<br/>→ say so and carry on*"]
+    ELIM -->|"any — see limits.md"| EUSE["**usage-check.mjs** — before *each*<br/>ticket, per engine, headroom shown<br/>verbatim. *`usage unavailable`<br/>→ say so and carry on*"]
     EUSE -->|"exit 0 — under both"| EDISP
-    EUSE -->|"exit 1 — limit reached"| EPERM(["**ASK THE USER**<br/>dispatch anyway? a yes disarms<br/>the gate for the rest of the run —<br/>the number only climbs"])
+    EUSE -->|"Claude at limit<br/>(asked first)"| EPERM(["**ASK THE USER**<br/>carry on? a yes disarms the<br/>Claude gate for the run"])
+    EUSE -->|"agy over limit"| EAGY(["**ASK THE USER**<br/>keep using agy past it?<br/>a yes disarms the agy gate"])
+    EUSE -->|"agy used up"| EONLY(["**ASK THE USER**<br/>continue on Claude only?<br/>a yes moves every role to Claude"])
+    EAGY -->|yes| EDISP
+    EAGY -->|no| EONLY
+    EONLY -->|yes| EDISP
+    EONLY -->|no| EPAUSE
     EPERM -->|yes| EDISP
     EPERM -->|no| EPAUSE(["**pause, not blocked** — ticket status<br/>untouched, **no estimate filed**<br/>*(nothing was dispatched to grade)*.<br/>qoq execute [plan] resumes it"])
     EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · the record's path ·<br/>test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*"]
@@ -648,7 +654,7 @@ flowchart TD
     classDef note fill:#f59e0b1f,stroke:#f59e0b,stroke-width:2px
 
     class EDEV,EGATE2,ERET agent
-    class EASK,EPERM,EIMP,ECASK,EDWALK,ESOFF,ESIGN,EUNRES,EFRET,EVIS,ECOMPACT user
+    class EASK,EPERM,EAGY,EONLY,EIMP,ECASK,EDWALK,ESOFF,ESIGN,EUNRES,EFRET,EVIS,ECOMPACT user
     class ETDDSTOP user
     class EBACK,EMGATE,EGATE,EDOC,ESH,ERV,ERVPLAN skill
     class CONTRA note

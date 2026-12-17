@@ -30,6 +30,9 @@ keys, through `future-flags.mjs`, plus `--agy` when the user typed it and you re
   verdict changes nothing: the next phase tries `agy` again.
 - **Native agents never see it.** Their brief is the same as with every flag off.
 
+A spending limit can turn every role to Claude too:
+[limits.md](limits.md) says when.
+
 **Transport.** Every command in this file runs `agy-acp.mjs`, which drives
 `agy acp` with one process per call. A map line starting `transport: ipc` (the
 config asked for it, or `agy acp` is missing) means run each one as
