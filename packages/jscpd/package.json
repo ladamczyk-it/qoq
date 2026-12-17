@@ -17,7 +17,7 @@
     "AGENTS.md"
   ],
   "dependencies": {
-    "jscpd": "5.4.3"
+    "jscpd": "5.4.4"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",

@@ -48,11 +48,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "knip": "6.55.0"
+    "knip": "6.56.2"
   },
   "devDependencies": {
-    "rimraf": "6.1.4",
-    "rolldown": "1.5.0",
+    "rimraf": "6.1.5",
+    "rolldown": "1.5.1",
     "typescript": "7.0.2"
   },
   "engines": {
