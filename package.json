@@ -18,12 +18,11 @@
   ],
   "scripts": {
     "build": "lerna run build",
-    "check:engine": "check-engine",
     "clean:modules": "rimraf -g '**/node_modules' '**/package-lock.json'",
     "config:diff": "node ./scripts/config-diff.js",
     "config-inspector": "node ./scripts/config-inspector.js",
     "config-inspector:clean": "rimraf -g ./packages/eslint-v9-*/stats/",
-    "husky:pre-push": "run-s build smoke:bins check:engine test test:skill test:site qoq:check",
+    "husky:pre-push": "run-s build smoke:bins test test:skill test:site qoq:check",
     "pre:test": "npm run config-inspector",
     "prepare": "husky",
     "publish:full": "run-s husky:pre-push publish:release",

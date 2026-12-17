@@ -30,7 +30,11 @@ Let's say You execute `qoq --check` in project root path and `Eslint` config is 
 
 # Periodic tools
 
-Periodic tools are opt-in checks that run at most once per period rather than on every run. The one shipped today is `outdated`, which flags outdated, deprecated and stale dependencies via `@ladamczyk/outdated`.
+Periodic tools are opt-in checks that run at most once per period rather than on every run. The shipped tools are:
+
+- `outdated` flags outdated, deprecated and stale dependencies via `@ladamczyk/outdated`.
+- `check-engine` checks the `engines.node` settings of your dependencies and reports suggestions or errors, via `@ladamczyk/check-engine`.
+- `check-target` suggests the latest safe TypeScript target from Browserslist coverage, threshold and engine support, via `@ladamczyk/check-target`. It needs a browserslist config to say anything.
 
 ```js
 {
@@ -44,11 +48,13 @@ Periodic tools are opt-in checks that run at most once per period rather than on
 where:
 
 - `every` is a whole number of days between runs. Defaults to `14`. Set `0` to run the tools on every full run.
-- `tools` lists the periodic tools to enable. Absent or `[]` means no periodic tool runs.
+- `tools` lists the periodic tools to enable: `outdated`, `check-engine`, `check-target`. Absent or `[]` means no periodic tool runs.
 
 Periodic tools are advisory: a failure, such as an offline registry, prints a yellow `Outdated skipped: <message>` notice, writes no lock and never changes the exit code. They run on full runs only (`qoq --check`, `qoq --fix`), last, after Justify-disable and before the Selfcheck. `qoq staged` never runs them.
 
-- `--skip-outdated` skips the tool for one run. The default command and `staged` both accept it.
+- `--skip-outdated`, `--skip-check-engine` and `--skip-check-target` skip that tool for one run. The default command and `staged` all accept them.
+- `check-engine` and `check-target` are optional peers: install each one you enable with `npm i -D @ladamczyk/check-engine` or `npm i -D @ladamczyk/check-target`. An enabled tool whose package isn't installed fails the run with exit 2, whether or not it is due.
+- `check-target` needs a browserslist config in the project to say anything.
 - `qoq outdated` runs the tool now, ignoring `every` and leaving the lock untouched. Naming tools on the command line is a strict filter: `qoq eslint` never runs an enabled `outdated`.
 - The lock is `node_modules/@ladamczyk/qoq-cli/bin/.outdated-lock`, and its mtime decides when the tool is due. A reinstall wipes it, so the next full run runs the tool again.
 - An enabled tool whose package isn't installed fails the run with exit 2 and prints `npm i -D @ladamczyk/outdated`.

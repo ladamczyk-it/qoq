@@ -33,7 +33,13 @@ The same CLI is the gate behind the `qoq` Claude Code skill, a guarded delivery 
 
 - **Prettier** formatting (`--skip-prettier`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **ESLint** linting (`--skip-eslint`).
 
-**Periodic tools** are opt-in and advisory. `outdated` flags outdated, deprecated and stale dependencies via `@ladamczyk/outdated`. It runs on full runs at most once every `periodic.every` days (default 14), set through `periodic.tools`. Skip it for one run with `--skip-outdated`. See [periodic tools docs](./docs/CONFIG.md#periodic-tools).
+**Periodic tools** are opt-in and advisory. They run on full runs at most once every `periodic.every` days (default 14), set through `periodic.tools`:
+
+- `outdated` flags outdated, deprecated and stale dependencies via `@ladamczyk/outdated`. Skip it for one run with `--skip-outdated`.
+- `check-engine` checks the `engines.node` settings of your dependencies via the optional peer `@ladamczyk/check-engine`. Skip it with `--skip-check-engine`.
+- `check-target` suggests the latest safe TypeScript target from Browserslist coverage via the optional peer `@ladamczyk/check-target`. It needs a browserslist config. Skip it with `--skip-check-target`.
+
+An enabled tool whose peer isn't installed fails the run. See [periodic tools docs](./docs/CONFIG.md#periodic-tools).
 
 **Optional checks** run only when their config block is present in `qoq.config.js`; omit the block to disable them, or skip for a single run with the matching `--skip-*` flag:
 

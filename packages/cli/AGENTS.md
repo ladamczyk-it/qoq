@@ -1,6 +1,6 @@
 # @ladamczyk/qoq-cli — Agent Context
 
-`@ladamczyk/qoq-cli` orchestrates Prettier, ESLint, Knip, JSCPD, Stylelint, Structurelint, Skillslint, Justify-disable, and the periodic `outdated` check behind the commands below, plus an on-demand `scan`. It reads `qoq.config.js` from the consumer project root, generates tool-specific config files at runtime into its own `bin/` directory, and delegates to each tool.
+`@ladamczyk/qoq-cli` orchestrates Prettier, ESLint, Knip, JSCPD, Stylelint, Structurelint, Skillslint, Justify-disable, and the periodic `outdated`, `check-engine` and `check-target` checks behind the commands below, plus an on-demand `scan`. It reads `qoq.config.js` from the consumer project root, generates tool-specific config files at runtime into its own `bin/` directory, and delegates to each tool.
 
 ## Commands
 
@@ -16,17 +16,17 @@ qoq scan [flags]        # on-demand vulnerability scan of package-lock.json; nev
 
 Check commands accept these flags (`scan` takes only `--json`, `--output`, `--timeout`, `--production`, `--graph`, `--silent`; see `docs/CONFIG.md#scan`):
 
-| Flag                                                                                              | Effect                                                                |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `--disable-cache`                                                                                 | Skip caching for all tools                                            |
-| `--skip-{prettier,jscpd,knip,eslint,outdated,stylelint,structurelint,skillslint,justify-disable}` | Skip individual tools                                                 |
-| `--concurrency <off\|auto>`                                                                       | Run tools concurrently where possible                                 |
-| `--production`                                                                                    | Run Knip in production mode                                           |
-| `--no-config-hints`                                                                               | Hide Knip config hints (shown by default)                             |
-| `--silent`                                                                                        | Suppress QoQ output                                                   |
-| `--warmup`                                                                                        | Pre-generate config files without running tools                       |
-| `--json`                                                                                          | Write each tool's output to a JSON file in `--output`                 |
-| `--output <path>`                                                                                 | Directory for JSON reports (default: `bin/report`); requires `--json` |
+| Flag                                                                                                                        | Effect                                                                |
+| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `--disable-cache`                                                                                                           | Skip caching for all tools                                            |
+| `--skip-{prettier,jscpd,knip,eslint,outdated,check-engine,check-target,stylelint,structurelint,skillslint,justify-disable}` | Skip individual tools                                                 |
+| `--concurrency <off\|auto>`                                                                                                 | Run tools concurrently where possible                                 |
+| `--production`                                                                                                              | Run Knip in production mode                                           |
+| `--no-config-hints`                                                                                                         | Hide Knip config hints (shown by default)                             |
+| `--silent`                                                                                                                  | Suppress QoQ output                                                   |
+| `--warmup`                                                                                                                  | Pre-generate config files without running tools                       |
+| `--json`                                                                                                                    | Write each tool's output to a JSON file in `--output`                 |
+| `--output <path>`                                                                                                           | Directory for JSON reports (default: `bin/report`); requires `--json` |
 
 Add `"postinstall": "qoq --warmup"` to the consumer's `package.json` so IDEs get valid ESLint/Stylelint configs immediately after `npm install`.
 
@@ -36,7 +36,7 @@ Add `"postinstall": "qoq --warmup"` to the consumer's `package.json` so IDEs get
 
 - **Prettier** (`--skip-prettier`), **JSCPD** (`--skip-jscpd`), **Knip** (`--skip-knip`), **ESLint** (`--skip-eslint`)
 
-**Periodic tools** run only when listed in `periodic.tools`, on full runs at most once per `periodic.every` days (default 14, `0` = every run), last and never on `staged`. `outdated` is `@ladamczyk/outdated`'s JS API (table of problems; under `--json` the schema v3 result is written verbatim to `outdated-report.json`). Advisory: a failure warns and never fails the run. Skip one run with `--skip-outdated`. See `docs/CONFIG.md#periodic-tools`.
+**Periodic tools** run only when listed in `periodic.tools`, on full runs at most once per `periodic.every` days (default 14, `0` = every run), last and never on `staged`. `outdated` is `@ladamczyk/outdated`'s JS API (table of problems; under `--json` the schema v3 result is written verbatim to `outdated-report.json`). `check-engine` (`@ladamczyk/check-engine`'s `check()`; under `--json` its Report is written to `check-engine-report.json`) and `check-target` (`@ladamczyk/check-target`'s `analyzeTarget()`; under `--json` its result is written to `check-target-report.json`) are optional peers: install each one you enable, or the run fails with exit 2. Advisory: a failure warns and never fails the run. Skip one run with `--skip-outdated`, `--skip-check-engine` or `--skip-check-target`. See `docs/CONFIG.md#periodic-tools`.
 
 **Optional checks** run only when their config block is present in `qoq.config.js`; omit the block to disable them, or skip for a single run with the matching `--skip-*` flag:
 
@@ -123,7 +123,7 @@ export default {
 
   periodic: {
     every: 14, // days between periodic checks; 0 = every full run
-    tools: ['outdated'], // opt-in; absent or [] runs none
+    tools: ['outdated'], // opt-in: outdated, check-engine, check-target; absent or [] runs none
   },
 
   prettier: {
