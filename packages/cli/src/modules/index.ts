@@ -218,9 +218,7 @@ const shouldRunRow = (
   }
 
   if (periodic) {
-    const enabled = modulesConfig.modules.periodic?.tools ?? [];
-
-    return !files && (tools ? tools.includes(name) : enabled.includes(name));
+    return !files && (tools ?? modulesConfig.modules.periodic?.tools ?? []).includes(name);
   }
 
   return (!tools || tools.includes(name)) && !(moduleKey && !modulesConfig.modules[moduleKey]);
