@@ -208,7 +208,7 @@ export const execute = async (
   const {
     silent,
     warmup,
-    skipNpm,
+    skipOutdated,
     skipPrettier,
     skipJscpd,
     skipKnip,
@@ -237,7 +237,7 @@ export const execute = async (
     {
       name: 'npm',
       executor: new OutdatedExecutor(modulesConfig, hideMessages, false, !!tools?.includes('npm')),
-      skip: skipNpm,
+      skip: skipOutdated,
     },
     { name: 'knip', executor: new KnipExecutor(modulesConfig, hideMessages), skip: skipKnip },
     {

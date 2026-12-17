@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { dummyModulesConfig } from '__tests__/common.ts';
 
 import { suggestSkill } from '../../helpers/skillHint.ts';
-import { IExecutorOptions, IModulesConfig } from '../types.ts';
+import { IExecutorOptions } from '../types.ts';
 
 import { OutdatedExecutor } from './OutdatedExecutor.ts';
 
@@ -36,11 +36,10 @@ const baseOptions: IExecutorOptions = {
   concurrency: 'off',
 };
 
-// `modules.periodic` is typed by a later ticket (C2); until then the config carries it untyped.
 const config = { ...dummyModulesConfig, modules: { periodic: { every: 14, tools: [] } } };
 
 const makeExecutor = (silent: boolean): OutdatedExecutor =>
-  new OutdatedExecutor(config as unknown as IModulesConfig, silent, true);
+  new OutdatedExecutor(config, silent, true);
 
 describe('OutdatedExecutor', () => {
   let stdoutMock: ReturnType<typeof vi.spyOn>;

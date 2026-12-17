@@ -15,7 +15,10 @@ describe('NpmConfigHandler', () => {
 
     it('should serialize a configured npm schedule', () => {
       const handler = new NpmConfigHandler(
-        { ...structuredClone(dummyModulesConfig), modules: { npm: { checkOutdatedEvery: 7 } } },
+        {
+          ...structuredClone(dummyModulesConfig),
+          modules: { npm: { checkOutdatedEvery: 7 } },
+        } as never,
         {}
       );
 
@@ -44,9 +47,11 @@ describe('NpmConfigHandler', () => {
     it('should read the schedule from config when present', () => {
       const handler = new NpmConfigHandler(structuredClone(dummyModulesConfig), {
         npm: { checkOutdatedEvery: 5 },
-      });
+      } as never);
 
-      expect(handler.getModulesFromConfig().modules.npm).toStrictEqual({ checkOutdatedEvery: 5 });
+      expect((handler.getModulesFromConfig().modules as Record<string, unknown>).npm).toStrictEqual(
+        { checkOutdatedEvery: 5 }
+      );
     });
   });
 
@@ -58,7 +63,9 @@ describe('NpmConfigHandler', () => {
 
       await handler.getPrompts();
 
-      expect(modulesConfig.modules.npm).toStrictEqual({ checkOutdatedEvery: 3 });
+      expect((modulesConfig.modules as Record<string, unknown>).npm).toStrictEqual({
+        checkOutdatedEvery: 3,
+      });
     });
   });
 

@@ -46,12 +46,10 @@ const baseOptions: IExecutorOptions = {
   concurrency: 'off',
 };
 
-// `modules.periodic` is typed by a later ticket (C2); until then the stub config carries it untyped.
-const configWithEvery = (every: number): IModulesConfig =>
-  ({
-    ...dummyModulesConfig,
-    modules: { periodic: { every, tools: [] } },
-  }) as IModulesConfig;
+const configWithEvery = (every: number): IModulesConfig => ({
+  ...dummyModulesConfig,
+  modules: { periodic: { every, tools: [] } },
+});
 
 const givenLockAged = (ageInMilliseconds: number): void => {
   vi.mocked(existsSync).mockReturnValue(true);

@@ -69,8 +69,12 @@ export const collectRedundancies = (
 ): IRedundancyWarning[] => {
   const warnings: IRedundancyWarning[] = [];
 
-  if (config.npm?.checkOutdatedEvery === NpmConfigHandler.DEFAULT_CHECK_OUTDATED_EVERY) {
-    warnings.push(defaultWarning('npm', 'npm.checkOutdatedEvery', config.npm.checkOutdatedEvery));
+  // shortcut: removed in Ticket 1.4 (C8 replaces this with the 'removed' reason)
+  const legacyNpm = (config as Record<string, unknown>).npm as
+    { checkOutdatedEvery?: number } | undefined;
+
+  if (legacyNpm?.checkOutdatedEvery === NpmConfigHandler.DEFAULT_CHECK_OUTDATED_EVERY) {
+    warnings.push(defaultWarning('npm', 'npm.checkOutdatedEvery', legacyNpm.checkOutdatedEvery));
   }
 
   if (config.jscpd?.threshold === JscpdConfigHandler.DEFAULT_THRESHOLD) {

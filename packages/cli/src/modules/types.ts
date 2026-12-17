@@ -4,7 +4,6 @@ import { IModuleEslintConfig } from './eslint/types.ts';
 import { IModuleJscpdConfig } from './jscpd/types.ts';
 import { IModuleJustifyDisableConfig } from './justify-disable/types.ts';
 import { IModuleKnipConfig } from './knip/types.ts';
-import { IModuleNpmConfig } from './npm/types.ts';
 import { IModulePrettierConfig } from './prettier/types.ts';
 import { IModuleSkillslintConfig } from './skillslint/types.ts';
 import { TModuleStructurelintConfig } from './structurelint/types.ts';
@@ -29,7 +28,7 @@ export interface IModulesConfig {
   // is not in `modules` below.
   rawConfig?: QoqConfig;
   modules: {
-    npm?: IModuleNpmConfig;
+    periodic?: { every: number; tools: string[] };
     prettier?: IModulePrettierConfig;
     eslint?: IModuleEslintConfig[];
     jscpd?: IModuleJscpdConfig;
@@ -44,7 +43,7 @@ export interface IModulesConfig {
 export interface IExecuteStagedOptions {
   ci?: boolean;
   disableCache?: boolean;
-  skipNpm?: boolean;
+  skipOutdated?: boolean;
   skipPrettier?: boolean;
   skipJscpd?: boolean;
   skipKnip?: boolean;

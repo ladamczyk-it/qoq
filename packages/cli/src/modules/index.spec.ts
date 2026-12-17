@@ -124,7 +124,7 @@ describe('execute', () => {
   it('should skip tools whose skip flag is set', async () => {
     await execute(configWithLinters, {
       ...baseOptions,
-      skipNpm: true,
+      skipOutdated: true,
       skipKnip: true,
       skipPrettier: true,
       skipJscpd: true,

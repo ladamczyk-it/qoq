@@ -1,12 +1,14 @@
 import { IModuleEslintConfig } from '../modules/eslint/types.ts';
 import { TJscpdFormat } from '../modules/jscpd/types.ts';
 import { IModuleJustifyDisableConfig } from '../modules/justify-disable/types.ts';
-import { IModuleNpmConfig } from '../modules/npm/types.ts';
+import { PERIODIC_TOOL_PACKAGES } from '../modules/periodic/types.ts';
 import { IModulePrettierConfig } from '../modules/prettier/types.ts';
 import { IScanConfig } from '../modules/scan/types.ts';
 import { IModuleSkillslintConfig } from '../modules/skillslint/types.ts';
 import { TModuleStructurelintConfig } from '../modules/structurelint/types.ts';
 import { TModuleStylelintConfig } from '../modules/stylelint/types.ts';
+
+export type TPeriodicToolName = keyof typeof PERIODIC_TOOL_PACKAGES;
 
 export type TPartialBy<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
 
@@ -59,7 +61,11 @@ export interface QoqConfig {
     // JSON-RPC over stdio) or `ipc` (the bridge daemon over `agy -p`), for an A/B.
     unstable_skill_agy_transport?: 'ipc' | 'acp';
   };
-  npm?: IModuleNpmConfig;
+  periodic?: {
+    // days; 0 = every full run
+    every?: number;
+    tools?: TPeriodicToolName[];
+  };
   scan?: IScanConfig;
   prettier?: IModulePrettierConfig;
   eslint?: IModuleEslintConfig[];

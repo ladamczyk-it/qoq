@@ -4,6 +4,10 @@ import { QoqConfig } from '../../helpers/types.ts';
 
 import { areRulesEqual, collectRedundancies, normalizeRuleEntry, TRulesRecord } from './checks.ts';
 
+// shortcut: `npm` left QoqConfig in Ticket 1.3; removed with the legacy check in Ticket 1.4
+const legacyNpm = (checkOutdatedEvery: number): QoqConfig =>
+  ({ npm: { checkOutdatedEvery } }) as unknown as QoqConfig;
+
 describe('normalizeRuleEntry', () => {
   it('should map numeric severities to their string form', () => {
     expect(normalizeRuleEntry(0)).toStrictEqual(['off']);
@@ -40,7 +44,7 @@ describe('areRulesEqual', () => {
 describe('collectRedundancies', () => {
   it('should return nothing for a clean config', () => {
     const config: QoqConfig = {
-      npm: { checkOutdatedEvery: 7 },
+      ...legacyNpm(7),
       jscpd: { threshold: 5 },
       stylelint: { strict: true, template: 'qoq-stylelint-css' },
       skillslint: { path: './docs/skills' },
@@ -54,7 +58,7 @@ describe('collectRedundancies', () => {
   });
 
   it('should flag npm.checkOutdatedEvery when it matches the default', () => {
-    const warnings = collectRedundancies({ npm: { checkOutdatedEvery: 1 } });
+    const warnings = collectRedundancies(legacyNpm(1));
 
     expect(warnings).toStrictEqual([
       { tool: 'npm', path: 'npm.checkOutdatedEvery', value: '1', reason: 'default' },
@@ -178,7 +182,7 @@ describe('collectRedundancies', () => {
 
   it('should detect redundancy across multiple tools in one pass', () => {
     const config: QoqConfig = {
-      npm: { checkOutdatedEvery: 1 },
+      ...legacyNpm(1),
       jscpd: { threshold: 2 },
       stylelint: { strict: false, template: 'qoq-stylelint-css' },
       // Default path, but must not be flagged — it is skillslint's activation key.

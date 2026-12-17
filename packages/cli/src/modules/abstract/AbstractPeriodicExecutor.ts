@@ -6,6 +6,7 @@ import c from 'picocolors';
 
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { resolveCliPackagePath } from '../../helpers/paths.ts';
+import { PeriodicConfigHandler } from '../periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../periodic/types.ts';
 import { IExecutorOptions, IModulesConfig } from '../types.ts';
 
@@ -113,8 +114,8 @@ export abstract class AbstractPeriodicExecutor extends AbstractApiExecutor {
       return true;
     }
 
-    // shortcut: `modules.periodic` is untyped until IModulesConfig gains it (C2, Ticket 1.3)
-    const { every } = (this.modulesConfig.modules as { periodic: { every: number } }).periodic;
+    const every =
+      this.modulesConfig.modules.periodic?.every ?? PeriodicConfigHandler.DEFAULT_PERIOD_IN_DAYS;
 
     return (
       every === 0 || Date.now() - statSync(lockPath).mtimeMs >= every * ONE_DAY_IN_MILLISECONDS

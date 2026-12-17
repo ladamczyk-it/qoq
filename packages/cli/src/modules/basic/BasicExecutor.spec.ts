@@ -36,6 +36,10 @@ const writes: string[] = [];
 const withRawConfig = (rawConfig: QoqConfig, silent = false) =>
   new BasicExecutor({ ...dummyModulesConfig, rawConfig }, silent, true);
 
+// shortcut: `npm` left QoqConfig in Ticket 1.3; removed with the legacy check in Ticket 1.4
+const legacyNpm = (checkOutdatedEvery: number): QoqConfig =>
+  ({ npm: { checkOutdatedEvery } }) as unknown as QoqConfig;
+
 describe('BasicExecutor', () => {
   beforeEach(() => {
     writes.length = 0;
@@ -69,7 +73,7 @@ describe('BasicExecutor', () => {
     });
 
     it('should not warn for a clean config', async () => {
-      const executor = withRawConfig({ npm: { checkOutdatedEvery: 7 }, jscpd: { threshold: 5 } });
+      const executor = withRawConfig({ ...legacyNpm(7), jscpd: { threshold: 5 } });
 
       const result = await executor.run(baseOptions);
 
@@ -79,7 +83,7 @@ describe('BasicExecutor', () => {
 
     it('should warn about entries that match a tool default', async () => {
       const executor = withRawConfig({
-        npm: { checkOutdatedEvery: 1 },
+        ...legacyNpm(1),
         jscpd: { threshold: 2 },
       });
 

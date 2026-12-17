@@ -6,6 +6,8 @@ import { QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
 
+import { IModuleNpmConfig } from './types.ts';
+
 export class NpmConfigHandler extends AbstractConfigHandler {
   static readonly DEFAULT_CHECK_OUTDATED_EVERY = 1;
 
@@ -24,22 +26,22 @@ export class NpmConfigHandler extends AbstractConfigHandler {
       },
     ]);
 
-    this.modulesConfig.modules.npm = {
+    (this.modulesConfig.modules as unknown as { npm: IModuleNpmConfig }).npm = {
       checkOutdatedEvery: npmSchedule,
     };
   }
 
   getConfigFromModules(): QoqConfig {
-    const {
-      modules: { npm },
-    } = this.modulesConfig;
+    const { modules } = this.modulesConfig;
+    // shortcut: removed in Ticket 1.4
+    const { npm } = modules as unknown as { npm?: IModuleNpmConfig };
 
     if (
       npm &&
       Number(npm.checkOutdatedEvery) >= 0 &&
       Number(npm.checkOutdatedEvery) !== NpmConfigHandler.DEFAULT_CHECK_OUTDATED_EVERY
     ) {
-      this.config.npm = { ...npm };
+      (this.config as Record<string, unknown>).npm = { ...npm };
     }
 
     return super.getConfigFromModules();
@@ -48,9 +50,11 @@ export class NpmConfigHandler extends AbstractConfigHandler {
   getModulesFromConfig(): IModulesConfig {
     const { modules } = this.modulesConfig;
 
-    modules.npm = {
+    const rawNpm = (this.config as Record<string, unknown>).npm as IModuleNpmConfig | undefined;
+
+    (modules as unknown as { npm: IModuleNpmConfig }).npm = {
       checkOutdatedEvery:
-        this.config.npm?.checkOutdatedEvery ?? NpmConfigHandler.DEFAULT_CHECK_OUTDATED_EVERY,
+        rawNpm?.checkOutdatedEvery ?? NpmConfigHandler.DEFAULT_CHECK_OUTDATED_EVERY,
     };
 
     return super.getModulesFromConfig();

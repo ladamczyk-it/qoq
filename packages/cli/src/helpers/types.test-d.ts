@@ -74,3 +74,19 @@ describe('scan public types', () => {
     expectTypeOf<IScanFinding['package']>().toEqualTypeOf<string>();
   });
 });
+
+describe('QoqConfig periodic field', () => {
+  it('accepts a period and a known tool under satisfies', () => {
+    ({ periodic: { every: 7, tools: ['outdated'] } }) satisfies QoqConfig;
+  });
+
+  it('rejects the removed npm key', () => {
+    // @ts-expect-error `npm` is no longer a config key
+    ({ npm: { checkOutdatedEvery: 1 } }) satisfies QoqConfig;
+  });
+
+  it('rejects an unknown tool name', () => {
+    // @ts-expect-error 'outdatd' is not a periodic tool
+    ({ periodic: { tools: ['outdatd'] } }) satisfies QoqConfig;
+  });
+});
