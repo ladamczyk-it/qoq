@@ -52,7 +52,7 @@ test('says nothing about knip when knip found nothing', () => {
 });
 
 // @ladamczyk/outdated's schema v1 lists ok packages too; they must not reach the
-// digest, and the flags the outdated buckets never carried must.
+// digest, and flags the old npm-outdated report never carried must.
 test('reports outdated, deprecated, stale and blocked packages, skipping ok ones', () => {
   const pkg = (name, flags, extra = {}) => ({
     name,
@@ -379,4 +379,32 @@ test('a check-target report with nothing to fix prints nothing', () => {
     });
     assert.doesNotMatch(stdout, /CHECK-TARGET/, status);
   }
+});
+
+const eightFailingEngines = {
+  'check-engine-report.json': {
+    ok: false,
+    workspaces: Array.from({ length: 8 }, (_, i) => ({
+      path: `packages/w${i}`,
+      status: 'fail',
+      reason: 'incompatible',
+      conflicts: [],
+    })),
+  },
+};
+
+test('drills every failing check-engine workspace', () => {
+  const { stdout, status } = drillOf(eightFailingEngines, '--only', 'check-engine');
+  assert.equal(status, 0);
+  for (let i = 0; i < 8; i++) {
+    assert.match(stdout, new RegExp(`^check-engine fail packages/w${i} incompatible$`, 'm'));
+  }
+});
+
+test('drill rows stay advisory', () => {
+  const digest = drillOf(eightFailingEngines);
+  assert.equal(digest.status, 0);
+  assert.match(digest.stdout, /\(\+2 more workspaces\)/);
+  assert.match(digest.stdout, /^TOTAL: 0 finding\(s\)$/m);
+  assert.doesNotMatch(drillOf(eightFailingEngines, '--flat').stdout, /^check-engine /m);
 });

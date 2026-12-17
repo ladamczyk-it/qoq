@@ -406,12 +406,11 @@ if (outdatedReport && !outdatedReport.__parseError) {
 const checkEngine = read('check-engine-report.json');
 if (checkEngine && !checkEngine.__parseError) {
   const failing = (checkEngine.workspaces ?? []).filter((w) => w.status === 'fail');
+  failing.forEach((w) => add('check-engine', w.status, w.path, w.reason));
   if (failing.length) {
-    const lines = failing.slice(0, MAX).map((w) => `  ${w.path}  ${w.reason}`);
+    const lines = failing.slice(0, MAX).map((w) => `\n  ${w.path}  ${w.reason}`);
     sections.push(
-      `CHECK-ENGINE  ${failing.length} workspace(s) failing\n  advisory — never a gate finding\n${lines.join(
-        '\n'
-      )}${moreLine(failing.length, 'workspaces')}`
+      `CHECK-ENGINE  ${failing.length} workspace(s) failing\n  advisory — never a gate finding${lines.join('')}${moreLine(failing.length, 'workspaces')}`
     );
   }
 } else if (checkEngine?.__parseError) {
