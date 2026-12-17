@@ -77,6 +77,9 @@ const read = (name) => {
   }
 };
 
+// Tools whose findings never reach a gate: not counted, not in --flat.
+const ADVISORY = new Set(['outdated', 'check-engine', 'check-target']);
+
 // Collapse a list to "a, b, c (+N more)" so groups never explode the digest.
 const cap = (items, max = MAX) => {
   const list = [...new Set(items.filter(Boolean))];
@@ -398,6 +401,39 @@ if (outdatedReport && !outdatedReport.__parseError) {
   sections.push(`OUTDATED  ⚠ could not parse report: ${outdatedReport.__parseError}`);
 }
 
+// ---------- check-engine (advisory) ----------
+// @ladamczyk/check-engine's Report verbatim.
+const checkEngine = read('check-engine-report.json');
+if (checkEngine && !checkEngine.__parseError) {
+  const failing = (checkEngine.workspaces ?? []).filter((w) => w.status === 'fail');
+  if (failing.length) {
+    const lines = failing.slice(0, MAX).map((w) => `  ${w.path}  ${w.reason}`);
+    sections.push(
+      `CHECK-ENGINE  ${failing.length} workspace(s) failing\n  advisory — never a gate finding\n${lines.join(
+        '\n'
+      )}${moreLine(failing.length, 'workspaces')}`
+    );
+  }
+} else if (checkEngine?.__parseError) {
+  sections.push(`CHECK-ENGINE  ⚠ could not parse report: ${checkEngine.__parseError}`);
+}
+
+// ---------- check-target (advisory) ----------
+// @ladamczyk/check-target's result verbatim.
+const checkTarget = read('check-target-report.json');
+if (checkTarget && !checkTarget.__parseError) {
+  const { checkStatus, suggestedTarget } = checkTarget;
+  // no-tsconfig and no-browserslist mean the check was skipped, so they stay quiet like ok.
+  if (['unsafe', 'lagging'].includes(checkStatus?.status)) {
+    const suggested = suggestedTarget ? `\n  suggested ${suggestedTarget}` : '';
+    sections.push(
+      `CHECK-TARGET\n  advisory — never a gate finding\n  ${checkStatus.status}  ${checkStatus.message}${suggested}`
+    );
+  }
+} else if (checkTarget?.__parseError) {
+  sections.push(`CHECK-TARGET  ⚠ could not parse report: ${checkTarget.__parseError}`);
+}
+
 // ---------- Stylelint (optional) ----------
 // Report is written by StylelintExecutor's JS-API path: an array of
 // { source, warnings:[{ rule, severity:'error'|'warning', line, fixable }] }.
@@ -637,7 +673,7 @@ if (drill) {
   const hits = flat.filter(
     (f) =>
       (f.rule !== 'ok' || onlyRule === 'ok' || f.loc === onlyFile) &&
-      (onlyTool ? f.tool === onlyTool : f.tool !== 'outdated') &&
+      (onlyTool ? f.tool === onlyTool : !ADVISORY.has(f.tool)) &&
       (!onlyRule || f.rule === onlyRule) &&
       (!onlyFile ||
         f.loc === onlyFile ||
@@ -649,7 +685,7 @@ if (drill) {
     ...scanLines,
     ...hits.map((f) => [f.tool, f.rule, f.loc, f.msg].filter(Boolean).join(' ')),
   ];
-  const findings = hits.filter((f) => f.rule !== 'ok' && f.tool !== 'outdated').length;
+  const findings = hits.filter((f) => f.rule !== 'ok' && !ADVISORY.has(f.tool)).length;
   process.stdout.write(`${out.join('\n')}${out.length ? '\n' : ''}${findings} finding(s)\n`);
   process.exit(findings ? 1 : 0);
 }

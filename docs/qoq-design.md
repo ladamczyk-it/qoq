@@ -676,11 +676,12 @@ the usual way overrides break things at runtime with nothing failing at
 install. Scoping the override to the parent and keeping it inside the parent's
 declared range limits that, but doesn't remove it, so it stays the fallback.
 
-**Why the outdated section is advisory in the digest.** `bump` plans from
-`outdated-report.json`, but the digest prints that section as advisory: its
-rows never count toward `totalFindings` and never appear in `--flat`. A
-throttled period that expires mid-bump would otherwise show packages as new
-findings the gate has to answer for, when nothing in the change caused them.
+**Why the periodic sections are advisory in the digest.** `outdated`,
+`check-engine` and `check-target` run periodically, so their sections are
+printed as advisory: they never count toward `totalFindings` and never appear
+in `--flat`. A throttled period that expires mid-change would otherwise show
+their results as new findings the gate has to answer for, when nothing in the
+change caused them. `bump` still plans from `outdated-report.json`.
 
 **Why `npm view` only for declared ranges.** `outdated-report.json` already has
 `current`, `latestInMajor` and `latest` for every direct dependency, and the lockfile

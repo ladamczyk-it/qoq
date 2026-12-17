@@ -326,3 +326,57 @@ test('ignores the old npm report', () => {
   const out = digestOf({ [`${'npm'}-report.json`]: flagged['outdated-report.json'] });
   assert.doesNotMatch(out, /NPM|OUTDATED/);
 });
+
+const failingEngines = {
+  'check-engine-report.json': {
+    ok: false,
+    workspaces: [{ path: 'packages/a', status: 'fail', reason: 'incompatible', conflicts: [] }],
+  },
+};
+
+test('check-engine is advisory in the digest', () => {
+  const { stdout, status } = drillOf(failingEngines);
+  assert.equal(status, 0);
+  assert.match(stdout, /CHECK-ENGINE/);
+  assert.match(stdout, /packages\/a {2}incompatible/);
+  assert.match(stdout, /advisory — never a gate finding/);
+});
+
+const laggingTarget = {
+  'check-target-report.json': {
+    checkStatus: { status: 'lagging', message: 'm' },
+    suggestedTarget: 'ES2022',
+  },
+};
+
+test('check-target is advisory in the digest', () => {
+  const { stdout, status } = drillOf(laggingTarget);
+  assert.equal(status, 0);
+  assert.match(stdout, /CHECK-TARGET/);
+  assert.match(stdout, /lagging {2}m/);
+  assert.match(stdout, /suggested ES2022/);
+  assert.match(stdout, /advisory — never a gate finding/);
+});
+
+test('a passing check-engine report prints nothing', () => {
+  const { stdout } = drillOf({
+    'check-engine-report.json': { ok: true, workspaces: [{ path: '.', status: 'pass' }] },
+  });
+  assert.match(stdout, /No findings/);
+  assert.doesNotMatch(stdout, /CHECK-ENGINE/);
+});
+
+test('periodic tools stay out of --flat', () => {
+  const { stdout, status } = drillOf({ ...failingEngines, ...laggingTarget }, '--flat');
+  assert.equal(status, 0);
+  assert.doesNotMatch(stdout, /^check-(engine|target) /m);
+});
+
+test('a check-target report with nothing to fix prints nothing', () => {
+  for (const status of ['ok', 'no-tsconfig', 'no-browserslist']) {
+    const { stdout } = drillOf({
+      'check-target-report.json': { checkStatus: { status, message: 'm' } },
+    });
+    assert.doesNotMatch(stdout, /CHECK-TARGET/, status);
+  }
+});
