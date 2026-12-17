@@ -384,6 +384,18 @@ describe('execute — periodic', () => {
     );
   });
 
+  it('rejects a non-array periodic.tools', async () => {
+    await expect(
+      execute(withPeriodic({ every: 14, tools: 'outdated' }), baseOptions)
+    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
+
+    expect(exitMock).toHaveBeenCalledWith(2);
+    expect(stderrMock).toHaveBeenCalledWith(
+      expect.stringContaining('Invalid `periodic.tools`: expected an array of tool names.')
+    );
+    Object.values(executors).forEach(({ run }) => expect(run).not.toHaveBeenCalled());
+  });
+
   it('rejects a negative period', async () => {
     await expect(
       execute(withPeriodic({ every: -1, tools: [] }), baseOptions)

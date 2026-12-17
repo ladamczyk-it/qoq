@@ -251,6 +251,10 @@ const validatePeriodicRun = (
     );
   }
 
+  if (!Array.isArray(periodicTools)) {
+    failRun('Invalid `periodic.tools`: expected an array of tool names.');
+  }
+
   for (const tool of periodicTools) {
     if (!periodicNames.includes(tool)) {
       failRun(
