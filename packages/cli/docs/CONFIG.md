@@ -53,11 +53,10 @@ where:
 Periodic tools are advisory: a failure, such as an offline registry, prints a yellow `Outdated skipped: <message>` notice, writes no lock and never changes the exit code. They run on full runs only (`qoq --check`, `qoq --fix`), last, after Justify-disable and before the Selfcheck. `qoq staged` never runs them.
 
 - `--skip-outdated`, `--skip-check-engine` and `--skip-check-target` skip that tool for one run. The default command and `staged` all accept them.
-- `check-engine` and `check-target` are optional peers: install each one you enable with `npm i -D @ladamczyk/check-engine` or `npm i -D @ladamczyk/check-target`. An enabled tool whose package isn't installed fails the run with exit 2, whether or not it is due.
+- `check-engine` and `check-target` are optional peers: install each one you enable with `npm i -D @ladamczyk/check-engine` or `npm i -D @ladamczyk/check-target`. An enabled tool whose package isn't installed fails the run with exit 2, whether or not it is due, and prints the install command.
 - `check-target` needs a browserslist config in the project to say anything.
 - `qoq outdated` runs the tool now, ignoring `every` and leaving the lock untouched. Naming tools on the command line is a strict filter: `qoq eslint` never runs an enabled `outdated`.
-- The lock is `node_modules/@ladamczyk/qoq-cli/bin/.outdated-lock`, and its mtime decides when the tool is due. A reinstall wipes it, so the next full run runs the tool again.
-- An enabled tool whose package isn't installed fails the run with exit 2 and prints `npm i -D @ladamczyk/outdated`.
+- Each tool's lock is `node_modules/@ladamczyk/qoq-cli/bin/.<tool>-lock` (e.g. `.outdated-lock`), and its mtime decides when the tool is due. A reinstall wipes it, so the next full run runs the tool again.
 - The retired npm skip flag is refused with exit 2 and points to `--skip-outdated`. The old `npm` config block is flagged by the Selfcheck: use `periodic.tools` instead.
 
 # Prettier

@@ -85,7 +85,7 @@ test('reports outdated, deprecated, stale and blocked packages, skipping ok ones
   assert.doesNotMatch(out, /fine/);
 });
 
-test('says nothing about npm when every package is ok', () => {
+test('says nothing about outdated when every package is ok', () => {
   const out = digestOf({
     'outdated-report.json': { schemaVersion: 1, packages: [{ name: 'fine', flags: ['ok'] }] },
   });

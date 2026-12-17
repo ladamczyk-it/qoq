@@ -50,7 +50,7 @@ facts:
   - never pass --output
   - scan is a subcommand, not a tool name; it reads package-lock.json, needs the network, and is never part of --check
   - knip, jscpd and structurelint ignore the file list; staged runs them repo-wide
-  - periodic tools (outdated in M1) run only on full runs, at most once a period, and are advisory; staged never runs them
+  - periodic tools (outdated, check-engine, check-target) run only on full runs, at most once a period, and are advisory; staged never runs them
   - ticket forms drop knip because half the milestone does not exist yet; staged never runs periodic tools, so knip is all the ticket gate drops
 
 digest:
