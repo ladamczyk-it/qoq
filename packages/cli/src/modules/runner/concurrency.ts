@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'fs';
 import os from 'os';
 import { join } from 'path';
 
-export type TConcurrencyOption = 'auto' | 'off' | number;
+import type { TConcurrencyOption } from '../types.ts';
 
 const POSITIVE_INTEGER_TEXT = /^[1-9]\d*$/;
 

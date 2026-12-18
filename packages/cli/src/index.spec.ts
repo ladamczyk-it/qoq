@@ -69,7 +69,7 @@ describe('cli', () => {
       expect(getConfig).toHaveBeenCalledWith(['packages/*'], false);
       expect(execute).toHaveBeenCalledWith(
         dummyConfig,
-        expect.objectContaining({ fix: false, disableCache: false, concurrency: 'off' }),
+        expect.objectContaining({ fix: false, disableCache: false, concurrency: 'auto' }),
         undefined,
         undefined
       );
@@ -132,17 +132,6 @@ describe('cli', () => {
       );
     });
 
-    it('should honor an explicit --concurrency value', async () => {
-      await run('--concurrency', 'auto');
-
-      expect(execute).toHaveBeenCalledWith(
-        dummyConfig,
-        expect.objectContaining({ concurrency: 'auto' }),
-        undefined,
-        undefined
-      );
-    });
-
     it('should not force silent when CI is unset', async () => {
       vi.stubEnv('CI', undefined);
 
@@ -156,17 +145,23 @@ describe('cli', () => {
       );
     });
 
-    it('should treat CI=true as --silent', async () => {
+    it('should not imply silent from CI=true', async () => {
       vi.stubEnv('CI', 'true');
 
       await run();
 
       expect(execute).toHaveBeenCalledWith(
         dummyConfig,
-        expect.objectContaining({ silent: true }),
+        expect.objectContaining({ silent: false, ci: true }),
         undefined,
         undefined
       );
+    });
+
+    it('should create a nested report directory', async () => {
+      await run('--json', '--output', 'a/b/c');
+
+      expect(mkdirSync).toHaveBeenCalledWith('a/b/c', { recursive: true });
     });
 
     it('should skip the setup wizard when CI=true', async () => {
@@ -185,7 +180,7 @@ describe('cli', () => {
       expect(getConfig).toHaveBeenCalledWith(['packages/*'], true);
       expect(execute).toHaveBeenCalledWith(
         dummyConfig,
-        expect.objectContaining({ fix: false, disableCache: false, concurrency: 'off' }),
+        expect.objectContaining({ fix: false, disableCache: false, concurrency: 'auto' }),
         ['src/a.ts', 'src/b.ts']
       );
     });
@@ -225,18 +220,16 @@ describe('cli', () => {
       expect(mkdirSync).toHaveBeenCalledWith('out/nested', { recursive: true });
     });
 
-    it('should treat CI=true as --silent', async () => {
-      const original = process.env.CI;
-
-      process.env.CI = 'true';
+    it('should not imply silent from CI=true', async () => {
+      vi.stubEnv('CI', 'true');
 
       await run('staged', 'src/a.ts');
 
-      expect(execute).toHaveBeenCalledWith(dummyConfig, expect.objectContaining({ silent: true }), [
-        'src/a.ts',
-      ]);
-
-      process.env.CI = original;
+      expect(execute).toHaveBeenCalledWith(
+        dummyConfig,
+        expect.objectContaining({ silent: false, ci: true }),
+        ['src/a.ts']
+      );
     });
   });
 
@@ -289,6 +282,92 @@ describe('cli', () => {
 
       expect(scan).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('cli concurrency flag', () => {
+  beforeEach(() => {
+    vi.stubEnv('CI', undefined);
+    vi.mocked(getConfig).mockResolvedValue(dummyConfig as never);
+    vi.mocked(execute).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+    cli.unsetMatchedCommand();
+  });
+
+  it('should default concurrency to auto', async () => {
+    await run('--check');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ concurrency: 'auto' }),
+      undefined,
+      undefined
+    );
+  });
+
+  it.each([
+    ['3', 3],
+    ['off', 'off'],
+    ['1', 'off'],
+  ])('should pass the parsed concurrency (--concurrency %s)', async (flag, expected) => {
+    await run('--concurrency', flag);
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ concurrency: expected }),
+      undefined,
+      undefined
+    );
+  });
+
+  it.each([
+    ['3', 3],
+    ['off', 'off'],
+    ['1', 'off'],
+  ])('should pass the parsed staged concurrency (--concurrency %s)', async (flag, expected) => {
+    await run('staged', '--concurrency', flag, 'src/a.ts');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ concurrency: expected }),
+      ['src/a.ts']
+    );
+  });
+
+  it('should reject an invalid default-command concurrency before running', async () => {
+    const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+    await run('--concurrency', '0');
+
+    expect(stderrWrite).toHaveBeenCalledWith(
+      'Invalid --concurrency value: 0. Use auto, off or a positive integer.\n'
+    );
+    expect(process.exitCode).toBe(2);
+    expect(getConfig).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+
+    stderrWrite.mockRestore();
+    process.exitCode = undefined;
+  });
+
+  it('should reject an invalid staged concurrency before running', async () => {
+    const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+    await run('staged', '--concurrency', 'abc', 'src/a.ts');
+
+    expect(stderrWrite).toHaveBeenCalledWith(
+      'Invalid --concurrency value: "abc". Use auto, off or a positive integer.\n'
+    );
+    expect(process.exitCode).toBe(2);
+    expect(getConfig).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+
+    stderrWrite.mockRestore();
+    process.exitCode = undefined;
   });
 });
 

@@ -256,7 +256,7 @@ describe('EslintExecutor outcome', () => {
 
       await executor.run({
         ...baseOptions,
-        concurrency: concurrency as IExecutorOptions['concurrency'],
+        concurrency,
       });
 
       expect(getOptions()).not.toHaveProperty('concurrency');
