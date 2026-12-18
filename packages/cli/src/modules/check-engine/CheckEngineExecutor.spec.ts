@@ -98,6 +98,25 @@ describe('CheckEngineExecutor', () => {
     expect(formatHuman).not.toHaveBeenCalled();
   });
 
+  it('reports the failing workspace count', async () => {
+    const workspaces = [{ status: 'pass' }, { status: 'fail' }, { status: 'fail' }];
+    check.mockResolvedValue({ ok: false, lts: null, workspaces });
+
+    await expect(
+      new CheckEngineExecutor(config, true, true).runTool(baseOptions)
+    ).resolves.toMatchObject({ status: 'done', metric: '2 of 3 workspaces fail' });
+
+    check.mockResolvedValue({
+      ok: true,
+      lts: null,
+      workspaces: workspaces.map(() => ({ status: 'pass' })),
+    });
+
+    await expect(
+      new CheckEngineExecutor(config, true, true).runTool(baseOptions)
+    ).resolves.toMatchObject({ metric: '0 of 3 workspaces fail' });
+  });
+
   it('is in the periodic table', () => {
     expect(PERIODIC_TOOL_PACKAGES['check-engine']).toBe('@ladamczyk/check-engine');
   });

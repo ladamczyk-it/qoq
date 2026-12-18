@@ -23,7 +23,10 @@ vi.mock('@ladamczyk/qoq-utils', async (importOriginal) => ({
   isPackageInstalled: vi.fn(),
 }));
 
-vi.mock('../../helpers/skillHint.ts', () => ({ suggestSkill: vi.fn() }));
+vi.mock('../../helpers/skillHint.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../helpers/skillHint.ts')>()),
+  suggestSkill: vi.fn(),
+}));
 
 const { check, formatTable } = vi.hoisted(() => ({ check: vi.fn(), formatTable: vi.fn() }));
 
@@ -44,12 +47,17 @@ const makeExecutor = (silent: boolean): OutdatedExecutor =>
 describe('OutdatedExecutor', () => {
   let stdoutMock: ReturnType<typeof vi.spyOn>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     stdoutMock = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     vi.spyOn(console, 'time').mockImplementation(() => undefined);
     vi.spyOn(console, 'timeEnd').mockImplementation(() => undefined);
     vi.mocked(isPackageInstalled).mockReturnValue(true);
+    // `bump` must still reach the drained list, so the spy delegates to the real one.
+    const { suggestSkill: real } = await vi.importActual<
+      typeof import('../../helpers/skillHint.ts')
+    >('../../helpers/skillHint.ts');
+    vi.mocked(suggestSkill).mockImplementation(real);
     check.mockResolvedValue({ schemaVersion: 3, packages: [] });
     formatTable.mockReturnValue('TABLE\n');
   });
@@ -102,5 +110,28 @@ describe('OutdatedExecutor', () => {
     check.mockRejectedValue(new Error('offline'));
 
     await expect(makeExecutor(true).run(baseOptions)).resolves.toBe(EExitCode.OK);
+  });
+
+  it('reports the outdated count', async () => {
+    check.mockResolvedValue({
+      schemaVersion: 3,
+      packages: [
+        { name: 'a', flags: ['outdated'] },
+        { name: 'b', flags: ['outdated'] },
+        { name: 'c', flags: ['deprecated'] },
+      ],
+    });
+
+    await expect(makeExecutor(true).runTool(baseOptions)).resolves.toMatchObject({
+      status: 'done',
+      metric: '2 outdated',
+      suggestedSkills: expect.arrayContaining(['bump']),
+    });
+
+    check.mockResolvedValue({ schemaVersion: 3, packages: [{ name: 'a', flags: ['ok'] }] });
+
+    await expect(makeExecutor(true).runTool(baseOptions)).resolves.toMatchObject({
+      metric: '0 outdated',
+    });
   });
 });

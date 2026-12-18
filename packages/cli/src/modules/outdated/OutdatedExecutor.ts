@@ -18,6 +18,10 @@ export class OutdatedExecutor extends AbstractPeriodicExecutor {
     const { check, formatTable } = await import('@ladamczyk/outdated');
     const result = await check();
 
+    this.reportMetric(
+      `${result.packages.filter(({ flags }) => flags.includes('outdated')).length} outdated`
+    );
+
     if (
       result.packages.some(
         ({ flags }) => flags.includes('outdated') || flags.includes('deprecated')
