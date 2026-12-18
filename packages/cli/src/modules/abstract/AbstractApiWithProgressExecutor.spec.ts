@@ -8,6 +8,8 @@ import { IExecutorOptions } from '../types.ts';
 import { AbstractApiWithProgressExecutor } from './AbstractApiWithProgressExecutor.ts';
 
 class TestProgressExecutor extends AbstractApiWithProgressExecutor {
+  progressFile = 'a.ts';
+
   publicShowProgress(options: IExecutorOptions): boolean {
     return this.showProgress(options);
   }
@@ -33,9 +35,17 @@ class TestProgressExecutor extends AbstractApiWithProgressExecutor {
   }
 
   protected execute(): Promise<string | EExitCode> {
+    this.printProgress(this.progressFile);
+    this.finishProgress(true);
+
     return Promise.resolve(EExitCode.OK);
   }
 }
+
+// Drops colour codes only. picocolors adds them when CI is set; \x1b[K is a line clear and stays.
+// @todo the colour codes are the control characters this helper exists to see through
+// eslint-disable-next-line no-control-regex
+const withoutColour = (written: string): string => written.replace(/\x1b\[\d+m/g, '');
 
 const baseOptions: IExecutorOptions = {
   output: 'out',
@@ -126,6 +136,57 @@ describe('AbstractApiWithProgressExecutor', () => {
       executor.publicClearProgress();
 
       expect(stdoutWrite).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('runTool with a reporter', () => {
+    const written = (): string =>
+      (stdoutWrite.mock.calls as [string][]).map(([text]) => text).join('');
+
+    it('should route progress to the reporter', async () => {
+      setTty(true);
+      const onProgress = vi.fn();
+      const executor = new TestProgressExecutor(dummyModulesConfig, false);
+      executor.progressFile = 'Processing: a.ts';
+
+      await executor.runTool(baseOptions, [], { onProgress });
+
+      expect(onProgress).toHaveBeenCalledWith('Processing: a.ts');
+      expect(written()).not.toContain('\r\x1b[K');
+      expect(written()).not.toContain('done.');
+    });
+
+    it('should keep terminal progress without a reporter', async () => {
+      setTty(true);
+      const executor = new TestProgressExecutor(dummyModulesConfig, false);
+
+      await executor.runTool(baseOptions);
+
+      const text = withoutColour(written());
+      expect(text).toContain('\r\x1b[KProcessing: a.ts');
+      expect(text).toContain('✔ Apitool done.\n');
+    });
+
+    it('should keep terminal progress when the reporter has no onProgress', async () => {
+      setTty(true);
+      const executor = new TestProgressExecutor(dummyModulesConfig, false);
+
+      await executor.runTool(baseOptions, [], {});
+
+      expect(withoutColour(written())).toContain('\r\x1b[KProcessing: a.ts');
+    });
+
+    it('should drop the reporter after the run', async () => {
+      setTty(true);
+      const executor = new TestProgressExecutor(dummyModulesConfig, false);
+      await executor.runTool(baseOptions, [], { onProgress: vi.fn() });
+      const writtenDuringRun = written();
+
+      executor.publicPrintProgress('a.ts');
+
+      expect(withoutColour(written().slice(writtenDuringRun.length))).toBe(
+        '\r\x1b[KProcessing: a.ts'
+      );
     });
   });
 

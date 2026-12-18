@@ -29,7 +29,15 @@ export abstract class AbstractApiWithProgressExecutor<
     return !this.silent && !options.json;
   }
 
+  // Inside a worker stdout is captured into the tool's log and an interactive view owns
+  // the screen, so a reporter takes progress instead of the terminal.
   protected printProgress(file: string): void {
+    if (this.reporter?.onProgress) {
+      this.reporter.onProgress(file);
+
+      return;
+    }
+
     const text = `${c.cyan('Processing:')} ${c.green(file)}`;
 
     process.stdout.write(process.stdout.isTTY ? `${clearLine}${text}` : `${text}\n`);
@@ -39,6 +47,10 @@ export abstract class AbstractApiWithProgressExecutor<
   // — for tools (Prettier) that always print their own final summary
   // regardless of outcome.
   protected clearProgress(): void {
+    if (this.reporter?.onProgress) {
+      return;
+    }
+
     if (process.stdout.isTTY) {
       process.stdout.write(clearLine);
     }
@@ -47,6 +59,10 @@ export abstract class AbstractApiWithProgressExecutor<
   // Clears the progress line and, on success, prints a generic "done" line —
   // for tools (ESLint, Stylelint) that otherwise print nothing when clean.
   protected finishProgress(success: boolean): void {
+    if (this.reporter?.onProgress) {
+      return;
+    }
+
     this.clearProgress();
 
     if (success) {

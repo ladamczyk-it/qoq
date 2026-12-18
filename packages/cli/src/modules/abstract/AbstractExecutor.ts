@@ -27,6 +27,7 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
   protected modulesConfig: IModulesConfig;
   protected silent: boolean;
   protected hideTimer: boolean;
+  protected reporter: IExecutorReporter | undefined;
   private metric: string | undefined;
 
   constructor(modulesConfig: IModulesConfig, silent: boolean = false, hideTimer: boolean = false) {
@@ -70,6 +71,7 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
     });
 
     this.metric = undefined;
+    this.reporter = reporter;
     drainSuggestedSkills();
 
     if (framed) {
@@ -104,6 +106,8 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
 
       return outcome('crashed', { reason: describeValue(error) });
     } finally {
+      this.reporter = undefined;
+
       if (framed && !this.hideTimer) {
         process.stdout.write(
           `${c.italic(c.gray(consoleTimeName))} ${formatExecutionTime(performance.now() - startTime)}\n`
