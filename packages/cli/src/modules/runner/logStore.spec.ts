@@ -100,6 +100,29 @@ describe('logStore', () => {
     expect(readLastRun(dir)).toBeNull();
   });
 
+  it('should read back the last run', () => {
+    const metadata: ILastRunMetadata = {
+      timestamp: '2026-12-18T10:00:00.000Z',
+      exitCode: EExitCode.ERROR,
+      wallDurationMs: 2100,
+      sumToolDurationMs: 1900,
+      tools: [
+        {
+          tool: 'knip',
+          displayName: 'Knip',
+          status: 'findings',
+          durationMs: 1900,
+          metric: '2 findings',
+          hasLog: true,
+        },
+      ],
+    };
+
+    createLogStore(dir).write(metadata);
+
+    expect(readLastRun(dir)).toStrictEqual(metadata);
+  });
+
   it("should read a tool's log", () => {
     writeFileSync(join(dir, 'eslint.log'), 'lint output');
 

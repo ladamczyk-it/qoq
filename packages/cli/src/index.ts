@@ -6,10 +6,13 @@ import { relative } from 'path';
 import { readPackage } from '@npmcli/package-json/lib/read-package';
 import cac from 'cac';
 
+import { formatExecutionTime } from './helpers/common.ts';
 import { PACKAGE_JSON_PATH } from './helpers/constants.ts';
 import { resolveCliRelativePath, toPosix } from './helpers/paths.ts';
 import { getConfig, initConfig, execute, loadUserConfig, scan } from './modules/index.ts';
 import { parseConcurrencyOption } from './modules/runner/concurrency.ts';
+import { readLastRun, readToolLog } from './modules/runner/logStore.ts';
+import { TOOL_NAMES } from './modules/runner/toolRegistry.ts';
 import { IExecuteOptions, IExecuteStagedOptions, TConcurrencyOption } from './modules/types.ts';
 
 import type { Command } from 'cac';
@@ -217,6 +220,45 @@ cli
   .option('--json', 'JSON output, the only format')
   .action(async () => {
     process.stdout.write(`${JSON.stringify(await loadUserConfig())}\n`);
+  });
+
+cli
+  .command('logs [tool]', "Print a tool's output from the last run, or list the logs")
+  .action((tool?: string) => {
+    if (tool === undefined) {
+      const lastRun = readLastRun();
+
+      if (lastRun === null) {
+        process.stdout.write('No logs found. Run qoq first.\n');
+
+        return;
+      }
+      const toolLines = lastRun.tools
+        .filter((entry) => entry.hasLog)
+        .map((entry) => {
+          const detail = [entry.status, entry.metric ?? entry.reason].filter(Boolean).join(' ');
+
+          return `${entry.displayName} — ${detail} (${formatExecutionTime(entry.durationMs)})\n`;
+        });
+
+      process.stdout.write(
+        [
+          `Last run: ${lastRun.timestamp} · ${formatExecutionTime(lastRun.wallDurationMs)} · exit code ${lastRun.exitCode}\n`,
+          ...toolLines,
+        ].join('')
+      );
+
+      return;
+    }
+    const log = readToolLog(tool);
+
+    if (log === null) {
+      process.stderr.write(`No log for "${tool}". Known tools: ${TOOL_NAMES.join(', ')}.\n`);
+      process.exitCode = 1;
+
+      return;
+    }
+    process.stdout.write(log);
   });
 
 cli.help();

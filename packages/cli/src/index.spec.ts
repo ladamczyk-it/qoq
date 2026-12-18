@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { camelFlags, cli } from './index.ts';
 import { execute, getConfig, initConfig, loadUserConfig, scan } from './modules/index.ts';
+import { readLastRun, readToolLog } from './modules/runner/logStore.ts';
+
+import type { MockInstance } from 'vitest';
 
 vi.mock('@npmcli/package-json/lib/read-package', () => ({
   readPackage: vi.fn().mockResolvedValue({ workspaces: ['packages/*'] }),
@@ -28,6 +31,11 @@ vi.mock('./modules/index.ts', () => ({
   execute: vi.fn(),
   loadUserConfig: vi.fn(),
   scan: vi.fn(),
+}));
+
+vi.mock('./modules/runner/logStore.ts', () => ({
+  readLastRun: vi.fn(),
+  readToolLog: vi.fn(),
 }));
 
 const run = async (...argv: string[]): Promise<void> => {
@@ -495,5 +503,111 @@ describe('--config-hints', () => {
     });
 
     expect(args).toStrictEqual(['a.ts']);
+  });
+});
+
+describe('logs command', () => {
+  let stdout: MockInstance<typeof process.stdout.write>;
+  let stderr: MockInstance<typeof process.stderr.write>;
+
+  beforeEach(() => {
+    stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    cli.unsetMatchedCommand();
+  });
+
+  it("should print a tool's log", async () => {
+    vi.mocked(readToolLog).mockReturnValue('out\n');
+
+    await run('logs', 'eslint');
+
+    expect(readToolLog).toHaveBeenCalledExactlyOnceWith('eslint');
+    expect(stdout).toHaveBeenCalledExactlyOnceWith('out\n');
+    expect(stderr).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should refuse an unknown tool', async () => {
+    vi.mocked(readToolLog).mockReturnValue(null);
+
+    await run('logs', '../../package.json');
+
+    expect(readToolLog).toHaveBeenCalledExactlyOnceWith('../../package.json');
+    expect(stderr).toHaveBeenCalledExactlyOnceWith(
+      'No log for "../../package.json". Known tools: knip, prettier, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable, outdated, check-engine, check-target.\n'
+    );
+    expect(stdout).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("should list the last run's logs", async () => {
+    vi.mocked(readLastRun).mockReturnValue({
+      timestamp: '2026-12-18T10:00:00.000Z',
+      exitCode: 1,
+      wallDurationMs: 2100,
+      sumToolDurationMs: 3100,
+      tools: [
+        {
+          tool: 'eslint',
+          displayName: 'ESLint',
+          status: 'done',
+          durationMs: 1200,
+          metric: '0 findings',
+          hasLog: true,
+        },
+        {
+          tool: 'prettier',
+          displayName: 'Prettier',
+          status: 'skipped',
+          durationMs: 0,
+          reason: '--skip-prettier',
+          hasLog: false,
+        },
+        { tool: 'knip', displayName: 'Knip', status: 'findings', durationMs: 1900, hasLog: true },
+      ],
+    });
+
+    await run('logs');
+
+    expect(stdout).toHaveBeenCalledExactlyOnceWith(
+      'Last run: 2026-12-18T10:00:00.000Z · 2.1s · exit code 1\nESLint — done 0 findings (1.2s)\nKnip — findings (1.9s)\n'
+    );
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should say when there are no logs', async () => {
+    vi.mocked(readLastRun).mockReturnValue(null);
+
+    await run('logs');
+
+    expect(stdout).toHaveBeenCalledExactlyOnceWith('No logs found. Run qoq first.\n');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should print an empty log as nothing added', async () => {
+    vi.mocked(readToolLog).mockReturnValue('');
+
+    await run('logs', 'knip');
+
+    expect(stdout).toHaveBeenCalledExactlyOnceWith('');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should register logs without running tools', async () => {
+    vi.mocked(readLastRun).mockReturnValue(null);
+    vi.mocked(readToolLog).mockReturnValue('out\n');
+
+    await run('logs');
+    await run('logs', 'eslint');
+
+    expect(cli.commands.map((command) => command.name)).toContain('logs');
+    expect(getConfig).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
   });
 });
