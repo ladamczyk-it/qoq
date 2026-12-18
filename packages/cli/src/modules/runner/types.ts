@@ -14,7 +14,7 @@ export type TToolName =
   | 'justify-disable'
   | TPeriodicToolName;
 
-type TToolStatus = 'done' | 'findings' | 'crashed' | 'skipped';
+export type TToolStatus = 'done' | 'findings' | 'crashed' | 'skipped';
 
 export interface IToolOutcome {
   status: TToolStatus;
