@@ -227,12 +227,16 @@ describe('JscpdExecutor', () => {
       });
       const executor = new JscpdExecutor(configWithJscpd, true, true);
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
       expect(stderrWrite).toHaveBeenCalledWith(
         expect.stringContaining('jscpd: Error: path does not exist: src')
       );
-      expect(exit).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome).toMatchObject({
+        status: 'crashed',
+        reason: 'Error: Error: path does not exist: src',
+      });
+      expect(exit).not.toHaveBeenCalled();
     });
 
     it('should print why when there is no jscpd binary for this platform', async () => {
@@ -243,12 +247,30 @@ describe('JscpdExecutor', () => {
       });
       const executor = new JscpdExecutor(configWithJscpd, true, true);
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
       expect(stderrWrite).toHaveBeenCalledWith(
         expect.stringContaining('jscpd: no prebuilt binary for this platform')
       );
-      expect(exit).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome).toMatchObject({
+        status: 'crashed',
+        reason: 'Error: no prebuilt binary for this platform',
+      });
+      expect(exit).not.toHaveBeenCalled();
+    });
+
+    it('skips with a reason when not configured', async () => {
+      const outcome = await new JscpdExecutor(dummyModulesConfig, true, true).runTool(baseOptions);
+
+      expect(outcome).toMatchObject({ status: 'skipped', reason: 'not configured' });
+    });
+
+    it('reports the duplication percentage', async () => {
+      jscpdReports(2.1);
+
+      const outcome = await new JscpdExecutor(configWithJscpd, true, true).runTool(baseOptions);
+
+      expect(outcome.metric).toBe('2.1% dup');
     });
   });
 });

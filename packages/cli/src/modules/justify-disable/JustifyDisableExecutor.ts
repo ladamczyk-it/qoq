@@ -1,7 +1,6 @@
 import { rmSync } from 'fs';
 
 import { EExitCode } from '@ladamczyk/qoq-utils';
-import c from 'picocolors';
 
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
@@ -28,21 +27,16 @@ export class JustifyDisableExecutor extends AbstractApiExecutor<string[]> {
     const { justifyDisable } = this.modulesConfig.modules;
 
     if (!justifyDisable) {
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('not configured');
     }
 
     const severity = justifyDisable.severity ?? JustifyDisableExecutor.DEFAULT_SEVERITY;
 
     // Without this the package would complain about `missingReason`, a key the user never wrote.
     if (!SEVERITIES.includes(severity)) {
-      process.stderr.write(
-        c.red(
-          `Invalid \`justifyDisable.severity\`: ${JSON.stringify(severity)}. Allowed values: ${SEVERITIES.join(', ')}.\n`
-        )
+      return this.failWithCrash(
+        `Invalid \`justifyDisable.severity\`: ${JSON.stringify(severity)}. Allowed values: ${SEVERITIES.join(', ')}.`
       );
-      process.exit(EExitCode.EXCEPTION);
-
-      throw new TerminateExecutorGracefully();
     }
 
     if (severity === 'off') {
@@ -51,7 +45,7 @@ export class JustifyDisableExecutor extends AbstractApiExecutor<string[]> {
         rmSync(`${options.output}/justify-disable-report.json`, { force: true });
       }
 
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('disabled');
     }
 
     return Promise.resolve(files);
@@ -103,15 +97,13 @@ export class JustifyDisableExecutor extends AbstractApiExecutor<string[]> {
       });
     } catch (error) {
       if (gitFailed) {
-        process.stderr.write(c.yellow('justify-disable needs a git repository; skipping.\n'));
-
-        return EExitCode.OK;
+        throw new TerminateExecutorGracefully('needs a git repository');
       }
 
-      process.stderr.write(c.red(`${error instanceof Error ? error.message : String(error)}\n`));
-
-      return process.exit(EExitCode.EXCEPTION);
+      return this.failWithCrash(error instanceof Error ? error.message : String(error));
     }
+
+    this.reportMetric(`${result.violations.length} unjustified`);
 
     if (options.json) {
       this.writeReport(result, options.output);

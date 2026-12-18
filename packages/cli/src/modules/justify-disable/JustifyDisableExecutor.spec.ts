@@ -96,14 +96,14 @@ describe('JustifyDisableExecutor', () => {
       expect(lint).not.toHaveBeenCalled();
     });
 
-    it('should reject an unknown severity naming the config key', async () => {
+    it('crashes on an invalid severity', async () => {
       const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
-      const stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 
-      await build(withSeverity('warning')).run(baseOptions);
+      const outcome = await build(withSeverity('loud')).runTool(baseOptions);
 
-      expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('justifyDisable.severity'));
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
+      expect(outcome.reason).toContain('Invalid `justifyDisable.severity`: "loud"');
+      expect(exitMock).not.toHaveBeenCalled();
       expect(lint).not.toHaveBeenCalled();
     });
 
@@ -177,31 +177,50 @@ describe('JustifyDisableExecutor', () => {
       expect(stdoutMock).toHaveBeenCalledWith('formatted\n');
     });
 
-    it('should warn and return OK when git is unavailable', async () => {
+    it('skips outside a git repository', async () => {
       const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
-      const stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
       gitProvider.mockRejectedValue(new Error('not a git repository'));
       lint.mockImplementation(({ config }: { config: { provider: TFileProvider } }) =>
         config.provider({ paths: [] })
       );
 
-      const result = await build(withSeverity('error')).run(baseOptions);
+      const outcome = await build(withSeverity('error')).runTool(baseOptions);
 
-      expect(result).toBe(EExitCode.OK);
+      expect(outcome).toMatchObject({ status: 'skipped', reason: 'needs a git repository' });
       expect(exitMock).not.toHaveBeenCalled();
-      expect(stderrMock).toHaveBeenCalledTimes(1);
-      expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('git'));
     });
 
-    it('should print the error and exit with an exception when lint rejects otherwise', async () => {
+    it('crashes on other lint errors', async () => {
       const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
-      const stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-      lint.mockRejectedValue(new Error('boom'));
+      lint.mockRejectedValue(new Error('bad'));
 
-      await build(withSeverity('error')).run(baseOptions);
+      const outcome = await build(withSeverity('error')).runTool(baseOptions);
 
-      expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('boom'));
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome).toMatchObject({ status: 'crashed', reason: 'bad' });
+      expect(exitMock).not.toHaveBeenCalled();
+    });
+
+    it('skips with a reason when not configured', async () => {
+      const outcome = await build(dummyModulesConfig).runTool(baseOptions);
+
+      expect(outcome).toMatchObject({ status: 'skipped', reason: 'not configured' });
+    });
+
+    it('skips as disabled and removes the stale report', async () => {
+      const outcome = await build(withSeverity('off')).runTool({ ...baseOptions, json: 'true' });
+
+      expect(outcome).toMatchObject({ status: 'skipped', reason: 'disabled' });
+      expect(rmSync).toHaveBeenCalledWith('report-out/justify-disable-report.json', {
+        force: true,
+      });
+    });
+
+    it('reports the violation count', async () => {
+      lint.mockResolvedValue({ passed: false, scanned: 3, violations: [{}, {}, {}] });
+
+      const outcome = await build(withSeverity('error')).runTool(baseOptions);
+
+      expect(outcome.metric).toBe('3 unjustified');
     });
 
     it('should not lint on warmup', async () => {

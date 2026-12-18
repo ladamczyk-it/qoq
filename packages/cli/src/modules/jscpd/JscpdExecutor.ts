@@ -47,7 +47,7 @@ export class JscpdExecutor extends AbstractApiExecutor {
 
   protected prepare(): Promise<void> {
     if (!this.modulesConfig.modules.jscpd) {
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('not configured');
     }
 
     return Promise.resolve();
@@ -110,6 +110,7 @@ export class JscpdExecutor extends AbstractApiExecutor {
       }
 
       const { percentage } = report.statistics.total;
+      this.reportMetric(`${percentage}% dup`);
       const exceeded = percentage > threshold;
 
       if (exceeded && !this.silent) {
