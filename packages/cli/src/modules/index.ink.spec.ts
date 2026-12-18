@@ -94,6 +94,7 @@ const config: IModulesConfig = {
 
 let stdoutWrite: MockInstance<typeof process.stdout.write>;
 const originalIsTTY = process.stdout.isTTY;
+const originalStdinIsTTY = process.stdin.isTTY;
 const originalCI = process.env.CI;
 
 const mountedOptions = (): TInkArgs => ink.create.mock.calls[0]![0];
@@ -102,6 +103,7 @@ beforeEach(() => {
   stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
   vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
   process.stdout.isTTY = true;
+  process.stdin.isTTY = true;
   process.exitCode = undefined;
   ink.create.mockReset().mockResolvedValue(ink.reporter);
   for (const fn of Object.values(ink.reporter)) {
@@ -118,6 +120,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   process.stdout.isTTY = originalIsTTY;
+  process.stdin.isTTY = originalStdinIsTTY;
   process.exitCode = undefined;
   if (originalCI === undefined) {
     delete process.env.CI;
@@ -172,6 +175,20 @@ describe('execute — interactive run', () => {
 
     expect(ink.create).not.toHaveBeenCalled();
     expect(ink.loaded).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['should report plainly when stdin is not a TTY', true, false],
+    ['should report plainly when stdout is not a TTY', false, true],
+  ])('%s', async (_title, stdoutIsTTY, stdinIsTTY) => {
+    process.stdout.isTTY = stdoutIsTTY;
+    process.stdin.isTTY = stdinIsTTY;
+
+    await execute(config, baseOptions);
+
+    expect(ink.create).not.toHaveBeenCalled();
+    expect(createPlainReporter).toHaveBeenCalledOnce();
+    expect(stdoutWrite).toHaveBeenCalled();
   });
 
   // Jobs settle only once the pool closes, as terminated workers' do.

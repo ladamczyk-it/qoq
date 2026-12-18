@@ -410,7 +410,7 @@ export const execute = async (
   }
 
   const names = getToolDisplayNames(modulesConfig);
-  const mode = selectRunMode(options, files, !!process.stdout.isTTY);
+  const mode = selectRunMode(options, files, !!process.stdout.isTTY && !!process.stdin.isTTY);
   const isSilent = mode === 'silent';
   const inkSession =
     mode === 'ink' ? await mountInk(modulesConfig, options, names, files, tools) : undefined;

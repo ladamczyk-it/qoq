@@ -123,11 +123,13 @@ const resetRun = () => {
 };
 
 const originalIsTTY = process.stdout.isTTY;
+const originalStdinIsTTY = process.stdin.isTTY;
 
 const setUpRun = () => {
   vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
   vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
   process.stdout.isTTY = false;
+  process.stdin.isTTY = false;
   resetRun();
   process.exitCode = undefined;
   vi.mocked(suggestSkill).mockClear();
@@ -137,6 +139,7 @@ const setUpRun = () => {
 const tearDownRun = () => {
   vi.restoreAllMocks();
   process.stdout.isTTY = originalIsTTY;
+  process.stdin.isTTY = originalStdinIsTTY;
   process.exitCode = undefined;
 };
 
@@ -254,6 +257,7 @@ describe('execute — pool', () => {
     ['should report plainly on a TTY under CI', true, true],
   ])('%s', async (_title, isTTY, ci) => {
     process.stdout.isTTY = isTTY;
+    process.stdin.isTTY = isTTY;
     outcomes.eslint = done({ durationMs: 2000 });
 
     await execute(configWithLinters, { ...baseOptions, ci });

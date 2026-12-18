@@ -35,7 +35,7 @@ Add `"postinstall": "qoq --warmup"` to the consumer's `package.json` so IDEs get
 
 ## Interactive view
 
-A check run shows one row per tool when stdout is a TTY and the run is not in CI, not `staged`, and not `--json`, `--silent` or `--warmup`. With `--json`, `--silent` or `--warmup`, nothing prints except `<Name> crashed: <reason>` on stderr; a piped, CI or `staged` run prints plain rows.
+A check run shows one row per tool when stdin and stdout are both TTYs and the run is not in CI, not `staged`, and not `--json`, `--silent` or `--warmup`. With `--json`, `--silent` or `--warmup`, nothing prints except `<Name> crashed: <reason>` on stderr; a piped, CI or `staged` run prints plain rows.
 
 - `↑`/`↓` move the focus.
 - `Enter` or `Space` opens the focused row. `1`–`9` toggle the row with that number; a row past 9 has no number, so reach it with the arrows.
