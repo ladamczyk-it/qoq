@@ -110,7 +110,7 @@ export class JscpdExecutor extends AbstractApiExecutor {
       }
 
       const { percentage } = report.statistics.total;
-      this.reportMetric(`${percentage}% dup`);
+      this.reportMetric(`${Math.round(percentage * 100) / 100}% dup`);
       const exceeded = percentage > threshold;
 
       if (exceeded && !this.silent) {

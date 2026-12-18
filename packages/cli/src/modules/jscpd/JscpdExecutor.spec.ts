@@ -271,6 +271,26 @@ describe('JscpdExecutor', () => {
       const outcome = await new JscpdExecutor(configWithJscpd, true, true).runTool(baseOptions);
 
       expect(outcome.metric).toBe('2.1% dup');
+
+      jscpdReports(0.6850200336047564);
+
+      const rounded = await new JscpdExecutor(configWithJscpd, true, true).runTool(baseOptions);
+
+      expect(rounded.metric).toBe('0.69% dup');
+
+      jscpdReports(0);
+
+      const zero = await new JscpdExecutor(configWithJscpd, true, true).runTool(baseOptions);
+
+      expect(zero.metric).toBe('0% dup');
+    });
+
+    it('compares the exact percentage with the threshold', async () => {
+      jscpdReports(5.004);
+
+      const outcome = await new JscpdExecutor(configWithJscpd, true, true).runTool(baseOptions);
+
+      expect(outcome).toMatchObject({ status: 'findings', metric: '5% dup' });
     });
   });
 });

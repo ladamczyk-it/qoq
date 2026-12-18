@@ -41,7 +41,7 @@ export const TOOL_SKIP_OPTIONS: Record<
   'check-target': 'skipCheckTarget',
 };
 
-export type TPreSkipReason = 'skipped by flag' | 'not selected' | 'not configured';
+type TPreSkipReason = 'skipped by flag' | 'not selected' | 'not configured';
 export type TToolSelection = 'run' | 'no row' | TPreSkipReason;
 
 export const selectTool = (
