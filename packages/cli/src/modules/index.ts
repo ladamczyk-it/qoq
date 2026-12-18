@@ -21,8 +21,13 @@ import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
 import { PeriodicConfigHandler } from './periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
 import { PrettierConfigHandler } from './prettier/PrettierConfigHandler.ts';
-import { formatRunFooter, formatRunSummary, getRunExitCode } from './runner/summary.ts';
+import { resolvePoolSize } from './runner/concurrency.ts';
+import { buildToolDag, runDag } from './runner/dagScheduler.ts';
+import { createPlainReporter, createSilentReporter } from './runner/plainReporter.ts';
+import { getRunExitCode } from './runner/summary.ts';
 import { createExecutor, selectTool, TOOL_NAMES } from './runner/toolRegistry.ts';
+import { selectRunMode } from './runner/types.ts';
+import { WorkerPool } from './runner/workerPool.ts';
 import { ScanExecutor } from './scan/ScanExecutor.ts';
 import { SkillslintConfigHandler } from './skillslint/SkillslintConfigHandler.ts';
 import { StructurelintConfigHandler } from './structurelint/StructurelintConfigHandler.ts';
@@ -30,7 +35,7 @@ import { StylelintConfigHandler } from './stylelint/StylelintConfigHandler.ts';
 import { IExecutorOptions, IModulesConfig } from './types.ts';
 
 import type { IRunSummaryEntry } from './runner/summary.ts';
-import type { TToolName } from './runner/types.ts';
+import type { IRunReporter, IToolOutcome, TToolName } from './runner/types.ts';
 
 const moduleName = 'qoq';
 const searchPlaces = [
@@ -250,13 +255,61 @@ const suggestFromEntries = (entries: IRunSummaryEntry[]): void => {
   }
 };
 
+// Tools run in workers; the executors built here only tell the reporters their display names.
+const getToolDisplayNames = (modulesConfig: IModulesConfig): Record<TToolName, string> =>
+  Object.fromEntries(
+    TOOL_NAMES.map((tool) => [
+      tool,
+      createExecutor(tool, modulesConfig, { silent: true, ignoreLock: false }).getName(),
+    ])
+  ) as Record<TToolName, string>;
+
+const runToolsInPool = async (
+  modulesConfig: IModulesConfig,
+  options: IExecutorOptions,
+  reporter: IRunReporter,
+  files?: string[],
+  tools?: string[]
+): Promise<Partial<Record<TToolName, IToolOutcome>>> => {
+  const preSkipped: Partial<Record<TToolName, string>> = {};
+  const nodes = buildToolDag(options).filter(({ tool }) => {
+    const selection = selectTool(tool, modulesConfig, options, files, tools);
+
+    if (selection !== 'run' && selection !== 'no row') {
+      preSkipped[tool] = selection;
+    }
+
+    return selection !== 'no row';
+  });
+  const poolSize = resolvePoolSize(options.concurrency);
+  const { workspaces } = modulesConfig;
+  const pool = new WorkerPool({ size: poolSize, ...(workspaces && { workspaces }) });
+
+  try {
+    return await runDag({
+      nodes,
+      preSkipped,
+      poolSize,
+      runner: pool.run,
+      request: { options, ...(files && { files }), ...(tools && { namedTools: tools }) },
+      events: {
+        onStart: (tool) => reporter.onToolStart(tool),
+        onOutput: (tool, stream, chunk) => reporter.onToolOutput(tool, stream, chunk),
+        onProgress: (tool, detail) => reporter.onToolProgress(tool, detail),
+        onFinish: (tool, outcome) => reporter.onToolFinish(tool, outcome),
+      },
+    });
+  } finally {
+    await pool.close();
+  }
+};
+
 export const execute = async (
   modulesConfig: IModulesConfig,
   options: IExecutorOptions,
   files?: string[],
   tools?: string[]
 ): Promise<void> => {
-  const hideMessages = !!options.silent || !!options.warmup;
   const startTime = performance.now();
 
   // --warmup is the IDE/postinstall shortcut, not a user-driven run.
@@ -273,51 +326,37 @@ export const execute = async (
     return;
   }
 
-  const entries: IRunSummaryEntry[] = [];
+  const names = getToolDisplayNames(modulesConfig);
+  const isSilent = selectRunMode(options, files, !!process.stdout.isTTY) === 'silent';
+  const reporter = isSilent
+    ? createSilentReporter((text) => process.stderr.write(text), names)
+    : createPlainReporter((text) => process.stdout.write(text), names);
 
-  for (const tool of TOOL_NAMES) {
-    const selection = selectTool(tool, modulesConfig, options, files, tools);
+  const outcomes = await runToolsInPool(modulesConfig, options, reporter, files, tools);
+  const entries = TOOL_NAMES.flatMap((tool): IRunSummaryEntry[] => {
+    const outcome = outcomes[tool];
 
-    if (selection === 'no row') {
-      continue;
-    }
-
-    const executor = createExecutor(tool, modulesConfig, {
-      silent: hideMessages,
-      ignoreLock: !!tools?.includes(tool),
-    });
-
-    entries.push({
-      name: executor.getName(),
-      outcome:
-        selection === 'run'
-          ? await executor.runTool(options, files)
-          : { status: 'skipped', reason: selection, durationMs: 0, suggestedSkills: [] },
-    });
-  }
+    return outcome ? [{ name: names[tool], outcome }] : [];
+  });
 
   // Not a tool: the self-check runs after everything it reports on, and hands its warnings to the summary.
-  const basicExecutor = new BasicExecutor(modulesConfig, hideMessages);
+  const basicExecutor = new BasicExecutor(modulesConfig, isSilent);
 
   await basicExecutor.runTool(options, files, {});
 
-  const outcomes = entries.map(({ outcome }) => outcome);
   suggestFromEntries(entries);
 
-  if (!hideMessages) {
-    process.stdout.write(
-      formatRunSummary({ entries, selfcheckWarnings: basicExecutor.getWarnings() })
-    );
+  await reporter.finish(
+    { entries, selfcheckWarnings: basicExecutor.getWarnings() },
+    performance.now() - startTime
+  );
 
-    // `staged` (files) runs as a hook, where nobody reads a pitch.
-    if (!files && shouldShowSkillHint(modulesConfig.hints)) {
-      printSkillHint();
-    }
-
-    process.stdout.write(formatRunFooter(performance.now() - startTime));
+  // `staged` (files) runs as a hook, where nobody reads a pitch.
+  if (!isSilent && !files && shouldShowSkillHint(modulesConfig.hints)) {
+    printSkillHint();
   }
 
-  const code = getRunExitCode(outcomes);
+  const code = getRunExitCode(entries.map(({ outcome }) => outcome));
 
   if (code !== EExitCode.OK) {
     process.exitCode = code;
