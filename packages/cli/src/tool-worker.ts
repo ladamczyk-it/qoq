@@ -11,7 +11,7 @@ if (port) {
   const modulesConfig = await loadModulesConfig((workerData as IWorkerInitData).workspaces);
 
   port.postMessage({ type: 'ready' });
-  port.on('message', (m: TMainToWorkerMessage) => {
-    void runJob(m, modulesConfig, (out) => port.postMessage(out));
+  port.on('message', (message: TMainToWorkerMessage) => {
+    void runJob(message, modulesConfig, (outgoing) => port.postMessage(outgoing));
   });
 }

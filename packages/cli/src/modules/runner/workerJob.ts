@@ -10,7 +10,7 @@ const PROGRESS_INTERVAL_MS = 50;
 export const runJob = async (
   message: TMainToWorkerMessage,
   modulesConfig: IModulesConfig,
-  post: (m: TWorkerToMainMessage) => void,
+  post: (outgoing: TWorkerToMainMessage) => void,
   now = () => Date.now()
 ): Promise<void> => {
   const { jobId } = message;

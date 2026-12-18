@@ -45,7 +45,7 @@ export class WorkerPool {
   private isClosed = false;
 
   constructor(
-    private readonly opts: {
+    private readonly options: {
       size: number;
       workspaces?: string[];
       workerUrl?: URL;
@@ -96,7 +96,7 @@ export class WorkerPool {
   }
 
   private spawn(): IPoolWorker | undefined {
-    const { size, workspaces, workerUrl, env = getDefaultEnv() } = this.opts;
+    const { size, workspaces, workerUrl, env = getDefaultEnv() } = this.options;
 
     if (this.members.size >= size) {
       return undefined;

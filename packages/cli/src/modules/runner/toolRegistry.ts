@@ -87,7 +87,7 @@ export const selectTool = (
 type TExecutorOptions = { silent: boolean; ignoreLock: boolean };
 type TExecutorFactory = (
   modulesConfig: IModulesConfig,
-  opts: TExecutorOptions
+  executorOptions: TExecutorOptions
 ) => AbstractExecutor<unknown>;
 
 const perRun =
@@ -127,5 +127,5 @@ const EXECUTOR_FACTORIES: Record<TToolName, TExecutorFactory> = {
 export const createExecutor = (
   tool: TToolName,
   modulesConfig: IModulesConfig,
-  opts: TExecutorOptions
-): AbstractExecutor<unknown> => EXECUTOR_FACTORIES[tool](modulesConfig, opts);
+  executorOptions: TExecutorOptions
+): AbstractExecutor<unknown> => EXECUTOR_FACTORIES[tool](modulesConfig, executorOptions);
