@@ -129,7 +129,7 @@ export class ScanExecutor extends AbstractApiExecutor {
   }
 
   // Advisory like the periodic tools: every failure becomes a `skipped` or `inconclusive`
-  // status, since a throw out of execute() would process.exit(2) via run().
+  // status, since a throw out of execute() would end the run `crashed`.
   protected async execute(_args: string[], options: IExecutorOptions): Promise<EExitCode> {
     const cfg = this.modulesConfig.rawConfig?.scan ?? {};
     const adapter = cfg.adapter ?? osvAdapter;

@@ -1,22 +1,28 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { EExitCode } from '@ladamczyk/qoq-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
 
-import { TerminateExecutorGracefully } from '../helpers/exceptions/TerminateExecutorGracefully.ts';
-import { suggestSkill } from '../helpers/skillHint.ts';
+import { printSkillHint, shouldShowSkillHint, suggestSkill } from '../helpers/skillHint.ts';
 import { sendStats } from '../helpers/stats.ts';
 
 import { execute, getConfig, scan } from './index.ts';
 import { IExecutorOptions, IModulesConfig } from './types.ts';
 
+import type { IToolOutcome } from './runner/types.ts';
+import type { Mock } from 'vitest';
+
 const executors = vi.hoisted(() => {
   const make = (name: string) => {
-    const run = vi.fn();
+    const runTool = vi.fn();
+    const getWarnings = vi.fn();
     const spy = vi.fn();
 
     class StubExecutor {
-      run = run;
+      runTool = runTool;
+      getWarnings = getWarnings;
 
       constructor(...args: unknown[]) {
         spy(...args);
@@ -27,7 +33,7 @@ const executors = vi.hoisted(() => {
       }
     }
 
-    return { run, spy, ctor: StubExecutor };
+    return { runTool, getWarnings, spy, ctor: StubExecutor };
   };
 
   return {
@@ -100,6 +106,29 @@ vi.mock('../helpers/stats.ts', () => ({
   writeStatsConsent: vi.fn(),
 }));
 
+const done = (overrides: Partial<IToolOutcome> = {}): IToolOutcome => ({
+  status: 'done',
+  durationMs: 0,
+  suggestedSkills: [],
+  ...overrides,
+});
+
+const writtenTo = (stream: NodeJS.WriteStream): string =>
+  (stream.write as unknown as Mock).mock.calls.map(([chunk]) => String(chunk)).join('');
+
+const stdoutText = (): string => stripVTControlCharacters(writtenTo(process.stdout));
+
+const stderrText = (): string => stripVTControlCharacters(writtenTo(process.stderr));
+
+const noWarnings = { lines: [], hasRemovedEntries: false };
+
+const resetStubs = () =>
+  Object.values(executors).forEach((stub) => {
+    stub.runTool.mockResolvedValue(done());
+    stub.getWarnings.mockReturnValue(noWarnings);
+    stub.spy.mockClear();
+  });
+
 const baseOptions: IExecutorOptions = {
   output: '',
   fix: false,
@@ -123,21 +152,21 @@ describe('execute', () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 
-    Object.values(executors).forEach(({ run }) => run.mockResolvedValue(EExitCode.OK));
+    resetStubs();
     process.exitCode = undefined;
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    Object.values(executors).forEach(({ run }) => run.mockReset());
+    Object.values(executors).forEach((stub) => stub.runTool.mockReset());
     process.exitCode = undefined;
   });
 
   it('should run every enabled tool when no skip flags are set', async () => {
     await execute(configWithLinters, baseOptions);
 
-    Object.values(executors).forEach(({ run }) => {
-      expect(run).toHaveBeenCalledOnce();
+    Object.values(executors).forEach((stub) => {
+      expect(stub.runTool).toHaveBeenCalledOnce();
     });
   });
 
@@ -154,32 +183,32 @@ describe('execute', () => {
       skipSkillslint: true,
     });
 
-    expect(executors.outdated.run).not.toHaveBeenCalled();
-    expect(executors.knip.run).not.toHaveBeenCalled();
-    expect(executors.prettier.run).not.toHaveBeenCalled();
-    expect(executors.jscpd.run).not.toHaveBeenCalled();
-    expect(executors.eslint.run).not.toHaveBeenCalled();
-    expect(executors.stylelint.run).not.toHaveBeenCalled();
-    expect(executors.structurelint.run).not.toHaveBeenCalled();
-    expect(executors.skillslint.run).not.toHaveBeenCalled();
+    expect(executors.outdated.runTool).not.toHaveBeenCalled();
+    expect(executors.knip.runTool).not.toHaveBeenCalled();
+    expect(executors.prettier.runTool).not.toHaveBeenCalled();
+    expect(executors.jscpd.runTool).not.toHaveBeenCalled();
+    expect(executors.eslint.runTool).not.toHaveBeenCalled();
+    expect(executors.stylelint.runTool).not.toHaveBeenCalled();
+    expect(executors.structurelint.runTool).not.toHaveBeenCalled();
+    expect(executors.skillslint.runTool).not.toHaveBeenCalled();
   });
 
   it('should not run stylelint, structurelint or skillslint when they are absent from the config', async () => {
     await execute(dummyModulesConfig, baseOptions);
 
-    expect(executors.stylelint.run).not.toHaveBeenCalled();
-    expect(executors.structurelint.run).not.toHaveBeenCalled();
-    expect(executors.skillslint.run).not.toHaveBeenCalled();
-    expect(executors.eslint.run).toHaveBeenCalledOnce();
+    expect(executors.stylelint.runTool).not.toHaveBeenCalled();
+    expect(executors.structurelint.runTool).not.toHaveBeenCalled();
+    expect(executors.skillslint.runTool).not.toHaveBeenCalled();
+    expect(executors.eslint.runTool).toHaveBeenCalledOnce();
   });
 
   it('should only run the tools named in the tools filter', async () => {
     await execute(configWithLinters, baseOptions, undefined, ['eslint']);
 
-    expect(executors.eslint.run).toHaveBeenCalledOnce();
-    expect(executors.outdated.run).not.toHaveBeenCalled();
-    expect(executors.prettier.run).not.toHaveBeenCalled();
-    expect(executors.stylelint.run).not.toHaveBeenCalled();
+    expect(executors.eslint.runTool).toHaveBeenCalledOnce();
+    expect(executors.outdated.runTool).not.toHaveBeenCalled();
+    expect(executors.prettier.runTool).not.toHaveBeenCalled();
+    expect(executors.stylelint.runTool).not.toHaveBeenCalled();
   });
 
   it('should forward the files argument to each executor run', async () => {
@@ -187,18 +216,17 @@ describe('execute', () => {
 
     await execute(configWithLinters, baseOptions, files);
 
-    expect(executors.eslint.run).toHaveBeenCalledWith(baseOptions, files);
-    expect(executors.outdated.run).not.toHaveBeenCalled();
+    expect(executors.eslint.runTool).toHaveBeenCalledWith(baseOptions, files);
+    expect(executors.outdated.runTool).not.toHaveBeenCalled();
   });
 
-  it('should flag a non-OK exit code and report it on stderr', async () => {
-    const stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-    executors.eslint.run.mockResolvedValue(EExitCode.ERROR);
+  it('should flag a findings outcome and report it as a summary row', async () => {
+    executors.eslint.runTool.mockResolvedValue(done({ status: 'findings' }));
 
     await execute(configWithLinters, baseOptions);
 
     expect(process.exitCode).toBe(EExitCode.ERROR);
-    expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('Eslint'));
+    expect(stdoutText()).toContain('✖ Eslint — findings');
   });
 
   it('should leave the exit code untouched when every tool succeeds', async () => {
@@ -226,34 +254,34 @@ describe('execute', () => {
   it('should run justify-disable after skillslint when modules.justifyDisable is set', async () => {
     await execute(configWithLinters, baseOptions);
 
-    expect(executors.justifyDisable.run).toHaveBeenCalledOnce();
-    expect(executors.justifyDisable.run.mock.invocationCallOrder[0]).toBeGreaterThan(
-      executors.skillslint.run.mock.invocationCallOrder[0]!
+    expect(executors.justifyDisable.runTool).toHaveBeenCalledOnce();
+    expect(executors.justifyDisable.runTool.mock.invocationCallOrder[0]).toBeGreaterThan(
+      executors.skillslint.runTool.mock.invocationCallOrder[0]!
     );
   });
 
   it('should not run justify-disable when modules.justifyDisable is absent from the config', async () => {
     await execute(dummyModulesConfig, baseOptions);
 
-    expect(executors.justifyDisable.run).not.toHaveBeenCalled();
+    expect(executors.justifyDisable.runTool).not.toHaveBeenCalled();
   });
 
   it('should not run justify-disable when skipJustifyDisable is set', async () => {
     await execute(configWithLinters, { ...baseOptions, skipJustifyDisable: true });
 
-    expect(executors.justifyDisable.run).not.toHaveBeenCalled();
+    expect(executors.justifyDisable.runTool).not.toHaveBeenCalled();
   });
 
   it('should run only justify-disable when it is the sole tool named in the tools filter', async () => {
     await execute(configWithLinters, baseOptions, undefined, ['justify-disable']);
 
-    expect(executors.justifyDisable.run).toHaveBeenCalledOnce();
-    expect(executors.eslint.run).not.toHaveBeenCalled();
-    expect(executors.skillslint.run).not.toHaveBeenCalled();
+    expect(executors.justifyDisable.runTool).toHaveBeenCalledOnce();
+    expect(executors.eslint.runTool).not.toHaveBeenCalled();
+    expect(executors.skillslint.runTool).not.toHaveBeenCalled();
   });
 
   it('should set exitCode to ERROR and suggest the fix skill when justify-disable fails', async () => {
-    executors.justifyDisable.run.mockResolvedValue(EExitCode.ERROR);
+    executors.justifyDisable.runTool.mockResolvedValue(done({ status: 'findings' }));
 
     await execute(configWithLinters, baseOptions);
 
@@ -270,23 +298,19 @@ describe('execute — periodic', () => {
     }) as IModulesConfig;
 
   let exitMock: ReturnType<typeof vi.spyOn>;
-  let stderrMock: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-    stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     exitMock = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
 
-    Object.values(executors).forEach(({ run, spy }) => {
-      run.mockResolvedValue(EExitCode.OK);
-      spy.mockClear();
-    });
+    resetStubs();
     process.exitCode = undefined;
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    Object.values(executors).forEach(({ run }) => run.mockReset());
+    Object.values(executors).forEach((stub) => stub.runTool.mockReset());
     process.exitCode = undefined;
   });
 
@@ -299,10 +323,10 @@ describe('execute — periodic', () => {
       baseOptions
     );
 
-    const [outdated] = executors.outdated.run.mock.invocationCallOrder;
+    const [outdated] = executors.outdated.runTool.mock.invocationCallOrder;
 
-    expect(outdated).toBeGreaterThan(executors.justifyDisable.run.mock.invocationCallOrder[0]!);
-    expect(outdated).toBeLessThan(executors.basic.run.mock.invocationCallOrder[0]!);
+    expect(outdated).toBeGreaterThan(executors.justifyDisable.runTool.mock.invocationCallOrder[0]!);
+    expect(outdated).toBeLessThan(executors.basic.runTool.mock.invocationCallOrder[0]!);
   });
 
   it('runs every periodic tool last, in table order', async () => {
@@ -317,11 +341,11 @@ describe('execute — periodic', () => {
       baseOptions
     );
 
-    const justifyDisable = executors.justifyDisable.run.mock.invocationCallOrder[0]!;
-    const outdated = executors.outdated.run.mock.invocationCallOrder[0]!;
-    const checkEngine = executors.checkEngine.run.mock.invocationCallOrder[0]!;
-    const checkTarget = executors.checkTarget.run.mock.invocationCallOrder[0]!;
-    const selfcheck = executors.basic.run.mock.invocationCallOrder[0]!;
+    const justifyDisable = executors.justifyDisable.runTool.mock.invocationCallOrder[0]!;
+    const outdated = executors.outdated.runTool.mock.invocationCallOrder[0]!;
+    const checkEngine = executors.checkEngine.runTool.mock.invocationCallOrder[0]!;
+    const checkTarget = executors.checkTarget.runTool.mock.invocationCallOrder[0]!;
+    const selfcheck = executors.basic.runTool.mock.invocationCallOrder[0]!;
 
     expect(justifyDisable).toBeLessThan(outdated);
     expect(outdated).toBeLessThan(checkEngine);
@@ -332,19 +356,19 @@ describe('execute — periodic', () => {
   it('skips a periodic tool that is not enabled', async () => {
     await execute(withPeriodic({ every: 14, tools: [] }), baseOptions);
 
-    expect(executors.outdated.run).not.toHaveBeenCalled();
+    expect(executors.outdated.runTool).not.toHaveBeenCalled();
   });
 
   it('never runs periodic tools in staged', async () => {
     await execute(withPeriodic({ every: 14, tools: ['outdated'] }), baseOptions, ['a.ts']);
 
-    expect(executors.outdated.run).not.toHaveBeenCalled();
+    expect(executors.outdated.runTool).not.toHaveBeenCalled();
   });
 
   it('never runs check-engine in staged', async () => {
     await execute(withPeriodic({ every: 14, tools: ['check-engine'] }), baseOptions, ['a.ts']);
 
-    expect(executors.checkEngine.run).not.toHaveBeenCalled();
+    expect(executors.checkEngine.runTool).not.toHaveBeenCalled();
   });
 
   it('honours --skip-outdated', async () => {
@@ -353,94 +377,266 @@ describe('execute — periodic', () => {
       skipOutdated: true,
     });
 
-    expect(executors.outdated.run).not.toHaveBeenCalled();
+    expect(executors.outdated.runTool).not.toHaveBeenCalled();
   });
 
   it('runs a named periodic tool ignoring the lock', async () => {
     await execute(withPeriodic({ every: 14, tools: [] }), baseOptions, undefined, ['outdated']);
 
     expect(executors.outdated.spy.mock.calls[0]![3]).toBe(true);
-    expect(executors.outdated.run).toHaveBeenCalledOnce();
-    expect(executors.eslint.run).not.toHaveBeenCalled();
+    expect(executors.outdated.runTool).toHaveBeenCalledOnce();
+    expect(executors.eslint.runTool).not.toHaveBeenCalled();
   });
 
   it('runs a named check-target ignoring the lock', async () => {
     await execute(withPeriodic({ every: 14, tools: [] }), baseOptions, undefined, ['check-target']);
 
     expect(executors.checkTarget.spy.mock.calls[0]![3]).toBe(true);
-    expect(executors.checkTarget.run).toHaveBeenCalledOnce();
+    expect(executors.checkTarget.runTool).toHaveBeenCalledOnce();
   });
 
-  it('rejects an unknown periodic tool', async () => {
-    await expect(
-      execute(withPeriodic({ every: 14, tools: ['outdatd'] }), baseOptions)
-    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
+  it.each([
+    [
+      'an unknown periodic tool',
+      { every: 14, tools: ['outdatd'] },
+      undefined,
+      'Invalid `periodic.tools` entry "outdatd". Allowed values: outdated, check-engine, check-target.\n',
+    ],
+    [
+      'a non-array periodic.tools',
+      { every: 14, tools: 'outdated' },
+      undefined,
+      'Invalid `periodic.tools`: expected an array of tool names.',
+    ],
+    [
+      'a negative period',
+      { every: -1, tools: [] },
+      undefined,
+      'Invalid `periodic.every`: -1. Expected a whole number of days, 0 or more.',
+    ],
+    [
+      'a fractional period',
+      { every: 1.5, tools: [] },
+      undefined,
+      'Invalid `periodic.every`: 1.5. Expected a whole number of days, 0 or more.',
+    ],
+    [
+      'a string period',
+      { every: '7', tools: [] },
+      undefined,
+      'Invalid `periodic.every`: "7". Expected a whole number of days, 0 or more.',
+    ],
+    [
+      'npm as a tool name',
+      { every: 14, tools: [] },
+      ['npm'],
+      'Unknown tool "npm". Per-run tools: knip, prettier, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.\n`npm` was removed: run `qoq outdated`, or add \'outdated\' to `periodic.tools`.',
+    ],
+    [
+      'an unknown tool name',
+      { every: 14, tools: [] },
+      ['foo'],
+      'Unknown tool "foo". Per-run tools: knip, prettier, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.',
+    ],
+  ])('refuses %s', async (_name, periodic, tools, message) => {
+    await execute(withPeriodic(periodic), baseOptions, undefined, tools);
 
-    expect(exitMock).toHaveBeenCalledWith(2);
-    expect(stderrMock).toHaveBeenCalledWith(
-      expect.stringContaining(
-        'Invalid `periodic.tools` entry "outdatd". Allowed values: outdated, check-engine, check-target.\n'
-      )
-    );
-  });
-
-  it('rejects a non-array periodic.tools', async () => {
-    await expect(
-      execute(withPeriodic({ every: 14, tools: 'outdated' }), baseOptions)
-    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
-
-    expect(exitMock).toHaveBeenCalledWith(2);
-    expect(stderrMock).toHaveBeenCalledWith(
-      expect.stringContaining('Invalid `periodic.tools`: expected an array of tool names.')
-    );
-    Object.values(executors).forEach(({ run }) => expect(run).not.toHaveBeenCalled());
-  });
-
-  it('rejects a negative period', async () => {
-    await expect(
-      execute(withPeriodic({ every: -1, tools: [] }), baseOptions)
-    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
-
-    expect(exitMock).toHaveBeenCalledWith(2);
-    expect(stderrMock).toHaveBeenCalledWith(
-      expect.stringContaining('Invalid `periodic.every`: -1.')
-    );
-  });
-
-  it.each([1.5, '7'])('rejects a non-integer period %j', async (every) => {
-    await expect(execute(withPeriodic({ every, tools: [] }), baseOptions)).rejects.toBeInstanceOf(
-      TerminateExecutorGracefully
-    );
-
-    expect(exitMock).toHaveBeenCalledWith(2);
-  });
-
-  it('points npm at the periodic tools', async () => {
-    await expect(
-      execute(withPeriodic({ every: 14, tools: [] }), baseOptions, undefined, ['npm'])
-    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
-
-    expect(exitMock).toHaveBeenCalledWith(2);
-    expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('Unknown tool "npm"'));
-    expect(stderrMock).toHaveBeenCalledWith(
-      expect.stringContaining("run `qoq outdated`, or add 'outdated' to `periodic.tools`")
-    );
-  });
-
-  it('rejects an unknown tool name', async () => {
-    await expect(
-      execute(withPeriodic({ every: 14, tools: [] }), baseOptions, undefined, ['foo'])
-    ).rejects.toBeInstanceOf(TerminateExecutorGracefully);
-
-    expect(exitMock).toHaveBeenCalledWith(2);
-    expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('Unknown tool "foo"'));
-    expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('Periodic tools: outdated'));
+    expect(process.exitCode).toBe(2);
+    expect(stderrText()).toContain(message);
+    expect(exitMock).not.toHaveBeenCalled();
+    Object.values(executors).forEach((stub) => expect(stub.runTool).not.toHaveBeenCalled());
   });
 
   it('does not validate periodic config in staged', async () => {
     await execute(withPeriodic({ every: 14, tools: ['outdatd'] }), baseOptions, ['a.ts']);
 
-    expect(exitMock).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+    expect(stderrText()).not.toContain('Invalid');
+    expect(executors.eslint.runTool).toHaveBeenCalledOnce();
+  });
+});
+
+describe('execute — summary', () => {
+  beforeEach(() => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    resetStubs();
+    process.exitCode = undefined;
+    vi.mocked(suggestSkill).mockClear();
+    vi.mocked(printSkillHint).mockClear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Object.values(executors).forEach((stub) => stub.runTool.mockReset());
+    process.exitCode = undefined;
+  });
+
+  it('should finish the run and exit 2 when a tool crashes', async () => {
+    executors.structurelint.runTool.mockResolvedValue(
+      done({ status: 'crashed', reason: 'no structure' })
+    );
+
+    await execute(configWithLinters, baseOptions);
+
+    expect(executors.skillslint.runTool).toHaveBeenCalledOnce();
+    expect(executors.justifyDisable.runTool).toHaveBeenCalledOnce();
+    expect(executors.outdated.runTool).toHaveBeenCalledOnce();
+    expect(executors.checkEngine.runTool).toHaveBeenCalledOnce();
+    expect(executors.checkTarget.runTool).toHaveBeenCalledOnce();
+    expect(executors.basic.runTool).toHaveBeenCalledOnce();
+    expect(stdoutText()).toContain('💥 Structurelint — crashed: no structure');
+    expect(process.exitCode).toBe(2);
+  });
+
+  it('should exit 1 on findings and 0 when clean', async () => {
+    executors.eslint.runTool.mockResolvedValue(done({ status: 'findings' }));
+
+    await execute(configWithLinters, baseOptions);
+
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    executors.eslint.runTool.mockResolvedValue(done());
+    executors.knip.runTool.mockResolvedValue(done({ status: 'skipped', reason: 'nothing to do' }));
+
+    await execute(configWithLinters, baseOptions);
+
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should list pre-skipped tools with their reason', async () => {
+    const modules = { ...configWithLinters.modules };
+    delete modules.structurelint;
+    const config: IModulesConfig = { ...configWithLinters, modules };
+
+    await execute(config, { ...baseOptions, skipStylelint: true });
+
+    expect(executors.stylelint.runTool).not.toHaveBeenCalled();
+    expect(stdoutText()).toContain('⊘ Stylelint — skipped: skipped by flag');
+    expect(stdoutText()).toContain('⊘ Structurelint — skipped: not configured');
+
+    await execute(configWithLinters, baseOptions, undefined, ['eslint']);
+
+    expect(stdoutText()).toContain('⊘ Knip — skipped: not selected');
+  });
+
+  it('should show listed periodic tools and omit the rest', async () => {
+    executors.outdated.runTool.mockResolvedValue(done({ status: 'skipped', reason: 'not due' }));
+
+    await execute(
+      { ...configWithLinters, modules: { periodic: { every: 14, tools: ['outdated'] } } },
+      baseOptions
+    );
+
+    expect(stdoutText()).toContain('⊘ Outdated — skipped: not due');
+    expect(stdoutText()).not.toContain('Check-engine');
+    expect(stdoutText()).not.toContain('Check-target');
+    expect(executors.checkEngine.runTool).not.toHaveBeenCalled();
+    expect(executors.checkTarget.runTool).not.toHaveBeenCalled();
+  });
+
+  it('should omit periodic tools on staged', async () => {
+    await execute(configWithLinters, baseOptions, ['a.ts']);
+
+    expect(executors.outdated.runTool).not.toHaveBeenCalled();
+    expect(executors.checkEngine.runTool).not.toHaveBeenCalled();
+    expect(executors.checkTarget.runTool).not.toHaveBeenCalled();
+    expect(stdoutText()).not.toContain('Outdated');
+    expect(stdoutText()).not.toContain('Check-');
+  });
+
+  it('should put Selfcheck warnings in the summary', async () => {
+    executors.basic.getWarnings.mockReturnValue({
+      lines: ['a = 1 — matches the tool default'],
+      hasRemovedEntries: false,
+    });
+
+    await execute(configWithLinters, baseOptions);
+
+    expect(stdoutText()).toContain('Config health check found 1 redundant entry:');
+    expect(executors.basic.runTool).toHaveBeenCalledWith(baseOptions, undefined, {});
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should merge suggested skills from outcomes', async () => {
+    executors.eslint.runTool.mockResolvedValue(
+      done({ status: 'findings', suggestedSkills: ['fix'] })
+    );
+    executors.jscpd.runTool.mockResolvedValue(done({ status: 'findings' }));
+
+    await execute(configWithLinters, baseOptions);
+
+    expect(suggestSkill).toHaveBeenCalledWith('fix');
+    expect(suggestSkill).toHaveBeenCalledWith('refactor');
+  });
+
+  it.each([
+    ['knip', executors.knip],
+    ['structurelint', executors.structurelint],
+    ['justify-disable', executors.justifyDisable],
+  ])('should suggest fix when only %s has findings', async (_name, stub) => {
+    stub.runTool.mockResolvedValue(done({ status: 'findings' }));
+
+    await execute(configWithLinters, baseOptions);
+
+    expect(suggestSkill).toHaveBeenCalledExactlyOnceWith('fix');
+  });
+
+  describe('skill hint', () => {
+    beforeEach(() => {
+      vi.mocked(shouldShowSkillHint).mockReturnValue(true);
+    });
+
+    afterEach(() => {
+      vi.mocked(shouldShowSkillHint).mockReturnValue(false);
+      vi.mocked(printSkillHint).mockClear();
+    });
+
+    it('should print the hint once, between the summary and the footer', async () => {
+      await execute(configWithLinters, baseOptions);
+
+      const { calls, invocationCallOrder } = (process.stdout.write as unknown as Mock).mock;
+      const orderOf = (text: string) =>
+        invocationCallOrder[calls.findIndex(([chunk]) => String(chunk).includes(text))]!;
+
+      expect(printSkillHint).toHaveBeenCalledOnce();
+
+      const [hintOrder] = vi.mocked(printSkillHint).mock.invocationCallOrder;
+
+      expect(orderOf('Knip')).toBeLessThan(hintOrder!);
+      expect(hintOrder).toBeLessThan(orderOf('Total execution time:'));
+    });
+
+    it('should not print the hint on staged', async () => {
+      await execute(configWithLinters, baseOptions, ['a.ts']);
+
+      expect(printSkillHint).not.toHaveBeenCalled();
+    });
+
+    it('should not print the hint when silent', async () => {
+      await execute(configWithLinters, { ...baseOptions, silent: true });
+
+      expect(printSkillHint).not.toHaveBeenCalled();
+    });
+  });
+
+  it('should replace the found-errors lines with the summary', async () => {
+    executors.eslint.runTool.mockResolvedValue(done({ status: 'findings' }));
+
+    await execute(configWithLinters, baseOptions);
+
+    expect(stdoutText()).not.toContain('QoQ found some');
+    expect(stderrText()).not.toContain('QoQ found some');
+  });
+
+  it('should print no summary when silent', async () => {
+    executors.eslint.runTool.mockResolvedValue(done({ status: 'findings' }));
+
+    await execute(configWithLinters, { ...baseOptions, silent: true });
+
+    expect(stdoutText()).not.toContain('Eslint');
+    expect(stdoutText()).not.toContain('Total execution time:');
   });
 });
 
@@ -489,7 +685,7 @@ describe('scan', () => {
   });
 
   it('should never construct ScanExecutor from execute()', async () => {
-    Object.values(executors).forEach(({ run }) => run.mockResolvedValue(EExitCode.OK));
+    resetStubs();
 
     await execute(configWithLinters, { ...baseOptions, silent: true });
 

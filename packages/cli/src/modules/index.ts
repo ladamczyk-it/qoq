@@ -5,8 +5,6 @@ import { cosmiconfig } from 'cosmiconfig';
 import c from 'picocolors';
 import prompts from 'prompts';
 
-import { formatExecutionTime } from '../helpers/common.ts';
-import { TerminateExecutorGracefully } from '../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { formatCode } from '../helpers/formatCode.ts';
 import { installPackages } from '../helpers/packages.ts';
 import { printSkillHint, shouldShowSkillHint, suggestSkill } from '../helpers/skillHint.ts';
@@ -31,6 +29,8 @@ import { PeriodicConfigHandler } from './periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
 import { PrettierConfigHandler } from './prettier/PrettierConfigHandler.ts';
 import { PrettierExecutor } from './prettier/PrettierExecutor.ts';
+import { formatRunFooter, formatRunSummary, getRunExitCode } from './runner/summary.ts';
+import { selectTool, TOOL_NAMES } from './runner/toolRegistry.ts';
 import { ScanExecutor } from './scan/ScanExecutor.ts';
 import { SkillslintConfigHandler } from './skillslint/SkillslintConfigHandler.ts';
 import { SkillslintExecutor } from './skillslint/SkillslintExecutor.ts';
@@ -40,18 +40,8 @@ import { StylelintConfigHandler } from './stylelint/StylelintConfigHandler.ts';
 import { StylelintExecutor } from './stylelint/StylelintExecutor.ts';
 import { IExecutorOptions, IModulesConfig } from './types.ts';
 
-// Only the public half of AbstractExecutor, so one array can hold executors whose
-// prepare()/execute() contexts are all different types.
-interface IExecutorEntry {
-  name: string;
-  executor: {
-    getName: () => string;
-    run: (options: IExecutorOptions, files?: string[]) => Promise<EExitCode>;
-  };
-  skip?: boolean | undefined;
-  moduleKey?: keyof IModulesConfig['modules'];
-  periodic?: boolean;
-}
+import type { IRunSummaryEntry } from './runner/summary.ts';
+import type { IToolOutcome, TToolName } from './runner/types.ts';
 
 const moduleName = 'qoq';
 const searchPlaces = [
@@ -205,38 +195,11 @@ export const getConfig = async (
   return getModulesFromConfig(config, workspaces);
 };
 
-// A periodic row follows its config (or the named tools) and never runs on `staged`;
-// a per-run row keeps the tools filter and its optional config block.
-const shouldRunRow = (
-  { name, skip, moduleKey, periodic }: IExecutorEntry,
-  modulesConfig: IModulesConfig,
-  files?: string[],
-  tools?: string[]
-): boolean => {
-  if (skip) {
-    return false;
-  }
-
-  if (periodic) {
-    return !files && (tools ?? modulesConfig.modules.periodic?.tools ?? []).includes(name);
-  }
-
-  return (!tools || tools.includes(name)) && !(moduleKey && !modulesConfig.modules[moduleKey]);
-};
-
-const failRun = (message: string): never => {
-  process.stderr.write(c.red(`${message}\n`));
-  process.exit(EExitCode.EXCEPTION);
-
-  throw new TerminateExecutorGracefully();
-};
-
 // `staged` never gets here: a hook must not fail on a config problem a full run reports.
-const validatePeriodicRun = (
+const findPeriodicRunError = (
   modulesConfig: IModulesConfig,
-  registry: IExecutorEntry[],
   tools?: string[]
-): void => {
+): string | undefined => {
   const periodicNames = Object.keys(PERIODIC_TOOL_PACKAGES);
   const { every, tools: periodicTools } = modulesConfig.modules.periodic ?? {
     every: PeriodicConfigHandler.DEFAULT_PERIOD_IN_DAYS,
@@ -244,36 +207,96 @@ const validatePeriodicRun = (
   };
 
   if (!Number.isInteger(every) || every < 0) {
-    failRun(
-      `Invalid \`periodic.every\`: ${JSON.stringify(every)}. Expected a whole number of days, 0 or more.`
-    );
+    return `Invalid \`periodic.every\`: ${JSON.stringify(every)}. Expected a whole number of days, 0 or more.`;
   }
 
   if (!Array.isArray(periodicTools)) {
-    failRun('Invalid `periodic.tools`: expected an array of tool names.');
+    return 'Invalid `periodic.tools`: expected an array of tool names.';
   }
 
   for (const tool of periodicTools) {
     if (!periodicNames.includes(tool)) {
-      failRun(
-        `Invalid \`periodic.tools\` entry "${tool}". Allowed values: ${periodicNames.join(', ')}.`
-      );
+      return `Invalid \`periodic.tools\` entry "${tool}". Allowed values: ${periodicNames.join(', ')}.`;
     }
   }
 
-  const perRunNames = registry.filter(({ periodic }) => !periodic).map(({ name }) => name);
+  const perRunNames = TOOL_NAMES.filter((name) => !periodicNames.includes(name));
 
   for (const tool of tools ?? []) {
-    if (!perRunNames.includes(tool) && !periodicNames.includes(tool)) {
+    if (!perRunNames.includes(tool as TToolName) && !periodicNames.includes(tool)) {
       const hint =
         tool === 'npm'
           ? "\n`npm` was removed: run `qoq outdated`, or add 'outdated' to `periodic.tools`."
           : '';
 
-      failRun(
-        `Unknown tool "${tool}". Per-run tools: ${perRunNames.join(', ')}. Periodic tools: ${periodicNames.join(', ')}.${hint}`
-      );
+      return `Unknown tool "${tool}". Per-run tools: ${perRunNames.join(', ')}. Periodic tools: ${periodicNames.join(', ')}.${hint}`;
     }
+  }
+
+  return undefined;
+};
+
+type TExecutorRunTool = (options: IExecutorOptions, files?: string[]) => Promise<IToolOutcome>;
+interface IToolExecutor {
+  getName: () => string;
+  runTool: TExecutorRunTool;
+}
+
+type TExecutorFactory = (
+  modulesConfig: IModulesConfig,
+  hide: boolean,
+  named: boolean
+) => IToolExecutor;
+
+const perRun =
+  (
+    executorClass: new (modulesConfig: IModulesConfig, hide: boolean) => IToolExecutor
+  ): TExecutorFactory =>
+  (modulesConfig, hide) =>
+    new executorClass(modulesConfig, hide);
+
+// A named periodic tool also ignores its lock, so its executor gets `named` as the fourth argument.
+const periodic =
+  (
+    executorClass: new (
+      modulesConfig: IModulesConfig,
+      hide: boolean,
+      hideTimer: boolean,
+      ignoreLock: boolean
+    ) => IToolExecutor
+  ): TExecutorFactory =>
+  (modulesConfig, hide, named) =>
+    new executorClass(modulesConfig, hide, false, named);
+
+const EXECUTOR_FACTORIES: Record<TToolName, TExecutorFactory> = {
+  knip: perRun(KnipExecutor),
+  prettier: perRun(PrettierExecutor),
+  jscpd: perRun(JscpdExecutor),
+  eslint: perRun(EslintExecutor),
+  stylelint: perRun(StylelintExecutor),
+  structurelint: perRun(StructurelintExecutor),
+  skillslint: perRun(SkillslintExecutor),
+  'justify-disable': perRun(JustifyDisableExecutor),
+  outdated: periodic(OutdatedExecutor),
+  'check-engine': periodic(CheckEngineExecutor),
+  'check-target': periodic(CheckTargetExecutor),
+};
+
+// ESLint, Stylelint, outdated and scan suggest from inside their executors, where the cause is known;
+// those arrive on the outcome, and the rest are inferred from which tool found something.
+const suggestFromEntries = (entries: IRunSummaryEntry[]): void => {
+  entries.forEach(({ outcome }) => outcome.suggestedSkills.forEach((skill) => suggestSkill(skill)));
+
+  const found = entries
+    .filter(({ outcome }) => outcome.status === 'findings')
+    .map(({ name }) => name);
+
+  if (found.some((name) => ['Knip', 'Structurelint', 'Justify-disable'].includes(name))) {
+    suggestSkill('fix');
+  }
+
+  if (found.includes('JSCPD')) {
+    suggestSkill('refactor');
   }
 };
 
@@ -283,139 +306,68 @@ export const execute = async (
   files?: string[],
   tools?: string[]
 ): Promise<void> => {
-  const {
-    silent,
-    warmup,
-    skipOutdated,
-    skipCheckEngine,
-    skipCheckTarget,
-    skipPrettier,
-    skipJscpd,
-    skipKnip,
-    skipEslint,
-    skipStylelint,
-    skipStructurelint,
-    skipSkillslint,
-    skipJustifyDisable,
-  } = options;
-
-  const hideMessages = !!silent || !!warmup;
-
-  const consoleTimeName = `Total execution time:`;
+  const hideMessages = !!options.silent || !!options.warmup;
   const startTime = performance.now();
 
   // --warmup is the IDE/postinstall shortcut, not a user-driven run.
-  if (modulesConfig.stats && !warmup) {
+  if (modulesConfig.stats && !options.warmup) {
     void sendStats(getUsedOptions());
   }
 
-  // A named tool also ignores its periodic lock, so the executor sees it as its fourth argument.
-  const named = (name: string): boolean => !!tools?.includes(name);
+  const periodicError = files ? undefined : findPeriodicRunError(modulesConfig, tools);
 
-  // One row per tool, in run order. `moduleKey` marks the tools that additionally
-  // need their config block present (stylelint, structurelint, skillslint) —
-  // that gate is the only real difference between the rows.
-  const registry: IExecutorEntry[] = [
-    { name: 'knip', executor: new KnipExecutor(modulesConfig, hideMessages), skip: skipKnip },
-    {
-      name: 'prettier',
-      executor: new PrettierExecutor(modulesConfig, hideMessages),
-      skip: skipPrettier,
-    },
-    { name: 'jscpd', executor: new JscpdExecutor(modulesConfig, hideMessages), skip: skipJscpd },
-    { name: 'eslint', executor: new EslintExecutor(modulesConfig, hideMessages), skip: skipEslint },
-    {
-      name: 'stylelint',
-      executor: new StylelintExecutor(modulesConfig, hideMessages),
-      skip: skipStylelint,
-      moduleKey: 'stylelint',
-    },
-    {
-      name: 'structurelint',
-      executor: new StructurelintExecutor(modulesConfig, hideMessages),
-      skip: skipStructurelint,
-      moduleKey: 'structurelint',
-    },
-    {
-      name: 'skillslint',
-      executor: new SkillslintExecutor(modulesConfig, hideMessages),
-      skip: skipSkillslint,
-      moduleKey: 'skillslint',
-    },
-    {
-      name: 'justify-disable',
-      executor: new JustifyDisableExecutor(modulesConfig, hideMessages),
-      skip: skipJustifyDisable,
-      moduleKey: 'justifyDisable',
-    },
-    // Last, so lint output doesn't scroll it away.
-    {
-      name: 'outdated',
-      executor: new OutdatedExecutor(modulesConfig, hideMessages, false, named('outdated')),
-      skip: skipOutdated,
-      periodic: true,
-    },
-    {
-      name: 'check-engine',
-      executor: new CheckEngineExecutor(modulesConfig, hideMessages, false, named('check-engine')),
-      skip: skipCheckEngine,
-      periodic: true,
-    },
-    {
-      name: 'check-target',
-      executor: new CheckTargetExecutor(modulesConfig, hideMessages, false, named('check-target')),
-      skip: skipCheckTarget,
-      periodic: true,
-    },
-  ];
+  if (periodicError) {
+    process.stderr.write(c.red(`${periodicError}\n`));
+    process.exitCode = EExitCode.EXCEPTION;
 
-  if (!files) {
-    validatePeriodicRun(modulesConfig, registry, tools);
+    return;
   }
 
-  const responses: Record<string, EExitCode> = {};
+  const entries: IRunSummaryEntry[] = [];
 
-  for (const entry of registry) {
-    if (!shouldRunRow(entry, modulesConfig, files, tools)) {
+  for (const tool of TOOL_NAMES) {
+    const selection = selectTool(tool, modulesConfig, options, files, tools);
+
+    if (selection === 'no row') {
       continue;
     }
 
-    responses[entry.executor.getName()] = await entry.executor.run(options, files);
+    const executor = EXECUTOR_FACTORIES[tool](modulesConfig, hideMessages, !!tools?.includes(tool));
+
+    entries.push({
+      name: executor.getName(),
+      outcome:
+        selection === 'run'
+          ? await executor.runTool(options, files)
+          : { status: 'skipped', reason: selection, durationMs: 0, suggestedSkills: [] },
+    });
   }
 
-  // Not a tool: the self-check runs unconditionally, after everything it reports on.
+  // Not a tool: the self-check runs after everything it reports on, and hands its warnings to the summary.
   const basicExecutor = new BasicExecutor(modulesConfig, hideMessages);
 
-  responses[basicExecutor.getName()] = await basicExecutor.run(options, files);
+  await basicExecutor.runTool(options, files, {});
 
-  const failed = Object.keys(responses).filter((key) => responses[key] !== EExitCode.OK);
-
-  failed.forEach((key) => {
-    process.exitCode = EExitCode.ERROR;
-
-    process.stderr.write(c.red(`\nQoQ found some ${key} errors!\n\n`));
-  });
-
-  // ESLint, Stylelint, outdated and scan suggest from inside their executors, where the cause is known.
-  if (failed.some((key) => ['Knip', 'Structurelint', 'Justify-disable'].includes(key))) {
-    suggestSkill('fix');
-  }
-
-  if (failed.includes('JSCPD')) {
-    suggestSkill('refactor');
-  }
-
-  // `staged` (files) runs as a hook, where nobody reads a pitch.
-  if (!hideMessages && !files && shouldShowSkillHint(modulesConfig.hints)) {
-    printSkillHint();
-  }
+  const outcomes = entries.map(({ outcome }) => outcome);
+  suggestFromEntries(entries);
 
   if (!hideMessages) {
-    process.stdout.write('\n-------------------------\n\n');
-
     process.stdout.write(
-      `${c.italic(c.gray(consoleTimeName))} ${formatExecutionTime(performance.now() - startTime)}\n`
+      formatRunSummary({ entries, selfcheckWarnings: basicExecutor.getWarnings() })
     );
+
+    // `staged` (files) runs as a hook, where nobody reads a pitch.
+    if (!files && shouldShowSkillHint(modulesConfig.hints)) {
+      printSkillHint();
+    }
+
+    process.stdout.write(formatRunFooter(performance.now() - startTime));
+  }
+
+  const code = getRunExitCode(outcomes);
+
+  if (code !== EExitCode.OK) {
+    process.exitCode = code;
   }
 };
 
