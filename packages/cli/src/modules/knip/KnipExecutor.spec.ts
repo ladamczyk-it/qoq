@@ -186,16 +186,18 @@ describe('KnipExecutor', () => {
       });
     });
 
-    it('should report and exit when config generation throws', async () => {
+    it('should crash when config generation throws', async () => {
       vi.mocked(getKnipConfig).mockImplementationOnce(() => {
         throw new Error('boom');
       });
       const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
       const executor = new KnipExecutor(configWithKnip, true, true);
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
+      expect(outcome.reason).toMatch(/^Can't load Knip package config!/);
+      expect(exitMock).not.toHaveBeenCalled();
     });
   });
 });
@@ -345,66 +347,100 @@ describe('KnipExecutor knip run', () => {
       exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
     });
 
-    it("exits 2 with knip's message when knip throws", async () => {
+    it("crashes with knip's message when knip throws", async () => {
       vi.mocked(createOptions).mockRejectedValue(
         new Error('Unable to find x', { cause: new Error('y') })
       );
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
 
+      expect(outcome.status).toBe('crashed');
+      expect(outcome.reason).toMatch(/^Can't load Knip package config! Unable to find x/);
       expect(stderrText()).toContain("Can't load Knip package config! Unable to find x Caused by:");
       expect(stderrText()).not.toContain('Unknown error!');
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(exitMock).not.toHaveBeenCalled();
     });
 
-    it('exits 2 when the api subpath is missing', async () => {
+    it('crashes when the api subpath is missing', async () => {
       api.loadError = new Error('Cannot find package');
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
 
+      expect(outcome.status).toBe('crashed');
       expect(stderrText()).toContain("Can't load Knip package config! Cannot find package");
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
     });
 
-    it('reports findings then exits 2 on config load errors', async () => {
+    it('reports findings then crashes on config load errors', async () => {
       vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }, true) as never);
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
 
       expect(stdoutText()).toContain('Unused exports (1)');
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
     });
 
-    it('should report and exit when config generation throws', async () => {
+    it('should crash when config generation throws', async () => {
       vi.mocked(getKnipConfig).mockImplementationOnce(() => {
         throw new Error('boom');
       });
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
 
       expect(stderrText()).toContain("Can't load Knip package config! boom");
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
     });
   });
 
   describe('unhandled rejections', () => {
     it('guards unhandled rejections only while knip runs', async () => {
-      const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+      const uncaught = vi.fn();
+      process.on('uncaughtException', uncaught);
       const before = process.listeners('unhandledRejection');
-      vi.mocked(main).mockImplementation(() => {
-        const ours = process.listeners('unhandledRejection').filter((l) => !before.includes(l));
-        for (const listener of ours) {
-          (listener as (reason: unknown) => void)(new Error('late failure'));
-        }
+      vi.mocked(main).mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            setImmediate(() => {
+              const ours = process
+                .listeners('unhandledRejection')
+                .filter((l) => !before.includes(l));
+              for (const listener of ours) {
+                (listener as (reason: unknown) => void)(new Error('late failure'));
+              }
 
-        return Promise.resolve(buildResults({ exports: 0 }) as never);
+              resolve(buildResults({ exports: 0 }) as never);
+            });
+          })
+      );
+
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
+      await new Promise((resolve) => {
+        setImmediate(resolve);
       });
+      process.off('uncaughtException', uncaught);
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
-
-      expect(stderrText()).toContain("Can't load Knip package config! late failure");
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
+      expect(outcome.reason).toContain('late failure');
+      expect(uncaught).not.toHaveBeenCalled();
       expect(process.listeners('unhandledRejection')).toStrictEqual(before);
+    });
+  });
+
+  describe('metric', () => {
+    it('reports the error-issue count as its metric', async () => {
+      vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }) as never);
+
+      const failing = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
+
+      expect(failing).toMatchObject({ status: 'findings', metric: '1 issues' });
+
+      vi.mocked(createOptions).mockResolvedValue({
+        ...knipOptions,
+        rules: { exports: 'warn' },
+      } as never);
+
+      const warnOnly = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
+
+      expect(warnOnly).toMatchObject({ status: 'done', metric: '0 issues' });
     });
   });
 });
