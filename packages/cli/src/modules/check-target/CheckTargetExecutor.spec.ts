@@ -82,7 +82,21 @@ describe('CheckTargetExecutor', () => {
     expect(stdoutMock).toHaveBeenCalledWith('REPORT\n');
   });
 
-  it('writes the report verbatim under --json', async () => {
+  it('prints the readable output beside the JSON report', async () => {
+    await new CheckTargetExecutor(config, false, true).run({
+      ...baseOptions,
+      json: 'true',
+      output: '/r',
+    });
+
+    expect(writeFileSync).toHaveBeenCalledWith(
+      '/r/check-target-report.json',
+      JSON.stringify(result)
+    );
+    expect(stdoutMock).toHaveBeenCalledWith('REPORT\n');
+  });
+
+  it('prints nothing when silent under --json', async () => {
     await new CheckTargetExecutor(config, true, true).run({
       ...baseOptions,
       json: 'true',
@@ -93,7 +107,7 @@ describe('CheckTargetExecutor', () => {
       '/r/check-target-report.json',
       JSON.stringify(result)
     );
-    expect(formatHumanReport).not.toHaveBeenCalled();
+    expect(stdoutMock).not.toHaveBeenCalled();
   });
 
   it.each([

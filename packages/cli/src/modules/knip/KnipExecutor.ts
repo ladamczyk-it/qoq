@@ -77,15 +77,15 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
 
     if (options.json) {
       this.writeReport(buildKnipReport(knipOptions, results), options.output);
-    } else {
-      const output = [
-        formatKnipIssues(knipOptions, results),
-        formatConfigurationHints(knipOptions, results),
-      ].filter(Boolean);
+    }
 
-      if (output.length > 0) {
-        process.stdout.write(`${output.join('\n')}\n`);
-      }
+    const output = [
+      formatKnipIssues(knipOptions, results),
+      formatConfigurationHints(knipOptions, results),
+    ].filter(Boolean);
+
+    if (output.length > 0) {
+      process.stdout.write(`${output.join('\n')}\n`);
     }
 
     // A crash rather than a returned code: a non-OK return reads as "findings".

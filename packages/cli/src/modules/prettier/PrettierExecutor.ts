@@ -63,55 +63,24 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
       throw new TerminateExecutorGracefully('no matching files');
     }
 
-    return options.json
-      ? this.report(prettier, targets, configPath, options.output)
-      : this.format(prettier, targets, configPath, options.fix, this.showProgress(options));
-  }
-
-  // `--json`: collect the files that are not Prettier-formatted into a lean
-  // { issues: string[] } report, without writing files or printing to the console.
-  private async report(
-    prettier: typeof import('prettier'),
-    targets: string[],
-    configPath: string,
-    output: string
-  ): Promise<EExitCode> {
-    const issues: string[] = [];
-    let unformatted = 0;
-    let errors = 0;
-
-    for (const file of targets) {
-      const options = await this.optionsFor(prettier, file, configPath);
-
-      try {
-        if (!(await prettier.check(readFileSync(file, 'utf8'), options))) {
-          unformatted += 1;
-          issues.push(toPosix(file));
-        }
-      } catch {
-        // An unparsable file is a finding, not a crash, so downstream tools still run.
-        errors += 1;
-        issues.push(toPosix(file));
-      }
-    }
-
-    this.reportMetric(metricOf(unformatted, errors, false));
-    this.writeReport({ issues }, output);
-
-    return issues.length > 0 ? EExitCode.ERROR : EExitCode.OK;
+    return this.format(prettier, targets, configPath, options);
   }
 
   // Reproduces prettier's `--check` (and `--check --write` when fixing) console
-  // output and exit semantics over the resolved targets.
+  // output and exit semantics over the resolved targets. `--json` is always a
+  // check, never a write, and also saves the offending files as { issues: string[] }.
   private async format(
     prettier: typeof import('prettier'),
     targets: string[],
     configPath: string,
-    fix: boolean,
-    showProgress: boolean
+    options: IExecutorOptions
   ): Promise<EExitCode> {
+    const fix = options.fix && !options.json;
+    const showProgress = this.showProgress(options);
+
     process.stdout.write('Checking formatting...\n');
 
+    const issues: string[] = [];
     let unformatted = 0;
     let errors = 0;
 
@@ -129,6 +98,14 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
       } else if (outcome === 'unformatted') {
         unformatted += 1;
       }
+
+      if (outcome !== 'ok') {
+        issues.push(display);
+      }
+    }
+
+    if (options.json) {
+      this.writeReport({ issues }, options.output);
     }
 
     if (showProgress) {
@@ -168,6 +145,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
         isDifferent = !(await prettier.check(input, options));
       }
     } catch (error) {
+      // An unparsable file is a finding, not a crash, so downstream tools still run.
       this.reportIssue(fix, showProgress, () =>
         process.stderr.write(`${prefix('error')} ${display}: ${String(error)}\n`)
       );

@@ -82,7 +82,8 @@ export class JscpdExecutor extends AbstractApiExecutor {
           '--no-tips',
           // One flag per pattern: v5 splits a single value on commas.
           ...(ignore ?? []).flatMap((pattern) => ['--ignore', pattern]),
-          ...(options.json ? ['--silent', '--reporters', 'json'] : ['--reporters', 'console,json']),
+          '--reporters',
+          'console,json',
           '--output',
           reportDir,
         ],
@@ -100,14 +101,14 @@ export class JscpdExecutor extends AbstractApiExecutor {
 
       if (options.json) {
         this.writeReport(this.buildReport(report), options.output);
-      } else {
-        process.stdout.write(
-          result.stdout
-            .split('\n')
-            .filter((line) => !NOISE.test(stripVTControlCharacters(line)))
-            .join('\n')
-        );
       }
+
+      process.stdout.write(
+        result.stdout
+          .split('\n')
+          .filter((line) => !NOISE.test(stripVTControlCharacters(line)))
+          .join('\n')
+      );
 
       const { percentage } = report.statistics.total;
       this.reportMetric(`${Math.round(percentage * 100) / 100}% dup`);

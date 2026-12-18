@@ -77,14 +77,24 @@ describe('OutdatedExecutor', () => {
     expect(executor.getName()).toBe('Outdated');
   });
 
-  it('writes the report verbatim under --json', async () => {
+  it('prints the readable output beside the JSON report', async () => {
+    const result = { schemaVersion: 3, packages: [{ name: 'pkg', flags: ['ok'] }] };
+    check.mockResolvedValue(result);
+
+    await makeExecutor(false).run({ ...baseOptions, json: 'true', output: '/r' });
+
+    expect(writeFileSync).toHaveBeenCalledWith('/r/outdated-report.json', JSON.stringify(result));
+    expect(stdoutMock).toHaveBeenCalledWith('TABLE\n');
+  });
+
+  it('prints nothing when silent under --json', async () => {
     const result = { schemaVersion: 3, packages: [{ name: 'pkg', flags: ['ok'] }] };
     check.mockResolvedValue(result);
 
     await makeExecutor(true).run({ ...baseOptions, json: 'true', output: '/r' });
 
     expect(writeFileSync).toHaveBeenCalledWith('/r/outdated-report.json', JSON.stringify(result));
-    expect(formatTable).not.toHaveBeenCalled();
+    expect(stdoutMock).not.toHaveBeenCalled();
   });
 
   it('prints the table', async () => {

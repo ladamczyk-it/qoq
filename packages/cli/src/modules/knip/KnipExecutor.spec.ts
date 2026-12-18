@@ -52,7 +52,7 @@ const exportIssue = {
   col: 2,
 };
 
-const buildResults = (counters: Record<string, number>, hasConfigLoadErrors = false): unknown => ({
+const buildResults = (counters: Record<string, number>, hasConfigLoadErrors = false): object => ({
   counters,
   issues: counters.exports ? { exports: { 'a.ts': { foo: exportIssue } } } : {},
   hasConfigLoadErrors,
@@ -271,19 +271,25 @@ describe('KnipExecutor knip run', () => {
       expect(stdoutText()).not.toContain('Unused exports');
     });
 
-    it('writes the report instead of printing', async () => {
-      vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }) as never);
+    it('should print issues and hints beside the JSON report', async () => {
+      vi.mocked(createOptions).mockResolvedValue({
+        ...knipOptions,
+        isDisableConfigHints: false,
+      } as never);
+      vi.mocked(main).mockResolvedValue({
+        ...buildResults({ exports: 1 }),
+        configurationHints: [{ type: 'ignoreDependencies', identifier: 'lodash', filePath: 'a' }],
+      } as never);
 
       await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, json: 'true' });
 
-      const reportCall = vi
-        .mocked(writeFileSync)
-        .mock.calls.find(([path]) => path === 'out/knip-report.json');
-      expect(JSON.parse(reportCall?.[1] as string)).toStrictEqual({
+      const [path, report] = vi.mocked(writeFileSync).mock.calls.at(-1) ?? [];
+      expect(path).toBe('out/knip-report.json');
+      expect(JSON.parse(report as string)).toStrictEqual({
         issues: [{ file: 'a.ts', exports: [{ name: 'foo', line: 1, col: 2 }] }],
         suppressed: [],
       });
-      expect(stdoutText()).not.toContain('a.ts');
+      expect(stdoutText()).toMatch(/Unused exports \(1\)[\s\S]*Configuration hints \(1\)/);
     });
   });
 
@@ -317,7 +323,7 @@ describe('KnipExecutor knip run', () => {
       expect(hintsArg()).toBe(true);
     });
 
-    it('hints never fail the run nor print under --json', async () => {
+    it('hints never fail the run, under --json too', async () => {
       vi.mocked(createOptions).mockResolvedValue(hintOptions as never);
       vi.mocked(main).mockResolvedValue(hintResults as never);
 
@@ -330,13 +336,14 @@ describe('KnipExecutor knip run', () => {
       expect(stdoutText()).toContain('Configuration hints (1)');
 
       stdoutSpy.mock.calls.length = 0;
-      await new KnipExecutor(configWithKnip, true, true).run({
+      const jsonCode = await new KnipExecutor(configWithKnip, true, true).run({
         ...baseOptions,
         configHints: true,
         json: 'true',
       });
 
-      expect(stdoutText()).not.toContain('Configuration hints');
+      expect(jsonCode).toBe(EExitCode.OK);
+      expect(stdoutText()).toContain('Configuration hints (1)');
     });
   });
 

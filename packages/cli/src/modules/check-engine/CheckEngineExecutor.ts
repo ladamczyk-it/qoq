@@ -23,7 +23,9 @@ export class CheckEngineExecutor extends AbstractPeriodicExecutor {
 
     if (options.json) {
       this.writeReport(report, options.output);
-    } else if (!this.silent) {
+    }
+
+    if (!this.silent) {
       process.stdout.write(formatHuman(report.workspaces));
     }
   }

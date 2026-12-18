@@ -3,6 +3,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { EExitCode } from '@ladamczyk/qoq-utils';
+import c from 'picocolors';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
@@ -199,7 +200,17 @@ describe('PrettierExecutor', () => {
 
       expect(result).toBe(EExitCode.ERROR);
       expect(readReport()).toStrictEqual({ issues: ['a.ts'] });
-      expect(stdout).not.toHaveBeenCalled();
+    });
+
+    it('should print the offending files beside the JSON report', async () => {
+      check.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('SyntaxError'));
+
+      const run = executor.run({ ...baseOptions, json: 'true', output: workdir });
+
+      await expect(run).resolves.toBe(EExitCode.ERROR);
+      expect(readReport()).toStrictEqual({ issues: ['a.ts', 'b.ts'] });
+      expect(stderr).toHaveBeenCalledWith(`[${c.yellow('warn')}] a.ts\n`);
+      expect(stderr).toHaveBeenCalledWith(`[${c.red('error')}] b.ts: Error: SyntaxError\n`);
     });
 
     it('should write an empty report and return OK when there are no issues', async () => {
@@ -207,6 +218,15 @@ describe('PrettierExecutor', () => {
 
       expect(result).toBe(EExitCode.OK);
       expect(readReport()).toStrictEqual({ issues: [] });
+    });
+
+    it('should not rewrite files under --json', async () => {
+      check.mockResolvedValue(false);
+      format.mockResolvedValue('FIXED');
+
+      await executor.run({ ...baseOptions, fix: true, json: 'true', output: workdir });
+
+      expect(readFileSync(join(workdir, 'a.ts'), 'utf8')).toBe('const a=1');
     });
   });
 

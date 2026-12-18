@@ -25,7 +25,9 @@ export class CheckTargetExecutor extends AbstractPeriodicExecutor {
 
     if (options.json) {
       this.writeReport(result, options.output);
-    } else if (!this.silent) {
+    }
+
+    if (!this.silent) {
       process.stdout.write(formatHumanReport(result));
     }
   }

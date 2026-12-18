@@ -143,13 +143,23 @@ describe('JscpdExecutor', () => {
       });
     });
 
-    it('should run silently with only the json reporter when json is requested', async () => {
+    it('should print the clone table beside the JSON report', async () => {
+      jscpdReports(
+        1,
+        [],
+        'Clone table\n\u001b[32mJSON report saved to /tmp/x/jscpd-report.json\u001b[39m\n\u001b[90mtime: 9ms\u001b[39m\n'
+      );
       const executor = new JscpdExecutor(configWithJscpd, true, true);
 
       await executor.run({ ...baseOptions, json: 'true' });
 
-      expect(getArgs()).toStrictEqual(expect.arrayContaining(['--silent', '--reporters', 'json']));
-      expect(getArgs()).not.toContain('console,json');
+      expect(getArgs()).toStrictEqual(expect.arrayContaining(['--reporters', 'console,json']));
+      expect(getArgs()).not.toContain('--silent');
+      expect(stdoutWrite).toHaveBeenCalledWith('Clone table\n');
+      expect(JSON.parse(vi.mocked(writeFileSync).mock.calls[0]?.[1] as string)).toStrictEqual({
+        percentage: 1,
+        clones: [],
+      });
     });
 
     it('should remove its scratch report dir after the run', async () => {
