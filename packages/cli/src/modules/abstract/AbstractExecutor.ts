@@ -1,21 +1,18 @@
-import { CommonSpawnOptions } from 'child_process';
 import { existsSync, rmSync, writeFileSync } from 'fs';
 
 import { EExitCode } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
 
 import { capitalizeFirstLetter, formatExecutionTime } from '../../helpers/common.ts';
+import { ExecutorCrashError } from '../../helpers/exceptions/ExecutorCrashError.ts';
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
+import { drainSuggestedSkills } from '../../helpers/skillHint.ts';
+import { IExecutorReporter, IToolOutcome } from '../runner/types.ts';
 import { IExecutorOptions, IModulesConfig } from '../types.ts';
 
 interface IExecutor {
   getName: () => string;
-  run: (
-    options: IExecutorOptions,
-    files?: string[],
-    stdio?: CommonSpawnOptions['stdio'],
-    captureOutput?: boolean
-  ) => Promise<string | EExitCode>;
+  run: (options: IExecutorOptions, files?: string[]) => Promise<EExitCode>;
 }
 
 // Shared base for every executor: owns construction, the run() orchestration
@@ -30,6 +27,7 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
   protected modulesConfig: IModulesConfig;
   protected silent: boolean;
   protected hideTimer: boolean;
+  private metric: string | undefined;
 
   constructor(modulesConfig: IModulesConfig, silent: boolean = false, hideTimer: boolean = false) {
     this.modulesConfig = modulesConfig;
@@ -41,27 +39,40 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
     return capitalizeFirstLetter(this.getCommandName());
   }
 
-  async run(
+  async run(options: IExecutorOptions, files?: string[]): Promise<EExitCode> {
+    const { status } = await this.runTool(options, files);
+
+    if (status === 'findings') {
+      return EExitCode.ERROR;
+    }
+
+    return status === 'crashed' ? EExitCode.EXCEPTION : EExitCode.OK;
+  }
+
+  // Never exits the process: a crash or a skip comes back as the outcome, so one
+  // tool ending doesn't end the others.
+  async runTool(
     options: IExecutorOptions,
     files?: string[],
-    stdio?: CommonSpawnOptions['stdio']
-  ): Promise<EExitCode>;
-  async run(
-    options: IExecutorOptions,
-    files?: string[],
-    stdio?: CommonSpawnOptions['stdio'],
-    captureOutput?: boolean
-  ): Promise<string>;
-  async run(
-    options: IExecutorOptions,
-    files?: string[],
-    stdio: CommonSpawnOptions['stdio'] = 'inherit',
-    captureOutput: boolean = false
-  ): Promise<string | EExitCode> {
+    reporter?: IExecutorReporter
+  ): Promise<IToolOutcome> {
     const consoleTimeName = `${this.getName()} execution time:`;
     const startTime = performance.now();
+    const framed = !reporter && !this.silent;
+    const outcome = (
+      status: IToolOutcome['status'],
+      extra: Pick<IToolOutcome, 'metric' | 'reason'> = {}
+    ): IToolOutcome => ({
+      status,
+      durationMs: performance.now() - startTime,
+      ...extra,
+      suggestedSkills: status === 'done' || status === 'findings' ? drainSuggestedSkills() : [],
+    });
 
-    if (!this.silent) {
+    this.metric = undefined;
+    drainSuggestedSkills();
+
+    if (framed) {
       process.stdout.write(c.green(`\nRunning ${this.getName()}:\n`));
     }
 
@@ -73,25 +84,42 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
       const context = await this.prepare(args, options, files);
 
       if (options.warmup) {
-        return EExitCode.OK;
+        return outcome('done');
       }
 
-      return await this.execute(args, options, context, stdio, captureOutput);
+      const code = await this.execute(args, options, context);
+      const metric = this.metric === undefined ? {} : { metric: this.metric };
+
+      return outcome(code === EExitCode.OK ? 'done' : 'findings', metric);
     } catch (e) {
-      if (!(e instanceof TerminateExecutorGracefully)) {
-        process.stderr.write('Unknown error!\n');
-
-        process.exit(EExitCode.EXCEPTION);
+      if (e instanceof TerminateExecutorGracefully) {
+        return outcome('skipped', { reason: e.message || 'skipped' });
       }
 
-      return EExitCode.OK;
+      if (e instanceof ExecutorCrashError) {
+        return outcome('crashed', { reason: e.message });
+      }
+
+      process.stderr.write('Unknown error!\n');
+
+      return outcome('crashed', { reason: describeValue(e) });
     } finally {
-      if (!this.silent && !this.hideTimer) {
+      if (framed && !this.hideTimer) {
         process.stdout.write(
           `${c.italic(c.gray(consoleTimeName))} ${formatExecutionTime(performance.now() - startTime)}\n`
         );
       }
     }
+  }
+
+  protected reportMetric(metric: string): void {
+    this.metric = metric;
+  }
+
+  protected failWithCrash(message: string): never {
+    process.stderr.write(c.red(`${message}\n`));
+
+    throw new ExecutorCrashError(message);
   }
 
   // Writes the tool's lean `--json` report to <output>/<tool>-report.json. Lives
@@ -149,19 +177,13 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
         ? ` Caused by: ${describeValue(error.cause)}`
         : '';
 
-    process.stderr.write(
-      c.red(`Can't load ${this.getName()} package config! ${message}${cause}\n`)
-    );
-
-    return process.exit(EExitCode.EXCEPTION);
+    return this.failWithCrash(`Can't load ${this.getName()} package config! ${message}${cause}`);
   }
 
   protected abstract execute(
     args: string[],
     options: IExecutorOptions,
-    context: TContext,
-    stdio?: CommonSpawnOptions['stdio'],
-    captureOutput?: boolean
+    context: TContext
   ): Promise<string | EExitCode>;
 
   protected abstract getCommandName(): string;
