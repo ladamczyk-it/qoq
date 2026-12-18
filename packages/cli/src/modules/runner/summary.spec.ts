@@ -132,6 +132,54 @@ describe('formatRunSummary', () => {
 
     expect(output).toBe('');
   });
+
+  const mixedRun = {
+    entries: [
+      {
+        name: 'Knip',
+        outcome: {
+          status: 'crashed' as const,
+          durationMs: 0,
+          reason: 'bad',
+          suggestedSkills: [],
+        },
+      },
+      {
+        name: 'Prettier',
+        outcome: { status: 'done' as const, durationMs: 0, suggestedSkills: [] },
+      },
+      {
+        name: 'Eslint',
+        outcome: {
+          status: 'findings' as const,
+          durationMs: 1234,
+          metric: '2 errors, 0 warnings',
+          suggestedSkills: [],
+        },
+      },
+    ],
+    selfcheckWarnings: { lines: ['x'], hasRemovedEntries: false },
+  };
+
+  it('should keep the summary unchanged without excerpts', () => {
+    expect(formatRunSummary(mixedRun)).toBe(
+      '💥 Knip — crashed: bad (<0.1s)\n' +
+        '✔ Prettier — done (<0.1s)\n' +
+        '✖ Eslint — 2 errors, 0 warnings (1.2s)\n' +
+        '\nConfig health check found 1 redundant entry:\n  • x\n'
+    );
+  });
+
+  it('should indent the excerpt under each failing row only', () => {
+    expect(
+      formatRunSummary(mixedRun, { Knip: ['at a.ts'], Prettier: ['fine'], Eslint: ['b', 'c'] })
+    ).toBe(
+      '💥 Knip — crashed: bad (<0.1s)\n    at a.ts\n' +
+        '✔ Prettier — done (<0.1s)\n' +
+        '✖ Eslint — 2 errors, 0 warnings (1.2s)\n    b\n    c\n' +
+        '\nConfig health check found 1 redundant entry:\n  • x\n'
+    );
+  });
 });
 
 describe('formatRunFooter', () => {
