@@ -1,4 +1,3 @@
-import { CommonSpawnOptions } from 'child_process';
 import { existsSync, rmSync, statSync, writeFileSync } from 'fs';
 
 import { EExitCode, isPackageInstalled } from '@ladamczyk/qoq-utils';
@@ -25,41 +24,22 @@ export abstract class AbstractPeriodicExecutor extends AbstractApiExecutor {
     super(modulesConfig, silent, hideTimer);
   }
 
-  async run(
-    options: IExecutorOptions,
-    files?: string[],
-    stdio?: CommonSpawnOptions['stdio']
-  ): Promise<EExitCode>;
-  async run(
-    options: IExecutorOptions,
-    files?: string[],
-    stdio?: CommonSpawnOptions['stdio'],
-    captureOutput?: boolean
-  ): Promise<string>;
-  // The due check sits here rather than in prepare(): super.run() prints its
-  // "Running" header and timer, and a run that isn't due must print nothing.
-  async run(
-    options: IExecutorOptions,
-    files?: string[],
-    stdio: CommonSpawnOptions['stdio'] = 'inherit',
-    captureOutput: boolean = false
-  ): Promise<string | EExitCode> {
-    if (!options.warmup) {
-      this.exitUnlessInstalled();
-
-      if (!this.ignoreLock && !this.isDue()) {
-        return EExitCode.OK;
-      }
-    }
-
-    return super.run(options, files, stdio, captureOutput);
-  }
-
   protected abstract getCommandName(): TPeriodicToolName;
 
   protected abstract runPeriodicTool(options: IExecutorOptions): Promise<void>;
 
-  protected prepare(): Promise<void> {
+  // Install before period: a missing package fails the run whether or not it is due.
+  protected prepare(_args: string[], options: IExecutorOptions): Promise<void> {
+    if (options.warmup) {
+      return Promise.resolve();
+    }
+
+    this.exitUnlessInstalled();
+
+    if (!this.ignoreLock && !this.isDue()) {
+      throw new TerminateExecutorGracefully('not due');
+    }
+
     return Promise.resolve();
   }
 

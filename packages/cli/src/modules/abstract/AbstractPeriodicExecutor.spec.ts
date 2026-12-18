@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
 
-import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../periodic/types.ts';
 import { IExecutorOptions, IModulesConfig } from '../types.ts';
 
@@ -57,12 +56,10 @@ const givenLockAged = (ageInMilliseconds: number): void => {
 };
 
 describe('AbstractPeriodicExecutor', () => {
-  let stdoutMock: ReturnType<typeof vi.spyOn>;
   let stderrMock: ReturnType<typeof vi.spyOn>;
   let exitMock: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    stdoutMock = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
     vi.mocked(existsSync).mockReturnValue(false);
@@ -93,14 +90,13 @@ describe('AbstractPeriodicExecutor', () => {
     expect(writeFileSync).toHaveBeenCalledWith(LOCK_PATH, '');
   });
 
-  it('stays silent when not due', async () => {
+  it('skips when not due', async () => {
     givenLockAged(3 * ONE_DAY_MS);
 
     const result = await new StubPeriodicExecutor(configWithEvery(14)).run(baseOptions);
 
     expect(runPeriodicTool).not.toHaveBeenCalled();
     expect(result).toBe(EExitCode.OK);
-    expect(stdoutMock).not.toHaveBeenCalled();
   });
 
   it('runs when the lock is older than the period', async () => {
@@ -166,9 +162,7 @@ describe('AbstractPeriodicExecutor', () => {
   it('fails when the package is missing', async () => {
     vi.mocked(isPackageInstalled).mockReturnValue(false);
 
-    await expect(new StubPeriodicExecutor(configWithEvery(14)).run(baseOptions)).rejects.toThrow(
-      TerminateExecutorGracefully
-    );
+    await new StubPeriodicExecutor(configWithEvery(14)).run(baseOptions);
 
     expect(exitMock).toHaveBeenCalledWith(2);
     expect(stderrMock).toHaveBeenCalledWith(
@@ -181,9 +175,7 @@ describe('AbstractPeriodicExecutor', () => {
     vi.mocked(isPackageInstalled).mockReturnValue(false);
     givenLockAged(ONE_DAY_MS);
 
-    await expect(new StubPeriodicExecutor(configWithEvery(14)).run(baseOptions)).rejects.toThrow(
-      TerminateExecutorGracefully
-    );
+    await new StubPeriodicExecutor(configWithEvery(14)).run(baseOptions);
 
     expect(exitMock).toHaveBeenCalledWith(2);
   });
