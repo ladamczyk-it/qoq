@@ -14,34 +14,23 @@ import { QoqConfig } from '../helpers/types.ts';
 import { AbstractConfigHandler } from './abstract/AbstractConfigHandler.ts';
 import { BasicConfigHandler } from './basic/BasicConfigHandler.ts';
 import { BasicExecutor } from './basic/BasicExecutor.ts';
-import { CheckEngineExecutor } from './check-engine/CheckEngineExecutor.ts';
-import { CheckTargetExecutor } from './check-target/CheckTargetExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
-import { EslintExecutor } from './eslint/EslintExecutor.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
-import { JscpdExecutor } from './jscpd/JscpdExecutor.ts';
 import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableConfigHandler.ts';
-import { JustifyDisableExecutor } from './justify-disable/JustifyDisableExecutor.ts';
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
-import { KnipExecutor } from './knip/KnipExecutor.ts';
-import { OutdatedExecutor } from './outdated/OutdatedExecutor.ts';
 import { PeriodicConfigHandler } from './periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
 import { PrettierConfigHandler } from './prettier/PrettierConfigHandler.ts';
-import { PrettierExecutor } from './prettier/PrettierExecutor.ts';
 import { formatRunFooter, formatRunSummary, getRunExitCode } from './runner/summary.ts';
-import { selectTool, TOOL_NAMES } from './runner/toolRegistry.ts';
+import { createExecutor, selectTool, TOOL_NAMES } from './runner/toolRegistry.ts';
 import { ScanExecutor } from './scan/ScanExecutor.ts';
 import { SkillslintConfigHandler } from './skillslint/SkillslintConfigHandler.ts';
-import { SkillslintExecutor } from './skillslint/SkillslintExecutor.ts';
 import { StructurelintConfigHandler } from './structurelint/StructurelintConfigHandler.ts';
-import { StructurelintExecutor } from './structurelint/StructurelintExecutor.ts';
 import { StylelintConfigHandler } from './stylelint/StylelintConfigHandler.ts';
-import { StylelintExecutor } from './stylelint/StylelintExecutor.ts';
 import { IExecutorOptions, IModulesConfig } from './types.ts';
 
 import type { IRunSummaryEntry } from './runner/summary.ts';
-import type { IToolOutcome, TToolName } from './runner/types.ts';
+import type { TToolName } from './runner/types.ts';
 
 const moduleName = 'qoq';
 const searchPlaces = [
@@ -135,6 +124,13 @@ export const initConfig = async (
 
 const searchUserConfig = () =>
   cosmiconfig(moduleName, { searchStrategy: 'project', searchPlaces }).search();
+
+// For worker threads: loads the config itself, never prompts, asks no consent and
+// prints nothing, since a worker has no terminal to talk to.
+export const loadModulesConfig = async (
+  workspaces?: IModulesConfig['workspaces']
+): Promise<IModulesConfig> =>
+  getModulesFromConfig(((await searchUserConfig())?.config as QoqConfig) ?? {}, workspaces);
 
 // `qoq config --json`: the file as the user wrote it, resolved the way every run
 // resolves it, so the skill reads future flags without grepping source text.
@@ -236,52 +232,6 @@ const findPeriodicRunError = (
   return undefined;
 };
 
-type TExecutorRunTool = (options: IExecutorOptions, files?: string[]) => Promise<IToolOutcome>;
-interface IToolExecutor {
-  getName: () => string;
-  runTool: TExecutorRunTool;
-}
-
-type TExecutorFactory = (
-  modulesConfig: IModulesConfig,
-  hide: boolean,
-  named: boolean
-) => IToolExecutor;
-
-const perRun =
-  (
-    executorClass: new (modulesConfig: IModulesConfig, hide: boolean) => IToolExecutor
-  ): TExecutorFactory =>
-  (modulesConfig, hide) =>
-    new executorClass(modulesConfig, hide);
-
-// A named periodic tool also ignores its lock, so its executor gets `named` as the fourth argument.
-const periodic =
-  (
-    executorClass: new (
-      modulesConfig: IModulesConfig,
-      hide: boolean,
-      hideTimer: boolean,
-      ignoreLock: boolean
-    ) => IToolExecutor
-  ): TExecutorFactory =>
-  (modulesConfig, hide, named) =>
-    new executorClass(modulesConfig, hide, false, named);
-
-const EXECUTOR_FACTORIES: Record<TToolName, TExecutorFactory> = {
-  knip: perRun(KnipExecutor),
-  prettier: perRun(PrettierExecutor),
-  jscpd: perRun(JscpdExecutor),
-  eslint: perRun(EslintExecutor),
-  stylelint: perRun(StylelintExecutor),
-  structurelint: perRun(StructurelintExecutor),
-  skillslint: perRun(SkillslintExecutor),
-  'justify-disable': perRun(JustifyDisableExecutor),
-  outdated: periodic(OutdatedExecutor),
-  'check-engine': periodic(CheckEngineExecutor),
-  'check-target': periodic(CheckTargetExecutor),
-};
-
 // ESLint, Stylelint, outdated and scan suggest from inside their executors, where the cause is known;
 // those arrive on the outcome, and the rest are inferred from which tool found something.
 const suggestFromEntries = (entries: IRunSummaryEntry[]): void => {
@@ -332,7 +282,10 @@ export const execute = async (
       continue;
     }
 
-    const executor = EXECUTOR_FACTORIES[tool](modulesConfig, hideMessages, !!tools?.includes(tool));
+    const executor = createExecutor(tool, modulesConfig, {
+      silent: hideMessages,
+      ignoreLock: !!tools?.includes(tool),
+    });
 
     entries.push({
       name: executor.getName(),

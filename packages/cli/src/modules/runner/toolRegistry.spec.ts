@@ -1,10 +1,31 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { dummyModulesConfig } from '../../__tests__/common.ts';
 
-import { selectTool, TOOL_MODULE_KEYS, TOOL_NAMES, TOOL_SKIP_OPTIONS } from './toolRegistry.ts';
+import {
+  createExecutor,
+  selectTool,
+  TOOL_MODULE_KEYS,
+  TOOL_NAMES,
+  TOOL_SKIP_OPTIONS,
+} from './toolRegistry.ts';
 
 import type { IExecutorOptions, IModulesConfig } from '../types.ts';
+
+const outdatedCtor = vi.hoisted(() => vi.fn());
+
+vi.mock('../outdated/OutdatedExecutor.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../outdated/OutdatedExecutor.ts')>();
+
+  return {
+    OutdatedExecutor: class extends actual.OutdatedExecutor {
+      constructor(...args: ConstructorParameters<typeof actual.OutdatedExecutor>) {
+        super(...args);
+        outdatedCtor(...args);
+      }
+    },
+  };
+});
 
 const withPeriodic = (tools: string[]): IModulesConfig => ({
   ...dummyModulesConfig,
@@ -93,5 +114,31 @@ describe('toolRegistry', () => {
     );
     expect(selectTool('structurelint', config, opts())).toBe('not configured');
     expect(selectTool('eslint', config, opts())).toBe('run');
+  });
+
+  it("builds every tool's executor", () => {
+    const names = TOOL_NAMES.map((tool) =>
+      createExecutor(tool, dummyModulesConfig, { silent: true, ignoreLock: false }).getName()
+    );
+
+    expect(names).toStrictEqual([
+      'Knip',
+      'Prettier',
+      'JSCPD',
+      'Eslint',
+      'Stylelint',
+      'Structurelint',
+      'Skillslint',
+      'Justify-disable',
+      'Outdated',
+      'Check-engine',
+      'Check-target',
+    ]);
+  });
+
+  it('passes ignoreLock to periodic tools', () => {
+    createExecutor('outdated', dummyModulesConfig, { silent: false, ignoreLock: true });
+
+    expect(outdatedCtor).toHaveBeenCalledWith(dummyModulesConfig, false, false, true);
   });
 });

@@ -1,14 +1,15 @@
 import { stripVTControlCharacters } from 'node:util';
 
 import { EExitCode } from '@ladamczyk/qoq-utils';
+import prompts from 'prompts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
 
 import { printSkillHint, shouldShowSkillHint, suggestSkill } from '../helpers/skillHint.ts';
-import { sendStats } from '../helpers/stats.ts';
+import { askStatsConsent, sendStats } from '../helpers/stats.ts';
 
-import { execute, getConfig, scan } from './index.ts';
+import { execute, getConfig, loadModulesConfig, scan } from './index.ts';
 import { IExecutorOptions, IModulesConfig } from './types.ts';
 
 import type { IToolOutcome } from './runner/types.ts';
@@ -703,5 +704,45 @@ describe('getConfig', () => {
     const modulesConfig = await getConfig(dummyModulesConfig.workspaces, true);
 
     expect(modulesConfig.modules.justifyDisable).toStrictEqual({ severity: 'error' });
+  });
+});
+
+describe('loadModulesConfig', () => {
+  const originalIsTTY = process.stdout.isTTY;
+
+  beforeEach(() => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    vi.spyOn(prompts, 'prompt').mockResolvedValue({ config: false });
+    vi.mocked(askStatsConsent).mockClear();
+    process.stdout.isTTY = true;
+  });
+
+  afterEach(() => {
+    process.stdout.isTTY = originalIsTTY;
+    vi.restoreAllMocks();
+  });
+
+  it('should load the config quietly', async () => {
+    const config = { justifyDisable: { severity: 'error' } };
+    cosmiconfigSearch.mockResolvedValue({ config, filepath: 'qoq.config.js' });
+
+    const modulesConfig = await loadModulesConfig(['packages/*']);
+
+    expect(modulesConfig.workspaces).toStrictEqual(['packages/*']);
+    expect(modulesConfig.rawConfig).toBe(config);
+    expect(prompts.prompt).not.toHaveBeenCalled();
+    expect(askStatsConsent).not.toHaveBeenCalled();
+    expect(stderrText()).toBe('');
+  });
+
+  it('should fall back to defaults silently', async () => {
+    cosmiconfigSearch.mockResolvedValue(null);
+
+    const modulesConfig = await loadModulesConfig();
+
+    expect(modulesConfig.rawConfig).toStrictEqual({});
+    expect(prompts.prompt).not.toHaveBeenCalled();
+    expect(stderrText()).toBe('');
   });
 });

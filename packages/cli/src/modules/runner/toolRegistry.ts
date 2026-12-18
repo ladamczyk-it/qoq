@@ -1,5 +1,17 @@
+import { CheckEngineExecutor } from '../check-engine/CheckEngineExecutor.ts';
+import { CheckTargetExecutor } from '../check-target/CheckTargetExecutor.ts';
+import { EslintExecutor } from '../eslint/EslintExecutor.ts';
+import { JscpdExecutor } from '../jscpd/JscpdExecutor.ts';
+import { JustifyDisableExecutor } from '../justify-disable/JustifyDisableExecutor.ts';
+import { KnipExecutor } from '../knip/KnipExecutor.ts';
+import { OutdatedExecutor } from '../outdated/OutdatedExecutor.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../periodic/types.ts';
+import { PrettierExecutor } from '../prettier/PrettierExecutor.ts';
+import { SkillslintExecutor } from '../skillslint/SkillslintExecutor.ts';
+import { StructurelintExecutor } from '../structurelint/StructurelintExecutor.ts';
+import { StylelintExecutor } from '../stylelint/StylelintExecutor.ts';
 
+import type { AbstractExecutor } from '../abstract/AbstractExecutor.ts';
 import type { IExecuteStagedOptions, IExecutorOptions, IModulesConfig } from '../types.ts';
 import type { TToolName } from './types.ts';
 
@@ -71,3 +83,49 @@ export const selectTool = (
 
   return 'run';
 };
+
+type TExecutorOptions = { silent: boolean; ignoreLock: boolean };
+type TExecutorFactory = (
+  modulesConfig: IModulesConfig,
+  opts: TExecutorOptions
+) => AbstractExecutor<unknown>;
+
+const perRun =
+  (
+    executorClass: new (modulesConfig: IModulesConfig, silent: boolean) => AbstractExecutor<unknown>
+  ): TExecutorFactory =>
+  (modulesConfig, { silent }) =>
+    new executorClass(modulesConfig, silent);
+
+// A named periodic tool also ignores its lock, so its executor gets `ignoreLock` as the fourth argument.
+const periodic =
+  (
+    executorClass: new (
+      modulesConfig: IModulesConfig,
+      silent: boolean,
+      hideTimer: boolean,
+      ignoreLock: boolean
+    ) => AbstractExecutor<unknown>
+  ): TExecutorFactory =>
+  (modulesConfig, { silent, ignoreLock }) =>
+    new executorClass(modulesConfig, silent, false, ignoreLock);
+
+const EXECUTOR_FACTORIES: Record<TToolName, TExecutorFactory> = {
+  knip: perRun(KnipExecutor),
+  prettier: perRun(PrettierExecutor),
+  jscpd: perRun(JscpdExecutor),
+  eslint: perRun(EslintExecutor),
+  stylelint: perRun(StylelintExecutor),
+  structurelint: perRun(StructurelintExecutor),
+  skillslint: perRun(SkillslintExecutor),
+  'justify-disable': perRun(JustifyDisableExecutor),
+  outdated: periodic(OutdatedExecutor),
+  'check-engine': periodic(CheckEngineExecutor),
+  'check-target': periodic(CheckTargetExecutor),
+};
+
+export const createExecutor = (
+  tool: TToolName,
+  modulesConfig: IModulesConfig,
+  opts: TExecutorOptions
+): AbstractExecutor<unknown> => EXECUTOR_FACTORIES[tool](modulesConfig, opts);
