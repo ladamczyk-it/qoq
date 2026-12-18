@@ -33,14 +33,20 @@ export interface ILogStore {
   write(metadata: ILastRunMetadata): void;
 }
 
-export const getLogsDir = (): string => resolveCliPackagePath('/bin/logs');
+const getLogsDir = (): string => resolveCliPackagePath('/bin/logs');
 
 export const createLogStore = (dir = getLogsDir()): ILogStore => {
   const chunksByTool = new Map<TToolName, string[]>();
 
   return {
     record: (tool: TToolName, chunk: string): void => {
-      chunksByTool.set(tool, [...(chunksByTool.get(tool) ?? []), chunk]);
+      const chunks = chunksByTool.get(tool);
+
+      if (chunks) {
+        chunks.push(chunk);
+      } else {
+        chunksByTool.set(tool, [chunk]);
+      }
     },
     hasLog: (tool: TToolName): boolean => chunksByTool.has(tool),
     write: (metadata: ILastRunMetadata): void => {
