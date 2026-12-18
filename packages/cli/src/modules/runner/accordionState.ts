@@ -62,6 +62,21 @@ const toggle = (state: IAccordionState, index: number): IAccordionState => {
   };
 };
 
+const isFailed = (row: IAccordionRow): boolean =>
+  row.phase === 'findings' || row.phase === 'crashed';
+
+const openFailed = (state: IAccordionState, only?: TToolName): IAccordionState => ({
+  ...state,
+  expanded: [
+    ...new Set([
+      ...state.expanded,
+      ...state.rows
+        .filter((row) => isFailed(row) && (only === undefined || row.tool === only))
+        .map((row) => row.tool),
+    ]),
+  ],
+});
+
 const reduceKey = (
   state: IAccordionState,
   { input, key }: Extract<TAccordionAction, { type: 'key' }>
@@ -79,20 +94,7 @@ const reduceKey = (
   if (/^[1-9]$/.test(input)) {
     return toggle(state, Number(input) - 1);
   }
-  if (input === 'a') {
-    return {
-      ...state,
-      expanded: [
-        ...new Set([
-          ...state.expanded,
-          ...state.rows
-            .filter((row) => row.phase === 'findings' || row.phase === 'crashed')
-            .map((row) => row.tool),
-        ]),
-      ],
-    };
-  }
-  return state;
+  return input === 'a' ? openFailed(state) : state;
 };
 
 const toLines = (chunk: string): string[] =>
@@ -119,13 +121,16 @@ export const reduceAccordion = (
       if (outcome === undefined) {
         return state;
       }
-      return updateRow(state, action.tool, ({ tool, name, tail }) => ({
-        tool,
-        name,
-        tail,
-        phase: outcome.status,
-        outcome,
-      }));
+      return openFailed(
+        updateRow(state, action.tool, ({ tool, name, tail }) => ({
+          tool,
+          name,
+          tail,
+          phase: outcome.status,
+          outcome,
+        })),
+        action.tool
+      );
     }
     case 'output':
       return updateRow(state, action.tool, (row) => ({

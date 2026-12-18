@@ -39,7 +39,7 @@ A check run shows one row per tool when stdin and stdout are both TTYs and the r
 
 - `↑`/`↓` move the focus.
 - `Enter` or `Space` opens the focused row. `1`–`9` toggle the row with that number; a row past 9 has no number, so reach it with the arrows.
-- `a` opens every row with findings or a crash and keeps the rows already open.
+- A row with findings or a crash opens by itself when its tool finishes; close it and it stays closed. `a` opens every such row again and keeps the rows already open.
 - An open row shows the tool's last 20 lines. A tool that printed nothing shows `no output yet` while it is pending or running and `no output` once it has finished.
 - When every tool has settled, the view closes by itself and prints the run summary, the last 10 lines of each failing tool, the footer and the `qoq logs <tool>` hint.
 - `Ctrl+C` aborts: exit `130`, no summary, and the previous run's logs are kept.

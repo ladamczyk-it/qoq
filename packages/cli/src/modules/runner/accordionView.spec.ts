@@ -178,7 +178,7 @@ describe('createAccordionElement', () => {
     const lines = renderFrame(state);
 
     expect(lines[1]).toBe(' [2] 💥 Prettier  crashed: TypeError: YAML Error:');
-    expect(lines[2]).toBe(' [3] · Jscpd');
+    expect(lines[3]).toBe(' [3] · Jscpd');
   });
 
   it('should cut a long tail line instead of wrapping it', () => {

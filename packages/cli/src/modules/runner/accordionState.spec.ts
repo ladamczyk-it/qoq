@@ -136,6 +136,41 @@ describe('expand all', () => {
   });
 });
 
+describe('failed rows', () => {
+  const finish = (tool: TToolName, status: IToolOutcome['status']): TAccordionAction => ({
+    type: 'finish',
+    tool,
+    outcome: outcome(status),
+  });
+
+  it('should open a failed row when it finishes', () => {
+    expect(run(full(), finish('eslint', 'findings')).expanded).toStrictEqual(['eslint']);
+    expect(run(full(), finish('knip', 'crashed')).expanded).toStrictEqual(['knip']);
+    expect(run(full(), finish('knip', 'done')).expanded).toStrictEqual([]);
+    expect(run(full(), finish('knip', 'skipped')).expanded).toStrictEqual([]);
+  });
+
+  it('should keep focus and an open row when a tool fails', () => {
+    const state = run(full(), down, press('2'), finish('prettier', 'findings'));
+
+    expect(state.expanded).toStrictEqual(['prettier']);
+    expect(state.focus).toBe(1);
+  });
+
+  it('should leave a failed row closed once the user closes it', () => {
+    const state = run(
+      full(),
+      finish('eslint', 'findings'),
+      press('4'),
+      finish('knip', 'findings'),
+      finish('outdated', 'done')
+    );
+
+    expect(state.expanded).toStrictEqual(['knip']);
+    expect(run(state, press('a')).expanded).toStrictEqual(['knip', 'eslint']);
+  });
+});
+
 describe('output', () => {
   const tailOf = (state: IAccordionState) => state.rows[0]?.tail;
 
