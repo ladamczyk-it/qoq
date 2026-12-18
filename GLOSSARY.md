@@ -19,3 +19,35 @@ _Avoid_: sprint, schedule, interval
 **Periodic lock**:
 The per-tool marker file whose age says when that periodic tool last completed a scheduled run.
 _Avoid_: timestamp, cache
+
+**Tool**:
+One of the checks a run schedules: a **Per-run tool** or a **Periodic tool**. Selfcheck is not a tool.
+_Avoid_: module, executor (that is the code that drives a tool)
+
+**Selfcheck**:
+The config health check that runs once after every scheduled tool has settled and reports into the summary.
+_Avoid_: basic executor
+
+**Findings**:
+A tool finishing normally with lint, format or duplication results to report. Downstream tools still run.
+_Avoid_: error (ambiguous with crash)
+
+**Crash**:
+A tool that could not finish: its config or runtime failed. Its dependents are skipped, and the run exits 2.
+_Avoid_: fatal, exception, failure
+
+**Tool status**:
+Where a tool stands in a run: `pending`, `running`, `done`, `failed` (findings or crash), or `skipped` (with a reason: disabled, not selected, not due, no matching files, upstream crashed).
+
+**Wave**:
+The set of tools whose dependencies have all settled, so they may start now.
+
+**Accordion row**:
+A tool's one-line entry in the interactive view, showing its status, metric and duration.
+
+**Connected view**:
+An expanded accordion row that tails that tool's live or buffered output.
+_Avoid_: attach, focus
+
+**Run log**:
+The captured output of one tool from the last run, which `qoq logs <tool>` prints.
