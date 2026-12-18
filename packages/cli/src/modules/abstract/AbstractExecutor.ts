@@ -91,18 +91,18 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
       const metric = this.metric === undefined ? {} : { metric: this.metric };
 
       return outcome(code === EExitCode.OK ? 'done' : 'findings', metric);
-    } catch (e) {
-      if (e instanceof TerminateExecutorGracefully) {
-        return outcome('skipped', { reason: e.message || 'skipped' });
+    } catch (error) {
+      if (error instanceof TerminateExecutorGracefully) {
+        return outcome('skipped', { reason: error.message || 'skipped' });
       }
 
-      if (e instanceof ExecutorCrashError) {
-        return outcome('crashed', { reason: e.message });
+      if (error instanceof ExecutorCrashError) {
+        return outcome('crashed', { reason: error.message });
       }
 
       process.stderr.write('Unknown error!\n');
 
-      return outcome('crashed', { reason: describeValue(e) });
+      return outcome('crashed', { reason: describeValue(error) });
     } finally {
       if (framed && !this.hideTimer) {
         process.stdout.write(

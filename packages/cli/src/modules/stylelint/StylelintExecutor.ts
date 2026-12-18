@@ -99,7 +99,9 @@ export class StylelintExecutor extends AbstractApiWithProgressExecutor<IStylelin
       ...(strict ? { maxWarnings: 0 } : {}),
     });
 
-    this.reportMetric(`${result.results.reduce((n, r) => n + r.warnings.length, 0)} problems`);
+    this.reportMetric(
+      `${result.results.reduce((count, file) => count + file.warnings.length, 0)} problems`
+    );
 
     if (showProgress) {
       this.finishProgress(!result.errored && !result.maxWarningsExceeded);
