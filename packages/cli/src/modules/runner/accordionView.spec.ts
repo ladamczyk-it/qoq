@@ -112,6 +112,40 @@ describe('createAccordionElement', () => {
     expect([...lines.slice(0, 4), ...lines.slice(6, 13)]).toStrictEqual(collapsed.slice(0, 11));
   });
 
+  it('should say when a finished tool printed nothing', () => {
+    const finished = reduceAccordion(fresh(), {
+      type: 'finish',
+      tool: 'knip',
+      outcome: outcome('done', { metric: '0 issues' }),
+    });
+    const lines = renderFrame({ ...finished, expanded: ['knip'] });
+    const withTail = renderFrame({
+      ...finished,
+      expanded: ['knip'],
+      rows: finished.rows.map((row) => (row.tool === 'knip' ? { ...row, tail: ['x'] } : row)),
+    });
+
+    expect(lines.slice(0, 2)).toStrictEqual(['›[1] ✔ Knip  0 issues (1.2s)', '    no output']);
+    expect(renderFrame(finished)).not.toContain('    no output');
+    expect(withTail.slice(0, 3)).toStrictEqual([
+      '›[1] ✔ Knip  0 issues (1.2s)',
+      '    x',
+      ' [2] · Prettier',
+    ]);
+  });
+
+  it('should say when a tool has printed nothing yet', () => {
+    const running = reduceAccordion(fresh(), { type: 'start', tool: 'knip' });
+    const lines = renderFrame({ ...running, expanded: ['knip', 'prettier'] });
+
+    expect(lines.slice(0, 4)).toStrictEqual([
+      '›[1] ⠋ Knip  running…',
+      '    no output yet',
+      ' [2] · Prettier',
+      '    no output yet',
+    ]);
+  });
+
   it('should show the key help', () => {
     const lines = renderFrame(fresh()).filter((line) => line !== '');
 

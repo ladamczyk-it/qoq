@@ -222,6 +222,14 @@ cli
     process.stdout.write(`${JSON.stringify(await loadUserConfig())}\n`);
   });
 
+const formatLogRow = (
+  entry: NonNullable<ReturnType<typeof readLastRun>>['tools'][number]
+): string => {
+  const detail = [entry.status, entry.metric ?? entry.reason].filter(Boolean).join(' ');
+
+  return `${entry.displayName} — ${detail} (${formatExecutionTime(entry.durationMs)})\n`;
+};
+
 cli
   .command('logs [tool]', "Print a tool's output from the last run, or list the logs")
   .action((tool?: string) => {
@@ -233,13 +241,7 @@ cli
 
         return;
       }
-      const toolLines = lastRun.tools
-        .filter((entry) => entry.hasLog)
-        .map((entry) => {
-          const detail = [entry.status, entry.metric ?? entry.reason].filter(Boolean).join(' ');
-
-          return `${entry.displayName} — ${detail} (${formatExecutionTime(entry.durationMs)})\n`;
-        });
+      const toolLines = lastRun.tools.filter((entry) => entry.hasLog).map(formatLogRow);
 
       process.stdout.write(
         [
@@ -253,6 +255,15 @@ cli
     const log = readToolLog(tool);
 
     if (log === null) {
+      const silent = readLastRun()?.tools.find((entry) => entry.tool === tool);
+
+      if (silent !== undefined) {
+        process.stdout.write(
+          `${formatLogRow(silent)}${silent.displayName} printed nothing in the last run.\n`
+        );
+
+        return;
+      }
       process.stderr.write(`No log for "${tool}". Known tools: ${TOOL_NAMES.join(', ')}.\n`);
       process.exitCode = 1;
 

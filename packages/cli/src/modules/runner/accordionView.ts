@@ -24,6 +24,13 @@ const detailOf = ({ phase, progress, outcome }: IAccordionRow): string => {
   return `${outcome?.metric ?? phase} (${formatExecutionTime(outcome?.durationMs ?? 0)})`;
 };
 
+const tailOf = ({ phase, tail }: IAccordionRow): string[] => {
+  if (tail.length > 0) {
+    return tail;
+  }
+  return [phase === 'pending' || phase === 'running' ? 'no output yet' : 'no output'];
+};
+
 const KEY_HELP = '↑↓ select · enter/space/1-9 toggle · a expand failed · ctrl+c abort';
 
 export const createAccordionElement = (
@@ -39,7 +46,7 @@ export const createAccordionElement = (
     return [
       text(row.tool, `${marker}${key} ${iconOf(row)} ${row.name}  ${detailOf(row)}`.trimEnd()),
       ...(state.expanded.includes(row.tool)
-        ? row.tail.map((line, tailIndex) => text(`${row.tool}-${tailIndex}`, `    ${line}`))
+        ? tailOf(row).map((line, tailIndex) => text(`${row.tool}-${tailIndex}`, `    ${line}`))
         : []),
     ];
   });

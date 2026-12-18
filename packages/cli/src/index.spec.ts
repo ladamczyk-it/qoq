@@ -590,6 +590,62 @@ describe('logs command', () => {
     expect(process.exitCode).toBeUndefined();
   });
 
+  it('should say when a tool printed nothing in the last run', async () => {
+    vi.mocked(readToolLog).mockReturnValue(null);
+    vi.mocked(readLastRun).mockReturnValue({
+      timestamp: '2026-12-18T10:00:00.000Z',
+      exitCode: 0,
+      wallDurationMs: 2100,
+      sumToolDurationMs: 3100,
+      tools: [
+        {
+          tool: 'knip',
+          displayName: 'Knip',
+          status: 'done',
+          durationMs: 1900,
+          metric: '0 issues',
+          hasLog: false,
+        },
+      ],
+    });
+
+    await run('logs', 'knip');
+
+    expect(stdout).toHaveBeenCalledExactlyOnceWith(
+      'Knip — done 0 issues (1.9s)\nKnip printed nothing in the last run.\n'
+    );
+    expect(stderr).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should refuse a tool without a log or a last run', async () => {
+    vi.mocked(readToolLog).mockReturnValue(null);
+    const known = (tool: string) => `No log for "${tool}". Known tools: knip,`;
+    vi.mocked(readLastRun).mockReturnValue(null);
+
+    await run('logs', 'knip');
+
+    expect(stderr).toHaveBeenLastCalledWith(expect.stringContaining(known('knip')));
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    vi.mocked(readLastRun).mockReturnValue({
+      timestamp: '2026-12-18T10:00:00.000Z',
+      exitCode: 0,
+      wallDurationMs: 1,
+      sumToolDurationMs: 1,
+      tools: [
+        { tool: 'eslint', displayName: 'ESLint', status: 'done', durationMs: 1, hasLog: false },
+      ],
+    });
+
+    await run('logs', 'knip');
+
+    expect(stderr).toHaveBeenLastCalledWith(expect.stringContaining(known('knip')));
+    expect(stdout).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+  });
+
   it('should print an empty log as nothing added', async () => {
     vi.mocked(readToolLog).mockReturnValue('');
 
