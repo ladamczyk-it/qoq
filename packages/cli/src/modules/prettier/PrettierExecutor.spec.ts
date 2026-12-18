@@ -163,7 +163,7 @@ describe('PrettierExecutor', () => {
 
       expect(stderr).not.toHaveBeenCalled();
       expect(stdout).toHaveBeenCalledWith('Error occurred when checking code style in 1 file.\n');
-      expect(result).toBe(EExitCode.EXCEPTION);
+      expect(result).toBe(EExitCode.ERROR);
     });
   });
 
@@ -207,6 +207,60 @@ describe('PrettierExecutor', () => {
 
       expect(result).toBe(EExitCode.OK);
       expect(readReport()).toStrictEqual({ issues: [] });
+    });
+  });
+
+  describe('outcome', () => {
+    it('skips with a reason when nothing matches', async () => {
+      getFileInfo.mockResolvedValue({ ignored: true, inferredParser: null });
+
+      const outcome = await executor.runTool(baseOptions);
+
+      expect(outcome).toMatchObject({ status: 'skipped', reason: 'no matching files' });
+    });
+
+    it('treats an unparsable file as a finding', async () => {
+      check.mockRejectedValue(new Error('SyntaxError'));
+
+      const outcome = await executor.runTool(baseOptions);
+      const result = await executor.run(baseOptions);
+
+      expect(outcome.status).toBe('findings');
+      expect(result).toBe(EExitCode.ERROR);
+    });
+
+    it('reports an unparsable file under --json', async () => {
+      check.mockRejectedValueOnce(new Error('SyntaxError'));
+      const single = new PrettierExecutor(
+        { ...dummyModulesConfig, modules: { prettier: { sources: ['a.ts'] } } },
+        true,
+        true
+      );
+
+      const outcome = await single.runTool({ ...baseOptions, json: 'true', output: workdir });
+
+      expect(outcome.status).toBe('findings');
+      expect(JSON.parse(readFileSync(join(workdir, 'prettier-report.json'), 'utf8'))).toStrictEqual(
+        { issues: ['a.ts'] }
+      );
+      expect(stderr).not.toHaveBeenCalledWith('Unknown error!\n');
+    });
+
+    it('reports unformatted and unparsable counts', async () => {
+      writeFileSync(join(workdir, 'c.ts'), 'const c=3');
+      check.mockResolvedValue(false);
+      expect((await executor.runTool(baseOptions)).metric).toBe('3 unformatted');
+
+      check.mockReset();
+      check
+        .mockResolvedValueOnce(false)
+        .mockRejectedValueOnce(new Error('x'))
+        .mockResolvedValue(true);
+      rmSync(join(workdir, 'c.ts'));
+      expect((await executor.runTool(baseOptions)).metric).toBe('1 unformatted, 1 unparsable');
+
+      format.mockResolvedValue('FIXED');
+      expect((await executor.runTool({ ...baseOptions, fix: true })).metric).toBe('2 formatted');
     });
   });
 

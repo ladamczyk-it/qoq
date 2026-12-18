@@ -59,9 +59,8 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     const targets = await this.resolveTargets(prettier, patterns);
 
     if (targets.length === 0) {
-      // Nothing to format (e.g. every caller-supplied file is ignored): match the
-      // old behaviour of returning OK without emitting any prettier output.
-      throw new TerminateExecutorGracefully();
+      // Nothing to format, e.g. every caller-supplied file is ignored.
+      throw new TerminateExecutorGracefully('no matching files');
     }
 
     return options.json
@@ -78,15 +77,25 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     output: string
   ): Promise<EExitCode> {
     const issues: string[] = [];
+    let unformatted = 0;
+    let errors = 0;
 
     for (const file of targets) {
       const options = await this.optionsFor(prettier, file, configPath);
 
-      if (!(await prettier.check(readFileSync(file, 'utf8'), options))) {
+      try {
+        if (!(await prettier.check(readFileSync(file, 'utf8'), options))) {
+          unformatted += 1;
+          issues.push(toPosix(file));
+        }
+      } catch {
+        // An unparsable file is a finding, not a crash, so downstream tools still run.
+        errors += 1;
         issues.push(toPosix(file));
       }
     }
 
+    this.reportMetric(metricOf(unformatted, errors, false));
     this.writeReport({ issues }, output);
 
     return issues.length > 0 ? EExitCode.ERROR : EExitCode.OK;
@@ -207,10 +216,12 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     const describe = (count: number): string =>
       fix || count > 1 ? pluralize(count) : 'the above file';
 
+    this.reportMetric(metricOf(unformatted, errors, fix));
+
     if (errors > 0) {
       process.stdout.write(`Error occurred when checking code style in ${describe(errors)}.\n`);
 
-      return EExitCode.EXCEPTION;
+      return EExitCode.ERROR;
     }
 
     if (unformatted === 0) {
@@ -301,6 +312,12 @@ const expandPatterns = async (patterns: string[]): Promise<string[]> => {
 
   return [...new Set([...files, ...matched])].sort((a, b) => a.localeCompare(b));
 };
+
+const metricOf = (unformatted: number, errors: number, fix: boolean): string =>
+  [
+    `${unformatted} ${fix ? 'formatted' : 'unformatted'}`,
+    ...(errors > 0 ? [`${errors} unparsable`] : []),
+  ].join(', ');
 
 const normalize = (path: string): string => toPosix(relative(process.cwd(), resolve(path)));
 
