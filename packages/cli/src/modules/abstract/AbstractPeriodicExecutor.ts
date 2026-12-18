@@ -1,7 +1,6 @@
 import { existsSync, rmSync, statSync, writeFileSync } from 'fs';
 
 import { EExitCode, isPackageInstalled } from '@ladamczyk/qoq-utils';
-import c from 'picocolors';
 
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { resolveCliPackagePath } from '../../helpers/paths.ts';
@@ -34,7 +33,7 @@ export abstract class AbstractPeriodicExecutor extends AbstractApiExecutor {
       return Promise.resolve();
     }
 
-    this.exitUnlessInstalled();
+    this.crashUnlessInstalled();
 
     if (!this.ignoreLock && !this.isDue()) {
       throw new TerminateExecutorGracefully('not due');
@@ -48,23 +47,20 @@ export abstract class AbstractPeriodicExecutor extends AbstractApiExecutor {
       await this.runPeriodicTool(options);
 
       // Inside the try: under npx the lock path falls back to the cwd, whose
-      // missing bin/ would otherwise surface as "Unknown error!" and exit 2.
+      // missing bin/ would otherwise throw out of execute() and end the tool
+      // crashed instead of skipped.
       if (!this.ignoreLock) {
         writeFileSync(this.getLockPath(), '');
       }
     } catch (error) {
-      if (!this.silent) {
-        process.stderr.write(
-          c.yellow(
-            `${this.getName()} skipped: ${error instanceof Error ? error.message : String(error)}\n`
-          )
-        );
-      }
-
       // Otherwise the qoq skill's digest reads a half-written or previous report.
       if (options.json) {
         rmSync(`${options.output}/${this.getCommandName()}-report.json`, { force: true });
       }
+
+      throw new TerminateExecutorGracefully(
+        `check failed: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
 
     return EExitCode.OK;
@@ -72,19 +68,14 @@ export abstract class AbstractPeriodicExecutor extends AbstractApiExecutor {
 
   // Unlike a failed run, a missing package is the user's to fix, so it fails the
   // run whether or not the tool is due.
-  private exitUnlessInstalled(): void {
+  private crashUnlessInstalled(): void {
     const packageName = PERIODIC_TOOL_PACKAGES[this.getCommandName()];
 
     if (isPackageInstalled(packageName)) {
       return;
     }
 
-    process.stderr.write(
-      c.red(`${this.getName()} needs ${packageName}: run \`npm i -D ${packageName}\`.\n`)
-    );
-    process.exit(EExitCode.EXCEPTION);
-
-    throw new TerminateExecutorGracefully();
+    return this.failWithCrash(`needs ${packageName}: run \`npm i -D ${packageName}\``);
   }
 
   // mtimeMs, not birthtime: rewriting an existing file doesn't move birthtime,

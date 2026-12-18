@@ -24,6 +24,7 @@ vi.mock('@ladamczyk/qoq-utils', async (importOriginal) => ({
 }));
 
 const runPeriodicTool = vi.fn<(options: IExecutorOptions) => Promise<void>>();
+let reportedMetric: string | undefined;
 
 class StubPeriodicExecutor extends AbstractPeriodicExecutor {
   protected getCommandName(): 'outdated' {
@@ -31,12 +32,17 @@ class StubPeriodicExecutor extends AbstractPeriodicExecutor {
   }
 
   protected runPeriodicTool(options: IExecutorOptions): Promise<void> {
+    if (reportedMetric) {
+      this.reportMetric(reportedMetric);
+    }
+
     return runPeriodicTool(options);
   }
 }
 
 const LOCK_PATH = expect.stringMatching(/[/\\]bin[/\\]\.outdated-lock$/);
 const ONE_DAY_MS = 86400000;
+const INSTALL_HINT = 'needs @ladamczyk/outdated: run `npm i -D @ladamczyk/outdated`';
 
 const baseOptions: IExecutorOptions = {
   output: '',
@@ -71,8 +77,10 @@ describe('AbstractPeriodicExecutor', () => {
     vi.restoreAllMocks();
     vi.mocked(writeFileSync).mockReset();
     vi.mocked(rmSync).mockReset();
+    vi.mocked(isPackageInstalled).mockReset();
     vi.mocked(statSync).mockReset();
     runPeriodicTool.mockReset();
+    reportedMetric = undefined;
   });
 
   it('exposes the periodic tool table', () => {
@@ -124,22 +132,23 @@ describe('AbstractPeriodicExecutor', () => {
     expect(writeFileSync).not.toHaveBeenCalledWith(LOCK_PATH, expect.anything());
   });
 
-  it('skips with a warning and no lock on failure', async () => {
+  it('skips with the reason when the check fails', async () => {
     runPeriodicTool.mockRejectedValue(new Error('getaddrinfo ENOTFOUND'));
 
-    const result = await new StubPeriodicExecutor(configWithEvery(14)).run(baseOptions);
+    const outcome = await new StubPeriodicExecutor(configWithEvery(14)).runTool(baseOptions);
 
-    expect(result).toBe(EExitCode.OK);
-    expect(stderrMock).toHaveBeenCalledWith(
-      expect.stringContaining('Outdated skipped: getaddrinfo ENOTFOUND')
-    );
+    expect(outcome).toMatchObject({
+      status: 'skipped',
+      reason: 'check failed: getaddrinfo ENOTFOUND',
+    });
     expect(writeFileSync).not.toHaveBeenCalledWith(LOCK_PATH, expect.anything());
+    expect(stderrMock).not.toHaveBeenCalledWith(expect.stringContaining('skipped:'));
   });
 
   it('removes a partial report on failure', async () => {
     runPeriodicTool.mockRejectedValue(new Error('getaddrinfo ENOTFOUND'));
 
-    await new StubPeriodicExecutor(configWithEvery(14), true, true).run({
+    await new StubPeriodicExecutor(configWithEvery(14), true, true).runTool({
       ...baseOptions,
       json: 'true',
       output: '/r',
@@ -149,25 +158,26 @@ describe('AbstractPeriodicExecutor', () => {
   });
 
   it('treats a failed lock write as a skip', async () => {
+    reportedMetric = '2 outdated';
     vi.mocked(writeFileSync).mockImplementation(() => {
       throw new Error("ENOENT: no such file or directory, open '/x/bin/.outdated-lock'");
     });
 
-    const result = await new StubPeriodicExecutor(configWithEvery(14)).run(baseOptions);
+    const outcome = await new StubPeriodicExecutor(configWithEvery(14)).runTool(baseOptions);
 
-    expect(result).toBe(EExitCode.OK);
-    expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining('skipped'));
+    expect(outcome.status).toBe('skipped');
+    expect(outcome.reason).toMatch(/^check failed: /);
+    expect(outcome).not.toHaveProperty('metric');
   });
 
-  it('fails when the package is missing', async () => {
+  it('crashes with the install hint when the package is missing', async () => {
     vi.mocked(isPackageInstalled).mockReturnValue(false);
 
-    await new StubPeriodicExecutor(configWithEvery(14)).run(baseOptions);
+    const outcome = await new StubPeriodicExecutor(configWithEvery(14)).runTool(baseOptions);
 
-    expect(exitMock).toHaveBeenCalledWith(2);
-    expect(stderrMock).toHaveBeenCalledWith(
-      expect.stringContaining('npm i -D @ladamczyk/outdated')
-    );
+    expect(outcome).toMatchObject({ status: 'crashed', reason: INSTALL_HINT });
+    expect(stderrMock).toHaveBeenCalledWith(expect.stringContaining(INSTALL_HINT));
+    expect(exitMock).not.toHaveBeenCalled();
     expect(runPeriodicTool).not.toHaveBeenCalled();
   });
 
@@ -175,20 +185,23 @@ describe('AbstractPeriodicExecutor', () => {
     vi.mocked(isPackageInstalled).mockReturnValue(false);
     givenLockAged(ONE_DAY_MS);
 
-    await new StubPeriodicExecutor(configWithEvery(14)).run(baseOptions);
+    const outcome = await new StubPeriodicExecutor(configWithEvery(14)).runTool(baseOptions);
 
-    expect(exitMock).toHaveBeenCalledWith(2);
+    expect(outcome).toMatchObject({ status: 'crashed', reason: INSTALL_HINT });
   });
 
   it('does nothing under warmup', async () => {
     vi.mocked(isPackageInstalled).mockReturnValue(false);
 
-    await new StubPeriodicExecutor(configWithEvery(14), true, true).run({
+    const outcome = await new StubPeriodicExecutor(configWithEvery(14), true, true).runTool({
       ...baseOptions,
       warmup: true,
     });
 
-    expect(exitMock).not.toHaveBeenCalled();
+    expect(outcome.status).toBe('done');
+    expect(isPackageInstalled).not.toHaveBeenCalled();
     expect(runPeriodicTool).not.toHaveBeenCalled();
+    expect(stderrMock).not.toHaveBeenCalledWith(expect.stringContaining(INSTALL_HINT));
+    expect(exitMock).not.toHaveBeenCalled();
   });
 });

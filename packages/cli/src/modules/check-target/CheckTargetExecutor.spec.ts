@@ -96,6 +96,18 @@ describe('CheckTargetExecutor', () => {
     expect(formatHumanReport).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [{ skipped: false, suggestedTarget: 'es2022' }, 'done', 'suggests es2022'],
+    [{ skipped: true }, 'done', 'no suggestion'],
+    [{ skipped: false, suggestedTarget: null }, 'done', 'no suggestion'],
+  ])('reports the suggested target for %j', async (analysis, status, metric) => {
+    analyzeTarget.mockResolvedValue(analysis);
+
+    const outcome = await new CheckTargetExecutor(config, true, true).runTool(baseOptions);
+
+    expect(outcome).toMatchObject({ status, metric });
+  });
+
   it('is in the periodic table', () => {
     expect(PERIODIC_TOOL_PACKAGES['check-target']).toBe('@ladamczyk/check-target');
   });
