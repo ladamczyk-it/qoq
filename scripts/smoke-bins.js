@@ -55,13 +55,16 @@ const checkBin = (packageName, packagePath, isEsm, binPath) => {
 
 for (const packageName of readdirSync(packagesDir)) {
   const packagePath = resolve(packagesDir, packageName);
-  const { bin, type } = readManifest(packagePath);
+  const { bin, type, files = [] } = readManifest(packagePath);
 
   if (!bin) {
     continue;
   }
 
-  const binPaths = typeof bin === 'string' ? [bin] : Object.values(bin);
+  const declared = typeof bin === 'string' ? [bin] : Object.values(bin);
+  // Shipped entry points that are not `bin` entries, e.g. a worker thread's bundle.
+  const shipped = files.filter((file) => /^bin\/[^/]+\.js$/.test(file) && !declared.includes(file));
+  const binPaths = [...declared, ...shipped];
 
   for (const binPath of binPaths) {
     checkBin(packageName, packagePath, type === 'module', binPath);

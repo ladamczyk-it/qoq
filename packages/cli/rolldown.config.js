@@ -29,19 +29,19 @@ const external = [
   '@ladamczyk/qoq-knip/api',
 ];
 
-export default defineConfig([
-  {
-    input: {
-      qoq: `${sourceDir}/index.ts`,
+const bundle = (name, entry) => ({
+  input: { [name]: `${sourceDir}/${entry}` },
+  external,
+  platform: 'node',
+  output: [
+    {
+      dir: './bin',
+      entryFileNames: '[name].js',
+      minify: true,
     },
-    external,
-    platform: 'node',
-    output: [
-      {
-        dir: './bin',
-        entryFileNames: '[name].js',
-        minify: true,
-      },
-    ],
-  },
-]);
+  ],
+});
+
+// Two configs, not one `input` map: a shared input would emit a hashed chunk into bin/,
+// which package.json#files doesn't ship.
+export default defineConfig([bundle('qoq', 'index.ts'), bundle('tool-worker', 'tool-worker.ts')]);

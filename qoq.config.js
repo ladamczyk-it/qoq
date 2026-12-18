@@ -25,7 +25,8 @@ export default {
     format: ['typescript'],
   },
   knip: {
-    entry: './src/index.{js,ts}',
+    // The worker thread's own entry: it is loaded by path, never imported.
+    entry: ['./src/index.{js,ts}', './src/tool-worker.ts'],
     project: './src/**/*.{js,ts}',
     ignore: [
       '**/bin.ts',
