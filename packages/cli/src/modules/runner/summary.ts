@@ -19,7 +19,7 @@ export interface IRunSummary {
   selfcheckWarnings: ISelfcheckWarnings;
 }
 
-const STATUS_ICONS: Record<IToolOutcome['status'], string> = {
+export const STATUS_ICONS: Record<IToolOutcome['status'], string> = {
   done: '✔',
   findings: '✖',
   crashed: '💥',
