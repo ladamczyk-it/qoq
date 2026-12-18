@@ -29,6 +29,8 @@ const external = [
   '@ladamczyk/qoq-knip/api',
 ];
 
+// A dynamic import of a local file makes Rolldown emit a hashed chunk, so each bundle
+// stays one file: `qoq` loads the ink reporter lazily from inside `qoq.js`.
 const bundle = (name, entry) => ({
   input: { [name]: `${sourceDir}/${entry}` },
   external,
@@ -38,6 +40,7 @@ const bundle = (name, entry) => ({
       dir: './bin',
       entryFileNames: '[name].js',
       minify: true,
+      codeSplitting: false,
     },
   ],
 });

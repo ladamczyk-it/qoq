@@ -39,6 +39,8 @@ import type { ILastRunLogEntry, ILogStore } from './runner/logStore.ts';
 import type { IRunSummaryEntry } from './runner/summary.ts';
 import type { IRunReporter, IToolOutcome, TToolName } from './runner/types.ts';
 
+const ABORT_EXIT_CODE = 130;
+
 const moduleName = 'qoq';
 const searchPlaces = [
   `${moduleName}.config.ts`,
@@ -266,13 +268,79 @@ const getToolDisplayNames = (modulesConfig: IModulesConfig): Record<TToolName, s
     ])
   ) as Record<TToolName, string>;
 
+interface IAbortState {
+  isAborted: boolean;
+  pool?: WorkerPool;
+  reporter?: { unmount(): void };
+}
+
+interface IInkSession {
+  reporter: IRunReporter & { unmount(): void };
+  abort: IAbortState;
+  release: () => void;
+}
+
+// Ink is imported only here, so a run that never mounts it never loads ink or react.
+const mountInk = async (
+  modulesConfig: IModulesConfig,
+  options: IExecutorOptions,
+  names: Record<TToolName, string>,
+  files?: string[],
+  tools?: string[]
+): Promise<IInkSession> => {
+  const abort: IAbortState = { isAborted: false };
+
+  // Never process.exit here: it would leave raw mode on. Closing the pool crashes the pending
+  // jobs, which lets runDag finish and execute() return on its own.
+  const onAbort = (): void => {
+    if (abort.isAborted) {
+      return;
+    }
+
+    abort.isAborted = true;
+    process.exitCode = ABORT_EXIT_CODE;
+    abort.reporter?.unmount();
+    void abort.pool?.close();
+  };
+
+  const { createInkReporter } = await import('./runner/inkReporter.ts');
+  const reporter = await createInkReporter({
+    tools: TOOL_NAMES.filter(
+      (tool) => selectTool(tool, modulesConfig, options, files, tools) !== 'no row'
+    ),
+    names,
+    stdout: process.stdout,
+    stdin: process.stdin,
+    onAbort,
+  });
+
+  abort.reporter = reporter;
+  process.once('SIGINT', onAbort);
+  process.once('SIGTERM', onAbort);
+
+  if (abort.isAborted) {
+    reporter.unmount();
+  }
+
+  return {
+    reporter,
+    abort,
+    release: () => {
+      process.off('SIGINT', onAbort);
+      process.off('SIGTERM', onAbort);
+      reporter.unmount();
+    },
+  };
+};
+
 const runToolsInPool = async (
   modulesConfig: IModulesConfig,
   options: IExecutorOptions,
   reporter: IRunReporter,
   logs?: ILogStore,
   files?: string[],
-  tools?: string[]
+  tools?: string[],
+  abort?: IAbortState
 ): Promise<Partial<Record<TToolName, IToolOutcome>>> => {
   const preSkipped: Partial<Record<TToolName, string>> = {};
   const nodes = buildToolDag(options).filter(({ tool }) => {
@@ -289,6 +357,15 @@ const runToolsInPool = async (
   const pool = new WorkerPool({ size: poolSize, ...(workspaces && { workspaces }) });
 
   try {
+    if (abort) {
+      abort.pool = pool;
+    }
+
+    // Aborted before the pool existed: a closed pool crashes every job, so no tool starts.
+    if (abort?.isAborted) {
+      await pool.close();
+    }
+
     return await runDag({
       nodes,
       preSkipped,
@@ -333,71 +410,98 @@ export const execute = async (
   }
 
   const names = getToolDisplayNames(modulesConfig);
-  const isSilent = selectRunMode(options, files, !!process.stdout.isTTY) === 'silent';
-  const reporter = isSilent
-    ? createSilentReporter((text) => process.stderr.write(text), names)
-    : createPlainReporter((text) => process.stdout.write(text), names);
+  const mode = selectRunMode(options, files, !!process.stdout.isTTY);
+  const isSilent = mode === 'silent';
+  const inkSession =
+    mode === 'ink' ? await mountInk(modulesConfig, options, names, files, tools) : undefined;
+  const reporter =
+    inkSession?.reporter ??
+    (isSilent
+      ? createSilentReporter((text) => process.stderr.write(text), names)
+      : createPlainReporter((text) => process.stdout.write(text), names));
+  const isAborted = (): boolean => !!inkSession?.abort.isAborted;
 
-  // --warmup is not a run anyone reads, and must leave the previous run's logs alone.
-  const logs = options.warmup ? undefined : createLogStore();
-  const outcomes = await runToolsInPool(modulesConfig, options, reporter, logs, files, tools);
-  const entries = TOOL_NAMES.flatMap((tool): IRunSummaryEntry[] => {
-    const outcome = outcomes[tool];
+  try {
+    // --warmup is not a run anyone reads, and must leave the previous run's logs alone.
+    const logs = options.warmup ? undefined : createLogStore();
+    const outcomes = await runToolsInPool(
+      modulesConfig,
+      options,
+      reporter,
+      logs,
+      files,
+      tools,
+      inkSession?.abort
+    );
 
-    return outcome ? [{ name: names[tool], outcome }] : [];
-  });
+    if (isAborted()) {
+      return;
+    }
 
-  // Not a tool: the self-check runs after everything it reports on, and hands its warnings to the summary.
-  const basicExecutor = new BasicExecutor(modulesConfig, isSilent);
-
-  await basicExecutor.runTool(options, files, {});
-
-  suggestFromEntries(entries);
-
-  const wallDurationMs = performance.now() - startTime;
-  const code = getRunExitCode(entries.map(({ outcome }) => outcome));
-
-  // Before the reporter, so a crash while rendering still leaves the logs.
-  logs?.write({
-    timestamp: new Date().toISOString(),
-    exitCode: code,
-    wallDurationMs,
-    sumToolDurationMs: entries.reduce((sum, { outcome }) => sum + outcome.durationMs, 0),
-    tools: TOOL_NAMES.flatMap((tool): ILastRunLogEntry[] => {
+    const entries = TOOL_NAMES.flatMap((tool): IRunSummaryEntry[] => {
       const outcome = outcomes[tool];
 
-      return outcome
-        ? [
-            {
-              tool,
-              displayName: names[tool],
-              status: outcome.status,
-              durationMs: outcome.durationMs,
-              ...(outcome.metric !== undefined && { metric: outcome.metric }),
-              ...(outcome.reason !== undefined && { reason: outcome.reason }),
-              hasLog: logs.hasLog(tool),
-            },
-          ]
-        : [];
-    }),
-  });
+      return outcome ? [{ name: names[tool], outcome }] : [];
+    });
 
-  await reporter.finish(
-    { entries, selfcheckWarnings: basicExecutor.getWarnings() },
-    wallDurationMs
-  );
+    // Not a tool: the self-check runs after everything it reports on, and hands its warnings to the summary.
+    const basicExecutor = new BasicExecutor(modulesConfig, isSilent);
 
-  // `staged` (files) runs as a hook, where nobody reads a pitch.
-  if (!isSilent && !files && shouldShowSkillHint(modulesConfig.hints)) {
-    printSkillHint();
-  }
+    await basicExecutor.runTool(options, files, {});
 
-  if (logs && !isSilent) {
-    process.stdout.write(formatLogsHint());
-  }
+    if (isAborted()) {
+      return;
+    }
 
-  if (code !== EExitCode.OK) {
-    process.exitCode = code;
+    suggestFromEntries(entries);
+
+    const wallDurationMs = performance.now() - startTime;
+    const code = getRunExitCode(entries.map(({ outcome }) => outcome));
+
+    // Before the reporter, so a crash while rendering still leaves the logs.
+    logs?.write({
+      timestamp: new Date().toISOString(),
+      exitCode: code,
+      wallDurationMs,
+      sumToolDurationMs: entries.reduce((sum, { outcome }) => sum + outcome.durationMs, 0),
+      tools: TOOL_NAMES.flatMap((tool): ILastRunLogEntry[] => {
+        const outcome = outcomes[tool];
+
+        return outcome
+          ? [
+              {
+                tool,
+                displayName: names[tool],
+                status: outcome.status,
+                durationMs: outcome.durationMs,
+                ...(outcome.metric !== undefined && { metric: outcome.metric }),
+                ...(outcome.reason !== undefined && { reason: outcome.reason }),
+                hasLog: logs.hasLog(tool),
+              },
+            ]
+          : [];
+      }),
+    });
+
+    await reporter.finish(
+      { entries, selfcheckWarnings: basicExecutor.getWarnings() },
+      wallDurationMs
+    );
+
+    // `staged` (files) runs as a hook, where nobody reads a pitch.
+    if (!isSilent && !files && shouldShowSkillHint(modulesConfig.hints)) {
+      printSkillHint();
+    }
+
+    if (logs && !isSilent) {
+      process.stdout.write(formatLogsHint());
+    }
+
+    if (code !== EExitCode.OK) {
+      process.exitCode = code;
+    }
+  } finally {
+    inkSession?.release();
   }
 };
 

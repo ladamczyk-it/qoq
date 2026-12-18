@@ -250,13 +250,13 @@ describe('execute — pool', () => {
   });
 
   it.each([
-    ['should report plainly when not on a TTY', false],
-    ['should report plainly on a TTY until the interactive view exists', true],
-  ])('%s', async (_title, isTTY) => {
+    ['should report plainly when not on a TTY', false, false],
+    ['should report plainly on a TTY under CI', true, true],
+  ])('%s', async (_title, isTTY, ci) => {
     process.stdout.isTTY = isTTY;
     outcomes.eslint = done({ durationMs: 2000 });
 
-    await execute(configWithLinters, baseOptions);
+    await execute(configWithLinters, { ...baseOptions, ci });
 
     const writes = writesTo(process.stdout);
     const liveRows = writes.slice(0, ALL_TOOLS.length);
