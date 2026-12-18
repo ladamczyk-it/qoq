@@ -7,7 +7,17 @@ import { createInkReporter } from './inkReporter.ts';
 
 import type { IToolOutcome, TToolName } from './types.ts';
 
-const names = { knip: 'Knip', prettier: 'Prettier' } as Record<TToolName, string>;
+const names = {
+  knip: 'Knip',
+  prettier: 'Prettier',
+  eslint: 'ESLint',
+  jscpd: 'JSCPD',
+  stylelint: 'Stylelint',
+  structurelint: 'Structurelint',
+  skillslint: 'Skillslint',
+} as Record<TToolName, string>;
+
+const findings: IToolOutcome = { status: 'findings', durationMs: 100, suggestedSkills: [] };
 
 const done: IToolOutcome = { status: 'done', durationMs: 1200, suggestedSkills: [] };
 const crashed: IToolOutcome = {
@@ -19,7 +29,10 @@ const crashed: IToolOutcome = {
 
 let unmountReporter: (() => void) | undefined;
 
-const mount = async () => {
+const mount = async ({
+  tools = ['prettier', 'knip'],
+  rows = 40,
+}: { tools?: TToolName[]; rows?: number } = {}) => {
   // Each write remembers whether the terminal was still in raw mode when it landed.
   const writes: { text: string; isRaw: boolean }[] = [];
   let isRaw = false;
@@ -30,7 +43,7 @@ const mount = async () => {
         callback();
       },
     }),
-    { columns: 100, rows: 40, isTTY: true }
+    { columns: 100, rows, isTTY: true }
   );
   const stdin = Object.assign(new PassThrough(), {
     isTTY: true,
@@ -43,8 +56,7 @@ const mount = async () => {
   });
   const onAbort = vi.fn<() => void>();
   const reporter = await createInkReporter({
-    // Knip is the second row, so its number key is 2.
-    tools: ['prettier', 'knip'],
+    tools,
     names,
     stdout: stdout as unknown as NodeJS.WriteStream,
     stdin: stdin as unknown as NodeJS.ReadStream,
@@ -208,5 +220,66 @@ describe('createInkReporter', () => {
     expect(writes).toHaveLength(writesAtUnmount);
     // A late render would mount the input hook again and put the terminal back in raw mode.
     expect(stdin.setRawMode.mock.calls).toStrictEqual([[true], [false]]);
+  });
+
+  it('should fit the open rows into the terminal height', async () => {
+    const { reporter, frame } = await mount({
+      rows: 24,
+      tools: ['prettier', 'knip', 'eslint', 'jscpd', 'stylelint', 'structurelint', 'skillslint'],
+    });
+    for (const tool of ['knip', 'eslint', 'jscpd'] as const) {
+      const lines = Array.from({ length: 25 }, (_, index) => `${tool} ${index + 1}`);
+      reporter.onToolOutput(tool, 'stdout', `${lines.join('\n')}\n`);
+      reporter.onToolFinish(tool, findings);
+    }
+
+    await vi.waitFor(() => expect(frame().join('\n')).toContain('jscpd 25'));
+    // Ink ends every frame with a newline, which is no line of its own.
+    const lines = frame().slice(0, -1);
+    expect(lines.length).toBeLessThanOrEqual(23);
+    expect(lines.filter((line) => /\[\d\]/.test(line))).toHaveLength(7);
+    expect(lines.at(-1)).toContain('ctrl+c abort');
+    expect(lines.filter((line) => line.startsWith('    knip '))).toStrictEqual([
+      '    knip 21',
+      '    knip 22',
+      '    knip 23',
+      '    knip 24',
+      '    knip 25',
+    ]);
+  });
+
+  it("should give a short row's spare lines to the others", async () => {
+    const { reporter, frame } = await mount({ rows: 14 });
+    reporter.onToolOutput('prettier', 'stdout', 'p1\np2\n');
+    reporter.onToolFinish('prettier', findings);
+    const long = Array.from({ length: 20 }, (_, index) => `k${index + 1}`);
+    reporter.onToolOutput('knip', 'stdout', `${long.join('\n')}\n`);
+    reporter.onToolFinish('knip', findings);
+
+    // 13 lines allowed: 2 headings and the help leave 10 for tails.
+    await vi.waitFor(() => expect(frame().join('\n')).toContain('k20'));
+    expect(frame().filter((line) => line.startsWith('    p'))).toHaveLength(2);
+    expect(frame().filter((line) => line.startsWith('    k'))).toHaveLength(8);
+  });
+
+  it('should cut the excerpts from the full tail', async () => {
+    const { reporter, writes, frame } = await mount({ rows: 6 });
+    const lines = Array.from({ length: 15 }, (_, index) => `line ${index + 1}`);
+    reporter.onToolOutput('knip', 'stderr', `${lines.join('\n')}\n`);
+    reporter.onToolFinish('knip', crashed);
+    await vi.waitFor(() => expect(frame().join('\n')).toContain('line 15'));
+    expect(frame().join('\n')).not.toContain('line 6\n');
+
+    await reporter.finish(
+      {
+        entries: [{ name: 'Knip', outcome: crashed }],
+        selfcheckWarnings: { lines: [], hasRemovedEntries: false },
+      },
+      3000
+    );
+
+    const summary = writes.find(({ text }) => text.startsWith('💥 Knip —'))?.text;
+    expect(summary).toContain('    line 6\n');
+    expect(summary).toContain('    line 15\n');
   });
 });

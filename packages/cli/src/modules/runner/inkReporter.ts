@@ -2,7 +2,7 @@ import { createAccordionState, reduceAccordion } from './accordionState.ts';
 import { createAccordionElement } from './accordionView.ts';
 import { formatRunFooter, formatRunSummary } from './summary.ts';
 
-import type { TAccordionAction } from './accordionState.ts';
+import type { IAccordionState, TAccordionAction } from './accordionState.ts';
 import type { IRunReporter, TToolName } from './types.ts';
 
 interface IInkReporterArgs {
@@ -14,6 +14,32 @@ interface IInkReporterArgs {
 }
 
 const EXCERPT_LINES = 10;
+
+// Ink can only redraw lines still on screen, so a taller frame leaves its top in the scrollback.
+const fitToHeight = (state: IAccordionState, height: number | undefined): IAccordionState => {
+  if (height === undefined) {
+    return state;
+  }
+  const open = state.rows.filter(({ tool }) => state.expanded.includes(tool));
+  // An empty tail is drawn as one "no output" line.
+  const needs = open.map(({ tail }) => Math.max(1, tail.length)).toSorted((a, b) => a - b);
+  let spare = height - 1 - state.rows.length - 1;
+  let cap = Infinity;
+  for (const [index, need] of needs.entries()) {
+    const share = Math.max(1, Math.floor(spare / (needs.length - index)));
+    if (need > share) {
+      cap = share;
+      break;
+    }
+    spare -= need;
+  }
+  return {
+    ...state,
+    rows: state.rows.map((row) =>
+      open.includes(row) && row.tail.length > 0 ? { ...row, tail: row.tail.slice(-cap) } : row
+    ),
+  };
+};
 
 export const createInkReporter = async ({
   tools,
@@ -34,7 +60,7 @@ export const createInkReporter = async ({
       }
       dispatch({ type: 'key', input, key });
     });
-    return createAccordionElement(react, ink, state);
+    return createAccordionElement(react, ink, fitToHeight(state, stdout.rows));
   };
   const instance = ink.render(react.createElement(Accordion), {
     stdout,
