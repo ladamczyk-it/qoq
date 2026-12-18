@@ -1,6 +1,7 @@
 import type { TSkillCommand } from '../../helpers/skillHint.ts';
 import type { TPeriodicToolName } from '../../helpers/types.ts';
 import type { IExecutorOptions } from '../types.ts';
+import type { IRunSummary } from './summary.ts';
 
 export type TToolName =
   | 'knip'
@@ -45,3 +46,24 @@ export type TWorkerToMainMessage =
 export interface IWorkerInitData {
   workspaces?: string[];
 }
+
+export type TRunMode = 'silent' | 'plain' | 'ink';
+
+export interface IRunReporter {
+  onToolStart(tool: TToolName): void;
+  onToolProgress(tool: TToolName, detail: string): void;
+  onToolOutput(tool: TToolName, stream: 'stdout' | 'stderr', chunk: string): void;
+  onToolFinish(tool: TToolName, outcome: IToolOutcome): void;
+  finish(summary: IRunSummary, wallMs: number): Promise<void>;
+}
+
+export const selectRunMode = (
+  options: Pick<IExecutorOptions, 'json' | 'warmup' | 'silent' | 'ci'>,
+  files: string[] | undefined,
+  isTty: boolean
+): TRunMode => {
+  if (options.json || options.warmup || options.silent) {
+    return 'silent';
+  }
+  return isTty && !options.ci && !files?.length ? 'ink' : 'plain';
+};

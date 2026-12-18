@@ -1,7 +1,7 @@
 import { EExitCode } from '@ladamczyk/qoq-utils';
 import { describe, expect, it } from 'vitest';
 
-import { formatRunFooter, formatRunSummary, getRunExitCode } from './summary.ts';
+import { formatRunFooter, formatRunSummary, formatSummaryRow, getRunExitCode } from './summary.ts';
 
 import type { IToolOutcome } from './types.ts';
 
@@ -130,6 +130,32 @@ describe('formatRunFooter', () => {
   it('should format the footer', () => {
     expect(formatRunFooter(2500)).toBe(
       '\n-------------------------\n\nTotal execution time: 2.5s\n'
+    );
+  });
+
+  it('should compare wall clock with the sum of tool times', () => {
+    expect(formatRunFooter(4000, 9500)).toContain(
+      'Total execution time: 4.0s · sum of tools 9.5s · saved 5.5s'
+    );
+    expect(formatRunFooter(4000, 3000)).toContain('saved <0.1s');
+  });
+});
+
+describe('formatSummaryRow', () => {
+  it('should share the row format', () => {
+    const entry = {
+      name: 'Eslint',
+      outcome: {
+        status: 'findings' as const,
+        durationMs: 1234,
+        metric: '2 errors, 0 warnings',
+        suggestedSkills: [],
+      },
+    };
+
+    expect(formatSummaryRow(entry)).toBe('✖ Eslint — 2 errors, 0 warnings (1.2s)');
+    expect(formatRunSummary({ entries: [entry], selfcheckWarnings: emptySelfcheck })).toBe(
+      '✖ Eslint — 2 errors, 0 warnings (1.2s)\n'
     );
   });
 });

@@ -37,7 +37,7 @@ const describeOutcome = (outcome: IToolOutcome): string => {
   }
 };
 
-const formatRunEntry = ({ name, outcome }: IRunSummaryEntry): string =>
+export const formatSummaryRow = ({ name, outcome }: IRunSummaryEntry): string =>
   `${STATUS_ICONS[outcome.status]} ${name} — ${describeOutcome(outcome)} (${formatExecutionTime(outcome.durationMs)})`;
 
 const formatSelfcheckHeader = ({ lines, hasRemovedEntries }: ISelfcheckWarnings): string => {
@@ -58,12 +58,17 @@ const formatSelfcheckBlock = (warnings: ISelfcheckWarnings): string => {
 };
 
 export const formatRunSummary = (summary: IRunSummary): string => {
-  const rows = summary.entries.map((entry) => `${formatRunEntry(entry)}\n`).join('');
+  const rows = summary.entries.map((entry) => `${formatSummaryRow(entry)}\n`).join('');
   return `${rows}${formatSelfcheckBlock(summary.selfcheckWarnings)}`;
 };
 
-export const formatRunFooter = (wallMs: number): string =>
-  `\n-------------------------\n\nTotal execution time: ${formatExecutionTime(wallMs)}\n`;
+export const formatRunFooter = (wallMs: number, sumMs?: number): string => {
+  const comparison =
+    sumMs === undefined
+      ? ''
+      : ` · sum of tools ${formatExecutionTime(sumMs)} · saved ${formatExecutionTime(Math.max(0, sumMs - wallMs))}`;
+  return `\n-------------------------\n\nTotal execution time: ${formatExecutionTime(wallMs)}${comparison}\n`;
+};
 
 export const getRunExitCode = (outcomes: IToolOutcome[]): EExitCode => {
   if (outcomes.some((outcome) => outcome.status === 'crashed')) {
