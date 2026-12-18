@@ -107,9 +107,9 @@ export class JustifyDisableExecutor extends AbstractApiExecutor<string[]> {
 
     if (options.json) {
       this.writeReport(result, options.output);
-    } else {
-      process.stdout.write(format(result));
     }
+
+    process.stdout.write(format(result));
 
     return result.passed ? EExitCode.OK : EExitCode.ERROR;
   }

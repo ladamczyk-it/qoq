@@ -109,7 +109,9 @@ describe('StructurelintExecutor', () => {
       expect(result).toBe(EExitCode.ERROR);
     });
 
-    it('should write a JSON report and skip console output when --json is set', async () => {
+    it('should print the formatted result beside the JSON report', async () => {
+      format.mockReturnValue('src/Foo.ts: nope\n');
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
       const executor = new StructurelintExecutor(configWithStructurelint, true, true);
 
       await executor.run({ ...baseOptions, json: 'true' });
@@ -118,7 +120,8 @@ describe('StructurelintExecutor', () => {
         'report-out/structurelint-report.json',
         expect.stringContaining('')
       );
-      expect(format).not.toHaveBeenCalled();
+      expect(format).toHaveBeenCalledWith(passingResult);
+      expect(stdoutWrite).toHaveBeenCalledWith('src/Foo.ts: nope\n');
     });
 
     it('should default the root to "." when no structureRoot is set', async () => {

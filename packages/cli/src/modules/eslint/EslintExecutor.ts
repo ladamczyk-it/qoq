@@ -110,13 +110,13 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
 
     if (options.json) {
       this.writeReport(this.buildReport(results), options.output);
-    } else {
-      const formatter = await eslint.loadFormatter('stylish');
-      const output = await formatter.format(results);
+    }
 
-      if (output) {
-        process.stdout.write(`${output}\n`);
-      }
+    const formatter = await eslint.loadFormatter('stylish');
+    const output = await formatter.format(results);
+
+    if (output) {
+      process.stdout.write(`${output}\n`);
     }
 
     // The stylish formatter doesn't surface the warning cap; the CLI prints this

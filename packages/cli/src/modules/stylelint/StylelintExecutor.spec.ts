@@ -185,9 +185,11 @@ describe('StylelintExecutor', () => {
       expect(arg.maxWarnings).toBe(0);
     });
 
-    it('should write a JSON report when json is requested', async () => {
+    it('should print the report text beside the JSON report', async () => {
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
       lint.mockResolvedValue({
         ...passingResult,
+        report: 'a.css\n 1:1 color-hex-length\n',
         results: [{ source: 'a.css', warnings: [{ rule: 'color-hex-length', line: 1 }] }],
         ruleMetadata: { 'color-hex-length': { fixable: true } },
       });
@@ -203,6 +205,7 @@ describe('StylelintExecutor', () => {
         'out/stylelint-report.json',
         expect.stringContaining('"fixable":true')
       );
+      expect(stdoutWrite).toHaveBeenCalledWith('a.css\n 1:1 color-hex-length\n');
     });
 
     it.each([

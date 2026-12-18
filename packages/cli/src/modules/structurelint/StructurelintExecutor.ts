@@ -54,9 +54,9 @@ export class StructurelintExecutor extends AbstractApiExecutor {
 
     if (options.json) {
       this.writeReport(result, options.output);
-    } else {
-      process.stdout.write(format(result));
     }
+
+    process.stdout.write(format(result));
 
     this.reportMetric(`${result.violations.length} violations`);
 

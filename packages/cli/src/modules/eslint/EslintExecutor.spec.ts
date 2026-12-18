@@ -118,7 +118,7 @@ describe('EslintExecutor', () => {
       expect(outputFixes).toHaveBeenCalledWith([okResult]);
     });
 
-    it('should write a lean JSON report when json is requested', async () => {
+    it('should print the stylish output beside the JSON report', async () => {
       lintFiles.mockResolvedValue([
         {
           filePath: '/repo/src/index.ts',
@@ -136,15 +136,17 @@ describe('EslintExecutor', () => {
           warningCount: 0,
         },
       ]);
+      format.mockResolvedValue('src/index.ts\n  3:5  error  x is unused\n');
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
       const executor = new EslintExecutor(configWithEslint, true, true);
 
       await executor.run({ ...baseOptions, json: 'true' });
 
-      expect(loadFormatter).not.toHaveBeenCalled();
       expect(writeFileSync).toHaveBeenCalledWith(
         'out/eslint-report.json',
         expect.stringContaining('"fix":true')
       );
+      expect(stdoutWrite).toHaveBeenCalledWith('src/index.ts\n  3:5  error  x is unused\n\n');
     });
 
     it('should format with the stylish formatter when json is not requested', async () => {

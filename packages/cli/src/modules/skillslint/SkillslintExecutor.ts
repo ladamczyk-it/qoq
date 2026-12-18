@@ -59,9 +59,9 @@ export class SkillslintExecutor extends AbstractApiExecutor {
 
     if (options.json) {
       this.writeReport(this.buildReport(result), options.output);
-    } else {
-      process.stdout.write(await format(result));
     }
+
+    process.stdout.write(await format(result));
 
     const textlintMessages = result.textlint.reduce(
       (sum, file) =>

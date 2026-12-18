@@ -113,9 +113,9 @@ export class StylelintExecutor extends AbstractApiWithProgressExecutor<IStylelin
 
     if (options.json) {
       this.writeReport(this.buildReport(result), options.output);
-    } else {
-      process.stdout.write(result.report);
     }
+
+    process.stdout.write(result.report);
 
     return result.errored || result.maxWarningsExceeded ? EExitCode.ERROR : EExitCode.OK;
   }

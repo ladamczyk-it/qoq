@@ -158,14 +158,16 @@ describe('JustifyDisableExecutor', () => {
       expect(passed).toBe(EExitCode.OK);
     });
 
-    it('should write a JSON report and skip format when --json is set', async () => {
+    it('should print the formatted result beside the JSON report', async () => {
+      format.mockReturnValue('formatted\n');
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
       await build(withSeverity('error')).run({ ...baseOptions, json: 'true' });
 
       expect(writeFileSync).toHaveBeenCalledWith(
         'report-out/justify-disable-report.json',
         JSON.stringify(passingResult)
       );
-      expect(format).not.toHaveBeenCalled();
+      expect(stdoutWrite).toHaveBeenCalledWith('formatted\n');
     });
 
     it('should print the formatted result without --json', async () => {

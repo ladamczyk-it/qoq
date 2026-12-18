@@ -115,7 +115,9 @@ describe('SkillslintExecutor', () => {
       expect(result).toBe(EExitCode.ERROR);
     });
 
-    it('should write a JSON report and skip console output when --json is set', async () => {
+    it('should print the formatted result beside the JSON report', async () => {
+      format.mockResolvedValue('skills/a: 3 problems\n');
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
       const executor = new SkillslintExecutor(configWithSkillslint, true, true);
 
       await executor.run({ ...baseOptions, json: 'true' });
@@ -124,6 +126,7 @@ describe('SkillslintExecutor', () => {
         'report-out/skillslint-report.json',
         expect.stringContaining('')
       );
+      expect(stdoutWrite).toHaveBeenCalledWith('skills/a: 3 problems\n');
     });
 
     it('skips with a reason when not configured', async () => {
