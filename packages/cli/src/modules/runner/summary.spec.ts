@@ -1,7 +1,15 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { EExitCode } from '@ladamczyk/qoq-utils';
 import { describe, expect, it } from 'vitest';
 
-import { formatRunFooter, formatRunSummary, formatSummaryRow, getRunExitCode } from './summary.ts';
+import {
+  formatLogsHint,
+  formatRunFooter,
+  formatRunSummary,
+  formatSummaryRow,
+  getRunExitCode,
+} from './summary.ts';
 
 import type { IToolOutcome } from './types.ts';
 
@@ -185,5 +193,13 @@ describe('getRunExitCode', () => {
     expect(getRunExitCode([findings, crashed])).toBe(EExitCode.EXCEPTION);
     expect(getRunExitCode([done, findings, skipped])).toBe(EExitCode.ERROR);
     expect(getRunExitCode([done, skipped])).toBe(EExitCode.OK);
+  });
+});
+
+describe('formatLogsHint', () => {
+  it('should format the logs hint', () => {
+    expect(stripVTControlCharacters(formatLogsHint())).toBe(
+      'Run "qoq logs <tool>" to inspect full output\n'
+    );
   });
 });

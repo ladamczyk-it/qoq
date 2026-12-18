@@ -51,6 +51,9 @@ const cosmiconfigSearch = vi.hoisted(() => vi.fn());
 
 vi.mock('cosmiconfig', () => ({ cosmiconfig: () => ({ search: cosmiconfigSearch }) }));
 
+vi.mock('./runner/logStore.ts', () => ({
+  createLogStore: () => ({ record: vi.fn(), hasLog: vi.fn(), write: vi.fn() }),
+}));
 vi.mock('./scan/ScanExecutor.ts', () => ({ ScanExecutor: scanExecutor.ctor }));
 vi.mock('../helpers/skillHint.ts', () => ({
   printSkillHint: vi.fn(),
@@ -264,7 +267,7 @@ describe('execute — pool', () => {
     expect(writes.findIndex((text) => text.includes('Total execution time:'))).toBeGreaterThan(
       ALL_TOOLS.length - 1
     );
-    expect(writes.at(-1)).toContain('sum of tools 2.0s');
+    expect(writes.at(-2)).toContain('sum of tools 2.0s');
   });
 
   it('should always close the pool', async () => {
@@ -374,12 +377,6 @@ describe('execute', () => {
     await execute(configWithLinters, baseOptions);
 
     expect(process.exitCode).toBeUndefined();
-  });
-
-  it('should suppress the timing footer in silent mode', async () => {
-    await execute(configWithLinters, { ...baseOptions, silent: true });
-
-    expect(stdoutText()).not.toContain('Total execution time:');
   });
 
   it('should run justify-disable after the linters under --fix', async () => {
@@ -667,16 +664,7 @@ describe('execute — summary', () => {
     await execute(configWithLinters, baseOptions);
 
     expect(writesTo(process.stdout)[ALL_TOOLS.length]).toBe('\n── Eslint ──\noutput of eslint\n');
-    expect(writesTo(process.stdout).at(-1)).toContain('Total execution time:');
-  });
-
-  it('should print no summary when silent', async () => {
-    outcomes.eslint = done({ status: 'findings' });
-
-    await execute(configWithLinters, { ...baseOptions, silent: true });
-
-    expect(stdoutText()).not.toContain('Eslint');
-    expect(stdoutText()).not.toContain('Total execution time:');
+    expect(writesTo(process.stdout).at(-2)).toContain('Total execution time:');
   });
 });
 

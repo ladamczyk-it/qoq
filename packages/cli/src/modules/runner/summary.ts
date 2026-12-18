@@ -79,3 +79,5 @@ export const getRunExitCode = (outcomes: IToolOutcome[]): EExitCode => {
   }
   return EExitCode.OK;
 };
+
+export const formatLogsHint = (): string => 'Run "qoq logs <tool>" to inspect full output\n';

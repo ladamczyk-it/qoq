@@ -23,8 +23,9 @@ import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
 import { PrettierConfigHandler } from './prettier/PrettierConfigHandler.ts';
 import { resolvePoolSize } from './runner/concurrency.ts';
 import { buildToolDag, runDag } from './runner/dagScheduler.ts';
+import { createLogStore } from './runner/logStore.ts';
 import { createPlainReporter, createSilentReporter } from './runner/plainReporter.ts';
-import { getRunExitCode } from './runner/summary.ts';
+import { formatLogsHint, getRunExitCode } from './runner/summary.ts';
 import { createExecutor, selectTool, TOOL_NAMES } from './runner/toolRegistry.ts';
 import { selectRunMode } from './runner/types.ts';
 import { WorkerPool } from './runner/workerPool.ts';
@@ -34,6 +35,7 @@ import { StructurelintConfigHandler } from './structurelint/StructurelintConfigH
 import { StylelintConfigHandler } from './stylelint/StylelintConfigHandler.ts';
 import { IExecutorOptions, IModulesConfig } from './types.ts';
 
+import type { ILastRunLogEntry, ILogStore } from './runner/logStore.ts';
 import type { IRunSummaryEntry } from './runner/summary.ts';
 import type { IRunReporter, IToolOutcome, TToolName } from './runner/types.ts';
 
@@ -268,6 +270,7 @@ const runToolsInPool = async (
   modulesConfig: IModulesConfig,
   options: IExecutorOptions,
   reporter: IRunReporter,
+  logs?: ILogStore,
   files?: string[],
   tools?: string[]
 ): Promise<Partial<Record<TToolName, IToolOutcome>>> => {
@@ -294,7 +297,10 @@ const runToolsInPool = async (
       request: { options, ...(files && { files }), ...(tools && { namedTools: tools }) },
       events: {
         onStart: (tool) => reporter.onToolStart(tool),
-        onOutput: (tool, stream, chunk) => reporter.onToolOutput(tool, stream, chunk),
+        onOutput: (tool, stream, chunk) => {
+          logs?.record(tool, chunk);
+          reporter.onToolOutput(tool, stream, chunk);
+        },
         onProgress: (tool, detail) => reporter.onToolProgress(tool, detail),
         onFinish: (tool, outcome) => reporter.onToolFinish(tool, outcome),
       },
@@ -332,7 +338,9 @@ export const execute = async (
     ? createSilentReporter((text) => process.stderr.write(text), names)
     : createPlainReporter((text) => process.stdout.write(text), names);
 
-  const outcomes = await runToolsInPool(modulesConfig, options, reporter, files, tools);
+  // --warmup is not a run anyone reads, and must leave the previous run's logs alone.
+  const logs = options.warmup ? undefined : createLogStore();
+  const outcomes = await runToolsInPool(modulesConfig, options, reporter, logs, files, tools);
   const entries = TOOL_NAMES.flatMap((tool): IRunSummaryEntry[] => {
     const outcome = outcomes[tool];
 
@@ -346,9 +354,37 @@ export const execute = async (
 
   suggestFromEntries(entries);
 
+  const wallDurationMs = performance.now() - startTime;
+  const code = getRunExitCode(entries.map(({ outcome }) => outcome));
+
+  // Before the reporter, so a crash while rendering still leaves the logs.
+  logs?.write({
+    timestamp: new Date().toISOString(),
+    exitCode: code,
+    wallDurationMs,
+    sumToolDurationMs: entries.reduce((sum, { outcome }) => sum + outcome.durationMs, 0),
+    tools: TOOL_NAMES.flatMap((tool): ILastRunLogEntry[] => {
+      const outcome = outcomes[tool];
+
+      return outcome
+        ? [
+            {
+              tool,
+              displayName: names[tool],
+              status: outcome.status,
+              durationMs: outcome.durationMs,
+              ...(outcome.metric !== undefined && { metric: outcome.metric }),
+              ...(outcome.reason !== undefined && { reason: outcome.reason }),
+              hasLog: logs.hasLog(tool),
+            },
+          ]
+        : [];
+    }),
+  });
+
   await reporter.finish(
     { entries, selfcheckWarnings: basicExecutor.getWarnings() },
-    performance.now() - startTime
+    wallDurationMs
   );
 
   // `staged` (files) runs as a hook, where nobody reads a pitch.
@@ -356,7 +392,9 @@ export const execute = async (
     printSkillHint();
   }
 
-  const code = getRunExitCode(entries.map(({ outcome }) => outcome));
+  if (logs && !isSilent) {
+    process.stdout.write(formatLogsHint());
+  }
 
   if (code !== EExitCode.OK) {
     process.exitCode = code;
