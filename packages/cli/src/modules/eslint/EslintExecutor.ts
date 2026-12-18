@@ -71,7 +71,6 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
       cacheLocation: EslintExecutor.CACHE_PATH,
       cacheStrategy: 'metadata',
       fix: options.fix,
-      concurrency: options.concurrency,
       // An explicit file the config ignores, or that no `files` block matches,
       // would otherwise come back as a warning and fail --max-warnings 0.
       warnIgnored: false,
@@ -89,6 +88,8 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
     }
 
     const { errorCount, warningCount } = this.countResults(results);
+
+    this.reportMetric(`${errorCount} errors, ${warningCount} warnings`);
 
     // Mirrors the spawned CLI's `--max-warnings 0`: any warning fails the run.
     const tooManyWarnings = warningCount > 0;

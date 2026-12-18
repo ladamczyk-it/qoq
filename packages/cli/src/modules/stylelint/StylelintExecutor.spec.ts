@@ -24,7 +24,10 @@ vi.mock('fs', async (importOriginal) => ({
   writeFileSync: vi.fn(),
 }));
 
-vi.mock('../../helpers/skillHint.ts', () => ({ suggestSkill: vi.fn() }));
+vi.mock('../../helpers/skillHint.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../helpers/skillHint.ts')>()),
+  suggestSkill: vi.fn(),
+}));
 
 const baseOptions: IExecutorOptions = {
   output: 'out',
@@ -232,13 +235,12 @@ describe('StylelintExecutor', () => {
       expect(result).toBe(EExitCode.ERROR);
     });
 
-    it('should report and exit on an invalid config', async () => {
-      const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+    it('should report and crash on an invalid config', async () => {
       const executor = new StylelintExecutor(configWith({ strict: false }), true, true);
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
     });
   });
 
@@ -287,5 +289,56 @@ describe('StylelintExecutor', () => {
       expect(arg.configFile).toBeTruthy();
       expect(arg.config).toBeUndefined();
     });
+  });
+});
+
+describe('StylelintExecutor outcome', () => {
+  beforeEach(() => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    vi.spyOn(console, 'time').mockImplementation(() => undefined);
+    vi.spyOn(console, 'timeEnd').mockImplementation(() => undefined);
+    lint.mockResolvedValue(passingResult);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    lint.mockReset();
+  });
+
+  it('skips with a reason when not configured', async () => {
+    const executor = new StylelintExecutor(dummyModulesConfig, true, true);
+
+    const outcome = await executor.runTool(baseOptions);
+
+    expect(outcome).toMatchObject({ status: 'skipped', reason: 'not configured' });
+  });
+
+  it('skips staged files outside its glob', async () => {
+    const executor = new StylelintExecutor(
+      configWith({ strict: false, pattern: 'src/**/*.css' }),
+      true,
+      true
+    );
+
+    const outcome = await executor.runTool(baseOptions, ['src/a.ts']);
+
+    expect(outcome).toMatchObject({ status: 'skipped', reason: 'no matching files' });
+  });
+
+  it('reports the problem count', async () => {
+    lint.mockResolvedValue({
+      ...passingResult,
+      results: [{ warnings: [{ fix: {} }, { fix: {} }] }, { warnings: [{ fix: {} }] }],
+    });
+    const executor = new StylelintExecutor(
+      configWith({ strict: false, template: EModulesStylelint.STYLELINT_CSS }),
+      true,
+      true
+    );
+
+    const outcome = await executor.runTool(baseOptions);
+
+    expect(outcome.metric).toBe('3 problems');
   });
 });
