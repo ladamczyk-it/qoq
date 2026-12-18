@@ -198,6 +198,33 @@ describe('runDag dependencies', () => {
     await harness.settleAll(11);
     await done;
   });
+
+  it('treats a dependency outside the graph as satisfied', async () => {
+    const harness = createHarness();
+    const nodes = buildToolDag({ fix: false }).filter(({ tool }) =>
+      ['eslint', 'jscpd'].includes(tool)
+    );
+
+    const done = runDag({
+      nodes,
+      preSkipped: {},
+      poolSize: 11,
+      runner: harness.runner,
+      request: { options },
+      events: harness.events,
+    });
+    await flushMicrotasks();
+
+    expect(harness.calls).toStrictEqual(['eslint']);
+
+    harness.settle('eslint');
+    await flushMicrotasks();
+
+    expect(harness.calls).toStrictEqual(['eslint', 'jscpd']);
+
+    harness.settle('jscpd');
+    await done;
+  });
 });
 
 describe('runDag outcomes', () => {

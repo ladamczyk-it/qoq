@@ -69,6 +69,10 @@ export const selectTool = (
   ) {
     return 'no row';
   }
+  // Stylelint is for UI projects only: without a block it gets a row only when asked for by name
+  if (tool === 'stylelint' && !modulesConfig.modules.stylelint && !tools?.includes(tool)) {
+    return 'no row';
+  }
   if (options[TOOL_SKIP_OPTIONS[tool]]) {
     return 'skipped by flag';
   }

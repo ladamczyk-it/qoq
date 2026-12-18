@@ -143,7 +143,6 @@ describe('execute — interactive run', () => {
       'prettier',
       'jscpd',
       'eslint',
-      'stylelint',
       'structurelint',
       'skillslint',
       'justify-disable',

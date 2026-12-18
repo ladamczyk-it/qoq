@@ -130,7 +130,6 @@ describe('execute — logs', () => {
       'prettier',
       'jscpd',
       'eslint',
-      'stylelint',
       'structurelint',
       'skillslint',
       'justify-disable',
@@ -159,6 +158,13 @@ describe('execute — logs', () => {
       durationMs: 0,
       hasLog: false,
     });
+  });
+
+  it('should leave unconfigured stylelint out of the run', async () => {
+    await execute(config, baseOptions);
+
+    expect(pool.run.mock.calls.map(([{ tool }]) => tool)).toContain('jscpd');
+    expect(stdoutText()).not.toContain('Stylelint');
   });
 
   it('should record exit code 2 when a tool crashes', async () => {

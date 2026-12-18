@@ -70,6 +70,7 @@ export const runDag = ({
     // Tracked by name rather than by the skip reason, which a tool may also return on its own
     const blocked = new Set<TToolName>();
     const pending = [...nodes];
+    const inGraph = new Set(nodes.map(({ tool }) => tool));
     let running = 0;
 
     const settle = (tool: TToolName, outcome: IToolOutcome) => {
@@ -135,7 +136,9 @@ export const runDag = ({
       while (progressed) {
         progressed = false;
         for (const node of [...pending]) {
-          const isReady = node.dependsOn.every((dependency) => results[dependency]);
+          const isReady = node.dependsOn.every(
+            (dependency) => !inGraph.has(dependency) || results[dependency]
+          );
           if (!isReady) {
             continue;
           }

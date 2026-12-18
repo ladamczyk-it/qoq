@@ -116,6 +116,26 @@ describe('toolRegistry', () => {
     expect(selectTool('eslint', config, opts())).toBe('run');
   });
 
+  it('should give unconfigured stylelint no row', () => {
+    expect(selectTool('stylelint', dummyModulesConfig, opts())).toBe('no row');
+    expect(selectTool('stylelint', dummyModulesConfig, opts({ skipStylelint: true }))).toBe(
+      'no row'
+    );
+    expect(selectTool('stylelint', dummyModulesConfig, opts(), undefined, ['eslint'])).toBe(
+      'no row'
+    );
+  });
+
+  it('should explain a named stylelint without config', () => {
+    const withBlock = { ...dummyModulesConfig, modules: { stylelint: {} } } as IModulesConfig;
+
+    expect(selectTool('stylelint', dummyModulesConfig, opts(), undefined, ['stylelint'])).toBe(
+      'not configured'
+    );
+    expect(selectTool('stylelint', withBlock, opts(), undefined, ['stylelint'])).toBe('run');
+    expect(selectTool('structurelint', dummyModulesConfig, opts())).toBe('not configured');
+  });
+
   it("builds every tool's executor", () => {
     const names = TOOL_NAMES.map((tool) =>
       createExecutor(tool, dummyModulesConfig, { silent: true, ignoreLock: false }).getName()

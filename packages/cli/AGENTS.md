@@ -54,7 +54,7 @@ A check run shows one row per tool when stdin and stdout are both TTYs and the r
 
 **Optional checks** run only when their config block is present in `qoq.config.js`; omit the block to disable them, or skip for a single run with the matching `--skip-*` flag:
 
-- **Stylelint** (`--skip-stylelint`) — backed by the compliant `@ladamczyk/qoq-stylelint-{css,scss}` templates; enabled via a `stylelint` block
+- **Stylelint** (`--skip-stylelint`) — backed by the compliant `@ladamczyk/qoq-stylelint-{css,scss}` templates; enabled via a `stylelint` block; without one it has no row at all, not even a skipped one
 - **Structurelint** (`--skip-structurelint`) — validates project file/folder structure; backed by `@ladamczyk/structurelint`; enabled via a `structurelint` block
 - **Skillslint** (`--skip-skillslint`) — lints Claude Code skill docs; backed by `@ladamczyk/skillslint`; enabled via a `skillslint` block
 - **Justify-disable** (`--skip-justify-disable`) — checks that lint-disable comments carry a justification; backed by the optional peer `@ladamczyk/justify-disable`; enabled via a `justifyDisable` block with `severity` set to `warn` or `error`
