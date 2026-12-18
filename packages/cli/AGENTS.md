@@ -29,9 +29,20 @@ Check commands accept these flags (`scan` takes only `--json`, `--output`, `--ti
 | `--json`                                                                                                                    | Write each tool's output to a JSON file in `--output`                                                                                                                                                                                                    |
 | `--output <path>`                                                                                                           | Directory for JSON reports (default: `bin/report`); requires `--json`                                                                                                                                                                                    |
 
-Check commands exit `0` when clean, `1` on findings and `2` when a tool crashed. A crash doesn't stop the run: it still finishes and reports, and only the tools that depend on the crashed one are skipped. `2` wins over `1`. An invalid `--concurrency` value also exits `2`, before anything runs.
+Check commands exit `0` when clean, `1` on findings and `2` when a tool crashed. A crash doesn't stop the run: it still finishes and reports, and only the tools that depend on the crashed one are skipped. `2` wins over `1`. `130` when an interactive run is aborted (`Ctrl+C`, SIGINT or SIGTERM). An invalid `--concurrency` value also exits `2`, before anything runs.
 
 Add `"postinstall": "qoq --warmup"` to the consumer's `package.json` so IDEs get valid ESLint/Stylelint configs immediately after `npm install`.
+
+## Interactive view
+
+A check run shows one row per tool when stdout is a TTY and the run is not in CI, not `staged`, and not `--json`, `--silent` or `--warmup`. With `--json`, `--silent` or `--warmup`, nothing prints except `<Name> crashed: <reason>` on stderr; a piped, CI or `staged` run prints plain rows.
+
+- `↑`/`↓` move the focus.
+- `Enter` or `Space` opens the focused row. `1`–`9` toggle the row with that number; a row past 9 has no number, so reach it with the arrows.
+- `a` opens every row with findings or a crash and keeps the rows already open.
+- An open row shows the tool's last 20 lines.
+- When every tool has settled, the view closes by itself and prints the run summary, the last 10 lines of each failing tool, the footer and the `qoq logs <tool>` hint.
+- `Ctrl+C` aborts: exit `130`, no summary, and the previous run's logs are kept.
 
 ## Checks
 
@@ -221,5 +232,5 @@ QoQ writes tool configs into its own `bin/` at runtime — the consumer project 
 | `report/structurelint-report.json`   | Structurelint violations (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                                          |
 | `report/skillslint-report.json`      | Skillslint textlint problems + skill scores (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                       |
 | `report/justify-disable-report.json` | Justify-disable findings (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                                          |
-| `logs/<tool>.log`                    | The tool's full output from the last run, readable text under `--json` too. Only for tools that printed something. Rewritten on every run except `--warmup`, and wiped when the package is rebuilt or reinstalled                                                                                                                                                                                                                   |
-| `logs/last-run.json`                 | Time, exit code, durations and each tool's outcome. Rewritten on every run except `--warmup`, and wiped when the package is rebuilt or reinstalled                                                                                                                                                                                                                                                                                  |
+| `logs/<tool>.log`                    | The tool's full output from the last run, readable text under `--json` too. Only for tools that printed something. Rewritten on every run except `--warmup` and runs aborted (`Ctrl+C`, SIGINT, SIGTERM), and wiped when the package is rebuilt or reinstalled                                                                                                                                                                      |
+| `logs/last-run.json`                 | Time, exit code, durations and each tool's outcome. Rewritten on every run except `--warmup` and runs aborted (`Ctrl+C`, SIGINT, SIGTERM), and wiped when the package is rebuilt or reinstalled                                                                                                                                                                                                                                     |
