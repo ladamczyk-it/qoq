@@ -1,5 +1,4 @@
 import { EExitCode } from '@ladamczyk/qoq-utils';
-import c from 'picocolors';
 
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
@@ -18,7 +17,7 @@ export class StructurelintExecutor extends AbstractApiExecutor {
     } = this.modulesConfig;
 
     if (!structurelint) {
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('not configured');
     }
 
     return Promise.resolve();
@@ -31,19 +30,15 @@ export class StructurelintExecutor extends AbstractApiExecutor {
 
     // prepare() already guards this; re-narrow here so `structurelint` is defined.
     if (!structurelint) {
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('not configured');
     }
 
     const { structure } = structurelint;
 
     if (!structure) {
-      process.stderr.write(
-        c.red(
-          'Structurelint is enabled but no `structure` was provided. Add a `structure` array directly under the `structurelint` block in qoq.config.*.\n'
-        )
+      return this.failWithCrash(
+        'Structurelint is enabled but no `structure` was provided. Add a `structure` array directly under the `structurelint` block in qoq.config.*.'
       );
-
-      return process.exit(EExitCode.EXCEPTION);
     }
 
     const { lint, format } = await import('@ladamczyk/structurelint');
@@ -63,6 +58,8 @@ export class StructurelintExecutor extends AbstractApiExecutor {
       process.stdout.write(format(result));
     }
 
+    this.reportMetric(`${result.violations.length} violations`);
+
     return result.passed ? EExitCode.OK : EExitCode.ERROR;
   }
 
@@ -76,9 +73,7 @@ export class StructurelintExecutor extends AbstractApiExecutor {
     try {
       return await lint(options);
     } catch (error) {
-      process.stderr.write(c.red(`${error instanceof Error ? error.message : String(error)}\n`));
-
-      return process.exit(EExitCode.EXCEPTION);
+      return this.failWithCrash(error instanceof Error ? error.message : String(error));
     }
   }
 }

@@ -23,7 +23,7 @@ export class SkillslintExecutor extends AbstractApiExecutor {
     } = this.modulesConfig;
 
     if (!skillslint) {
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('not configured');
     }
 
     // Skills are scored as a whole, so a staged run can't narrow the lint — but
@@ -32,7 +32,7 @@ export class SkillslintExecutor extends AbstractApiExecutor {
       !relative(resolve(skillslint.path), resolve(file)).startsWith('..');
 
     if (files.length > 0 && !files.some(isUnderPath)) {
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('no matching files');
     }
 
     return Promise.resolve();
@@ -45,7 +45,7 @@ export class SkillslintExecutor extends AbstractApiExecutor {
 
     // prepare() already guards this; re-narrow here so `path` is a defined string.
     if (!skillslint) {
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('not configured');
     }
 
     const { lint, format } = await import('@ladamczyk/skillslint');
@@ -62,6 +62,15 @@ export class SkillslintExecutor extends AbstractApiExecutor {
     } else {
       process.stdout.write(await format(result));
     }
+
+    const textlintMessages = result.textlint.reduce(
+      (sum, file) =>
+        sum + ('remainingMessages' in file ? file.remainingMessages : file.messages).length,
+      0
+    );
+    this.reportMetric(
+      `${textlintMessages + result.skills.filter((skill) => !skill.passed).length} problems`
+    );
 
     return result.passed ? EExitCode.OK : EExitCode.ERROR;
   }

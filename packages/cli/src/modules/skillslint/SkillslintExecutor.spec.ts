@@ -125,5 +125,38 @@ describe('SkillslintExecutor', () => {
         expect.stringContaining('')
       );
     });
+
+    it('skips with a reason when not configured', async () => {
+      const outcome = await new SkillslintExecutor(dummyModulesConfig, true, true).runTool(
+        baseOptions
+      );
+
+      expect(outcome).toMatchObject({ status: 'skipped', reason: 'not configured' });
+    });
+
+    it('skips staged files outside its path', async () => {
+      const outcome = await new SkillslintExecutor(configWithSkillslint, true, true).runTool(
+        baseOptions,
+        ['src/a.ts']
+      );
+
+      expect(outcome).toMatchObject({ status: 'skipped', reason: 'no matching files' });
+    });
+
+    it('reports textlint messages plus failing skills', async () => {
+      const executor = new SkillslintExecutor(configWithSkillslint, true, true);
+      lint.mockResolvedValueOnce({
+        textlint: [{ filePath: 'a.md', messages: [{ message: 'x' }] }],
+        fixed: false,
+        skills: [{ name: 'demo', scores: { overall: 10 }, passed: false }],
+        passed: false,
+      });
+
+      const failing = await executor.runTool(baseOptions);
+      const clean = await executor.runTool(baseOptions);
+
+      expect(failing).toMatchObject({ status: 'findings', metric: '2 problems' });
+      expect(clean).toMatchObject({ status: 'done', metric: '0 problems' });
+    });
   });
 });
