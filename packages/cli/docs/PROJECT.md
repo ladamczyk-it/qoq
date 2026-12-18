@@ -42,6 +42,8 @@ Every `Executor` extends `AbstractExecutor` through one mid-level base, `Abstrac
 
 - **`AbstractApiExecutor`** – for tools driven via their JS API (Knip, Skillslint, Structurelint, Justify-disable); implements `getCommandArgs()` as `[]` and adds a `writeReport()` helper for `--json` output. Its subclass `AbstractApiWithProgressExecutor` adds live per-file progress output for API-driven tools that stream over many files (ESLint, Prettier, Stylelint). Its other subclass, `AbstractPeriodicExecutor`, is the base of `OutdatedExecutor`, `CheckEngineExecutor` and `CheckTargetExecutor`.
 
+Tool executors never run on the main thread. `createExecutor` (`runner/toolRegistry.ts`) builds each one inside a pool worker (`runner/workerJob.ts`), and `runDag` (`runner/dagScheduler.ts`) starts them as their dependencies settle, through the `WorkerPool` (`runner/workerPool.ts`) sized by `--concurrency`.
+
 Leaf classes typically implement:
 
 - **`getCommandName`** – Returns the command/tool name.

@@ -50,10 +50,10 @@ where:
 - `every` is a whole number of days between runs. Defaults to `14`. Set `0` to run the tools on every full run.
 - `tools` lists the periodic tools to enable: `outdated`, `check-engine`, `check-target`. Absent or `[]` means no periodic tool runs.
 
-Periodic tools are advisory: a failure, such as an offline registry, prints a yellow `Outdated skipped: <message>` notice, writes no lock and never changes the exit code. They run on full runs only (`qoq --check`, `qoq --fix`), last, after Justify-disable and before the Selfcheck. `qoq staged` never runs them.
+Periodic tools are advisory: a failed check, such as an offline registry, shows `skipped: check failed: <message>` in the run summary, writes no lock and never changes the exit code. A tool that isn't due shows `skipped: not due`. They run on full runs only (`qoq --check`, `qoq --fix`), and `qoq staged` never runs them. A check run starts them in the first wave beside Knip, and the Selfcheck runs after every tool has settled. Under `--fix`, only `outdated` stays in that wave: `check-engine` and `check-target` wait for Prettier, since `--fix` may rewrite the `package.json` and `tsconfig.json` they read.
 
 - `--skip-outdated`, `--skip-check-engine` and `--skip-check-target` skip that tool for one run. The default command and `staged` all accept them.
-- `check-engine` and `check-target` are optional peers: install each one you enable with `npm i -D @ladamczyk/check-engine` or `npm i -D @ladamczyk/check-target`. An enabled tool whose package isn't installed fails the run with exit 2, whether or not it is due, and prints the install command.
+- `check-engine` and `check-target` are optional peers: install each one you enable with `npm i -D @ladamczyk/check-engine` or `npm i -D @ladamczyk/check-target`. An enabled tool whose package isn't installed shows `crashed` with the install command in its reason (`npm i -D @ladamczyk/check-engine`), whether or not it is due, and the run exits 2 once every other tool has finished.
 - `check-target` needs a browserslist config in the project to say anything.
 - `qoq outdated` runs the tool now, ignoring `every` and leaving the lock untouched. Naming tools on the command line is a strict filter: `qoq eslint` never runs an enabled `outdated`.
 - Each tool's lock is `node_modules/@ladamczyk/qoq-cli/bin/.<tool>-lock` (e.g. `.outdated-lock`), and its mtime decides when the tool is due. A reinstall wipes it, so the next full run runs the tool again.
@@ -170,7 +170,7 @@ where:
 
 # Structurelint
 
-**Optional check.** Structurelint validates a project's file/folder structure against rules you define, and runs only when a `structurelint` block is present in `qoq.config.js`; omit the block entirely to disable it. It is backed by the compliant [@ladamczyk/structurelint](https://www.npmjs.com/package/@ladamczyk/structurelint) package, which the wizard installs when you enable it. It executes before Skillslint. The `structurelint` block mirrors structurelint's own config shape directly — no separate `structure.config.*` file is read.
+**Optional check.** Structurelint validates a project's file/folder structure against rules you define, and runs only when a `structurelint` block is present in `qoq.config.js`; omit the block entirely to disable it. It is backed by the compliant [@ladamczyk/structurelint](https://www.npmjs.com/package/@ladamczyk/structurelint) package, which the wizard installs when you enable it. The `structurelint` block mirrors structurelint's own config shape directly — no separate `structure.config.*` file is read.
 
 ```js
 {
@@ -219,7 +219,7 @@ where:
 
 - `severity` is `'warn' | 'error' | 'off'`, default `'off'` (no scan). It applies to the package's `missingReason`, `expired` and `invalidCondition` rules; `missingDate` stays off.
 - The scan covers files matched by an `eslint` entry's `files`/`ignores` (ESLint's default `**/*.{js,mjs,cjs}` when an entry has none), or by the stylelint glob, limited to the extensions the package assigns to each tool. `staged` filters the staged paths the same way.
-- Outside a git repository it prints a warning and passes.
+- Outside a git repository it shows `skipped: needs a git repository`.
 - `--skip-justify-disable` skips it for one run. `--json` writes `justify-disable-report.json`. A failed run suggests `/qoq fix`.
 
 # Scan
