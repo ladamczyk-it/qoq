@@ -99,6 +99,10 @@ export class StylelintExecutor extends AbstractApiWithProgressExecutor<IStylelin
       ...(strict ? { maxWarnings: 0 } : {}),
     });
 
+    this.reportMetric(
+      `${result.results.reduce((count, file) => count + file.warnings.length, 0)} problems`
+    );
+
     if (showProgress) {
       this.finishProgress(!result.errored && !result.maxWarningsExceeded);
     }
@@ -109,9 +113,9 @@ export class StylelintExecutor extends AbstractApiWithProgressExecutor<IStylelin
 
     if (options.json) {
       this.writeReport(this.buildReport(result), options.output);
-    } else {
-      process.stdout.write(result.report);
     }
+
+    process.stdout.write(result.report);
 
     return result.errored || result.maxWarningsExceeded ? EExitCode.ERROR : EExitCode.OK;
   }
@@ -129,7 +133,7 @@ export class StylelintExecutor extends AbstractApiWithProgressExecutor<IStylelin
     } = this.modulesConfig;
 
     if (!stylelint) {
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('not configured');
     }
 
     const { strict } = stylelint;
@@ -137,11 +141,13 @@ export class StylelintExecutor extends AbstractApiWithProgressExecutor<IStylelin
     let rest: StylelintConfig;
 
     if ('pattern' in stylelint && stylelint.pattern) {
+      // @todo the destructured key is only there to drop it from the rest
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { pattern, ...other } = stylelint;
 
       rest = other;
     } else if ('template' in stylelint && stylelint.template) {
+      // @todo the destructured key is only there to drop it from the rest
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { template, ...other } = stylelint;
 
@@ -158,7 +164,7 @@ export class StylelintExecutor extends AbstractApiWithProgressExecutor<IStylelin
     const targets = files.length > 0 ? micromatch(files, glob) : [glob];
 
     if (targets.length === 0) {
-      throw new TerminateExecutorGracefully();
+      throw new TerminateExecutorGracefully('no matching files');
     }
 
     try {

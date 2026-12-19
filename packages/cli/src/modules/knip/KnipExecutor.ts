@@ -39,8 +39,13 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
   ): Promise<string | EExitCode> {
     // Knip's own CLI installs this guard; `main` doesn't, and an unhandled rejection
     // from a plugin would otherwise kill qoq with a bare stack trace.
+    // A throw from an event listener would kill the process, so it rejects a race instead.
+    const unhandled: { reject?: (reason: unknown) => void } = {};
+    const rejectedOnUnhandled = new Promise<never>((_resolve, reject) => {
+      unhandled.reject = reject;
+    });
     const onUnhandledRejection = (reason: unknown): void => {
-      this.handlePrepareError(reason);
+      unhandled.reject?.(reason);
     };
     let knipOptions;
     let results;
@@ -63,7 +68,7 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
           'no-progress': Boolean(options.json),
         },
       });
-      results = await main(knipOptions);
+      results = await Promise.race([rejectedOnUnhandled, main(knipOptions)]);
     } catch (error) {
       return this.handlePrepareError(error);
     } finally {
@@ -72,23 +77,30 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
 
     if (options.json) {
       this.writeReport(buildKnipReport(knipOptions, results), options.output);
-    } else {
-      const output = [
-        formatKnipIssues(knipOptions, results),
-        formatConfigurationHints(knipOptions, results),
-      ].filter(Boolean);
-
-      if (output.length > 0) {
-        process.stdout.write(`${output.join('\n')}\n`);
-      }
     }
 
-    // Exit 2 rather than returning EXCEPTION: a non-OK return reads as "findings" (exit 1).
+    const output = [
+      formatKnipIssues(knipOptions, results),
+      formatConfigurationHints(knipOptions, results),
+    ].filter(Boolean);
+
+    if (output.length > 0) {
+      process.stdout.write(`${output.join('\n')}\n`);
+    } else if (!results.hasConfigLoadErrors) {
+      // Knip's own CLI prints this line; `main` doesn't, so a clean run would write nothing.
+      process.stdout.write('✂️  Excellent, Knip found no issues.\n');
+    }
+
+    // A crash rather than a returned code: a non-OK return reads as "findings".
     if (results.hasConfigLoadErrors) {
       return this.handlePrepareError(new Error('Knip failed to load a configuration file'));
     }
 
-    return countKnipErrors(knipOptions, results) > 0 ? EExitCode.ERROR : EExitCode.OK;
+    const errors = countKnipErrors(knipOptions, results);
+
+    this.reportMetric(`${errors} issues`);
+
+    return errors > 0 ? EExitCode.ERROR : EExitCode.OK;
   }
 
   protected prepare(): Promise<IKnipContext> {

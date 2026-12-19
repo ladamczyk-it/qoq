@@ -1,22 +1,27 @@
 #!/usr/bin/env node
 
-import { existsSync, mkdirSync } from 'fs';
+import { mkdirSync } from 'fs';
 import { relative } from 'path';
 
 import { readPackage } from '@npmcli/package-json/lib/read-package';
 import cac from 'cac';
 
+import { formatExecutionTime } from './helpers/common.ts';
 import { PACKAGE_JSON_PATH } from './helpers/constants.ts';
 import { resolveCliRelativePath, toPosix } from './helpers/paths.ts';
 import { getConfig, initConfig, execute, loadUserConfig, scan } from './modules/index.ts';
-import { IExecuteOptions, IExecuteStagedOptions } from './modules/types.ts';
+import { parseConcurrencyOption } from './modules/runner/concurrency.ts';
+import { readLastRun, readToolLog } from './modules/runner/logStore.ts';
+import { TOOL_NAMES } from './modules/runner/toolRegistry.ts';
+import { IExecuteOptions, IExecuteStagedOptions, TConcurrencyOption } from './modules/types.ts';
 
+import type { ILastRunLogEntry } from './modules/runner/logStore.ts';
 import type { Command } from 'cac';
 
 export const cli = cac('qoq');
 
-// CI runners set CI=true by convention; treat that the same as --silent to
-// keep CI logs short unless the user explicitly opted into verbose output.
+// CI runners set CI=true by convention; it only skips the setup wizard and tells
+// the tools they run in CI. Output stays on unless --silent is passed.
 const isCi = (): boolean => process.env.CI === 'true';
 
 // The default and `staged` commands accept the same cache + per-tool skip flags;
@@ -25,8 +30,8 @@ const withCommonOptions = (command: Command): Command =>
   command
     .option('--disable-cache', 'Bypass per-tool caches and force a full re-run')
     .option('--config-hints', 'Print Knip config suggestions alongside check results')
-    .option('--concurrency <type>', 'Run tools in parallel when possible. [off | auto]', {
-      default: 'off',
+    .option('--concurrency <type>', 'Run tools in parallel. [auto | off | <n>]', {
+      default: 'auto',
     })
     .option('--skip-outdated', 'Skip the outdated periodic tool')
     .option('--skip-check-engine', 'Skip the check-engine periodic tool')
@@ -46,6 +51,17 @@ const withCommonOptions = (command: Command): Command =>
     .option('--output <path>', 'Directory for JSON reports (requires --json)', {
       default: resolveCliRelativePath('/bin/report'),
     });
+
+const parseConcurrencyOrFail = (raw: unknown): TConcurrencyOption | undefined => {
+  try {
+    return parseConcurrencyOption(raw);
+  } catch (error) {
+    process.stderr.write(`${(error as Error).message}\n`);
+    process.exitCode = 2;
+
+    return undefined;
+  }
+};
 
 const refuseRemovedSkipNpm = (options: { skipNpm?: boolean }): boolean => {
   if (!options.skipNpm) {
@@ -88,10 +104,15 @@ withCommonOptions(
     }
 
     const { workspaces } = (await readPackage(PACKAGE_JSON_PATH)) as { workspaces?: string[] };
-    const { init, fix, disableCache, concurrency, json, output } = options;
+    const { init, fix, disableCache, json, output } = options;
+    const concurrency = parseConcurrencyOrFail(options.concurrency);
 
-    if (json && !existsSync(output)) {
-      mkdirSync(output);
+    if (concurrency === undefined) {
+      return;
+    }
+
+    if (json) {
+      mkdirSync(output, { recursive: true });
     }
 
     if (init) {
@@ -107,8 +128,8 @@ withCommonOptions(
         ...options,
         fix: !!fix,
         disableCache: !!disableCache,
-        concurrency: concurrency ?? 'off',
-        silent: !!options.silent || isCi(),
+        concurrency,
+        silent: !!options.silent,
         ci: isCi(),
       },
       undefined,
@@ -144,7 +165,12 @@ withCommonOptions(
     const targets = files.map((file) => toPosix(relative(process.cwd(), file)));
 
     const { workspaces } = (await readPackage(PACKAGE_JSON_PATH)) as { workspaces?: string[] };
-    const { disableCache, concurrency, json, output } = options;
+    const { disableCache, json, output } = options;
+    const concurrency = parseConcurrencyOrFail(options.concurrency);
+
+    if (concurrency === undefined) {
+      return;
+    }
 
     if (json) {
       mkdirSync(output, { recursive: true });
@@ -158,8 +184,8 @@ withCommonOptions(
         ...options,
         fix: false,
         disableCache: !!disableCache,
-        concurrency: concurrency ?? 'off',
-        silent: !!options.silent || isCi(),
+        concurrency,
+        silent: !!options.silent,
         ci: isCi(),
       },
       targets
@@ -195,6 +221,54 @@ cli
   .option('--json', 'JSON output, the only format')
   .action(async () => {
     process.stdout.write(`${JSON.stringify(await loadUserConfig())}\n`);
+  });
+
+const formatLogRow = (entry: ILastRunLogEntry): string => {
+  const detail = [entry.status, entry.metric ?? entry.reason].filter(Boolean).join(' ');
+
+  return `${entry.displayName} — ${detail} (${formatExecutionTime(entry.durationMs)})\n`;
+};
+
+cli
+  .command('logs [tool]', "Print a tool's output from the last run, or list the logs")
+  .action((tool?: string) => {
+    if (tool === undefined) {
+      const lastRun = readLastRun();
+
+      if (lastRun === null) {
+        process.stdout.write('No logs found. Run qoq first.\n');
+
+        return;
+      }
+      const toolLines = lastRun.tools.filter((entry) => entry.hasLog).map(formatLogRow);
+
+      process.stdout.write(
+        [
+          `Last run: ${lastRun.timestamp} · ${formatExecutionTime(lastRun.wallDurationMs)} · exit code ${lastRun.exitCode}\n`,
+          ...toolLines,
+        ].join('')
+      );
+
+      return;
+    }
+    const log = readToolLog(tool);
+
+    if (log === null) {
+      const silent = readLastRun()?.tools.find((entry) => entry.tool === tool);
+
+      if (silent !== undefined) {
+        process.stdout.write(
+          `${formatLogRow(silent)}${silent.displayName} printed nothing in the last run.\n`
+        );
+
+        return;
+      }
+      process.stderr.write(`No log for "${tool}". Known tools: ${TOOL_NAMES.join(', ')}.\n`);
+      process.exitCode = 1;
+
+      return;
+    }
+    process.stdout.write(log);
   });
 
 cli.help();

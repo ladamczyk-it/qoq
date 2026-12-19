@@ -30,6 +30,7 @@
   },
   "files": [
     "bin/qoq.js",
+    "bin/tool-worker.js",
     "bin/src",
     "AGENTS.md"
   ],
@@ -46,9 +47,11 @@
     "cac": "7.1.1",
     "cosmiconfig": "10.0.1",
     "fast-glob": "3.3.3",
+    "ink": "8.0.0",
     "micromatch": "4.0.8",
     "picocolors": "1.1.1",
     "prompts": "2.4.2",
+    "react": "19.3.1",
     "react-fast-compare": "3.2.4"
   },
   "devDependencies": {
@@ -56,6 +59,7 @@
     "@ladamczyk/check-target": "^1.0.1",
     "@types/micromatch": "4.0.10",
     "@types/prompts": "2.4.9",
+    "@types/react": "19.3.4",
     "rimraf": "6.1.5",
     "rolldown": "1.5.1",
     "typescript": "7.0.2"

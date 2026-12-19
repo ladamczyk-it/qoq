@@ -118,15 +118,7 @@ describe('EslintExecutor', () => {
       expect(outputFixes).toHaveBeenCalledWith([okResult]);
     });
 
-    it('should forward the concurrency option to the eslint instance', async () => {
-      const executor = new EslintExecutor(configWithEslint, true, true);
-
-      await executor.run({ ...baseOptions, concurrency: 'auto' });
-
-      expect(getOptions().concurrency).toBe('auto');
-    });
-
-    it('should write a lean JSON report when json is requested', async () => {
+    it('should print the stylish output beside the JSON report', async () => {
       lintFiles.mockResolvedValue([
         {
           filePath: '/repo/src/index.ts',
@@ -144,15 +136,17 @@ describe('EslintExecutor', () => {
           warningCount: 0,
         },
       ]);
+      format.mockResolvedValue('src/index.ts\n  3:5  error  x is unused\n');
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
       const executor = new EslintExecutor(configWithEslint, true, true);
 
       await executor.run({ ...baseOptions, json: 'true' });
 
-      expect(loadFormatter).not.toHaveBeenCalled();
       expect(writeFileSync).toHaveBeenCalledWith(
         'out/eslint-report.json',
         expect.stringContaining('"fix":true')
       );
+      expect(stdoutWrite).toHaveBeenCalledWith('src/index.ts\n  3:5  error  x is unused\n\n');
     });
 
     it('should format with the stylish formatter when json is not requested', async () => {
@@ -161,6 +155,25 @@ describe('EslintExecutor', () => {
       await executor.run(baseOptions);
 
       expect(loadFormatter).toHaveBeenCalledWith('stylish');
+    });
+
+    it('should say so when nothing was found', async () => {
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+      await new EslintExecutor(configWithEslint, true, true).run(baseOptions);
+
+      expect(stdoutWrite).toHaveBeenCalledWith('ESLint found no errors or warnings.\n');
+    });
+
+    it('should not claim a clean run with errors or warnings', async () => {
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+      lintFiles.mockResolvedValue([{ ...okResult, messages: [{}], errorCount: 1 }]);
+      await new EslintExecutor(configWithEslint, true, true).run(baseOptions);
+      lintFiles.mockResolvedValue([{ ...okResult, messages: [{}], warningCount: 1 }]);
+      await new EslintExecutor(configWithEslint, true, true).run(baseOptions);
+
+      expect(stdoutWrite).not.toHaveBeenCalledWith('ESLint found no errors or warnings.\n');
     });
 
     it('should return ERROR when eslint reports errors', async () => {
@@ -183,16 +196,15 @@ describe('EslintExecutor', () => {
       expect(stderrWrite).toHaveBeenCalledWith('ESLint found too many warnings (maximum: 0).\n');
     });
 
-    it('should report and exit when config writing throws', async () => {
+    it('should report and crash when config writing throws', async () => {
       vi.mocked(writeFileSync).mockImplementationOnce(() => {
         throw new Error('boom');
       });
-      const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
       const executor = new EslintExecutor(configWithEslint, true, true);
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
     });
 
     it('should lint caller-supplied files as given and let eslint drop the ignored ones silently', async () => {
@@ -253,6 +265,40 @@ const configWithTemplate = {
 };
 
 const writtenConfig = () => (vi.mocked(writeFileSync).mock.calls[0]?.[1] as string) ?? '';
+
+describe('EslintExecutor outcome', () => {
+  beforeEach(setupMocks);
+  afterEach(teardownMocks);
+
+  it.each(['auto', 4, 'off'] as const)(
+    'never passes concurrency to ESLint (%s)',
+    async (concurrency) => {
+      const executor = new EslintExecutor(configWithEslint, true, true);
+
+      await executor.run({
+        ...baseOptions,
+        concurrency,
+      });
+
+      expect(getOptions()).not.toHaveProperty('concurrency');
+    }
+  );
+
+  it('reports error and warning counts', async () => {
+    lintFiles.mockResolvedValue([{ ...okResult, messages: [{}], errorCount: 2, warningCount: 1 }]);
+    const executor = new EslintExecutor(configWithEslint, true, true);
+
+    const findings = await executor.runTool(baseOptions);
+
+    expect(findings).toMatchObject({ status: 'findings', metric: '2 errors, 1 warnings' });
+
+    lintFiles.mockResolvedValue([okResult]);
+
+    const clean = await executor.runTool(baseOptions);
+
+    expect(clean).toMatchObject({ status: 'done', metric: '0 errors, 0 warnings' });
+  });
+});
 
 describe('EslintExecutor generated config', () => {
   beforeEach(setupMocks);

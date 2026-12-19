@@ -1,21 +1,42 @@
 import { EExitCode } from '@ladamczyk/qoq-utils';
-import c from 'picocolors';
 
 import { AbstractExecutor } from '../abstract/AbstractExecutor.ts';
 import { EModulesEslint, IModuleEslintConfig } from '../eslint/types.ts';
+import { ISelfcheckWarnings } from '../runner/summary.ts';
 
 import { collectRedundancies, IRedundancyWarning, TRulesRecord } from './checks.ts';
+
+const formatWarningLine = (warning: IRedundancyWarning): string => {
+  if (warning.reason === 'removed') {
+    return `${warning.path} — removed, use periodic.tools: ['outdated']`;
+  }
+
+  const reason =
+    warning.reason === 'default'
+      ? 'matches the tool default'
+      : `already set in ${warning.template ?? 'the'} base config`;
+
+  return `${warning.path} = ${warning.value} — ${reason}`;
+};
 
 // In-process "self health check": warns about redundant qoq.config.* entries that
 // duplicate a tool default or a rule already declared in the selected ESLint base
 // config. It spawns no binary and is non-blocking — it only ever reports.
+// It hands its warnings over through getWarnings() rather than printing them, so the
+// run summary can show them without anything writing to stdout mid-render.
 export class BasicExecutor extends AbstractExecutor {
+  private warnings: ISelfcheckWarnings = { lines: [], hasRemovedEntries: false };
+
   protected getCommandName(): string {
     return 'Selfcheck';
   }
 
   protected getCommandArgs(): string[] {
     return [];
+  }
+
+  getWarnings(): ISelfcheckWarnings {
+    return this.warnings;
   }
 
   // Nothing to resolve: the self-check reads modulesConfig directly.
@@ -33,9 +54,11 @@ export class BasicExecutor extends AbstractExecutor {
     const baseRulesByIndex = await this.loadBaseRules(config.eslint ?? []);
     const warnings = collectRedundancies(config, baseRulesByIndex);
 
-    if (warnings.length > 0 && !this.silent) {
-      this.printWarnings(warnings);
-    }
+    this.warnings = {
+      lines: warnings.map(formatWarningLine),
+      // A removed key is not redundant, it is stale: the header has to say the user must act.
+      hasRemovedEntries: warnings.some((warning) => warning.reason === 'removed'),
+    };
 
     // Always OK — the config health check never fails a run, it only warns.
     return EExitCode.OK;
@@ -73,36 +96,5 @@ export class BasicExecutor extends AbstractExecutor {
     );
 
     return baseRulesByIndex;
-  }
-
-  private printWarnings(warnings: IRedundancyWarning[]): void {
-    const label = warnings.length === 1 ? 'entry' : 'entries';
-    // A removed key is not redundant, it is stale: the header has to say the user must act.
-    const hasRemoved = warnings.some((warning) => warning.reason === 'removed');
-
-    process.stdout.write(
-      c.yellow(
-        hasRemoved
-          ? `\nConfig health check found ${warnings.length} entries to update:\n`
-          : `\nConfig health check found ${warnings.length} redundant ${label}:\n`
-      )
-    );
-
-    warnings.forEach((warning) => {
-      if (warning.reason === 'removed') {
-        process.stdout.write(
-          c.yellow(`  • ${warning.path} — removed, use periodic.tools: ['outdated']\n`)
-        );
-
-        return;
-      }
-
-      const reason =
-        warning.reason === 'default'
-          ? 'matches the tool default'
-          : `already set in ${warning.template ?? 'the'} base config`;
-
-      process.stdout.write(c.yellow(`  • ${warning.path} = ${warning.value} — ${reason}\n`));
-    });
   }
 }

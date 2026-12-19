@@ -17,9 +17,15 @@ export class CheckEngineExecutor extends AbstractPeriodicExecutor {
     const { check, formatHuman } = await import('@ladamczyk/check-engine');
     const report = await check();
 
+    this.reportMetric(
+      `${report.workspaces.filter((workspace) => workspace.status === 'fail').length} of ${report.workspaces.length} workspaces fail`
+    );
+
     if (options.json) {
       this.writeReport(report, options.output);
-    } else if (!this.silent) {
+    }
+
+    if (!this.silent) {
       process.stdout.write(formatHuman(report.workspaces));
     }
   }

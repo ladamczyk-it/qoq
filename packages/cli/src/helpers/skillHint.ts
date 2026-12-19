@@ -18,7 +18,7 @@ const isSkillInstalled = (): boolean =>
 export const shouldShowSkillHint = (hints: boolean = true): boolean =>
   hints && !!process.stdout.isTTY && !process.env.CLAUDECODE && !isSkillInstalled();
 
-type TSkillCommand = 'fix' | 'refactor' | 'bump';
+export type TSkillCommand = 'fix' | 'refactor' | 'bump';
 
 // Single-codepoint emoji only: ones needing U+FE0F (♻️, ⬆️) render one or two
 // columns depending on the terminal, which breaks the indent below.
@@ -34,6 +34,14 @@ const suggested = new Set<TSkillCommand>();
 
 export const suggestSkill = (command: TSkillCommand): void => {
   suggested.add(command);
+};
+
+export const drainSuggestedSkills = (): TSkillCommand[] => {
+  const drained = [...suggested];
+
+  suggested.clear();
+
+  return drained;
 };
 
 export const printSkillHint = (): void => {

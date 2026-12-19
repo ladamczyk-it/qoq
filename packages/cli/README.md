@@ -39,7 +39,7 @@ The same CLI is the gate behind the `qoq` Claude Code skill, a guarded delivery 
 - `check-engine` checks the `engines.node` settings of your dependencies via the optional peer `@ladamczyk/check-engine`. Skip it with `--skip-check-engine`.
 - `check-target` suggests the latest safe TypeScript target from Browserslist coverage via the optional peer `@ladamczyk/check-target`. It needs a browserslist config. Skip it with `--skip-check-target`.
 
-An enabled tool whose peer isn't installed fails the run. See [periodic tools docs](./docs/CONFIG.md#periodic-tools).
+An enabled tool whose peer isn't installed doesn't stop the run: that tool shows as crashed with the install command, and qoq exits 2. See [periodic tools docs](./docs/CONFIG.md#periodic-tools).
 
 **Optional checks** run only when their config block is present in `qoq.config.js`; omit the block to disable them, or skip for a single run with the matching `--skip-*` flag:
 
@@ -47,6 +47,50 @@ An enabled tool whose peer isn't installed fails the run. See [periodic tools do
 - **Structurelint** – validates project file/folder structure, backed by `@ladamczyk/structurelint`. Enabled via a `structurelint` block (`--skip-structurelint`).
 - **Skillslint** – lints Claude Code skill documentation, backed by `@ladamczyk/skillslint`. Enabled via a `skillslint` block (`--skip-skillslint`).
 - **Justify-disable** – checks that lint-disable comments carry a justification, backed by the optional peer `@ladamczyk/justify-disable`. Enabled via a `justifyDisable` block with `severity` set to `warn` or `error` (`--skip-justify-disable`).
+
+### How a run is scheduled
+
+An arrow means the tool at its head waits for the tool at its tail to finish. Dotted arrows labelled `--fix` are extra waits that only a `--fix` run adds. Tools with nothing to wait for start at once.
+
+```mermaid
+flowchart TD
+    subgraph W1["first wave on a check run"]
+        KNIP["knip"]
+        STRUCT["structurelint"]
+        SKILLS["skillslint<br/>*under --fix: waits on the dotted edge*"]
+        JD["justify-disable<br/>*under --fix: waits on the dotted edges*"]
+        PERIODIC["outdated<br/>*only when listed or named*"]
+        CE["check-engine<br/>*only when listed or named;<br/>under --fix: waits on the dotted edge*"]
+        CT["check-target<br/>*only when listed or named;<br/>under --fix: waits on the dotted edge*"]
+    end
+
+    KNIP --> PRETTIER["prettier"]
+    PRETTIER --> ESLINT["eslint"]
+    PRETTIER --> STYLE["stylelint<br/>*only when configured*"]
+    ESLINT --> JSCPD["jscpd"]
+    STYLE --> JSCPD
+
+    ESLINT -. "--fix" .-> JD
+    STYLE -. "--fix" .-> JD
+    PRETTIER -. "--fix" .-> SKILLS
+    PRETTIER -. "--fix" .-> CE
+    PRETTIER -. "--fix" .-> CT
+
+    JSCPD --> SELF
+    STRUCT --> SELF
+    SKILLS --> SELF
+    JD --> SELF
+    PERIODIC --> SELF
+    CE --> SELF
+    CT --> SELF
+    SELF(["selfcheck<br/>*main thread, after every tool settles*"])
+```
+
+- A tool that crashes skips only the tools that depend on it, directly or through a chain (`upstream crashed`). Unrelated tools keep running.
+- Findings never block anything: a tool with findings still lets the tools after it run.
+- `--fix` never drops a tool. Every tool runs and reports; it only adds the dotted waits, which order the tools that rewrite the same files. Findings that no tool could fix still exit 1.
+- Without a `stylelint` block Stylelint isn't part of the run, and JSCPD waits on ESLint alone.
+- `--concurrency` (default `auto`) caps how many tools run at once.
 
 ## Install
 

@@ -59,50 +59,28 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     const targets = await this.resolveTargets(prettier, patterns);
 
     if (targets.length === 0) {
-      // Nothing to format (e.g. every caller-supplied file is ignored): match the
-      // old behaviour of returning OK without emitting any prettier output.
-      throw new TerminateExecutorGracefully();
+      // Nothing to format, e.g. every caller-supplied file is ignored.
+      throw new TerminateExecutorGracefully('no matching files');
     }
 
-    return options.json
-      ? this.report(prettier, targets, configPath, options.output)
-      : this.format(prettier, targets, configPath, options.fix, this.showProgress(options));
-  }
-
-  // `--json`: collect the files that are not Prettier-formatted into a lean
-  // { issues: string[] } report, without writing files or printing to the console.
-  private async report(
-    prettier: typeof import('prettier'),
-    targets: string[],
-    configPath: string,
-    output: string
-  ): Promise<EExitCode> {
-    const issues: string[] = [];
-
-    for (const file of targets) {
-      const options = await this.optionsFor(prettier, file, configPath);
-
-      if (!(await prettier.check(readFileSync(file, 'utf8'), options))) {
-        issues.push(toPosix(file));
-      }
-    }
-
-    this.writeReport({ issues }, output);
-
-    return issues.length > 0 ? EExitCode.ERROR : EExitCode.OK;
+    return this.format(prettier, targets, configPath, options);
   }
 
   // Reproduces prettier's `--check` (and `--check --write` when fixing) console
-  // output and exit semantics over the resolved targets.
+  // output and exit semantics over the resolved targets. `--json` is always a
+  // check, never a write, and also saves the offending files as { issues: string[] }.
   private async format(
     prettier: typeof import('prettier'),
     targets: string[],
     configPath: string,
-    fix: boolean,
-    showProgress: boolean
+    options: IExecutorOptions
   ): Promise<EExitCode> {
+    const fix = options.fix && !options.json;
+    const showProgress = this.showProgress(options);
+
     process.stdout.write('Checking formatting...\n');
 
+    const issues: string[] = [];
     let unformatted = 0;
     let errors = 0;
 
@@ -120,6 +98,14 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
       } else if (outcome === 'unformatted') {
         unformatted += 1;
       }
+
+      if (outcome !== 'ok') {
+        issues.push(display);
+      }
+    }
+
+    if (options.json) {
+      this.writeReport({ issues }, options.output);
     }
 
     if (showProgress) {
@@ -143,11 +129,12 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     showProgress: boolean
   ): Promise<'ok' | 'unformatted' | 'error'> {
     const options = await this.optionsFor(prettier, file, configPath);
-    const input = readFileSync(file, 'utf8');
 
     let isDifferent: boolean;
 
     try {
+      const input = readFileSync(file, 'utf8');
+
       if (fix) {
         const output = await prettier.format(input, options);
         isDifferent = output !== input;
@@ -159,6 +146,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
         isDifferent = !(await prettier.check(input, options));
       }
     } catch (error) {
+      // An unreadable or unparsable file is a finding, not a crash, so downstream tools still run.
       this.reportIssue(fix, showProgress, () =>
         process.stderr.write(`${prefix('error')} ${display}: ${String(error)}\n`)
       );
@@ -207,10 +195,12 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     const describe = (count: number): string =>
       fix || count > 1 ? pluralize(count) : 'the above file';
 
+    this.reportMetric(metricOf(unformatted, errors, fix));
+
     if (errors > 0) {
       process.stdout.write(`Error occurred when checking code style in ${describe(errors)}.\n`);
 
-      return EExitCode.EXCEPTION;
+      return EExitCode.ERROR;
     }
 
     if (unformatted === 0) {
@@ -301,6 +291,12 @@ const expandPatterns = async (patterns: string[]): Promise<string[]> => {
 
   return [...new Set([...files, ...matched])].sort((a, b) => a.localeCompare(b));
 };
+
+const metricOf = (unformatted: number, errors: number, fix: boolean): string =>
+  [
+    `${unformatted} ${fix ? 'formatted' : 'unformatted'}`,
+    ...(errors > 0 ? [`${errors} unparsable`] : []),
+  ].join(', ');
 
 const normalize = (path: string): string => toPosix(relative(process.cwd(), resolve(path)));
 

@@ -61,11 +61,17 @@ describe('BasicExecutor', () => {
   });
 
   describe('run', () => {
-    it('should be a no-op when there is no raw config', async () => {
-      const result = await new BasicExecutor(dummyModulesConfig, true, true).run(baseOptions);
+    it('should hand over redundancies instead of printing them', async () => {
+      const executor = withRawConfig({ jscpd: { threshold: 2 } });
 
-      expect(result).toBe(EExitCode.OK);
-      expect(writes.join('')).not.toContain('redundant');
+      const outcome = await executor.runTool(baseOptions, undefined, {});
+
+      expect(outcome.status).toBe('done');
+      expect(writes.join('')).toBe('');
+      expect(executor.getWarnings()).toStrictEqual({
+        lines: ['jscpd.threshold = 2 — matches the tool default'],
+        hasRemovedEntries: false,
+      });
     });
 
     it('should not warn for a clean config', async () => {
@@ -77,7 +83,7 @@ describe('BasicExecutor', () => {
       const result = await executor.run(baseOptions);
 
       expect(result).toBe(EExitCode.OK);
-      expect(writes.join('')).not.toContain('redundant');
+      expect(executor.getWarnings()).toStrictEqual({ lines: [], hasRemovedEntries: false });
     });
 
     it('should warn about entries that match a tool default', async () => {
@@ -87,31 +93,45 @@ describe('BasicExecutor', () => {
       });
 
       await executor.run(baseOptions);
-      const output = writes.join('');
 
-      expect(output).toContain('found 2 redundant entries');
-      expect(output).toContain('periodic.every = 14 — matches the tool default');
-      expect(output).toContain('jscpd.threshold = 2 — matches the tool default');
+      expect(executor.getWarnings()).toStrictEqual({
+        lines: [
+          'periodic.every = 14 — matches the tool default',
+          'jscpd.threshold = 2 — matches the tool default',
+        ],
+        hasRemovedEntries: false,
+      });
     });
 
-    it('prints a removed key', async () => {
+    it('should hand over a removed key', async () => {
       const executor = withRawConfig({ npm: { checkOutdatedEvery: 3 } } as unknown as QoqConfig);
 
       await executor.run(baseOptions);
-      const output = writes.join('');
 
-      expect(output).toContain('Config health check found 1 entries to update:\n');
-      expect(output).toContain("  • npm — removed, use periodic.tools: ['outdated']\n");
+      expect(executor.getWarnings()).toStrictEqual({
+        lines: ["npm — removed, use periodic.tools: ['outdated']"],
+        hasRemovedEntries: true,
+      });
     });
 
-    it('prints the default period', async () => {
+    it('should hand over the default period', async () => {
       const executor = withRawConfig({ periodic: { every: 14, tools: ['outdated'] } });
 
       await executor.run(baseOptions);
-      const output = writes.join('');
 
-      expect(output).toContain('Config health check found 1 redundant entry:\n');
-      expect(output).toContain('  • periodic.every = 14 — matches the tool default\n');
+      expect(executor.getWarnings()).toStrictEqual({
+        lines: ['periodic.every = 14 — matches the tool default'],
+        hasRemovedEntries: false,
+      });
+    });
+
+    it('should have no warnings without a raw config', async () => {
+      const executor = new BasicExecutor(dummyModulesConfig, true, true);
+
+      const result = await executor.run(baseOptions);
+
+      expect(result).toBe(EExitCode.OK);
+      expect(executor.getWarnings()).toStrictEqual({ lines: [], hasRemovedEntries: false });
     });
 
     it('should not warn about an optional tool activation key (skillslint.path)', async () => {
@@ -120,22 +140,21 @@ describe('BasicExecutor', () => {
       const result = await executor.run(baseOptions);
 
       expect(result).toBe(EExitCode.OK);
-      expect(writes.join('')).not.toContain('redundant');
+      expect(executor.getWarnings()).toStrictEqual({ lines: [], hasRemovedEntries: false });
     });
 
-    it('should warn about eslint rules already set in the template base config', async () => {
+    it('should name the template that already sets a rule', async () => {
       configs.base = [{ rules: { 'no-console': 'off' } }];
       const executor = withRawConfig({
         eslint: [{ template: 'qoq-eslint-v9-ts', rules: { 'no-console': 0 } }],
       });
 
       await executor.run(baseOptions);
-      const output = writes.join('');
 
-      expect(output).toContain('found 1 redundant entry');
-      expect(output).toContain(
-        'eslint[0].rules.no-console = 0 — already set in qoq-eslint-v9-ts base config'
-      );
+      expect(executor.getWarnings()).toStrictEqual({
+        lines: ['eslint[0].rules.no-console = 0 — already set in qoq-eslint-v9-ts base config'],
+        hasRemovedEntries: false,
+      });
     });
 
     it('should detect redundancy when a later base config layer overrides an earlier one', async () => {
@@ -145,12 +164,11 @@ describe('BasicExecutor', () => {
       });
 
       await executor.run(baseOptions);
-      const output = writes.join('');
 
-      expect(output).toContain('found 1 redundant entry');
-      expect(output).toContain(
-        'eslint[0].rules.rule2 = 2 — already set in qoq-eslint-v9-ts base config'
-      );
+      expect(executor.getWarnings()).toStrictEqual({
+        lines: ['eslint[0].rules.rule2 = 2 — already set in qoq-eslint-v9-ts base config'],
+        hasRemovedEntries: false,
+      });
     });
 
     it('should ignore eslint templates that cannot be resolved', async () => {
@@ -161,15 +179,19 @@ describe('BasicExecutor', () => {
       const result = await executor.run(baseOptions);
 
       expect(result).toBe(EExitCode.OK);
-      expect(writes.join('')).not.toContain('redundant');
+      expect(executor.getWarnings()).toStrictEqual({ lines: [], hasRemovedEntries: false });
     });
 
-    it('should stay silent when silent mode is enabled', async () => {
+    it('should stay silent when silent mode is enabled but still hand over warnings', async () => {
       const executor = withRawConfig({ jscpd: { threshold: 2 } }, true);
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
-      expect(writes.join('')).not.toContain('redundant');
+      expect(outcome.status).toBe('done');
+      expect(writes.join('')).toBe('');
+      expect(executor.getWarnings().lines).toStrictEqual([
+        'jscpd.threshold = 2 — matches the tool default',
+      ]);
     });
   });
 });

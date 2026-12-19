@@ -52,7 +52,7 @@ const exportIssue = {
   col: 2,
 };
 
-const buildResults = (counters: Record<string, number>, hasConfigLoadErrors = false): unknown => ({
+const buildResults = (counters: Record<string, number>, hasConfigLoadErrors = false): object => ({
   counters,
   issues: counters.exports ? { exports: { 'a.ts': { foo: exportIssue } } } : {},
   hasConfigLoadErrors,
@@ -186,16 +186,18 @@ describe('KnipExecutor', () => {
       });
     });
 
-    it('should report and exit when config generation throws', async () => {
+    it('should crash when config generation throws', async () => {
       vi.mocked(getKnipConfig).mockImplementationOnce(() => {
         throw new Error('boom');
       });
       const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
       const executor = new KnipExecutor(configWithKnip, true, true);
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
+      expect(outcome.reason).toMatch(/^Can't load Knip package config!/);
+      expect(exitMock).not.toHaveBeenCalled();
     });
   });
 });
@@ -269,19 +271,25 @@ describe('KnipExecutor knip run', () => {
       expect(stdoutText()).not.toContain('Unused exports');
     });
 
-    it('writes the report instead of printing', async () => {
-      vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }) as never);
+    it('should print issues and hints beside the JSON report', async () => {
+      vi.mocked(createOptions).mockResolvedValue({
+        ...knipOptions,
+        isDisableConfigHints: false,
+      } as never);
+      vi.mocked(main).mockResolvedValue({
+        ...buildResults({ exports: 1 }),
+        configurationHints: [{ type: 'ignoreDependencies', identifier: 'lodash', filePath: 'a' }],
+      } as never);
 
       await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, json: 'true' });
 
-      const reportCall = vi
-        .mocked(writeFileSync)
-        .mock.calls.find(([path]) => path === 'out/knip-report.json');
-      expect(JSON.parse(reportCall?.[1] as string)).toStrictEqual({
+      const [path, report] = vi.mocked(writeFileSync).mock.calls.at(-1) ?? [];
+      expect(path).toBe('out/knip-report.json');
+      expect(JSON.parse(report as string)).toStrictEqual({
         issues: [{ file: 'a.ts', exports: [{ name: 'foo', line: 1, col: 2 }] }],
         suppressed: [],
       });
-      expect(stdoutText()).not.toContain('a.ts');
+      expect(stdoutText()).toMatch(/Unused exports \(1\)[\s\S]*Configuration hints \(1\)/);
     });
   });
 
@@ -315,7 +323,7 @@ describe('KnipExecutor knip run', () => {
       expect(hintsArg()).toBe(true);
     });
 
-    it('hints never fail the run nor print under --json', async () => {
+    it('hints never fail the run, under --json too', async () => {
       vi.mocked(createOptions).mockResolvedValue(hintOptions as never);
       vi.mocked(main).mockResolvedValue(hintResults as never);
 
@@ -328,13 +336,14 @@ describe('KnipExecutor knip run', () => {
       expect(stdoutText()).toContain('Configuration hints (1)');
 
       stdoutSpy.mock.calls.length = 0;
-      await new KnipExecutor(configWithKnip, true, true).run({
+      const jsonCode = await new KnipExecutor(configWithKnip, true, true).run({
         ...baseOptions,
         configHints: true,
         json: 'true',
       });
 
-      expect(stdoutText()).not.toContain('Configuration hints');
+      expect(jsonCode).toBe(EExitCode.OK);
+      expect(stdoutText()).toContain('Configuration hints (1)');
     });
   });
 
@@ -345,66 +354,131 @@ describe('KnipExecutor knip run', () => {
       exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
     });
 
-    it("exits 2 with knip's message when knip throws", async () => {
+    it("crashes with knip's message when knip throws", async () => {
       vi.mocked(createOptions).mockRejectedValue(
         new Error('Unable to find x', { cause: new Error('y') })
       );
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
 
+      expect(outcome.status).toBe('crashed');
+      expect(outcome.reason).toMatch(/^Can't load Knip package config! Unable to find x/);
       expect(stderrText()).toContain("Can't load Knip package config! Unable to find x Caused by:");
       expect(stderrText()).not.toContain('Unknown error!');
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(exitMock).not.toHaveBeenCalled();
     });
 
-    it('exits 2 when the api subpath is missing', async () => {
+    it('crashes when the api subpath is missing', async () => {
       api.loadError = new Error('Cannot find package');
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
 
+      expect(outcome.status).toBe('crashed');
       expect(stderrText()).toContain("Can't load Knip package config! Cannot find package");
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
     });
 
-    it('reports findings then exits 2 on config load errors', async () => {
+    it('reports findings then crashes on config load errors', async () => {
       vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }, true) as never);
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
 
       expect(stdoutText()).toContain('Unused exports (1)');
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
     });
 
-    it('should report and exit when config generation throws', async () => {
+    it('should crash when config generation throws', async () => {
       vi.mocked(getKnipConfig).mockImplementationOnce(() => {
         throw new Error('boom');
       });
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
 
       expect(stderrText()).toContain("Can't load Knip package config! boom");
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
     });
   });
 
   describe('unhandled rejections', () => {
     it('guards unhandled rejections only while knip runs', async () => {
-      const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+      const uncaught = vi.fn();
+      process.on('uncaughtException', uncaught);
       const before = process.listeners('unhandledRejection');
-      vi.mocked(main).mockImplementation(() => {
-        const ours = process.listeners('unhandledRejection').filter((l) => !before.includes(l));
-        for (const listener of ours) {
-          (listener as (reason: unknown) => void)(new Error('late failure'));
-        }
+      vi.mocked(main).mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            setImmediate(() => {
+              const ours = process
+                .listeners('unhandledRejection')
+                .filter((l) => !before.includes(l));
+              for (const listener of ours) {
+                (listener as (reason: unknown) => void)(new Error('late failure'));
+              }
 
-        return Promise.resolve(buildResults({ exports: 0 }) as never);
+              resolve(buildResults({ exports: 0 }) as never);
+            });
+          })
+      );
+
+      const outcome = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
+      await new Promise((resolve) => {
+        setImmediate(resolve);
       });
+      process.off('uncaughtException', uncaught);
 
-      await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
-
-      expect(stderrText()).toContain("Can't load Knip package config! late failure");
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome.status).toBe('crashed');
+      expect(outcome.reason).toContain('late failure');
+      expect(uncaught).not.toHaveBeenCalled();
       expect(process.listeners('unhandledRejection')).toStrictEqual(before);
     });
+  });
+
+  describe('metric', () => {
+    it('reports the error-issue count as its metric', async () => {
+      vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }) as never);
+
+      const failing = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
+
+      expect(failing).toMatchObject({ status: 'findings', metric: '1 issues' });
+
+      vi.mocked(createOptions).mockResolvedValue({
+        ...knipOptions,
+        rules: { exports: 'warn' },
+      } as never);
+
+      const warnOnly = await new KnipExecutor(configWithKnip, true, true).runTool(baseOptions);
+
+      expect(warnOnly).toMatchObject({ status: 'done', metric: '0 issues' });
+    });
+  });
+});
+
+describe('KnipExecutor success line', () => {
+  it('should say so when nothing was found', async () => {
+    await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+
+    expect(stdoutText()).toBe('✂️  Excellent, Knip found no issues.\n');
+  });
+
+  it("should not claim a clean run when it isn't one", async () => {
+    const success = 'Excellent, Knip found no issues.';
+
+    vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }) as never);
+    await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+    expect(stdoutText()).not.toContain(success);
+
+    vi.mocked(createOptions).mockResolvedValue({
+      ...knipOptions,
+      isDisableConfigHints: false,
+    } as never);
+    vi.mocked(main).mockResolvedValue({
+      ...buildResults({ exports: 0 }),
+      configurationHints: [{ type: 'entry-empty', workspaceName: '.', identifier: 'x' }],
+    } as never);
+    await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, configHints: true });
+    expect(stdoutText()).not.toContain(success);
+
+    vi.mocked(main).mockResolvedValue(buildResults({ exports: 0 }, true) as never);
+    await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+    expect(stdoutText()).not.toContain(success);
   });
 });

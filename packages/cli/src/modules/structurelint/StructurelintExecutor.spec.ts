@@ -109,7 +109,9 @@ describe('StructurelintExecutor', () => {
       expect(result).toBe(EExitCode.ERROR);
     });
 
-    it('should write a JSON report and skip console output when --json is set', async () => {
+    it('should print the formatted result beside the JSON report', async () => {
+      format.mockReturnValue('src/Foo.ts: nope\n');
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
       const executor = new StructurelintExecutor(configWithStructurelint, true, true);
 
       await executor.run({ ...baseOptions, json: 'true' });
@@ -118,7 +120,8 @@ describe('StructurelintExecutor', () => {
         'report-out/structurelint-report.json',
         expect.stringContaining('')
       );
-      expect(format).not.toHaveBeenCalled();
+      expect(format).toHaveBeenCalledWith(passingResult);
+      expect(stdoutWrite).toHaveBeenCalledWith('src/Foo.ts: nope\n');
     });
 
     it('should default the root to "." when no structureRoot is set', async () => {
@@ -133,21 +136,15 @@ describe('StructurelintExecutor', () => {
       expect(lint).toHaveBeenCalledWith({ config: { structure }, stats: false });
     });
 
-    it('should print the real error and exit with an exception when the configured root does not exist', async () => {
-      lint.mockRejectedValue(new Error('Structure root "src" does not exist or is not a folder.'));
-      const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
-      const stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-      const executor = new StructurelintExecutor(configWithStructurelint, true, true);
-
-      await executor.run(baseOptions);
-
-      expect(stderrMock).toHaveBeenCalledWith(
-        expect.stringContaining('Structure root "src" does not exist or is not a folder.')
+    it('skips with a reason when not configured', async () => {
+      const outcome = await new StructurelintExecutor(dummyModulesConfig, true, true).runTool(
+        baseOptions
       );
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+
+      expect(outcome).toMatchObject({ status: 'skipped', reason: 'not configured' });
     });
 
-    it('should print the real error and exit with an exception when no structure is provided', async () => {
+    it('crashes without a structure', async () => {
       const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
       const stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
       const executor = new StructurelintExecutor(
@@ -156,13 +153,44 @@ describe('StructurelintExecutor', () => {
         true
       );
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
+      expect(outcome.status).toBe('crashed');
+      expect(outcome.reason).toContain('no `structure` was provided');
       expect(stderrMock).toHaveBeenCalledWith(
-        expect.stringContaining('Structurelint is enabled but no `structure` was provided.')
+        expect.stringContaining('no `structure` was provided')
       );
-      expect(exitMock).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(exitMock).not.toHaveBeenCalled();
       expect(lint).not.toHaveBeenCalled();
+    });
+
+    it('crashes when lint throws', async () => {
+      lint.mockRejectedValue(new Error('root missing'));
+      const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+      const executor = new StructurelintExecutor(configWithStructurelint, true, true);
+
+      const outcome = await executor.runTool(baseOptions);
+
+      expect(outcome).toMatchObject({ status: 'crashed', reason: 'root missing' });
+      expect(exitMock).not.toHaveBeenCalled();
+    });
+
+    it('reports the violation count', async () => {
+      const executor = new StructurelintExecutor(configWithStructurelint, true, true);
+      lint.mockResolvedValueOnce({
+        root: 'src',
+        passed: false,
+        violations: [
+          { path: 'src/A.ts', type: 'unexpected', message: 'nope' },
+          { path: 'src/B.ts', type: 'unexpected', message: 'nope' },
+        ],
+      });
+
+      const failing = await executor.runTool(baseOptions);
+      const passing = await executor.runTool(baseOptions);
+
+      expect(failing).toMatchObject({ status: 'findings', metric: '2 violations' });
+      expect(passing).toMatchObject({ status: 'done', metric: '0 violations' });
     });
   });
 });

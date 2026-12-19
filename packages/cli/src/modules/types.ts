@@ -40,6 +40,8 @@ export interface IModulesConfig {
   };
 }
 
+export type TConcurrencyOption = 'auto' | 'off' | number;
+
 export interface IExecuteStagedOptions {
   ci?: boolean;
   disableCache?: boolean;
@@ -61,7 +63,9 @@ export interface IExecuteStagedOptions {
   graph?: boolean;
   json?: string;
   output: string;
-  concurrency?: 'off' | 'auto';
+  // @todo cac hands the raw flag over, so any string can arrive; the named union shows the accepted values
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
+  concurrency?: TConcurrencyOption | string;
 }
 
 export interface IExecuteOptions extends IExecuteStagedOptions {
@@ -72,5 +76,5 @@ export interface IExecuteOptions extends IExecuteStagedOptions {
 export interface IExecutorOptions extends IExecuteStagedOptions {
   fix: boolean;
   disableCache: boolean;
-  concurrency: 'off' | 'auto';
+  concurrency: TConcurrencyOption;
 }

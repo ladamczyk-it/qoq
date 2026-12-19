@@ -13,10 +13,14 @@ export class OutdatedExecutor extends AbstractPeriodicExecutor {
   }
 
   // `--json` writes @ladamczyk/outdated's schema v3 result verbatim for
-  // summarize.mjs; a plain run prints its table of problems.
+  // summarize.mjs; unless silent, the table of problems prints either way.
   protected async runPeriodicTool(options: IExecutorOptions): Promise<void> {
     const { check, formatTable } = await import('@ladamczyk/outdated');
     const result = await check();
+
+    this.reportMetric(
+      `${result.packages.filter(({ flags }) => flags.includes('outdated')).length} outdated`
+    );
 
     if (
       result.packages.some(
@@ -28,7 +32,9 @@ export class OutdatedExecutor extends AbstractPeriodicExecutor {
 
     if (options.json) {
       this.writeReport(result, options.output);
-    } else if (!this.silent) {
+    }
+
+    if (!this.silent) {
       process.stdout.write(formatTable(result, { now: new Date() }));
     }
   }

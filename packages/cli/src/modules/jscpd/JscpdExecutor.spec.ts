@@ -143,13 +143,23 @@ describe('JscpdExecutor', () => {
       });
     });
 
-    it('should run silently with only the json reporter when json is requested', async () => {
+    it('should print the clone table beside the JSON report', async () => {
+      jscpdReports(
+        1,
+        [],
+        'Clone table\n\u001b[32mJSON report saved to /tmp/x/jscpd-report.json\u001b[39m\n\u001b[90mtime: 9ms\u001b[39m\n'
+      );
       const executor = new JscpdExecutor(configWithJscpd, true, true);
 
       await executor.run({ ...baseOptions, json: 'true' });
 
-      expect(getArgs()).toStrictEqual(expect.arrayContaining(['--silent', '--reporters', 'json']));
-      expect(getArgs()).not.toContain('console,json');
+      expect(getArgs()).toStrictEqual(expect.arrayContaining(['--reporters', 'console,json']));
+      expect(getArgs()).not.toContain('--silent');
+      expect(stdoutWrite).toHaveBeenCalledWith('Clone table\n');
+      expect(JSON.parse(vi.mocked(writeFileSync).mock.calls[0]?.[1] as string)).toStrictEqual({
+        percentage: 1,
+        clones: [],
+      });
     });
 
     it('should remove its scratch report dir after the run', async () => {
@@ -227,15 +237,19 @@ describe('JscpdExecutor', () => {
       });
       const executor = new JscpdExecutor(configWithJscpd, true, true);
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
       expect(stderrWrite).toHaveBeenCalledWith(
-        expect.stringContaining('jscpd: Error: path does not exist: src')
+        expect.stringContaining('Error: Error: path does not exist: src')
       );
-      expect(exit).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      expect(outcome).toMatchObject({
+        status: 'crashed',
+        reason: 'Error: Error: path does not exist: src',
+      });
+      expect(exit).not.toHaveBeenCalled();
     });
 
-    it('should print why when there is no jscpd binary for this platform', async () => {
+    it('should print a failure once', async () => {
       runJscpd.mockImplementation(() => {
         throw Object.assign(new Error('no prebuilt binary for this platform'), {
           code: 'JSCPD_NO_BINARY',
@@ -243,12 +257,53 @@ describe('JscpdExecutor', () => {
       });
       const executor = new JscpdExecutor(configWithJscpd, true, true);
 
-      await executor.run(baseOptions);
+      const outcome = await executor.runTool(baseOptions);
 
-      expect(stderrWrite).toHaveBeenCalledWith(
-        expect.stringContaining('jscpd: no prebuilt binary for this platform')
-      );
-      expect(exit).toHaveBeenCalledWith(EExitCode.EXCEPTION);
+      const printed = stderrWrite.mock.calls
+        .map(([chunk]) => String(chunk))
+        .filter((text) => text.includes('no prebuilt binary for this platform'));
+
+      expect(printed).toHaveLength(1);
+      expect(outcome).toMatchObject({
+        status: 'crashed',
+        reason: 'Error: no prebuilt binary for this platform',
+      });
+      expect(existsSync(getOutputDir(getArgs()))).toBe(false);
+      expect(exit).not.toHaveBeenCalled();
+    });
+
+    it('skips with a reason when not configured', async () => {
+      const outcome = await new JscpdExecutor(dummyModulesConfig, true, true).runTool(baseOptions);
+
+      expect(outcome).toMatchObject({ status: 'skipped', reason: 'not configured' });
+    });
+
+    it('reports the duplication percentage', async () => {
+      jscpdReports(2.1);
+
+      const outcome = await new JscpdExecutor(configWithJscpd, true, true).runTool(baseOptions);
+
+      expect(outcome.metric).toBe('2.1% dup');
+
+      jscpdReports(0.6850200336047564);
+
+      const rounded = await new JscpdExecutor(configWithJscpd, true, true).runTool(baseOptions);
+
+      expect(rounded.metric).toBe('0.69% dup');
+
+      jscpdReports(0);
+
+      const zero = await new JscpdExecutor(configWithJscpd, true, true).runTool(baseOptions);
+
+      expect(zero.metric).toBe('0% dup');
+    });
+
+    it('compares the exact percentage with the threshold', async () => {
+      jscpdReports(5.004);
+
+      const outcome = await new JscpdExecutor(configWithJscpd, true, true).runTool(baseOptions);
+
+      expect(outcome).toMatchObject({ status: 'findings', metric: '5% dup' });
     });
   });
 });

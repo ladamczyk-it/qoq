@@ -81,7 +81,24 @@ describe('CheckEngineExecutor', () => {
     expect(stdoutMock).toHaveBeenCalledWith('REPORT\n');
   });
 
-  it('writes the report verbatim under --json', async () => {
+  it('prints the readable output beside the JSON report', async () => {
+    const report = { ok: false, lts: null, workspaces: [{ path: '.', status: 'fail' }] };
+    check.mockResolvedValue(report);
+
+    await new CheckEngineExecutor(config, false, true).run({
+      ...baseOptions,
+      json: 'true',
+      output: '/r',
+    });
+
+    expect(writeFileSync).toHaveBeenCalledWith(
+      '/r/check-engine-report.json',
+      JSON.stringify(report)
+    );
+    expect(stdoutMock).toHaveBeenCalledWith('REPORT\n');
+  });
+
+  it('prints nothing when silent under --json', async () => {
     const report = { ok: false, lts: null, workspaces: [{ path: '.', status: 'fail' }] };
     check.mockResolvedValue(report);
 
@@ -95,7 +112,26 @@ describe('CheckEngineExecutor', () => {
       '/r/check-engine-report.json',
       JSON.stringify(report)
     );
-    expect(formatHuman).not.toHaveBeenCalled();
+    expect(stdoutMock).not.toHaveBeenCalled();
+  });
+
+  it('reports the failing workspace count', async () => {
+    const workspaces = [{ status: 'pass' }, { status: 'fail' }, { status: 'fail' }];
+    check.mockResolvedValue({ ok: false, lts: null, workspaces });
+
+    await expect(
+      new CheckEngineExecutor(config, true, true).runTool(baseOptions)
+    ).resolves.toMatchObject({ status: 'done', metric: '2 of 3 workspaces fail' });
+
+    check.mockResolvedValue({
+      ok: true,
+      lts: null,
+      workspaces: workspaces.map(() => ({ status: 'pass' })),
+    });
+
+    await expect(
+      new CheckEngineExecutor(config, true, true).runTool(baseOptions)
+    ).resolves.toMatchObject({ metric: '0 of 3 workspaces fail' });
   });
 
   it('is in the periodic table', () => {

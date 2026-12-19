@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { camelFlags, cli } from './index.ts';
 import { execute, getConfig, initConfig, loadUserConfig, scan } from './modules/index.ts';
+import { readLastRun, readToolLog } from './modules/runner/logStore.ts';
+
+import type { MockInstance } from 'vitest';
 
 vi.mock('@npmcli/package-json/lib/read-package', () => ({
   readPackage: vi.fn().mockResolvedValue({ workspaces: ['packages/*'] }),
@@ -28,6 +31,11 @@ vi.mock('./modules/index.ts', () => ({
   execute: vi.fn(),
   loadUserConfig: vi.fn(),
   scan: vi.fn(),
+}));
+
+vi.mock('./modules/runner/logStore.ts', () => ({
+  readLastRun: vi.fn(),
+  readToolLog: vi.fn(),
 }));
 
 const run = async (...argv: string[]): Promise<void> => {
@@ -69,7 +77,7 @@ describe('cli', () => {
       expect(getConfig).toHaveBeenCalledWith(['packages/*'], false);
       expect(execute).toHaveBeenCalledWith(
         dummyConfig,
-        expect.objectContaining({ fix: false, disableCache: false, concurrency: 'off' }),
+        expect.objectContaining({ fix: false, disableCache: false, concurrency: 'auto' }),
         undefined,
         undefined
       );
@@ -132,17 +140,6 @@ describe('cli', () => {
       );
     });
 
-    it('should honor an explicit --concurrency value', async () => {
-      await run('--concurrency', 'auto');
-
-      expect(execute).toHaveBeenCalledWith(
-        dummyConfig,
-        expect.objectContaining({ concurrency: 'auto' }),
-        undefined,
-        undefined
-      );
-    });
-
     it('should not force silent when CI is unset', async () => {
       vi.stubEnv('CI', undefined);
 
@@ -156,17 +153,23 @@ describe('cli', () => {
       );
     });
 
-    it('should treat CI=true as --silent', async () => {
+    it('should not imply silent from CI=true', async () => {
       vi.stubEnv('CI', 'true');
 
       await run();
 
       expect(execute).toHaveBeenCalledWith(
         dummyConfig,
-        expect.objectContaining({ silent: true }),
+        expect.objectContaining({ silent: false, ci: true }),
         undefined,
         undefined
       );
+    });
+
+    it('should create a nested report directory', async () => {
+      await run('--json', '--output', 'a/b/c');
+
+      expect(mkdirSync).toHaveBeenCalledWith('a/b/c', { recursive: true });
     });
 
     it('should skip the setup wizard when CI=true', async () => {
@@ -185,7 +188,7 @@ describe('cli', () => {
       expect(getConfig).toHaveBeenCalledWith(['packages/*'], true);
       expect(execute).toHaveBeenCalledWith(
         dummyConfig,
-        expect.objectContaining({ fix: false, disableCache: false, concurrency: 'off' }),
+        expect.objectContaining({ fix: false, disableCache: false, concurrency: 'auto' }),
         ['src/a.ts', 'src/b.ts']
       );
     });
@@ -225,18 +228,16 @@ describe('cli', () => {
       expect(mkdirSync).toHaveBeenCalledWith('out/nested', { recursive: true });
     });
 
-    it('should treat CI=true as --silent', async () => {
-      const original = process.env.CI;
-
-      process.env.CI = 'true';
+    it('should not imply silent from CI=true', async () => {
+      vi.stubEnv('CI', 'true');
 
       await run('staged', 'src/a.ts');
 
-      expect(execute).toHaveBeenCalledWith(dummyConfig, expect.objectContaining({ silent: true }), [
-        'src/a.ts',
-      ]);
-
-      process.env.CI = original;
+      expect(execute).toHaveBeenCalledWith(
+        dummyConfig,
+        expect.objectContaining({ silent: false, ci: true }),
+        ['src/a.ts']
+      );
     });
   });
 
@@ -289,6 +290,92 @@ describe('cli', () => {
 
       expect(scan).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('cli concurrency flag', () => {
+  beforeEach(() => {
+    vi.stubEnv('CI', undefined);
+    vi.mocked(getConfig).mockResolvedValue(dummyConfig as never);
+    vi.mocked(execute).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+    cli.unsetMatchedCommand();
+  });
+
+  it('should default concurrency to auto', async () => {
+    await run('--check');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ concurrency: 'auto' }),
+      undefined,
+      undefined
+    );
+  });
+
+  it.each([
+    ['3', 3],
+    ['off', 'off'],
+    ['1', 'off'],
+  ])('should pass the parsed concurrency (--concurrency %s)', async (flag, expected) => {
+    await run('--concurrency', flag);
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ concurrency: expected }),
+      undefined,
+      undefined
+    );
+  });
+
+  it.each([
+    ['3', 3],
+    ['off', 'off'],
+    ['1', 'off'],
+  ])('should pass the parsed staged concurrency (--concurrency %s)', async (flag, expected) => {
+    await run('staged', '--concurrency', flag, 'src/a.ts');
+
+    expect(execute).toHaveBeenCalledWith(
+      dummyConfig,
+      expect.objectContaining({ concurrency: expected }),
+      ['src/a.ts']
+    );
+  });
+
+  it('should reject an invalid default-command concurrency before running', async () => {
+    const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+    await run('--concurrency', '0');
+
+    expect(stderrWrite).toHaveBeenCalledWith(
+      'Invalid --concurrency value: 0. Use auto, off or a positive integer.\n'
+    );
+    expect(process.exitCode).toBe(2);
+    expect(getConfig).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+
+    stderrWrite.mockRestore();
+    process.exitCode = undefined;
+  });
+
+  it('should reject an invalid staged concurrency before running', async () => {
+    const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+    await run('staged', '--concurrency', 'abc', 'src/a.ts');
+
+    expect(stderrWrite).toHaveBeenCalledWith(
+      'Invalid --concurrency value: "abc". Use auto, off or a positive integer.\n'
+    );
+    expect(process.exitCode).toBe(2);
+    expect(getConfig).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+
+    stderrWrite.mockRestore();
+    process.exitCode = undefined;
   });
 });
 
@@ -416,5 +503,167 @@ describe('--config-hints', () => {
     });
 
     expect(args).toStrictEqual(['a.ts']);
+  });
+});
+
+describe('logs command', () => {
+  let stdout: MockInstance<typeof process.stdout.write>;
+  let stderr: MockInstance<typeof process.stderr.write>;
+
+  beforeEach(() => {
+    stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    cli.unsetMatchedCommand();
+  });
+
+  it("should print a tool's log", async () => {
+    vi.mocked(readToolLog).mockReturnValue('out\n');
+
+    await run('logs', 'eslint');
+
+    expect(readToolLog).toHaveBeenCalledExactlyOnceWith('eslint');
+    expect(stdout).toHaveBeenCalledExactlyOnceWith('out\n');
+    expect(stderr).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should refuse an unknown tool', async () => {
+    vi.mocked(readToolLog).mockReturnValue(null);
+
+    await run('logs', '../../package.json');
+
+    expect(readToolLog).toHaveBeenCalledExactlyOnceWith('../../package.json');
+    expect(stderr).toHaveBeenCalledExactlyOnceWith(
+      'No log for "../../package.json". Known tools: knip, prettier, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable, outdated, check-engine, check-target.\n'
+    );
+    expect(stdout).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("should list the last run's logs", async () => {
+    vi.mocked(readLastRun).mockReturnValue({
+      timestamp: '2026-12-18T10:00:00.000Z',
+      exitCode: 1,
+      wallDurationMs: 2100,
+      sumToolDurationMs: 3100,
+      tools: [
+        {
+          tool: 'eslint',
+          displayName: 'ESLint',
+          status: 'done',
+          durationMs: 1200,
+          metric: '0 findings',
+          hasLog: true,
+        },
+        {
+          tool: 'prettier',
+          displayName: 'Prettier',
+          status: 'skipped',
+          durationMs: 0,
+          reason: '--skip-prettier',
+          hasLog: false,
+        },
+        { tool: 'knip', displayName: 'Knip', status: 'findings', durationMs: 1900, hasLog: true },
+      ],
+    });
+
+    await run('logs');
+
+    expect(stdout).toHaveBeenCalledExactlyOnceWith(
+      'Last run: 2026-12-18T10:00:00.000Z · 2.1s · exit code 1\nESLint — done 0 findings (1.2s)\nKnip — findings (1.9s)\n'
+    );
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should say when there are no logs', async () => {
+    vi.mocked(readLastRun).mockReturnValue(null);
+
+    await run('logs');
+
+    expect(stdout).toHaveBeenCalledExactlyOnceWith('No logs found. Run qoq first.\n');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should say when a tool printed nothing in the last run', async () => {
+    vi.mocked(readToolLog).mockReturnValue(null);
+    vi.mocked(readLastRun).mockReturnValue({
+      timestamp: '2026-12-18T10:00:00.000Z',
+      exitCode: 0,
+      wallDurationMs: 2100,
+      sumToolDurationMs: 3100,
+      tools: [
+        {
+          tool: 'knip',
+          displayName: 'Knip',
+          status: 'done',
+          durationMs: 1900,
+          metric: '0 issues',
+          hasLog: false,
+        },
+      ],
+    });
+
+    await run('logs', 'knip');
+
+    expect(stdout).toHaveBeenCalledExactlyOnceWith(
+      'Knip — done 0 issues (1.9s)\nKnip printed nothing in the last run.\n'
+    );
+    expect(stderr).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should refuse a tool without a log or a last run', async () => {
+    vi.mocked(readToolLog).mockReturnValue(null);
+    const known = (tool: string) => `No log for "${tool}". Known tools: knip,`;
+    vi.mocked(readLastRun).mockReturnValue(null);
+
+    await run('logs', 'knip');
+
+    expect(stderr).toHaveBeenLastCalledWith(expect.stringContaining(known('knip')));
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    vi.mocked(readLastRun).mockReturnValue({
+      timestamp: '2026-12-18T10:00:00.000Z',
+      exitCode: 0,
+      wallDurationMs: 1,
+      sumToolDurationMs: 1,
+      tools: [
+        { tool: 'eslint', displayName: 'ESLint', status: 'done', durationMs: 1, hasLog: false },
+      ],
+    });
+
+    await run('logs', 'knip');
+
+    expect(stderr).toHaveBeenLastCalledWith(expect.stringContaining(known('knip')));
+    expect(stdout).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('should print an empty log as nothing added', async () => {
+    vi.mocked(readToolLog).mockReturnValue('');
+
+    await run('logs', 'knip');
+
+    expect(stdout).toHaveBeenCalledExactlyOnceWith('');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should register logs without running tools', async () => {
+    vi.mocked(readLastRun).mockReturnValue(null);
+    vi.mocked(readToolLog).mockReturnValue('out\n');
+
+    await run('logs');
+    await run('logs', 'eslint');
+
+    expect(cli.commands.map((command) => command.name)).toContain('logs');
+    expect(getConfig).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
   });
 });

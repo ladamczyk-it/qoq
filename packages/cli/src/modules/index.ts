@@ -5,8 +5,6 @@ import { cosmiconfig } from 'cosmiconfig';
 import c from 'picocolors';
 import prompts from 'prompts';
 
-import { formatExecutionTime } from '../helpers/common.ts';
-import { TerminateExecutorGracefully } from '../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { formatCode } from '../helpers/formatCode.ts';
 import { installPackages } from '../helpers/packages.ts';
 import { printSkillHint, shouldShowSkillHint, suggestSkill } from '../helpers/skillHint.ts';
@@ -16,42 +14,32 @@ import { QoqConfig } from '../helpers/types.ts';
 import { AbstractConfigHandler } from './abstract/AbstractConfigHandler.ts';
 import { BasicConfigHandler } from './basic/BasicConfigHandler.ts';
 import { BasicExecutor } from './basic/BasicExecutor.ts';
-import { CheckEngineExecutor } from './check-engine/CheckEngineExecutor.ts';
-import { CheckTargetExecutor } from './check-target/CheckTargetExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
-import { EslintExecutor } from './eslint/EslintExecutor.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
-import { JscpdExecutor } from './jscpd/JscpdExecutor.ts';
 import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableConfigHandler.ts';
-import { JustifyDisableExecutor } from './justify-disable/JustifyDisableExecutor.ts';
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
-import { KnipExecutor } from './knip/KnipExecutor.ts';
-import { OutdatedExecutor } from './outdated/OutdatedExecutor.ts';
 import { PeriodicConfigHandler } from './periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
 import { PrettierConfigHandler } from './prettier/PrettierConfigHandler.ts';
-import { PrettierExecutor } from './prettier/PrettierExecutor.ts';
+import { resolvePoolSize } from './runner/concurrency.ts';
+import { buildToolDag, runDag } from './runner/dagScheduler.ts';
+import { createLogStore } from './runner/logStore.ts';
+import { createPlainReporter, createSilentReporter } from './runner/plainReporter.ts';
+import { formatLogsHint, getRunExitCode } from './runner/summary.ts';
+import { createExecutor, selectTool, TOOL_NAMES } from './runner/toolRegistry.ts';
+import { selectRunMode } from './runner/types.ts';
+import { WorkerPool } from './runner/workerPool.ts';
 import { ScanExecutor } from './scan/ScanExecutor.ts';
 import { SkillslintConfigHandler } from './skillslint/SkillslintConfigHandler.ts';
-import { SkillslintExecutor } from './skillslint/SkillslintExecutor.ts';
 import { StructurelintConfigHandler } from './structurelint/StructurelintConfigHandler.ts';
-import { StructurelintExecutor } from './structurelint/StructurelintExecutor.ts';
 import { StylelintConfigHandler } from './stylelint/StylelintConfigHandler.ts';
-import { StylelintExecutor } from './stylelint/StylelintExecutor.ts';
 import { IExecutorOptions, IModulesConfig } from './types.ts';
 
-// Only the public half of AbstractExecutor, so one array can hold executors whose
-// prepare()/execute() contexts are all different types.
-interface IExecutorEntry {
-  name: string;
-  executor: {
-    getName: () => string;
-    run: (options: IExecutorOptions, files?: string[]) => Promise<EExitCode>;
-  };
-  skip?: boolean | undefined;
-  moduleKey?: keyof IModulesConfig['modules'];
-  periodic?: boolean;
-}
+import type { ILastRunLogEntry, ILastRunMetadata, ILogStore } from './runner/logStore.ts';
+import type { IRunSummaryEntry } from './runner/summary.ts';
+import type { IRunReporter, IToolOutcome, TToolName } from './runner/types.ts';
+
+const ABORT_EXIT_CODE = 130;
 
 const moduleName = 'qoq';
 const searchPlaces = [
@@ -146,6 +134,13 @@ export const initConfig = async (
 const searchUserConfig = () =>
   cosmiconfig(moduleName, { searchStrategy: 'project', searchPlaces }).search();
 
+// For worker threads: loads the config itself, never prompts, asks no consent and
+// prints nothing, since a worker has no terminal to talk to.
+export const loadModulesConfig = async (
+  workspaces?: IModulesConfig['workspaces']
+): Promise<IModulesConfig> =>
+  getModulesFromConfig(((await searchUserConfig())?.config as QoqConfig) ?? {}, workspaces);
+
 // `qoq config --json`: the file as the user wrote it, resolved the way every run
 // resolves it, so the skill reads future flags without grepping source text.
 // No wizard, no defaults merged, no stats.
@@ -205,38 +200,11 @@ export const getConfig = async (
   return getModulesFromConfig(config, workspaces);
 };
 
-// A periodic row follows its config (or the named tools) and never runs on `staged`;
-// a per-run row keeps the tools filter and its optional config block.
-const shouldRunRow = (
-  { name, skip, moduleKey, periodic }: IExecutorEntry,
-  modulesConfig: IModulesConfig,
-  files?: string[],
-  tools?: string[]
-): boolean => {
-  if (skip) {
-    return false;
-  }
-
-  if (periodic) {
-    return !files && (tools ?? modulesConfig.modules.periodic?.tools ?? []).includes(name);
-  }
-
-  return (!tools || tools.includes(name)) && !(moduleKey && !modulesConfig.modules[moduleKey]);
-};
-
-const failRun = (message: string): never => {
-  process.stderr.write(c.red(`${message}\n`));
-  process.exit(EExitCode.EXCEPTION);
-
-  throw new TerminateExecutorGracefully();
-};
-
 // `staged` never gets here: a hook must not fail on a config problem a full run reports.
-const validatePeriodicRun = (
+const findPeriodicRunError = (
   modulesConfig: IModulesConfig,
-  registry: IExecutorEntry[],
   tools?: string[]
-): void => {
+): string | undefined => {
   const periodicNames = Object.keys(PERIODIC_TOOL_PACKAGES);
   const { every, tools: periodicTools } = modulesConfig.modules.periodic ?? {
     every: PeriodicConfigHandler.DEFAULT_PERIOD_IN_DAYS,
@@ -244,36 +212,201 @@ const validatePeriodicRun = (
   };
 
   if (!Number.isInteger(every) || every < 0) {
-    failRun(
-      `Invalid \`periodic.every\`: ${JSON.stringify(every)}. Expected a whole number of days, 0 or more.`
-    );
+    return `Invalid \`periodic.every\`: ${JSON.stringify(every)}. Expected a whole number of days, 0 or more.`;
   }
 
   if (!Array.isArray(periodicTools)) {
-    failRun('Invalid `periodic.tools`: expected an array of tool names.');
+    return 'Invalid `periodic.tools`: expected an array of tool names.';
   }
 
   for (const tool of periodicTools) {
     if (!periodicNames.includes(tool)) {
-      failRun(
-        `Invalid \`periodic.tools\` entry "${tool}". Allowed values: ${periodicNames.join(', ')}.`
-      );
+      return `Invalid \`periodic.tools\` entry "${tool}". Allowed values: ${periodicNames.join(', ')}.`;
     }
   }
 
-  const perRunNames = registry.filter(({ periodic }) => !periodic).map(({ name }) => name);
+  const perRunNames = TOOL_NAMES.filter((name) => !periodicNames.includes(name));
 
   for (const tool of tools ?? []) {
-    if (!perRunNames.includes(tool) && !periodicNames.includes(tool)) {
+    if (!perRunNames.includes(tool as TToolName) && !periodicNames.includes(tool)) {
       const hint =
         tool === 'npm'
           ? "\n`npm` was removed: run `qoq outdated`, or add 'outdated' to `periodic.tools`."
           : '';
 
-      failRun(
-        `Unknown tool "${tool}". Per-run tools: ${perRunNames.join(', ')}. Periodic tools: ${periodicNames.join(', ')}.${hint}`
-      );
+      return `Unknown tool "${tool}". Per-run tools: ${perRunNames.join(', ')}. Periodic tools: ${periodicNames.join(', ')}.${hint}`;
     }
+  }
+
+  return undefined;
+};
+
+// ESLint, Stylelint, outdated and scan suggest from inside their executors, where the cause is known;
+// those arrive on the outcome, and the rest are inferred from which tool found something.
+const suggestFromEntries = (entries: IRunSummaryEntry[]): void => {
+  entries.forEach(({ outcome }) => outcome.suggestedSkills.forEach((skill) => suggestSkill(skill)));
+
+  const found = entries
+    .filter(({ outcome }) => outcome.status === 'findings')
+    .map(({ name }) => name);
+
+  if (found.some((name) => ['Knip', 'Structurelint', 'Justify-disable'].includes(name))) {
+    suggestSkill('fix');
+  }
+
+  if (found.includes('JSCPD')) {
+    suggestSkill('refactor');
+  }
+};
+
+// Tools run in workers; the executors built here only tell the reporters their display names.
+const getToolDisplayNames = (modulesConfig: IModulesConfig): Record<TToolName, string> =>
+  Object.fromEntries(
+    TOOL_NAMES.map((tool) => [
+      tool,
+      createExecutor(tool, modulesConfig, { silent: true, ignoreLock: false }).getName(),
+    ])
+  ) as Record<TToolName, string>;
+
+interface IAbortState {
+  isAborted: boolean;
+  pool?: WorkerPool;
+  reporter?: { unmount(): void };
+}
+
+interface IInkSession {
+  reporter: IRunReporter & { unmount(): void };
+  abort: IAbortState;
+  release: () => void;
+}
+
+// Ink is imported only here, so a run that never mounts it never loads ink or react.
+const mountInk = async (
+  modulesConfig: IModulesConfig,
+  options: IExecutorOptions,
+  names: Record<TToolName, string>,
+  files?: string[],
+  tools?: string[]
+): Promise<IInkSession> => {
+  const abort: IAbortState = { isAborted: false };
+
+  // Never process.exit here: it would leave raw mode on. Closing the pool crashes the pending
+  // jobs, which lets runDag finish and execute() return on its own.
+  const onAbort = (): void => {
+    if (abort.isAborted) {
+      return;
+    }
+
+    abort.isAborted = true;
+    process.exitCode = ABORT_EXIT_CODE;
+    abort.reporter?.unmount();
+    void abort.pool?.close();
+  };
+
+  const { createInkReporter } = await import('./runner/inkReporter.ts');
+  const reporter = await createInkReporter({
+    tools: TOOL_NAMES.filter(
+      (tool) => selectTool(tool, modulesConfig, options, files, tools) !== 'no row'
+    ),
+    names,
+    stdout: process.stdout,
+    stdin: process.stdin,
+    onAbort,
+  });
+
+  abort.reporter = reporter;
+  process.once('SIGINT', onAbort);
+  process.once('SIGTERM', onAbort);
+
+  if (abort.isAborted) {
+    reporter.unmount();
+  }
+
+  return {
+    reporter,
+    abort,
+    release: () => {
+      process.off('SIGINT', onAbort);
+      process.off('SIGTERM', onAbort);
+      reporter.unmount();
+    },
+  };
+};
+
+const runToolsInPool = async (
+  modulesConfig: IModulesConfig,
+  options: IExecutorOptions,
+  reporter: IRunReporter,
+  logs?: ILogStore,
+  files?: string[],
+  tools?: string[],
+  abort?: IAbortState
+): Promise<Partial<Record<TToolName, IToolOutcome>>> => {
+  const preSkipped: Partial<Record<TToolName, string>> = {};
+  const nodes = buildToolDag(options).filter(({ tool }) => {
+    const selection = selectTool(tool, modulesConfig, options, files, tools);
+
+    if (selection !== 'run' && selection !== 'no row') {
+      preSkipped[tool] = selection;
+    }
+
+    return selection !== 'no row';
+  });
+  const poolSize = resolvePoolSize(options.concurrency);
+  const { workspaces } = modulesConfig;
+  const pool = new WorkerPool({ size: poolSize, ...(workspaces && { workspaces }) });
+
+  try {
+    if (abort) {
+      abort.pool = pool;
+    }
+
+    // Aborted before the pool existed: a closed pool crashes every job, so no tool starts.
+    if (abort?.isAborted) {
+      await pool.close();
+    }
+
+    return await runDag({
+      nodes,
+      preSkipped,
+      poolSize,
+      runner: pool.run,
+      request: { options, ...(files && { files }), ...(tools && { namedTools: tools }) },
+      events: {
+        onStart: (tool) => reporter.onToolStart(tool),
+        onOutput: (tool, stream, chunk) => {
+          logs?.record(tool, chunk);
+          reporter.onToolOutput(tool, stream, chunk);
+        },
+        onProgress: (tool, detail) => reporter.onToolProgress(tool, detail),
+        onFinish: (tool, outcome) => reporter.onToolFinish(tool, outcome),
+      },
+    });
+  } finally {
+    await pool.close();
+  }
+};
+
+// The message of the failure, so a read-only or full disk costs the user the logs and not the summary.
+const saveLogs = (logs: ILogStore, metadata: ILastRunMetadata): string | undefined => {
+  try {
+    logs.write(metadata);
+
+    return undefined;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+};
+
+const printLogsNotice = (hasLogs: boolean, logsError: string | undefined, isSilent: boolean) => {
+  if (isSilent) {
+    return;
+  }
+
+  if (logsError !== undefined) {
+    process.stderr.write(`Could not save the run logs: ${logsError}\n`);
+  } else if (hasLogs) {
+    process.stdout.write(formatLogsHint());
   }
 };
 
@@ -283,139 +416,121 @@ export const execute = async (
   files?: string[],
   tools?: string[]
 ): Promise<void> => {
-  const {
-    silent,
-    warmup,
-    skipOutdated,
-    skipCheckEngine,
-    skipCheckTarget,
-    skipPrettier,
-    skipJscpd,
-    skipKnip,
-    skipEslint,
-    skipStylelint,
-    skipStructurelint,
-    skipSkillslint,
-    skipJustifyDisable,
-  } = options;
-
-  const hideMessages = !!silent || !!warmup;
-
-  const consoleTimeName = `Total execution time:`;
   const startTime = performance.now();
 
   // --warmup is the IDE/postinstall shortcut, not a user-driven run.
-  if (modulesConfig.stats && !warmup) {
+  if (modulesConfig.stats && !options.warmup) {
     void sendStats(getUsedOptions());
   }
 
-  // A named tool also ignores its periodic lock, so the executor sees it as its fourth argument.
-  const named = (name: string): boolean => !!tools?.includes(name);
+  const periodicError = files ? undefined : findPeriodicRunError(modulesConfig, tools);
 
-  // One row per tool, in run order. `moduleKey` marks the tools that additionally
-  // need their config block present (stylelint, structurelint, skillslint) —
-  // that gate is the only real difference between the rows.
-  const registry: IExecutorEntry[] = [
-    { name: 'knip', executor: new KnipExecutor(modulesConfig, hideMessages), skip: skipKnip },
-    {
-      name: 'prettier',
-      executor: new PrettierExecutor(modulesConfig, hideMessages),
-      skip: skipPrettier,
-    },
-    { name: 'jscpd', executor: new JscpdExecutor(modulesConfig, hideMessages), skip: skipJscpd },
-    { name: 'eslint', executor: new EslintExecutor(modulesConfig, hideMessages), skip: skipEslint },
-    {
-      name: 'stylelint',
-      executor: new StylelintExecutor(modulesConfig, hideMessages),
-      skip: skipStylelint,
-      moduleKey: 'stylelint',
-    },
-    {
-      name: 'structurelint',
-      executor: new StructurelintExecutor(modulesConfig, hideMessages),
-      skip: skipStructurelint,
-      moduleKey: 'structurelint',
-    },
-    {
-      name: 'skillslint',
-      executor: new SkillslintExecutor(modulesConfig, hideMessages),
-      skip: skipSkillslint,
-      moduleKey: 'skillslint',
-    },
-    {
-      name: 'justify-disable',
-      executor: new JustifyDisableExecutor(modulesConfig, hideMessages),
-      skip: skipJustifyDisable,
-      moduleKey: 'justifyDisable',
-    },
-    // Last, so lint output doesn't scroll it away.
-    {
-      name: 'outdated',
-      executor: new OutdatedExecutor(modulesConfig, hideMessages, false, named('outdated')),
-      skip: skipOutdated,
-      periodic: true,
-    },
-    {
-      name: 'check-engine',
-      executor: new CheckEngineExecutor(modulesConfig, hideMessages, false, named('check-engine')),
-      skip: skipCheckEngine,
-      periodic: true,
-    },
-    {
-      name: 'check-target',
-      executor: new CheckTargetExecutor(modulesConfig, hideMessages, false, named('check-target')),
-      skip: skipCheckTarget,
-      periodic: true,
-    },
-  ];
+  if (periodicError) {
+    process.stderr.write(c.red(`${periodicError}\n`));
+    process.exitCode = EExitCode.EXCEPTION;
 
-  if (!files) {
-    validatePeriodicRun(modulesConfig, registry, tools);
+    return;
   }
 
-  const responses: Record<string, EExitCode> = {};
+  const names = getToolDisplayNames(modulesConfig);
+  const mode = selectRunMode(options, files, !!process.stdout.isTTY && !!process.stdin.isTTY);
+  const isSilent = mode === 'silent';
+  const inkSession =
+    mode === 'ink' ? await mountInk(modulesConfig, options, names, files, tools) : undefined;
+  const reporter =
+    inkSession?.reporter ??
+    (isSilent
+      ? createSilentReporter((text) => process.stderr.write(text), names)
+      : createPlainReporter((text) => process.stdout.write(text), names));
+  const isAborted = (): boolean => !!inkSession?.abort.isAborted;
 
-  for (const entry of registry) {
-    if (!shouldRunRow(entry, modulesConfig, files, tools)) {
-      continue;
+  try {
+    // --warmup is not a run anyone reads, and must leave the previous run's logs alone.
+    const logs = options.warmup ? undefined : createLogStore();
+    const outcomes = await runToolsInPool(
+      modulesConfig,
+      options,
+      reporter,
+      logs,
+      files,
+      tools,
+      inkSession?.abort
+    );
+
+    if (isAborted()) {
+      return;
     }
 
-    responses[entry.executor.getName()] = await entry.executor.run(options, files);
-  }
+    const entries = TOOL_NAMES.flatMap((tool): IRunSummaryEntry[] => {
+      const outcome = outcomes[tool];
 
-  // Not a tool: the self-check runs unconditionally, after everything it reports on.
-  const basicExecutor = new BasicExecutor(modulesConfig, hideMessages);
+      return outcome ? [{ name: names[tool], outcome }] : [];
+    });
 
-  responses[basicExecutor.getName()] = await basicExecutor.run(options, files);
+    // Not a tool: the self-check runs after everything it reports on, and hands its warnings to the summary.
+    const basicExecutor = new BasicExecutor(modulesConfig, isSilent);
 
-  const failed = Object.keys(responses).filter((key) => responses[key] !== EExitCode.OK);
+    const selfcheckOutcome = await basicExecutor.runTool(options, files, {});
 
-  failed.forEach((key) => {
-    process.exitCode = EExitCode.ERROR;
+    if (isAborted()) {
+      return;
+    }
 
-    process.stderr.write(c.red(`\nQoQ found some ${key} errors!\n\n`));
-  });
+    // Only a crash is reported: its warnings never fail a run.
+    if (selfcheckOutcome.status === 'crashed') {
+      entries.push({ name: 'Selfcheck', outcome: selfcheckOutcome });
+    }
 
-  // ESLint, Stylelint, outdated and scan suggest from inside their executors, where the cause is known.
-  if (failed.some((key) => ['Knip', 'Structurelint', 'Justify-disable'].includes(key))) {
-    suggestSkill('fix');
-  }
+    suggestFromEntries(entries);
 
-  if (failed.includes('JSCPD')) {
-    suggestSkill('refactor');
-  }
+    const wallDurationMs = performance.now() - startTime;
+    const code = getRunExitCode(entries.map(({ outcome }) => outcome));
 
-  // `staged` (files) runs as a hook, where nobody reads a pitch.
-  if (!hideMessages && !files && shouldShowSkillHint(modulesConfig.hints)) {
-    printSkillHint();
-  }
+    // Before the reporter, so a crash while rendering still leaves the logs.
+    // A failed write must not cost the user the summary.
+    const logsError = logs
+      ? saveLogs(logs, {
+          timestamp: new Date().toISOString(),
+          exitCode: code,
+          wallDurationMs,
+          sumToolDurationMs: entries.reduce((sum, { outcome }) => sum + outcome.durationMs, 0),
+          tools: TOOL_NAMES.flatMap((tool): ILastRunLogEntry[] => {
+            const outcome = outcomes[tool];
 
-  if (!hideMessages) {
-    process.stdout.write('\n-------------------------\n\n');
+            return outcome
+              ? [
+                  {
+                    tool,
+                    displayName: names[tool],
+                    status: outcome.status,
+                    durationMs: outcome.durationMs,
+                    ...(outcome.metric !== undefined && { metric: outcome.metric }),
+                    ...(outcome.reason !== undefined && { reason: outcome.reason }),
+                    hasLog: logs.hasLog(tool),
+                  },
+                ]
+              : [];
+          }),
+        })
+      : undefined;
 
-    process.stdout.write(
-      `${c.italic(c.gray(consoleTimeName))} ${formatExecutionTime(performance.now() - startTime)}\n`
+    await reporter.finish(
+      { entries, selfcheckWarnings: basicExecutor.getWarnings() },
+      wallDurationMs
     );
+
+    // `staged` (files) runs as a hook, where nobody reads a pitch.
+    if (!isSilent && !files && shouldShowSkillHint(modulesConfig.hints)) {
+      printSkillHint();
+    }
+
+    printLogsNotice(!!logs, logsError, isSilent);
+
+    if (code !== EExitCode.OK) {
+      process.exitCode = code;
+    }
+  } finally {
+    inkSession?.release();
   }
 };
 
