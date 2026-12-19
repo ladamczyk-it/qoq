@@ -228,3 +228,81 @@ describe('execute — logs', () => {
     expect(stdoutText()).not.toContain('Total execution time:');
   });
 });
+
+const stderrText = (): string =>
+  (process.stderr.write as unknown as Mock).mock.calls.map(([chunk]) => String(chunk)).join('');
+
+const failWrite = (): void => {
+  store.write.mockImplementation(() => {
+    throw new Error('EROFS: read-only file system');
+  });
+};
+
+describe('execute — logs that cannot be written', () => {
+  it("should still print the summary when the logs can't be written", async () => {
+    failWrite();
+    outcomes.eslint = done({ status: 'findings', metric: '2 errors' });
+
+    await expect(execute(config, baseOptions)).resolves.toBeUndefined();
+
+    expect(stdoutText()).toContain('Eslint');
+    expect(stdoutText()).toContain('Prettier');
+    expect(stdoutText()).toContain('Total execution time');
+  });
+
+  it('should say why the logs are missing', async () => {
+    failWrite();
+
+    await execute(config, baseOptions);
+
+    const message = 'Could not save the run logs: EROFS: read-only file system';
+    const lines = stderrText()
+      .split('\n')
+      .filter((line) => line.includes(message));
+
+    expect(lines).toHaveLength(1);
+
+    const { calls, invocationCallOrder } = (process.stderr.write as unknown as Mock).mock;
+    const stdoutCalls = (process.stdout.write as unknown as Mock).mock;
+    const footerIndex = stdoutCalls.calls.findIndex(([chunk]) =>
+      String(chunk).includes('Total execution time')
+    );
+    const stderrIndex = calls.findIndex(([chunk]) => String(chunk).includes(message));
+
+    expect(invocationCallOrder[stderrIndex]).toBeGreaterThan(
+      stdoutCalls.invocationCallOrder[footerIndex]!
+    );
+  });
+
+  it('should not point at logs that were not written', async () => {
+    failWrite();
+
+    await execute(config, baseOptions);
+
+    expect(stdoutText()).not.toContain('qoq logs');
+  });
+
+  it("should keep the exit code when the logs can't be written", async () => {
+    failWrite();
+    outcomes.eslint = done({ status: 'findings' });
+
+    await execute(config, baseOptions);
+
+    expect(process.exitCode).toBe(EExitCode.ERROR);
+
+    process.exitCode = undefined;
+    delete outcomes.eslint;
+
+    await execute(config, baseOptions);
+
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('should stay silent about the logs under silent', async () => {
+    failWrite();
+
+    await execute(config, { ...baseOptions, silent: true });
+
+    expect(stderrText()).not.toContain('Could not save');
+  });
+});

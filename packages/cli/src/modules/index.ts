@@ -35,7 +35,7 @@ import { StructurelintConfigHandler } from './structurelint/StructurelintConfigH
 import { StylelintConfigHandler } from './stylelint/StylelintConfigHandler.ts';
 import { IExecutorOptions, IModulesConfig } from './types.ts';
 
-import type { ILastRunLogEntry, ILogStore } from './runner/logStore.ts';
+import type { ILastRunLogEntry, ILastRunMetadata, ILogStore } from './runner/logStore.ts';
 import type { IRunSummaryEntry } from './runner/summary.ts';
 import type { IRunReporter, IToolOutcome, TToolName } from './runner/types.ts';
 
@@ -387,6 +387,29 @@ const runToolsInPool = async (
   }
 };
 
+// The message of the failure, so a read-only or full disk costs the user the logs and not the summary.
+const saveLogs = (logs: ILogStore, metadata: ILastRunMetadata): string | undefined => {
+  try {
+    logs.write(metadata);
+
+    return undefined;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+};
+
+const printLogsNotice = (hasLogs: boolean, logsError: string | undefined, isSilent: boolean) => {
+  if (isSilent) {
+    return;
+  }
+
+  if (logsError !== undefined) {
+    process.stderr.write(`Could not save the run logs: ${logsError}\n`);
+  } else if (hasLogs) {
+    process.stdout.write(formatLogsHint());
+  }
+};
+
 export const execute = async (
   modulesConfig: IModulesConfig,
   options: IExecutorOptions,
@@ -459,29 +482,32 @@ export const execute = async (
     const code = getRunExitCode(entries.map(({ outcome }) => outcome));
 
     // Before the reporter, so a crash while rendering still leaves the logs.
-    logs?.write({
-      timestamp: new Date().toISOString(),
-      exitCode: code,
-      wallDurationMs,
-      sumToolDurationMs: entries.reduce((sum, { outcome }) => sum + outcome.durationMs, 0),
-      tools: TOOL_NAMES.flatMap((tool): ILastRunLogEntry[] => {
-        const outcome = outcomes[tool];
+    // A failed write must not cost the user the summary.
+    const logsError = logs
+      ? saveLogs(logs, {
+          timestamp: new Date().toISOString(),
+          exitCode: code,
+          wallDurationMs,
+          sumToolDurationMs: entries.reduce((sum, { outcome }) => sum + outcome.durationMs, 0),
+          tools: TOOL_NAMES.flatMap((tool): ILastRunLogEntry[] => {
+            const outcome = outcomes[tool];
 
-        return outcome
-          ? [
-              {
-                tool,
-                displayName: names[tool],
-                status: outcome.status,
-                durationMs: outcome.durationMs,
-                ...(outcome.metric !== undefined && { metric: outcome.metric }),
-                ...(outcome.reason !== undefined && { reason: outcome.reason }),
-                hasLog: logs.hasLog(tool),
-              },
-            ]
-          : [];
-      }),
-    });
+            return outcome
+              ? [
+                  {
+                    tool,
+                    displayName: names[tool],
+                    status: outcome.status,
+                    durationMs: outcome.durationMs,
+                    ...(outcome.metric !== undefined && { metric: outcome.metric }),
+                    ...(outcome.reason !== undefined && { reason: outcome.reason }),
+                    hasLog: logs.hasLog(tool),
+                  },
+                ]
+              : [];
+          }),
+        })
+      : undefined;
 
     await reporter.finish(
       { entries, selfcheckWarnings: basicExecutor.getWarnings() },
@@ -493,9 +519,7 @@ export const execute = async (
       printSkillHint();
     }
 
-    if (logs && !isSilent) {
-      process.stdout.write(formatLogsHint());
-    }
+    printLogsNotice(!!logs, logsError, isSilent);
 
     if (code !== EExitCode.OK) {
       process.exitCode = code;
