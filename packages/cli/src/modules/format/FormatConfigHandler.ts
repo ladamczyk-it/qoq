@@ -2,11 +2,13 @@
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 import { readFileSync } from 'fs';
 
+import { getPackageJson, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
 import prompts from 'prompts';
 import isEqual from 'react-fast-compare';
 
-import { QoqConfig } from '../../helpers/types.ts';
+import { formatCode } from '../../helpers/formatCode.ts';
+import { EConfigType, QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
 
@@ -16,8 +18,6 @@ export class FormatConfigHandler extends AbstractConfigHandler {
   static readonly CONFIG_FILE_PATH = FORMAT_ENGINES.prettier.configPath;
 
   async getPrompts(): Promise<void> {
-    this.warnIfConfigFileExists();
-
     const {
       formatEngine,
       prettierSources,
@@ -32,6 +32,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
         choices: [
           { title: 'Select a formatter', disabled: true },
           { title: 'Prettier', value: 'prettier' },
+          { title: 'Oxfmt', value: 'oxfmt' },
         ],
       },
       {
@@ -55,14 +56,16 @@ export class FormatConfigHandler extends AbstractConfigHandler {
       throw new Error('No formatter selected, setup aborted.');
     }
 
-    this.writeConfigFile(`"${FORMAT_ENGINES.prettier.templatePackage}"`);
-
     const { srcPath } = this.modulesConfig;
 
     this.modulesConfig.modules.format = {
       engine: formatEngine,
       sources: prettierSources ? prettierSources.filter((entry) => !!entry) : [srcPath],
     };
+
+    // Both read the path of the engine stored above.
+    this.warnIfConfigFileExists();
+    this.writeConfigFile(this.getConfigFileContent());
   }
 
   getConfigFromModules(): QoqConfig {
@@ -83,8 +86,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
   getModulesFromConfig(): IModulesConfig {
     const { srcPath, modules } = this.modulesConfig;
 
-    // `oxfmt` is accepted by the config type before this module knows the engine.
-    const engine = (this.config.format?.engine ?? 'prettier') as TFormatEngine;
+    const engine = this.config.format?.engine ?? 'prettier';
 
     modules.format = {
       engine,
@@ -95,6 +97,12 @@ export class FormatConfigHandler extends AbstractConfigHandler {
   }
 
   getPackages(): string[] {
+    if (this.getEngine() === 'oxfmt') {
+      this.packages = [FORMAT_ENGINES.oxfmt.templatePackage, 'oxfmt'];
+
+      return super.getPackages();
+    }
+
     if (this.configFileExists()) {
       try {
         const configFileContent = readFileSync(this.getConfigFilePath(), 'utf-8');
@@ -114,5 +122,35 @@ export class FormatConfigHandler extends AbstractConfigHandler {
     }
 
     return super.getPackages();
+  }
+
+  protected getConfigFilePath(): string {
+    return resolveCwdRelativePath(FORMAT_ENGINES[this.getEngine()].configPath);
+  }
+
+  private getEngine(): TFormatEngine {
+    return this.modulesConfig.modules.format?.engine ?? 'prettier';
+  }
+
+  private getConfigFileContent(): string {
+    const { templatePackage } = FORMAT_ENGINES[this.getEngine()];
+
+    if (this.getEngine() === 'prettier') {
+      return `"${templatePackage}"`;
+    }
+
+    return formatCode(this.getModuleType(), { config: templatePackage }, [], 'config');
+  }
+
+  // oxfmt loads a .ts config by the package's "type" and leaves files unformatted on a mismatch.
+  // Without a "type" both syntaxes load, so the wizard's pick stands.
+  private getModuleType(): EConfigType {
+    const type = getPackageJson()?.type;
+
+    if (type === 'commonjs') {
+      return EConfigType.CJS;
+    }
+
+    return type === 'module' ? EConfigType.ESM : this.modulesConfig.configType;
   }
 }

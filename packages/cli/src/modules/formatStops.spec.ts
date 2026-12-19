@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { camelFlags, cli } from '../index.ts';
 
+import { loadModulesConfig } from './index.ts';
+
 import type { TToolRunner } from './runner/dagScheduler.ts';
 import type { TToolName } from './runner/types.ts';
 import type { Mock } from 'vitest';
@@ -137,8 +139,16 @@ describe('format engine', () => {
     await qoq('--check');
 
     expect(outcome()).toStrictEqual(
-      stoppedWith('Invalid `format.engine`: "x". Allowed values: prettier.')
+      stoppedWith('Invalid `format.engine`: "x". Allowed values: prettier, oxfmt.')
     );
+  });
+
+  it('should default the oxfmt config path to /oxfmt.config.ts', async () => {
+    withConfig({ format: { engine: 'oxfmt' } });
+
+    const { configPaths } = await loadModulesConfig();
+
+    expect(configPaths.format).toBe('/oxfmt.config.ts');
   });
 
   it('should stop without an engine on --check', async () => {

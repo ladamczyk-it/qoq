@@ -116,8 +116,7 @@ const periodic =
     new executorClass(modulesConfig, silent, false, ignoreLock);
 
 const format: TExecutorFactory = (modulesConfig, executorOptions) => {
-  // Widened: the engine table does not list `oxfmt` yet. An invalid engine is findFormatError's to report.
-  const engine: string | undefined = modulesConfig.modules.format?.engine;
+  const engine = modulesConfig.modules.format?.engine;
 
   return perRun(engine === 'oxfmt' ? OxfmtExecutor : PrettierExecutor)(
     modulesConfig,

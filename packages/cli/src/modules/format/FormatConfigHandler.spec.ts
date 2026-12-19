@@ -152,6 +152,7 @@ describe('FormatConfigHandler', () => {
       expect(await formatterQuestion()).toHaveProperty('choices', [
         { title: 'Select a formatter', disabled: true },
         { title: 'Prettier', value: 'prettier' },
+        { title: 'Oxfmt', value: 'oxfmt' },
       ]);
     });
   });

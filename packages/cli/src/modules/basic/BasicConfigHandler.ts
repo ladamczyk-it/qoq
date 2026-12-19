@@ -7,7 +7,7 @@ import { DEFAULT_SRC } from '../../helpers/constants.ts';
 import { EConfigType, QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { EslintConfigHandler } from '../eslint/EslintConfigHandler.ts';
-import { FormatConfigHandler } from '../format/FormatConfigHandler.ts';
+import { getFormatConfigPath } from '../format/types.ts';
 import { StylelintConfigHandler } from '../stylelint/StylelintConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
 
@@ -61,7 +61,7 @@ export class BasicConfigHandler extends AbstractConfigHandler {
         this.config.configPaths.eslint = eslint;
       }
 
-      if (format !== FormatConfigHandler.CONFIG_FILE_PATH) {
+      if (format !== getFormatConfigPath(this.modulesConfig.modules.format?.engine)) {
         this.config.configPaths.format = format;
       }
 
@@ -92,7 +92,7 @@ export class BasicConfigHandler extends AbstractConfigHandler {
 
     this.modulesConfig.configPaths = {
       eslint: this.config.configPaths?.eslint ?? EslintConfigHandler.CONFIG_FILE_PATH,
-      format: this.config.configPaths?.format ?? FormatConfigHandler.CONFIG_FILE_PATH,
+      format: this.config.configPaths?.format ?? getFormatConfigPath(this.config.format?.engine),
       stylelint: this.config.configPaths?.stylelint ?? StylelintConfigHandler.CONFIG_FILE_PATH,
     };
 

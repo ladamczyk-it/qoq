@@ -1,8 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { installPackages } from '../helpers/packages.ts';
 
 import { execute, initConfig } from './index.ts';
 
@@ -125,6 +127,40 @@ describe('initConfig in an empty directory', () => {
         output: '',
       })
     ).resolves.toBeUndefined();
+  });
+
+  it('writes an oxfmt.config.ts that imports the oxfmt template when oxfmt is picked', async () => {
+    answers.formatEngine = 'oxfmt';
+
+    await initConfig(undefined);
+
+    answers.formatEngine = 'prettier';
+    expect(readFileSync(join(projectDir, 'oxfmt.config.ts'), 'utf-8')).toBe(
+      "import config from '@ladamczyk/qoq-oxfmt'; export default config;"
+    );
+  });
+
+  it('writes oxfmt.config.ts with require in a "type": "commonjs" project', async () => {
+    writeFileSync(join(projectDir, 'package.json'), '{"type":"commonjs"}');
+    answers.formatEngine = 'oxfmt';
+
+    await initConfig(undefined);
+
+    answers.formatEngine = 'prettier';
+    expect(readFileSync(join(projectDir, 'oxfmt.config.ts'), 'utf-8')).toBe(
+      "const config = require('@ladamczyk/qoq-oxfmt'); module.exports = config;"
+    );
+  });
+
+  it('installs the oxfmt template and oxfmt when oxfmt is picked', async () => {
+    answers.formatEngine = 'oxfmt';
+
+    await initConfig(undefined);
+
+    answers.formatEngine = 'prettier';
+    expect(vi.mocked(installPackages).mock.lastCall?.[0]).toStrictEqual(
+      expect.arrayContaining(['@ladamczyk/qoq-oxfmt', 'oxfmt'])
+    );
   });
 
   it('writes no config files when the formatter prompt is cancelled', async () => {
