@@ -62,7 +62,7 @@ describe('formatRunSummary', () => {
   it('should keep entry order', () => {
     const output = formatRunSummary({
       entries: [
-        { name: 'Prettier', outcome: { status: 'done', durationMs: 0, suggestedSkills: [] } },
+        { name: 'Format', outcome: { status: 'done', durationMs: 0, suggestedSkills: [] } },
         {
           name: 'Eslint',
           outcome: { status: 'findings', durationMs: 0, metric: '1 error', suggestedSkills: [] },
@@ -71,7 +71,7 @@ describe('formatRunSummary', () => {
       selfcheckWarnings: emptySelfcheck,
     });
 
-    expect(output.indexOf('Prettier')).toBeLessThan(output.indexOf('Eslint'));
+    expect(output.indexOf('Format')).toBeLessThan(output.indexOf('Eslint'));
   });
 
   it('should fall back to the status word', () => {
@@ -145,7 +145,7 @@ describe('formatRunSummary', () => {
         },
       },
       {
-        name: 'Prettier',
+        name: 'Format',
         outcome: { status: 'done' as const, durationMs: 0, suggestedSkills: [] },
       },
       {
@@ -164,7 +164,7 @@ describe('formatRunSummary', () => {
   it('should print one row per tool followed by the health check', () => {
     expect(formatRunSummary(mixedRun)).toBe(
       '💥 Knip — crashed: bad (<0.1s)\n' +
-        '✔ Prettier — done (<0.1s)\n' +
+        '✔ Format — done (<0.1s)\n' +
         '✖ Eslint — 2 errors, 0 warnings (1.2s)\n' +
         '\nConfig health check found 1 redundant entry:\n  • x\n'
     );

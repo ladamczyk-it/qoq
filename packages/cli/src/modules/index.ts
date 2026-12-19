@@ -200,6 +200,11 @@ export const getConfig = async (
   return getModulesFromConfig(config, workspaces);
 };
 
+const RENAMED_TOOL_HINTS: Partial<Record<string, string>> = {
+  npm: "\n`npm` was removed: run `qoq outdated`, or add 'outdated' to `periodic.tools`.",
+  prettier: '\n`prettier` was renamed to `format`.',
+};
+
 // `staged` never gets here: a hook must not fail on a config problem a full run reports.
 const findPeriodicRunError = (
   modulesConfig: IModulesConfig,
@@ -229,10 +234,7 @@ const findPeriodicRunError = (
 
   for (const tool of tools ?? []) {
     if (!perRunNames.includes(tool as TToolName) && !periodicNames.includes(tool)) {
-      const hint =
-        tool === 'npm'
-          ? "\n`npm` was removed: run `qoq outdated`, or add 'outdated' to `periodic.tools`."
-          : '';
+      const hint = RENAMED_TOOL_HINTS[tool] ?? '';
 
       return `Unknown tool "${tool}". Per-run tools: ${perRunNames.join(', ')}. Periodic tools: ${periodicNames.join(', ')}.${hint}`;
     }

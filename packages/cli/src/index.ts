@@ -38,7 +38,8 @@ const withCommonOptions = (command: Command): Command =>
     .option('--skip-check-target', 'Skip the check-target periodic tool')
     // Declared only so cac accepts the removed flag; the actions refuse it.
     .option('--skip-npm', 'Removed: use --skip-outdated')
-    .option('--skip-prettier', 'Skip Prettier formatting checks')
+    .option('--skip-format', 'Skip formatting checks')
+    .option('--skip-prettier', 'Removed: use --skip-format')
     .option('--skip-jscpd', 'Skip JSCPD copy-paste detection')
     .option('--skip-knip', 'Skip Knip unused-exports/dead-code checks')
     .option('--skip-eslint', 'Skip ESLint linting')
@@ -63,12 +64,22 @@ const parseConcurrencyOrFail = (raw: unknown): TConcurrencyOption | undefined =>
   }
 };
 
-const refuseRemovedSkipNpm = (options: { skipNpm?: boolean }): boolean => {
-  if (!options.skipNpm) {
+type TRemovedFlags = { skipNpm?: boolean; skipPrettier?: boolean };
+
+const refuseRemovedFlags = (options: TRemovedFlags): boolean => {
+  let message: string | undefined;
+
+  if (options.skipNpm) {
+    message = '`--skip-npm` was removed: use `--skip-outdated`.';
+  } else if (options.skipPrettier) {
+    message = '`--skip-prettier` was removed: use `--skip-format`.';
+  }
+
+  if (!message) {
     return false;
   }
 
-  process.stderr.write('`--skip-npm` was removed: use `--skip-outdated`.\n');
+  process.stderr.write(`${message}\n`);
   process.exitCode = 2;
 
   return true;
@@ -98,8 +109,8 @@ withCommonOptions(
   .option('--warmup', 'Pre-generate tool configs in bin/ without running any checks')
   .option('--production', 'Run tools in production mode (excludes dev-only rules)')
 
-  .action(async (tools: string[], options: IExecuteOptions & { skipNpm?: boolean }) => {
-    if (refuseRemovedSkipNpm(options)) {
+  .action(async (tools: string[], options: IExecuteOptions & TRemovedFlags) => {
+    if (refuseRemovedFlags(options)) {
       return;
     }
 
@@ -145,8 +156,8 @@ withCommonOptions(
 )
   // @todo cac hands the action its positionals before the options object
   // eslint-disable-next-line @typescript-eslint/default-param-last
-  .action(async (files: string[] = [], options: IExecuteStagedOptions & { skipNpm?: boolean }) => {
-    if (refuseRemovedSkipNpm(options)) {
+  .action(async (files: string[] = [], options: IExecuteStagedOptions & TRemovedFlags) => {
+    if (refuseRemovedFlags(options)) {
       return;
     }
 

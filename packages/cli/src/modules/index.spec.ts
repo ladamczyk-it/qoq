@@ -87,7 +87,7 @@ const noWarnings = { lines: [], hasRemovedEntries: false };
 
 const ALL_TOOLS: TToolName[] = [
   'knip',
-  'prettier',
+  'format',
   'jscpd',
   'eslint',
   'stylelint',
@@ -198,10 +198,10 @@ describe('execute — pool', () => {
     await execute(configWithLinters, baseOptions);
 
     expect(toolsRun().toSorted()).toStrictEqual(
-      allToolsExcept('prettier', 'eslint', 'stylelint', 'jscpd')
+      allToolsExcept('format', 'eslint', 'stylelint', 'jscpd')
     );
 
-    for (const name of ['Prettier', 'Eslint', 'Stylelint', 'JSCPD']) {
+    for (const name of ['Format', 'Eslint', 'Stylelint', 'JSCPD']) {
       expect(stdoutText()).toContain(`⊘ ${name} — skipped: upstream crashed`);
     }
 
@@ -209,9 +209,9 @@ describe('execute — pool', () => {
   });
 
   it('should run past a skipped tool', async () => {
-    await execute(configWithLinters, { ...baseOptions, skipPrettier: true });
+    await execute(configWithLinters, { ...baseOptions, skipFormat: true });
 
-    expect(toolsRun()).not.toContain('prettier');
+    expect(toolsRun()).not.toContain('format');
     expect(toolsRun()).toContain('eslint');
     expect(toolsRun()).toContain('stylelint');
   });
@@ -330,7 +330,7 @@ describe('execute', () => {
       ...baseOptions,
       skipOutdated: true,
       skipKnip: true,
-      skipPrettier: true,
+      skipFormat: true,
       skipJscpd: true,
       skipEslint: true,
       skipStylelint: true,
@@ -344,7 +344,7 @@ describe('execute', () => {
   it('should not run tools that are absent from the config', async () => {
     await execute(dummyModulesConfig, baseOptions);
 
-    expect(toolsRun()).toStrictEqual(['knip', 'prettier', 'eslint', 'jscpd']);
+    expect(toolsRun()).toStrictEqual(['knip', 'format', 'eslint', 'jscpd']);
   });
 
   it.each(['eslint', 'justify-disable'])('should run only %s when it is named', async (tool) => {
@@ -435,7 +435,7 @@ describe('execute — periodic', () => {
   ])('never runs a periodic tool %s', async (_name, tools, options, files) => {
     await execute(withPeriodic({ every: 14, tools }), { ...baseOptions, ...options }, files);
 
-    expect(toolsRun()).toStrictEqual(['knip', 'prettier', 'eslint', 'jscpd']);
+    expect(toolsRun()).toStrictEqual(['knip', 'format', 'eslint', 'jscpd']);
   });
 
   it('runs a named check-target ignoring the lock', async () => {
@@ -481,13 +481,13 @@ describe('execute — periodic', () => {
       'npm as a tool name',
       { every: 14, tools: [] },
       ['npm'],
-      'Unknown tool "npm". Per-run tools: knip, prettier, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.\n`npm` was removed: run `qoq outdated`, or add \'outdated\' to `periodic.tools`.',
+      'Unknown tool "npm". Per-run tools: knip, format, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.\n`npm` was removed: run `qoq outdated`, or add \'outdated\' to `periodic.tools`.',
     ],
     [
       'an unknown tool name',
       { every: 14, tools: [] },
       ['foo'],
-      'Unknown tool "foo". Per-run tools: knip, prettier, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.',
+      'Unknown tool "foo". Per-run tools: knip, format, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.',
     ],
   ])('refuses %s', async (_name, periodic, tools, message) => {
     await execute(withPeriodic(periodic), baseOptions, undefined, tools);

@@ -5,7 +5,7 @@ import type { IRunSummary } from './summary.ts';
 
 export type TToolName =
   | 'knip'
-  | 'prettier'
+  | 'format'
   | 'jscpd'
   | 'eslint'
   | 'stylelint'

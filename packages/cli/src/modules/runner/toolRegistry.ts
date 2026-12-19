@@ -17,7 +17,7 @@ import type { TToolName } from './types.ts';
 
 export const TOOL_NAMES: TToolName[] = [
   'knip',
-  'prettier',
+  'format',
   'jscpd',
   'eslint',
   'stylelint',
@@ -41,7 +41,7 @@ export const TOOL_SKIP_OPTIONS: Record<
   Extract<keyof IExecuteStagedOptions, `skip${string}`>
 > = {
   knip: 'skipKnip',
-  prettier: 'skipPrettier',
+  format: 'skipFormat',
   jscpd: 'skipJscpd',
   eslint: 'skipEslint',
   stylelint: 'skipStylelint',
@@ -116,7 +116,7 @@ const periodic =
 
 const EXECUTOR_FACTORIES: Record<TToolName, TExecutorFactory> = {
   knip: perRun(KnipExecutor),
-  prettier: perRun(PrettierExecutor),
+  format: perRun(PrettierExecutor),
   jscpd: perRun(JscpdExecutor),
   eslint: perRun(EslintExecutor),
   stylelint: perRun(StylelintExecutor),

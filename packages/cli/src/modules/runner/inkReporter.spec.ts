@@ -9,7 +9,7 @@ import type { IToolOutcome, TToolName } from './types.ts';
 
 const names = {
   knip: 'Knip',
-  prettier: 'Prettier',
+  format: 'Format',
   eslint: 'ESLint',
   jscpd: 'JSCPD',
   stylelint: 'Stylelint',
@@ -30,7 +30,7 @@ const crashed: IToolOutcome = {
 let unmountReporter: (() => void) | undefined;
 
 const mount = async ({
-  tools = ['prettier', 'knip'],
+  tools = ['format', 'knip'],
   rows = 40,
 }: { tools?: TToolName[]; rows?: number } = {}) => {
   // Each write remembers whether the terminal was still in raw mode when it landed.
@@ -112,7 +112,7 @@ describe('createInkReporter', () => {
     stdin.write('2');
 
     await vi.waitFor(() =>
-      expect(frame().slice(0, 3)).toStrictEqual(['›[1] · Prettier', ' [2] · Knip', '    boom'])
+      expect(frame().slice(0, 3)).toStrictEqual(['›[1] · Format', ' [2] · Knip', '    boom'])
     );
   });
 
@@ -140,7 +140,7 @@ describe('createInkReporter', () => {
       {
         entries: [
           { name: 'Knip', outcome: crashed },
-          { name: 'Prettier', outcome: done },
+          { name: 'Format', outcome: done },
         ],
         selfcheckWarnings: { lines: [], hasRemovedEntries: false },
       },
@@ -152,7 +152,7 @@ describe('createInkReporter', () => {
     expect(printed.map(({ isRaw }) => isRaw)).not.toContain(true);
     expect(printed.map(({ text }) => text).join('')).toBe(
       '💥 Knip — crashed: bad (2.8s)\n' +
-        '✔ Prettier — done (1.2s)\n' +
+        '✔ Format — done (1.2s)\n' +
         '\n-------------------------\n\n' +
         'Total execution time: 3.0s · sum of tools 4.0s · saved 1.0s\n'
     );
@@ -163,13 +163,13 @@ describe('createInkReporter', () => {
     const lines = Array.from({ length: 15 }, (_, index) => `line ${index + 1}`);
     mounted.reporter.onToolOutput('knip', 'stderr', `${lines.join('\n')}\n`);
     mounted.reporter.onToolFinish('knip', crashed);
-    mounted.reporter.onToolOutput('prettier', 'stdout', 'all formatted\n');
-    mounted.reporter.onToolFinish('prettier', done);
+    mounted.reporter.onToolOutput('format', 'stdout', 'all formatted\n');
+    mounted.reporter.onToolFinish('format', done);
     await mounted.reporter.finish(
       {
         entries: [
           { name: 'Knip', outcome: crashed },
-          { name: 'Prettier', outcome: done },
+          { name: 'Format', outcome: done },
         ],
         selfcheckWarnings: { lines: [], hasRemovedEntries: false },
       },
@@ -196,7 +196,7 @@ describe('createInkReporter', () => {
     const { writes } = await crashedKnipRun();
 
     expect(writes.find(({ text }) => text.startsWith('💥 Knip —'))?.text).toBe(
-      '💥 Knip — crashed: bad (2.8s)\n✔ Prettier — done (1.2s)\n'
+      '💥 Knip — crashed: bad (2.8s)\n✔ Format — done (1.2s)\n'
     );
   });
 
@@ -208,7 +208,7 @@ describe('createInkReporter', () => {
     stdin.write('\r');
 
     await vi.waitFor(() =>
-      expect(frame().slice(0, 3)).toStrictEqual([' [1] · Prettier', '›[2] · Knip', '    boom'])
+      expect(frame().slice(0, 3)).toStrictEqual([' [1] · Format', '›[2] · Knip', '    boom'])
     );
   });
 
@@ -240,7 +240,7 @@ describe('createInkReporter', () => {
   it('should fit the open rows into the terminal height', async () => {
     const { reporter, frame } = await mount({
       rows: 24,
-      tools: ['prettier', 'knip', 'eslint', 'jscpd', 'stylelint', 'structurelint', 'skillslint'],
+      tools: ['format', 'knip', 'eslint', 'jscpd', 'stylelint', 'structurelint', 'skillslint'],
     });
     for (const tool of ['knip', 'eslint', 'jscpd'] as const) {
       const lines = Array.from({ length: 25 }, (_, index) => `${tool} ${index + 1}`);
@@ -265,8 +265,8 @@ describe('createInkReporter', () => {
 
   it("should give a short row's spare lines to the others", async () => {
     const { reporter, frame } = await mount({ rows: 14 });
-    reporter.onToolOutput('prettier', 'stdout', 'p1\np2\n');
-    reporter.onToolFinish('prettier', findings);
+    reporter.onToolOutput('format', 'stdout', 'p1\np2\n');
+    reporter.onToolFinish('format', findings);
     const long = Array.from({ length: 20 }, (_, index) => `k${index + 1}`);
     reporter.onToolOutput('knip', 'stdout', `${long.join('\n')}\n`);
     reporter.onToolFinish('knip', findings);
@@ -299,9 +299,9 @@ describe('createInkReporter last view', () => {
   });
 
   it('should open every row in the last view', async () => {
-    const { reporter, writes, frame } = await mount({ tools: ['prettier', 'knip', 'eslint'] });
-    reporter.onToolOutput('prettier', 'stdout', 'p1\n');
-    reporter.onToolFinish('prettier', done);
+    const { reporter, writes, frame } = await mount({ tools: ['format', 'knip', 'eslint'] });
+    reporter.onToolOutput('format', 'stdout', 'p1\n');
+    reporter.onToolFinish('format', done);
     reporter.onToolOutput('knip', 'stdout', 'k1\n');
     reporter.onToolFinish('knip', done);
     reporter.onToolFinish('eslint', done);
@@ -309,21 +309,21 @@ describe('createInkReporter last view', () => {
 
     await reporter.finish(
       summaryOf([
-        { name: 'Prettier', outcome: done },
+        { name: 'Format', outcome: done },
         { name: 'Knip', outcome: done },
         { name: 'ESLint', outcome: done },
       ]),
       3000
     );
 
-    const summaryAt = writes.findIndex(({ text }) => text.startsWith('✔ Prettier —'));
+    const summaryAt = writes.findIndex(({ text }) => text.startsWith('✔ Format —'));
     const last = writes
       .slice(0, summaryAt)
       .findLast(({ text }) => text.trim() !== '')
       ?.text.split('\n')
       .map((line) => line.trimEnd());
     expect(last?.slice(0, 6)).toStrictEqual([
-      '›[1] ✔ Prettier  done (1.2s)',
+      '›[1] ✔ Format  done (1.2s)',
       '    p1',
       ' [2] ✔ Knip  done (1.2s)',
       '    k1',
@@ -335,9 +335,9 @@ describe('createInkReporter last view', () => {
   it('should not fit the last view into the terminal height', async () => {
     const { reporter, writes, frame, stdoutRows } = await mount({
       rows: 24,
-      tools: ['prettier', 'knip', 'eslint'],
+      tools: ['format', 'knip', 'eslint'],
     });
-    for (const tool of ['prettier', 'knip', 'eslint'] as const) {
+    for (const tool of ['format', 'knip', 'eslint'] as const) {
       const lines = Array.from({ length: 20 }, (_, index) => `${tool} ${index + 1}`);
       reporter.onToolOutput(tool, 'stdout', `${lines.join('\n')}\n`);
       reporter.onToolFinish(tool, findings);
@@ -347,7 +347,7 @@ describe('createInkReporter last view', () => {
 
     await reporter.finish(
       summaryOf([
-        { name: 'Prettier', outcome: findings },
+        { name: 'Format', outcome: findings },
         { name: 'Knip', outcome: findings },
         { name: 'ESLint', outcome: findings },
       ]),
@@ -355,9 +355,9 @@ describe('createInkReporter last view', () => {
     );
 
     expect(stdoutRows()).toBe(24);
-    const summaryAt = writes.findIndex(({ text }) => text.startsWith('✖ Prettier —'));
+    const summaryAt = writes.findIndex(({ text }) => text.startsWith('✖ Format —'));
     const last = writes.slice(0, summaryAt).findLast(({ text }) => text.trim() !== '')?.text;
-    for (const tool of ['prettier', 'knip', 'eslint']) {
+    for (const tool of ['format', 'knip', 'eslint']) {
       for (let line = 1; line <= 20; line += 1) {
         expect(last).toContain(`    ${tool} ${line}\n`);
       }

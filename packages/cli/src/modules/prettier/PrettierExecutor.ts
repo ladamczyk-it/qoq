@@ -24,7 +24,7 @@ interface IPrettierContext {
 
 export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierContext> {
   protected getCommandName(): string {
-    return 'prettier';
+    return 'format';
   }
 
   protected async prepare(

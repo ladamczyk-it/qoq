@@ -9,18 +9,18 @@ export interface IToolNode {
 }
 
 const CHECK_DEPENDENCIES: Partial<Record<TToolName, TToolName[]>> = {
-  prettier: ['knip'],
-  eslint: ['prettier'],
-  stylelint: ['prettier'],
+  format: ['knip'],
+  eslint: ['format'],
+  stylelint: ['format'],
   jscpd: ['eslint', 'stylelint'],
 };
 
 // Under --fix these tools rewrite files the formatters and linters also write
 const FIX_DEPENDENCIES: Partial<Record<TToolName, TToolName[]>> = {
-  skillslint: ['prettier'],
+  skillslint: ['format'],
   'justify-disable': ['eslint', 'stylelint'],
-  'check-engine': ['prettier'],
-  'check-target': ['prettier'],
+  'check-engine': ['format'],
+  'check-target': ['format'],
 };
 
 export const buildToolDag = ({ fix }: Pick<IExecutorOptions, 'fix'>): IToolNode[] => {

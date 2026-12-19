@@ -10,7 +10,7 @@ import type { IToolOutcome, TToolName } from './types.ts';
 const names = {
   eslint: 'Eslint',
   stylelint: 'Stylelint',
-  prettier: 'Prettier',
+  format: 'Format',
   'check-target': 'Check-target',
 } as Record<TToolName, string>;
 
@@ -60,17 +60,17 @@ describe('plain reporter', () => {
     const { writes, write } = collect();
     const reporter = createPlainReporter(write, names);
     reporter.onToolOutput('eslint', 'stdout', 'first ');
-    reporter.onToolOutput('prettier', 'stdout', 'prettier noise\n');
+    reporter.onToolOutput('format', 'stdout', 'format noise\n');
     reporter.onToolOutput('eslint', 'stderr', 'second');
     reporter.onToolFinish('eslint', findings);
-    reporter.onToolFinish('prettier', done);
+    reporter.onToolFinish('format', done);
     writes.length = 0;
 
     await reporter.finish(
       {
         entries: [
           { name: 'Eslint', outcome: findings },
-          { name: 'Prettier', outcome: done },
+          { name: 'Format', outcome: done },
         ],
         selfcheckWarnings: { lines: [], hasRemovedEntries: false },
       },
@@ -79,7 +79,7 @@ describe('plain reporter', () => {
 
     expect(stripVTControlCharacters(writes.join(''))).toBe(
       '\n── Eslint ──\nfirst second\n' +
-        '✖ Eslint — 2 errors, 0 warnings (7.5s)\n✔ Prettier — done (2.0s)\n' +
+        '✖ Eslint — 2 errors, 0 warnings (7.5s)\n✔ Format — done (2.0s)\n' +
         '\n-------------------------\n\nTotal execution time: 4.0s · sum of tools 9.5s · saved 5.5s\n'
     );
   });

@@ -53,7 +53,7 @@ describe('WorkerPool', () => {
     const events: unknown[] = [];
 
     const outcome = await pool
-      .run(request('prettier', true), {
+      .run(request('format', true), {
         ...ignoreCallbacks,
         onOutput: (stream, chunk) => events.push([stream, chunk]),
       })
@@ -62,11 +62,11 @@ describe('WorkerPool', () => {
     expect(outcome).toStrictEqual({
       status: 'done',
       durationMs: 1,
-      metric: 'prettier',
+      metric: 'format',
       suggestedSkills: [],
     });
     expect(events).toStrictEqual([
-      ['stdout', 'prettier ignoreLock=true'],
+      ['stdout', 'format ignoreLock=true'],
       ['stderr', 'FORCE_COLOR=undefined'],
       'resolved',
     ]);
@@ -106,7 +106,7 @@ describe('WorkerPool', () => {
   it('spawns workers lazily', async () => {
     const pool = new WorkerPool({ size: 7, workerUrl, env: {} });
 
-    await pool.run(request('prettier'), ignoreCallbacks);
+    await pool.run(request('format'), ignoreCallbacks);
 
     expect(workers).toHaveLength(1);
   });
@@ -115,7 +115,7 @@ describe('WorkerPool', () => {
     const pool = new WorkerPool({ size: 1, workerUrl, env: {} });
 
     const crashed = await pool.run(request('knip'), ignoreCallbacks);
-    const next = await pool.run(request('prettier'), ignoreCallbacks);
+    const next = await pool.run(request('format'), ignoreCallbacks);
 
     expect(crashed).toStrictEqual({
       status: 'crashed',
@@ -148,7 +148,7 @@ describe('WorkerPool', () => {
       colors.isColorSupported = isColorSupported;
       vi.stubEnv('FORCE_COLOR', undefined);
       vi.stubEnv('NO_COLOR', noColor);
-      await new WorkerPool({ size: 1, workerUrl }).run(request('prettier'), {
+      await new WorkerPool({ size: 1, workerUrl }).run(request('format'), {
         ...ignoreCallbacks,
         onOutput: (stream, chunk) => chunks.push(chunk),
       });
@@ -186,7 +186,7 @@ describe('WorkerPool', () => {
     });
 
     const outcomes = await Promise.all([
-      pool.run(request('prettier'), ignoreCallbacks),
+      pool.run(request('format'), ignoreCallbacks),
       pool.run(request('eslint'), ignoreCallbacks),
     ]);
 
@@ -202,12 +202,12 @@ describe('WorkerPool', () => {
     const started = createSignal();
 
     void pool.run(request('eslint'), { ...ignoreCallbacks, onOutput: started.fire });
-    const waiting = pool.run(request('prettier'), ignoreCallbacks);
+    const waiting = pool.run(request('format'), ignoreCallbacks);
 
     await started.fired;
     await pool.close();
 
-    const late = pool.run(request('prettier'), ignoreCallbacks);
+    const late = pool.run(request('format'), ignoreCallbacks);
 
     expect([(await waiting).reason, (await late).reason]).toStrictEqual([
       'worker pool closed',

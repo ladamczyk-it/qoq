@@ -81,7 +81,7 @@ describe('PrettierExecutor', () => {
 
   describe('getName', () => {
     it('should return the capitalized command name', () => {
-      expect(executor.getName()).toBe('Prettier');
+      expect(executor.getName()).toBe('Format');
     });
   });
 
@@ -203,7 +203,7 @@ describe('PrettierExecutor', () => {
 
   describe('json mode', () => {
     const readReport = (): { issues: string[] } =>
-      JSON.parse(readFileSync(join(workdir, 'prettier-report.json'), 'utf8')) as {
+      JSON.parse(readFileSync(join(workdir, 'format-report.json'), 'utf8')) as {
         issues: string[];
       };
 
@@ -304,9 +304,9 @@ describe('PrettierExecutor outcome', () => {
 
       await executor.runTool({ ...baseOptions, json: 'true', output: workdir });
 
-      expect(JSON.parse(readFileSync(join(workdir, 'prettier-report.json'), 'utf8'))).toStrictEqual(
-        { issues: ['a.ts'] }
-      );
+      expect(JSON.parse(readFileSync(join(workdir, 'format-report.json'), 'utf8'))).toStrictEqual({
+        issues: ['a.ts'],
+      });
     });
 
     it('should still crash on a broken config', async () => {
@@ -328,9 +328,9 @@ describe('PrettierExecutor outcome', () => {
       const outcome = await single.runTool({ ...baseOptions, json: 'true', output: workdir });
 
       expect(outcome.status).toBe('findings');
-      expect(JSON.parse(readFileSync(join(workdir, 'prettier-report.json'), 'utf8'))).toStrictEqual(
-        { issues: ['a.ts'] }
-      );
+      expect(JSON.parse(readFileSync(join(workdir, 'format-report.json'), 'utf8'))).toStrictEqual({
+        issues: ['a.ts'],
+      });
       expect(stderr).toHaveBeenCalledWith(`[${c.red('error')}] a.ts: Error: SyntaxError\n`);
     });
 

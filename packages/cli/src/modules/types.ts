@@ -48,7 +48,7 @@ export interface IExecuteStagedOptions {
   skipOutdated?: boolean;
   skipCheckEngine?: boolean;
   skipCheckTarget?: boolean;
-  skipPrettier?: boolean;
+  skipFormat?: boolean;
   skipJscpd?: boolean;
   skipKnip?: boolean;
   skipEslint?: boolean;

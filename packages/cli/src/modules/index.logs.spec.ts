@@ -131,7 +131,7 @@ describe('execute — logs', () => {
     expect(Number.isNaN(Date.parse(metadata.timestamp))).toBe(false);
     expect(metadata.tools.map(({ tool }) => tool)).toStrictEqual([
       'knip',
-      'prettier',
+      'format',
       'jscpd',
       'eslint',
       'structurelint',
@@ -156,8 +156,8 @@ describe('execute — logs', () => {
       hasLog: true,
     });
     expect(metadata.tools[1]).toStrictEqual({
-      tool: 'prettier',
-      displayName: 'Prettier',
+      tool: 'format',
+      displayName: 'Format',
       status: 'done',
       durationMs: 0,
       hasLog: false,
@@ -250,7 +250,7 @@ describe('execute — logs that cannot be written', () => {
     await expect(execute(config, baseOptions)).resolves.toBeUndefined();
 
     expect(stdoutText()).toContain('Eslint');
-    expect(stdoutText()).toContain('Prettier');
+    expect(stdoutText()).toContain('Format');
     expect(stdoutText()).toContain('Total execution time');
   });
 

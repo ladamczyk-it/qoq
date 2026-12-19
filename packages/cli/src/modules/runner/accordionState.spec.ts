@@ -151,9 +151,9 @@ describe('failed rows', () => {
   });
 
   it('should keep focus and an open row when a tool fails', () => {
-    const state = run(full(), down, press('2'), finish('prettier', 'findings'));
+    const state = run(full(), down, press('2'), finish('format', 'findings'));
 
-    expect(state.expanded).toStrictEqual(['prettier']);
+    expect(state.expanded).toStrictEqual(['format']);
     expect(state.focus).toBe(1);
   });
 
