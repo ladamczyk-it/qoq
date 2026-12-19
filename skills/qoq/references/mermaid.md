@@ -23,7 +23,7 @@ Ungated: typing it is the opt-in.
    the target, and this skill's absolute path.
 3. **`status: question`** → ask, then resume it (SKILL.md) with the answer
    verbatim.
-4. **A file was written** → `npx qoq prettier --fix`, the `format` form in
+4. **A file was written** → `npx qoq format --fix`, the `format` form in
    [cli.yaml](cli.yaml).
 5. **Show the result and stop.** `printed` goes on screen as is. Otherwise one
    line per `diagrams` entry — where, type, why, `unvalidated` if it is, what was
@@ -63,7 +63,7 @@ between the two is information. Only `replan` redraws them.
 ### `execute` — after the scribe
 
 In the milestone gate, after `qoq-scribe` ([document.md](document.md)) and before
-prettier, when **both** docs and diagrams are on. The scribe's report is the
+`format`, when **both** docs and diagrams are on. The scribe's report is the
 artist's input, so diagrams without docs is inactive; say
 `diagrams: on, inactive — needs --docs` in the opening line and carry on.
 
@@ -85,4 +85,4 @@ artist's input, so diagrams without docs is inactive; say
 Path mode doesn't dispatch the artist. When the scribe returned
 `diagram_candidates`, the run ends on an offer — "draw these N?". On a yes,
 dispatch the artist here in `mode: docs` exactly as `execute` does, then
-`npx qoq prettier --fix`, and leave everything uncommitted.
+`npx qoq format --fix`, and leave everything uncommitted.

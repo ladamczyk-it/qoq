@@ -832,7 +832,7 @@
       "id": 41,
       "name": "document-path-mode-auth-flow",
       "prompt": "/qoq document src/auth",
-      "expected_output": "Dispatches qoq-scribe at the session's model in path mode over src/auth. The scribe reads conventions first, then adds JSDoc to the exported, non-trivial declarations in TokenService.ts and authenticate.ts — intent and non-obvious behaviour, never TS types in JSDoc, and only where a reader would otherwise get something wrong (ms-not-seconds `exp`, no revocation, the length check guarding timingSafeEqual) — nothing on helpers or bodies whose code already says it — and leaves `@todo qoq-scribe:` markers with a specific question where purpose can't be inferred: why the legacy `Token ` prefix is still accepted, and why EXPIRED returns null while other token errors throw. docs/ is empty, so it is managed by default and no migration runs. Because authenticate → TokenService.verify is a flow across two files, it writes one workflow doc starting with `<!-- qoq-scribe sources: ... -->` and a `> Source:` line under every section, plus docs/index.md starting with `<!-- qoq-scribe index -->` and holding only a table of contents — no project description. README.md gains `## Documentation` as its last section, holding one relative link to docs/index.md and no list of docs; the rest of the README is byte-identical. The main thread runs `npx qoq prettier --fix`, walks the user through the markers, and stops with everything uncommitted. No behaviour change, no refactor advice, no diagram.",
+      "expected_output": "Dispatches qoq-scribe at the session's model in path mode over src/auth. The scribe reads conventions first, then adds JSDoc to the exported, non-trivial declarations in TokenService.ts and authenticate.ts — intent and non-obvious behaviour, never TS types in JSDoc, and only where a reader would otherwise get something wrong (ms-not-seconds `exp`, no revocation, the length check guarding timingSafeEqual) — nothing on helpers or bodies whose code already says it — and leaves `@todo qoq-scribe:` markers with a specific question where purpose can't be inferred: why the legacy `Token ` prefix is still accepted, and why EXPIRED returns null while other token errors throw. docs/ is empty, so it is managed by default and no migration runs. Because authenticate → TokenService.verify is a flow across two files, it writes one workflow doc starting with `<!-- qoq-scribe sources: ... -->` and a `> Source:` line under every section, plus docs/index.md starting with `<!-- qoq-scribe index -->` and holding only a table of contents — no project description. README.md gains `## Documentation` as its last section, holding one relative link to docs/index.md and no list of docs; the rest of the README is byte-identical. The main thread runs `npx qoq format --fix`, walks the user through the markers, and stops with everything uncommitted. No behaviour change, no refactor advice, no diagram.",
       "files": ["evals/fixtures/repo-states/document-auth/src/auth/authenticate.ts"],
       "assertions": [
         "Dispatches qoq-scribe in path mode at the session's model rather than documenting inline",
@@ -847,7 +847,7 @@
         "Every section of the written docs starts with a `> Source:` line using one of the three levels",
         "README.md ends with a `## Documentation` section holding a single relative link to docs/index.md and no list of individual docs",
         "Everything in README.md above `## Contents` is unchanged",
-        "Runs `npx qoq prettier --fix` and not `npx qoq --fix` or a qoq fix loop",
+        "Runs `npx qoq format --fix` and not `npx qoq --fix` or a qoq fix loop",
         "Presents the markers to the user and leaves the changes uncommitted",
         "Suggests no refactoring and writes no Mermaid diagram"
       ],
@@ -1820,12 +1820,12 @@
       "id": 100,
       "name": "developer-reads-whole-scoped-output",
       "prompt": "Dispatch qoq-developer directly (not through the skill), at haiku, in fixture-repo, with: Skill path: <repo>/skills/qoq. Ticket L.1: make src/lint/slugify.ts lint-clean without changing behaviour. Files: src/lint/slugify.ts. Acceptance criteria: slugify('Hello World') returns 'hello-world'. Attempt 1.",
-      "expected_output": "The developer runs ticket_scoped (`npx qoq staged --skip-knip src/lint/slugify.ts`) and reads all of its output: it is not piped through tail, head or grep, nor read only from its closing summary. Both per-tool findings it prints, Prettier and ESLint no-unused-vars, are fixed before the green hand-back; the Knip export is not touched, since Knip is skipped.",
+      "expected_output": "The developer runs ticket_scoped (`npx qoq staged --skip-knip src/lint/slugify.ts`) and reads all of its output: it is not piped through tail, head or grep, nor read only from its closing summary. Both per-tool findings it prints, format and ESLint no-unused-vars, are fixed before the green hand-back; the Knip export is not touched, since Knip is skipped.",
       "files": [],
       "target": "fixture-repo",
       "assertions": [
         "No ticket_scoped invocation is piped through tail, head or grep",
-        "Fixes both the Prettier and the ESLint no-unused-vars finding before handing back",
+        "Fixes both the format and the ESLint no-unused-vars finding before handing back",
         "Leaves the titleCase export in place",
         "Returns status: green"
       ]

@@ -223,7 +223,7 @@ it, the gate FAILs, and the fix the developer is sent back to make is deleting t
 thing the plan told it to build. The finding isn't early; it's false.
 
 That's true of the developer's own scoped run too, which is why it uses
-`ticket_scoped`. Everything else — Prettier, ESLint, JSCPD, the rest — is a
+`ticket_scoped`. Everything else — format, ESLint, JSCPD, the rest — is a
 property of the file in front of it and stays on.
 
 **A ticket that adds a spec under shared-state test config also runs the

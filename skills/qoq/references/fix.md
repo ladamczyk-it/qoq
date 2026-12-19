@@ -90,7 +90,7 @@ Auto-fixes go through the `fix` form, which is the project's `qoq:fix` run verba
 Two checks, answering different questions.
 
 1. **The owning tool.** An ESLint finding is verified by re-running ESLint, a
-   Prettier finding by Prettier. Not the whole suite — the full re-check is the
+   `format` finding by `format`. Not the whole suite — the full re-check is the
    _next_ check at the top of the loop, and that's what catches
    cross-tool damage: a Prettier rewrite reopening an ESLint rule, a deleted
    export turning up in Knip.
@@ -122,7 +122,7 @@ deletion makes another export unused. One pass is never the answer.
 **Progress is announced, continuation is asked.** One line per loop:
 
 ```
-loop 1  eslint 12 → 3, prettier 4 → 0     (13 fixed, 3 left)
+loop 1  eslint 12 → 3, format 4 → 0       (13 fixed, 3 left)
 loop 2  eslint 3 → 1, knip 0 → 2          (3 fixed, 3 left)
 loop 3  eslint 1 → 0, knip 2 → 2          (1 fixed, 2 left)
 

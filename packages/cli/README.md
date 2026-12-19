@@ -31,7 +31,7 @@ The same CLI is the gate behind the `qoq` Claude Code skill, a guarded delivery 
 
 **Default checks** run on every command and need no configuration. Each can be skipped for a single run with its `--skip-*` flag:
 
-- **Prettier** formatting (`--skip-prettier`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **ESLint** linting (`--skip-eslint`).
+- **Formatting** with Prettier (`--skip-format`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **ESLint** linting (`--skip-eslint`).
 
 **Periodic tools** are opt-in and advisory. They run on full runs at most once every `periodic.every` days (default 14), set through `periodic.tools`:
 
@@ -64,17 +64,17 @@ flowchart TD
         CT["check-target<br/>*only when listed or named;<br/>under --fix: waits on the dotted edge*"]
     end
 
-    KNIP --> PRETTIER["prettier"]
-    PRETTIER --> ESLINT["eslint"]
-    PRETTIER --> STYLE["stylelint<br/>*only when configured*"]
+    KNIP --> FORMAT["format"]
+    FORMAT --> ESLINT["eslint"]
+    FORMAT --> STYLE["stylelint<br/>*only when configured*"]
     ESLINT --> JSCPD["jscpd"]
     STYLE --> JSCPD
 
     ESLINT -. "--fix" .-> JD
     STYLE -. "--fix" .-> JD
-    PRETTIER -. "--fix" .-> SKILLS
-    PRETTIER -. "--fix" .-> CE
-    PRETTIER -. "--fix" .-> CT
+    FORMAT -. "--fix" .-> SKILLS
+    FORMAT -. "--fix" .-> CE
+    FORMAT -. "--fix" .-> CT
 
     JSCPD --> SELF
     STRUCT --> SELF
@@ -107,6 +107,10 @@ First of all, if not configured via npx we need to run wizard manually, You can 
     qoq --init
 
 But if no config file found, it will ask to create one every time You'll run check or fix. It supports monorepo without adding anything, based on `package.json` entry `workspaces`.
+
+## Formatter
+
+The `format` check needs `format: { engine: 'prettier' }` in `qoq.config.js`. See [formatter docs](./docs/CONFIG.md#prettier).
 
 ## Automatic configuration
 

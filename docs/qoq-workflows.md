@@ -626,7 +626,7 @@ flowchart TD
     EVIS -->|"a difference rejected"| ENEW
     EDOCQ{"docs on?<br/>*--docs, or qoq.config<br/>future.unstable_skill_docs*"}
     EDOCQ -->|"no — the default"| ERETQ
-    EDOCQ -->|yes| EDOC["**qoq document — plan mode**<br/>*experimental*<br/>qoq-scribe at sonnet over the milestone<br/>text + its ticket-commit range ·<br/>**qoq-artist** on its candidates when<br/>diagrams are on too · prettier ·<br/>**docs(mN)** commit.<br/>*never stops the run: a question,<br/>drift or marker becomes a Docs<br/>advisory, walked through at the end*"]
+    EDOCQ -->|yes| EDOC["**qoq document — plan mode**<br/>*experimental*<br/>qoq-scribe at sonnet over the milestone<br/>text + its ticket-commit range ·<br/>**qoq-artist** on its candidates when<br/>diagrams are on too · format ·<br/>**docs(mN)** commit.<br/>*never stops the run: a question,<br/>drift or marker becomes a Docs<br/>advisory, walked through at the end*"]
     EDOC --> ERETQ
     ERETQ{"any ticket retried,<br/>escalated or blocked?<br/>*always on*"}
     ERETQ -->|no| EARCH
@@ -803,7 +803,7 @@ flowchart TD
 
     DQS -->|done| DARTQ{"plan mode **and**<br/>diagrams on?"}
     DARTQ -->|yes| DART["**qoq-artist** — docs mode, over<br/>diagram_candidates + its own<br/>charts in the scribe's files"] --> DFMT
-    DARTQ -->|no| DFMT["npx qoq prettier --fix<br/>*the only gate a comments-only<br/>change can trip*"]
+    DARTQ -->|no| DFMT["npx qoq format --fix<br/>*the only gate a comments-only<br/>change can trip*"]
     DFMT --> DMODE2{"mode"}
     DMODE2 -->|path| DWALK["walk through markers ·<br/>readme: missing → ask.<br/>answers replace markers ·<br/>**offer** to draw diagram_candidates"] --> DSTOP(["**stop — uncommitted**"])
     DMODE2 -->|plan| DCOMMIT["commit **only** the report's files —<br/>docs(mN): name. drift + markers →<br/>**Docs advisories**"] --> DARCH(["back to execute → deliver"])
@@ -851,7 +851,7 @@ flowchart TD
     MUNV --> MRET["typed report — diagrams · declined ·<br/>stale_hand_drawn · printed"]
 
     MRET --> MMODE{"mode"}
-    MMODE -->|standalone| MSHOW(["prettier if a file was written ·<br/>show it · **stop — uncommitted**"])
+    MMODE -->|standalone| MSHOW(["format if a file was written ·<br/>show it · **stop — uncommitted**"])
     MMODE -->|plan| MAPPR(["listed at approval · **drop** → main<br/>thread deletes it · **wrong** → resume it<br/>with the correction and the id"])
     MMODE -->|docs| MDOCS(["joins the **docs(mN)** commit ·<br/>unvalidated + stale hand-drawn →<br/>**Docs advisories**"])
 

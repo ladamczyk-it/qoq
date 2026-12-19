@@ -1319,7 +1319,7 @@ attempts on trivia and has nothing left for the harder semantic feedback —
 doesn't hold, because Gate 1 spends a budget of its own first: `qoq fix` is a
 check/**fix** loop that runs three internal rounds, fixes what it can, reverts
 any fix that breaks a test, and returns `FAIL` only on what survived all of it. A
-Gate 1 `FAIL` is never "prettier complained". Separate counters would also allow
+Gate 1 `FAIL` is never "format complained". Separate counters would also allow
 six rounds before the tier moved, and the estimator takes one number anyway.
 
 **Why the usage gate is opt-in and per ticket.** A ceiling nobody asked for is
@@ -1512,8 +1512,8 @@ file carries an Outcome block written from the gates, and the scribe would be
 reading the run's verdicts as if they were the plan's intent. The gap between
 them is the one moment both the final code and the plan as written are in hand.
 
-**Why only prettier, not `qoq fix`.** The scribe adds comments and Markdown and
-nothing else. The only tool that has an opinion about either is prettier, which
+**Why only `format`, not `qoq fix`.** The scribe adds comments and Markdown and
+nothing else. The only tool that has an opinion about either is `format`, which
 reflows JSDoc; a full fix loop would spend a whole check to rediscover that.
 
 **Why the ownership marker names its sources.** A fresh-context scribe can't

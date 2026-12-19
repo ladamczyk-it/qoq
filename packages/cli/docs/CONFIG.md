@@ -18,7 +18,7 @@ General settings:
 {
     configPaths: {
         eslint: '/eslint.config.js',
-        prettier: '/.prettierrc',
+        format: '/.prettierrc',
         stylelint: '/stylelint.config.js',
     }
 }
@@ -50,7 +50,7 @@ where:
 - `every` is a whole number of days between runs. Defaults to `14`. Set `0` to run the tools on every full run.
 - `tools` lists the periodic tools to enable: `outdated`, `check-engine`, `check-target`. Absent or `[]` means no periodic tool runs.
 
-Periodic tools are advisory: a failed check, such as an offline registry, shows `skipped: check failed: <message>` in the run summary, writes no lock and never changes the exit code. A tool that isn't due shows `skipped: not due`. They run on full runs only (`qoq --check`, `qoq --fix`), and `qoq staged` never runs them. A check run starts them in the first wave beside Knip, and the Selfcheck runs after every tool has settled. Under `--fix`, only `outdated` stays in that wave: `check-engine` and `check-target` wait for Prettier, since `--fix` may rewrite the `package.json` and `tsconfig.json` they read.
+Periodic tools are advisory: a failed check, such as an offline registry, shows `skipped: check failed: <message>` in the run summary, writes no lock and never changes the exit code. A tool that isn't due shows `skipped: not due`. They run on full runs only (`qoq --check`, `qoq --fix`), and `qoq staged` never runs them. A check run starts them in the first wave beside Knip, and the Selfcheck runs after every tool has settled. Under `--fix`, only `outdated` stays in that wave: `check-engine` and `check-target` wait for `format`, since `--fix` may rewrite the `package.json` and `tsconfig.json` they read.
 
 - `--skip-outdated`, `--skip-check-engine` and `--skip-check-target` skip that tool for one run. The default command and `staged` all accept them.
 - `check-engine` and `check-target` are optional peers: install each one you enable with `npm i -D @ladamczyk/check-engine` or `npm i -D @ladamczyk/check-target`. An enabled tool whose package isn't installed shows `crashed` with the install command in its reason (`npm i -D @ladamczyk/check-engine`), whether or not it is due, and the run exits 2 once every other tool has finished.
@@ -61,11 +61,12 @@ Periodic tools are advisory: a failed check, such as an offline registry, shows 
 
 # Prettier
 
-Prettier execution can be configured via:
+The `format` tool checks, or with `--fix` rewrites, formatting. Prettier is the only engine today. Configure it via:
 
 ```js
 {
-    prettier: {
+    format: {
+        engine: 'prettier',
         sources: [...]
     }
 }
@@ -73,9 +74,29 @@ Prettier execution can be configured via:
 
 where:
 
+- `engine` is required. The only allowed value is `'prettier'`.
 - `sources` is `string[]` that holds paths to format. Defaults to `[${srcPath}]`.
 
+`--skip-format` skips it for one run. `--json` writes `format-report.json`. The IDE config path is set through `configPaths.format`. `qoq --init` asks which formatter to use.
+
 Execution will respect `.prettierignore` config.
+
+## Upgrading from the `prettier` key
+
+A run stops with exit 2 and one of these messages:
+
+- "`prettier` was renamed: use `format: { engine: 'prettier', sources }`."
+- "`configPaths.prettier` was renamed to `configPaths.format`."
+- "Invalid `format.engine`: "x". Allowed values: prettier."
+- "Missing `format.engine` in qoq.config. Run `qoq --init` to pick a formatter, or pass --skip-format."
+- "`--skip-prettier` was removed: use `--skip-format`."
+- "`prettier` was renamed to `format`." (for `qoq prettier`)
+
+With no config file (CI, `staged`, or a declined wizard) there is no `format.engine`, so a run where `format` would run exits 2 too.
+
+`@ladamczyk/qoq-prettier-with-json-sort` is deprecated, and a run whose Prettier config names it prints: "`@ladamczyk/qoq-prettier-with-json-sort` is deprecated: use `@ladamczyk/qoq-prettier`."
+
+The report was named `prettier-report.json` before CLI 8. A `qoq` skill older than the one shipped with CLI 8 doesn't read `format-report.json`, so it misses format findings: update the skill together with the CLI.
 
 # JSCPD
 
