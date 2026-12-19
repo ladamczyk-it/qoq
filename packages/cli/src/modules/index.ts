@@ -1,4 +1,4 @@
-import { existsSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'fs';
 
 import { EExitCode, executeCommand, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 import { cosmiconfig } from 'cosmiconfig';
@@ -17,6 +17,7 @@ import { BasicExecutor } from './basic/BasicExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
 import { findFormatError, findRenamedKeyError } from './format/findFormatError.ts';
 import { FormatConfigHandler } from './format/FormatConfigHandler.ts';
+import { EModulesPrettier } from './format/types.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
 import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableConfigHandler.ts';
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
@@ -113,6 +114,9 @@ export const initConfig = async (
     resolveCwdRelativePath(`/${moduleName}.config.js`),
     formatCode(modulesConfig.configType, {}, [], JSON.stringify(config))
   );
+
+  // No prompt asks for these, and the run that follows the wizard reads them.
+  modulesConfig.configPaths = getModulesFromConfig(config, workspaces).configPaths;
 
   await installPackages(handlers.flatMap((handler) => handler.getPackages()));
 
@@ -418,6 +422,36 @@ const printLogsNotice = (hasLogs: boolean, logsError: string | undefined, isSile
   }
 };
 
+// On the main thread: the plain reporter shows a tool's output only when it fails.
+const printFormatDeprecation = (
+  modulesConfig: IModulesConfig,
+  isSilent: boolean,
+  ...selection: [IExecutorOptions, string[]?, string[]?]
+): void => {
+  const { configPaths, modules } = modulesConfig;
+
+  if (
+    isSilent ||
+    modules.format?.engine !== 'prettier' ||
+    selectTool('format', modulesConfig, ...selection) !== 'run'
+  ) {
+    return;
+  }
+
+  const configPath = resolveCwdRelativePath(configPaths.format);
+
+  if (
+    existsSync(configPath) &&
+    readFileSync(configPath, 'utf-8').includes(EModulesPrettier.PRETTIER_WITH_JSON_SORT)
+  ) {
+    process.stderr.write(
+      c.yellow(
+        '`@ladamczyk/qoq-prettier-with-json-sort` is deprecated: use `@ladamczyk/qoq-prettier`.\n'
+      )
+    );
+  }
+};
+
 export const execute = async (
   modulesConfig: IModulesConfig,
   options: IExecutorOptions,
@@ -534,6 +568,8 @@ export const execute = async (
     }
 
     printLogsNotice(!!logs, logsError, isSilent);
+
+    printFormatDeprecation(modulesConfig, isSilent, options, files, tools);
 
     if (code !== EExitCode.OK) {
       process.exitCode = code;

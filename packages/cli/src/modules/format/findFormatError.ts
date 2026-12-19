@@ -33,7 +33,8 @@ export const findFormatError = (
     return renamedKeyError;
   }
 
-  const engine = modulesConfig.modules.format?.engine;
+  // The user's own file, since the merged modules default the engine. The wizard's run has none.
+  const engine = (modulesConfig.rawConfig ?? modulesConfig.modules).format?.engine;
 
   if (engine === undefined) {
     return selectTool('format', modulesConfig, options, files, tools) === 'run'

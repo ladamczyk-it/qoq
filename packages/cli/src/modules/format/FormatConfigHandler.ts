@@ -19,19 +19,19 @@ export class FormatConfigHandler extends AbstractConfigHandler {
     this.warnIfConfigFileExists();
 
     const {
-      prettierPackage,
+      formatEngine,
       prettierSources,
     }: {
-      prettierPackage: EModulesPrettier;
+      formatEngine?: TFormatEngine;
       prettierSources: string[];
     } = await prompts.prompt([
       {
         type: 'select',
-        name: 'prettierPackage',
-        message: c.reset(`What options should we use for ${c.green('Prettier')}?`),
+        name: 'formatEngine',
+        message: c.reset('What formatter should we use?'),
         choices: [
-          { title: 'Basic Prettier', value: EModulesPrettier.PRETTIER },
-          { title: 'Prettier with JSON sort', value: EModulesPrettier.PRETTIER_WITH_JSON_SORT },
+          { title: 'Select a formatter', disabled: true },
+          { title: 'Prettier', value: 'prettier' },
         ],
       },
       {
@@ -50,11 +50,17 @@ export class FormatConfigHandler extends AbstractConfigHandler {
       },
     ]);
 
-    this.writeConfigFile(`"${prettierPackage}"`);
+    // A cancelled prompt leaves no answer; throwing here comes before any config is written.
+    if (!formatEngine) {
+      throw new Error('No formatter selected, setup aborted.');
+    }
+
+    this.writeConfigFile(`"${EModulesPrettier.PRETTIER}"`);
 
     const { srcPath } = this.modulesConfig;
 
     this.modulesConfig.modules.format = {
+      engine: formatEngine,
       sources: prettierSources ? prettierSources.filter((entry) => !!entry) : [srcPath],
     };
   }
@@ -66,7 +72,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
     } = this.modulesConfig;
 
     if (format) {
-      const { engine = 'prettier', sources } = format;
+      const { engine, sources } = format;
 
       this.config.format = { engine, ...(!isEqual(sources, [srcPath]) && { sources }) };
     }
@@ -78,10 +84,10 @@ export class FormatConfigHandler extends AbstractConfigHandler {
     const { srcPath, modules } = this.modulesConfig;
 
     // `oxfmt` is accepted by the config type before this module knows the engine.
-    const engine = this.config.format?.engine as TFormatEngine | undefined;
+    const engine = (this.config.format?.engine ?? 'prettier') as TFormatEngine;
 
     modules.format = {
-      ...(engine && { engine }),
+      engine,
       sources: this.config.format?.sources ?? [srcPath],
     };
 

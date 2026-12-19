@@ -13,6 +13,6 @@ export const FORMAT_ENGINES: Record<
 };
 
 export interface IModuleFormatConfig {
-  engine?: TFormatEngine;
+  engine: TFormatEngine;
   sources: string[];
 }

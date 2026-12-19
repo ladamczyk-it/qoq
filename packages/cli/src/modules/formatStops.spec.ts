@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -172,6 +175,39 @@ describe('format engine', () => {
 
     expect(process.exitCode).toBeUndefined();
     expect(toolsRun()).toStrictEqual(['eslint']);
+  });
+});
+
+describe('json sort deprecation', () => {
+  const DEPRECATION =
+    '`@ladamczyk/qoq-prettier-with-json-sort` is deprecated: use `@ladamczyk/qoq-prettier`.';
+  const originalCwd = process.cwd();
+  let projectDir: string;
+
+  beforeEach(() => {
+    projectDir = mkdtempSync(join(tmpdir(), 'qoq-deprecation-'));
+    writeFileSync(join(projectDir, '.prettierrc'), '"@ladamczyk/qoq-prettier-with-json-sort"');
+    process.chdir(projectDir);
+    withConfig({ format: { engine: 'prettier' } });
+  });
+
+  afterEach(() => {
+    process.chdir(originalCwd);
+    rmSync(projectDir, { recursive: true, force: true });
+  });
+
+  it('should print on a passing --check', async () => {
+    await qoq('--check');
+
+    expect(process.exitCode).toBeUndefined();
+    expect(writesTo(process.stderr)).toContain(DEPRECATION);
+  });
+
+  it('should not print under --silent', async () => {
+    await qoq('--check', '--silent');
+
+    expect(toolsRun()).toContain('format');
+    expect(writesTo(process.stderr)).not.toContain(DEPRECATION);
   });
 });
 

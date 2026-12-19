@@ -4,7 +4,7 @@ import { join } from 'path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { initConfig } from './index.ts';
+import { execute, initConfig } from './index.ts';
 
 const answers = vi.hoisted((): Record<string, unknown> => ({
   srcPath: './src',
@@ -18,7 +18,7 @@ const answers = vi.hoisted((): Record<string, unknown> => ({
   knipIgnoreFiles: [],
   knipIgnoreMembers: [],
   knipIgnoreUnresolved: [],
-  prettierPackage: 'qoq-prettier',
+  formatEngine: 'prettier',
   otherSources: false,
   eslintPackages: ['eslint-v9-js'],
   files: [],
@@ -45,6 +45,15 @@ vi.mock('@ladamczyk/qoq-utils', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ladamczyk/qoq-utils')>()),
   executeCommand: vi.fn(),
 }));
+vi.mock('./runner/workerPool.ts', () => ({
+  WorkerPool: class {
+    run = vi.fn().mockResolvedValue({ status: 'done', durationMs: 0, suggestedSkills: [] });
+    close = vi.fn().mockResolvedValue(undefined);
+  },
+}));
+vi.mock('./runner/logStore.ts', () => ({
+  createLogStore: () => ({ record: vi.fn(), hasLog: vi.fn(), write: vi.fn() }),
+}));
 vi.mock('../helpers/packages.ts', () => ({ installPackages: vi.fn() }));
 vi.mock('../helpers/stats.ts', () => ({
   askStatsConsent: vi.fn(() => Promise.resolve(false)),
@@ -56,6 +65,7 @@ vi.mock('../helpers/skillHint.ts', () => ({
   printSkillHint: vi.fn(),
   shouldShowSkillHint: vi.fn(() => false),
   suggestSkill: vi.fn(),
+  drainSuggestedSkills: vi.fn(() => []),
 }));
 
 describe('initConfig in an empty directory', () => {
@@ -92,5 +102,38 @@ describe('initConfig in an empty directory', () => {
 
     expect(written).toContain('export default');
     expect(written).not.toContain('configPaths');
+  });
+
+  it('writes and returns the picked formatter engine', async () => {
+    const { modules } = await initConfig(undefined);
+
+    const written = readFileSync(join(projectDir, 'qoq.config.js'), 'utf-8');
+
+    expect(written).toContain('"format":{"engine":"prettier"}');
+    expect(modules.format).toStrictEqual({ engine: 'prettier', sources: ['./src'] });
+  });
+
+  it('hands execute() a config the first run resolves on', async () => {
+    const modulesConfig = await initConfig(undefined, true);
+
+    await expect(
+      execute(modulesConfig, {
+        fix: false,
+        disableCache: false,
+        concurrency: 'auto',
+        ci: true,
+        output: '',
+      })
+    ).resolves.toBeUndefined();
+  });
+
+  it('writes no config files when the formatter prompt is cancelled', async () => {
+    answers.formatEngine = undefined;
+
+    await expect(initConfig(undefined)).rejects.toThrow('No formatter selected');
+
+    answers.formatEngine = 'prettier';
+    expect(existsSync(join(projectDir, 'qoq.config.js'))).toBe(false);
+    expect(existsSync(join(projectDir, '.prettierrc'))).toBe(false);
   });
 });

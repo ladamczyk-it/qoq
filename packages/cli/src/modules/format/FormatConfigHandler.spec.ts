@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
 
+import { IModulesConfig } from '../types.ts';
+
 import { FormatConfigHandler } from './FormatConfigHandler.ts';
 import { EModulesPrettier } from './types.ts';
 
@@ -29,6 +31,15 @@ describe('FormatConfigHandler', () => {
     vi.mocked(writeFileSync).mockClear();
   });
 
+  describe('modules type', () => {
+    it('should reject a format module without an engine', () => {
+      // @ts-expect-error `engine` is mandatory
+      const format: IModulesConfig['modules']['format'] = { sources: ['lib'] };
+
+      expect(format).not.toHaveProperty('engine');
+    });
+  });
+
   describe('getConfigFromModules', () => {
     it('should return the config for modules', () => {
       expect(configHandler.getConfigFromModules()).toStrictEqual({});
@@ -36,7 +47,10 @@ describe('FormatConfigHandler', () => {
 
     it('should serialize custom sources that differ from the source path', () => {
       const handler = new FormatConfigHandler(
-        { ...structuredClone(dummyModulesConfig), modules: { format: { sources: ['lib'] } } },
+        {
+          ...structuredClone(dummyModulesConfig),
+          modules: { format: { engine: 'prettier', sources: ['lib'] } },
+        },
         {}
       );
 
@@ -57,6 +71,7 @@ describe('FormatConfigHandler', () => {
         configType: 'ESM',
         modules: {
           format: {
+            engine: 'prettier',
             sources: [''],
           },
         },
@@ -67,30 +82,33 @@ describe('FormatConfigHandler', () => {
 
   describe('getPrompts', () => {
     it('should default sources to the source path when no extra paths are requested', async () => {
-      prompts.inject([EModulesPrettier.PRETTIER, false]);
+      prompts.inject(['prettier', false]);
       const modulesConfig = structuredClone(dummyModulesConfig);
       const handler = new FormatConfigHandler(modulesConfig, {});
 
       await handler.getPrompts();
 
       expect(writeFileSync).toHaveBeenCalledWith('./.prettierrc', `"${EModulesPrettier.PRETTIER}"`);
-      expect(modulesConfig.modules.format).toStrictEqual({ sources: [''] });
+      expect(modulesConfig.modules.format).toStrictEqual({ engine: 'prettier', sources: [''] });
     });
 
     it('should keep the requested extra paths as sources', async () => {
-      prompts.inject([EModulesPrettier.PRETTIER_WITH_JSON_SORT, true, ['lib', 'docs']]);
+      prompts.inject(['prettier', true, ['lib', 'docs']]);
       const modulesConfig = structuredClone(dummyModulesConfig);
       const handler = new FormatConfigHandler(modulesConfig, {});
 
       await handler.getPrompts();
 
-      expect(modulesConfig.modules.format).toStrictEqual({ sources: ['lib', 'docs'] });
+      expect(modulesConfig.modules.format).toStrictEqual({
+        engine: 'prettier',
+        sources: ['lib', 'docs'],
+      });
     });
   });
 
   describe('minimal config from wizard defaults', () => {
     it('writes only the engine when the user keeps the default sources', async () => {
-      prompts.inject([EModulesPrettier.PRETTIER, false]);
+      prompts.inject(['prettier', false]);
       const modulesConfig = structuredClone(dummyModulesConfig);
       const handler = new FormatConfigHandler(modulesConfig, {});
 
@@ -100,7 +118,7 @@ describe('FormatConfigHandler', () => {
     });
 
     it('serializes the engine and sources when the user adds extra paths', async () => {
-      prompts.inject([EModulesPrettier.PRETTIER, true, ['lib']]);
+      prompts.inject(['prettier', true, ['lib']]);
       const modulesConfig = structuredClone(dummyModulesConfig);
       const handler = new FormatConfigHandler(modulesConfig, {});
 
@@ -109,6 +127,32 @@ describe('FormatConfigHandler', () => {
       expect(handler.getConfigFromModules()).toStrictEqual({
         format: { engine: 'prettier', sources: ['lib'] },
       });
+    });
+  });
+
+  describe('formatter prompt', () => {
+    const formatterQuestion = async (): Promise<unknown> => {
+      const prompt = vi
+        .spyOn(prompts, 'prompt')
+        .mockResolvedValue({ formatEngine: 'prettier', otherSources: false });
+
+      await new FormatConfigHandler(structuredClone(dummyModulesConfig), {}).getPrompts();
+
+      return [prompt.mock.calls[0]?.[0]].flat()[0];
+    };
+
+    it('should disable the first choice', async () => {
+      expect(await formatterQuestion()).toHaveProperty('choices.0', {
+        title: 'Select a formatter',
+        disabled: true,
+      });
+    });
+
+    it('should offer no JSON sort choice', async () => {
+      expect(await formatterQuestion()).toHaveProperty('choices', [
+        { title: 'Select a formatter', disabled: true },
+        { title: 'Prettier', value: 'prettier' },
+      ]);
     });
   });
 

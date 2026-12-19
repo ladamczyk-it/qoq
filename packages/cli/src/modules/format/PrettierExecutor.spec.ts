@@ -40,7 +40,7 @@ const baseOptions: IExecutorOptions = {
 
 const config = {
   ...dummyModulesConfig,
-  modules: { format: { sources: ['.'] } },
+  modules: { format: { engine: 'prettier' as const, sources: ['.'] } },
 };
 
 const executor = new PrettierExecutor(config, true, true);
@@ -116,7 +116,7 @@ describe('PrettierExecutor', () => {
 
   describe('staged files', () => {
     const scoped = new PrettierExecutor(
-      { ...dummyModulesConfig, modules: { format: { sources: ['./src'] } } },
+      { ...dummyModulesConfig, modules: { format: { engine: 'prettier', sources: ['./src'] } } },
       true,
       true
     );
@@ -331,7 +331,7 @@ describe('PrettierExecutor outcome', () => {
     it('reports an unparsable file under --json', async () => {
       check.mockRejectedValueOnce(new Error('SyntaxError'));
       const single = new PrettierExecutor(
-        { ...dummyModulesConfig, modules: { format: { sources: ['a.ts'] } } },
+        { ...dummyModulesConfig, modules: { format: { engine: 'prettier', sources: ['a.ts'] } } },
         true,
         true
       );
