@@ -1,5 +1,4 @@
-import { lstatSync, readFileSync, writeFileSync } from 'fs';
-import { relative, resolve } from 'path';
+import { readFileSync, writeFileSync } from 'fs';
 
 import { EExitCode, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
@@ -9,10 +8,9 @@ import { toPosix } from '../../helpers/paths.ts';
 import { AbstractApiWithProgressExecutor } from '../abstract/AbstractApiWithProgressExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
-import type { Options } from 'prettier';
+import { expandPatterns, narrowStaged } from './targets.ts';
 
-// Directories prettier's CLI always prunes during pattern expansion.
-const IGNORED_DIRECTORIES = ['.git', '.sl', '.svn', '.hg', '.jj', 'node_modules'];
+import type { Options } from 'prettier';
 
 // Ignore files prettier respects by default (the CLI's `--ignore-path` default).
 const IGNORE_FILES = ['.gitignore', '.prettierignore'];
@@ -39,11 +37,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
       return { patterns: sources };
     }
 
-    // Staged files narrow `sources`, never widen it: a file a full check skips
-    // must not fail a commit, matching ESLint's `files` and Stylelint's glob.
-    const scope = new Set((await expandPatterns(sources)).map(normalize));
-
-    return { patterns: files.filter((file) => scope.has(normalize(file))) };
+    return { patterns: await narrowStaged(sources, files) };
   }
 
   protected async execute(
@@ -257,57 +251,12 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
   }
 }
 
-// Mirrors prettier's CLI pattern expansion: explicit files pass through, a
-// directory expands to `<dir>/**/*`, and anything else is treated as a glob.
-const expandPatterns = async (patterns: string[]): Promise<string[]> => {
-  const { default: fastGlob } = await import('fast-glob');
-
-  const cwd = process.cwd();
-  const files: string[] = [];
-  const globs: string[] = [];
-
-  for (const pattern of patterns) {
-    const stat = statSafe(resolve(cwd, pattern));
-
-    if (stat?.isFile()) {
-      files.push(pattern);
-    } else if (stat?.isDirectory()) {
-      const prefixPath = relative(cwd, resolve(cwd, pattern)) || '.';
-      globs.push(`${prefixPath}/**/*`);
-    } else if (!pattern.startsWith('!')) {
-      globs.push(pattern);
-    }
-  }
-
-  const matched = globs.length
-    ? await fastGlob(globs, {
-        cwd,
-        dot: true,
-        onlyFiles: true,
-        followSymbolicLinks: false,
-        ignore: IGNORED_DIRECTORIES.map((directory) => `**/${directory}`),
-      })
-    : [];
-
-  return [...new Set([...files, ...matched])].sort((a, b) => a.localeCompare(b));
-};
-
 const metricOf = (unformatted: number, errors: number, fix: boolean): string =>
   [
     `${unformatted} ${fix ? 'formatted' : 'unformatted'}`,
     ...(errors > 0 ? [`${errors} unparsable`] : []),
   ].join(', ');
 
-const normalize = (path: string): string => toPosix(relative(process.cwd(), resolve(path)));
-
 // Prettier's logger prefixes warn/error lines with a coloured `[warn]`/`[error]`.
 const prefix = (level: 'warn' | 'error'): string =>
   `[${(level === 'warn' ? c.yellow : c.red)(level)}]`;
-
-const statSafe = (path: string): ReturnType<typeof lstatSync> | undefined => {
-  try {
-    return lstatSync(path);
-  } catch {
-    return undefined;
-  }
-};

@@ -1,6 +1,7 @@
 import { CheckEngineExecutor } from '../check-engine/CheckEngineExecutor.ts';
 import { CheckTargetExecutor } from '../check-target/CheckTargetExecutor.ts';
 import { EslintExecutor } from '../eslint/EslintExecutor.ts';
+import { OxfmtExecutor } from '../format/OxfmtExecutor.ts';
 import { PrettierExecutor } from '../format/PrettierExecutor.ts';
 import { JscpdExecutor } from '../jscpd/JscpdExecutor.ts';
 import { JustifyDisableExecutor } from '../justify-disable/JustifyDisableExecutor.ts';
@@ -114,9 +115,19 @@ const periodic =
   (modulesConfig, { silent, ignoreLock }) =>
     new executorClass(modulesConfig, silent, false, ignoreLock);
 
+const format: TExecutorFactory = (modulesConfig, executorOptions) => {
+  // Widened: the engine table does not list `oxfmt` yet. An invalid engine is findFormatError's to report.
+  const engine: string | undefined = modulesConfig.modules.format?.engine;
+
+  return perRun(engine === 'oxfmt' ? OxfmtExecutor : PrettierExecutor)(
+    modulesConfig,
+    executorOptions
+  );
+};
+
 const EXECUTOR_FACTORIES: Record<TToolName, TExecutorFactory> = {
   knip: perRun(KnipExecutor),
-  format: perRun(PrettierExecutor),
+  format,
   jscpd: perRun(JscpdExecutor),
   eslint: perRun(EslintExecutor),
   stylelint: perRun(StylelintExecutor),
