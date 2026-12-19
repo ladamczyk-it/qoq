@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 
 import prompts from 'prompts';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
@@ -11,6 +11,7 @@ import { EModulesPrettier } from './types.ts';
 vi.mock('fs', async (importOriginal) => ({
   ...(await importOriginal<typeof import('fs')>()),
   existsSync: vi.fn(() => false),
+  readFileSync: vi.fn(),
   writeFileSync: vi.fn(),
   rmSync: vi.fn(),
 }));
@@ -70,10 +71,7 @@ describe('PrettierConfigHandler', () => {
 
       await handler.getPrompts();
 
-      expect(writeFileSync).toHaveBeenCalledWith(
-        PrettierConfigHandler.CONFIG_FILE_PATH,
-        `"${EModulesPrettier.PRETTIER}"`
-      );
+      expect(writeFileSync).toHaveBeenCalledWith('./.prettierrc', `"${EModulesPrettier.PRETTIER}"`);
       expect(modulesConfig.modules.prettier).toStrictEqual({ sources: [''] });
     });
 
@@ -115,6 +113,19 @@ describe('PrettierConfigHandler', () => {
       expect(configHandler.getPackages()).toStrictEqual([
         `@ladamczyk/${EModulesPrettier.PRETTIER}`,
       ]);
+    });
+
+    it('should return the package the cwd .prettierrc names', () => {
+      vi.mocked(existsSync).mockImplementation((path) => path === './.prettierrc');
+      vi.mocked(readFileSync).mockImplementation((path) => {
+        if (path !== './.prettierrc') {
+          throw new Error(`ENOENT: ${String(path)}`);
+        }
+
+        return '"@ladamczyk/qoq-prettier-with-json-sort"';
+      });
+
+      expect(configHandler.getPackages()).toStrictEqual(['@ladamczyk/qoq-prettier-with-json-sort']);
     });
   });
 });

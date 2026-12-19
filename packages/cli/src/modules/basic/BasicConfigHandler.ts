@@ -1,3 +1,4 @@
+// @todo prompts.prompt is untyped
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 import { getPackageJson, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 import prompts from 'prompts';
@@ -38,10 +39,7 @@ export class BasicConfigHandler extends AbstractConfigHandler {
   }
 
   getConfigFromModules(): QoqConfig {
-    const {
-      srcPath,
-      configPaths: { eslint, prettier, stylelint },
-    } = this.modulesConfig;
+    const { srcPath, configPaths } = this.modulesConfig;
 
     if (srcPath !== DEFAULT_SRC) {
       this.config.srcPath = srcPath;
@@ -53,22 +51,27 @@ export class BasicConfigHandler extends AbstractConfigHandler {
       this.config.stats = this.modulesConfig.stats;
     }
 
-    this.config.configPaths = {};
+    // The wizard reads no config first, so it has no paths to keep.
+    if (configPaths) {
+      const { eslint, prettier, stylelint } = configPaths;
 
-    if (eslint !== EslintConfigHandler.CONFIG_FILE_PATH) {
-      this.config.configPaths.eslint = eslint;
-    }
+      this.config.configPaths = {};
 
-    if (prettier !== PrettierConfigHandler.CONFIG_FILE_PATH) {
-      this.config.configPaths.prettier = prettier;
-    }
+      if (eslint !== EslintConfigHandler.CONFIG_FILE_PATH) {
+        this.config.configPaths.eslint = eslint;
+      }
 
-    if (stylelint !== StylelintConfigHandler.CONFIG_FILE_PATH) {
-      this.config.configPaths.stylelint = stylelint;
-    }
+      if (prettier !== PrettierConfigHandler.CONFIG_FILE_PATH) {
+        this.config.configPaths.prettier = prettier;
+      }
 
-    if (Object.keys(this.config.configPaths).length === 0) {
-      delete this.config.configPaths;
+      if (stylelint !== StylelintConfigHandler.CONFIG_FILE_PATH) {
+        this.config.configPaths.stylelint = stylelint;
+      }
+
+      if (Object.keys(this.config.configPaths).length === 0) {
+        delete this.config.configPaths;
+      }
     }
 
     return super.getConfigFromModules();

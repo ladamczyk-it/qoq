@@ -1,3 +1,4 @@
+// @todo prompts.prompt is untyped
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 import { readFileSync } from 'fs';
 
@@ -84,7 +85,7 @@ export class PrettierConfigHandler extends AbstractConfigHandler {
   getPackages(): string[] {
     if (this.configFileExists()) {
       try {
-        const configFileContent = readFileSync(PrettierConfigHandler.CONFIG_FILE_PATH, 'utf-8');
+        const configFileContent = readFileSync(this.getConfigFilePath(), 'utf-8');
 
         this.packages = [
           `@ladamczyk/${

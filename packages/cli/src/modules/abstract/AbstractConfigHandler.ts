@@ -1,5 +1,6 @@
 import { existsSync, rmSync, writeFileSync } from 'fs';
 
+import { resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
 
 import { QoqConfig } from '../../helpers/types.ts';
@@ -51,7 +52,7 @@ export abstract class AbstractConfigHandler implements IConfigHandler {
       throw new Error('No config file path for handler defined!');
     }
 
-    return configFilePath;
+    return resolveCwdRelativePath(configFilePath);
   }
 
   protected configFileExists(): boolean {
@@ -60,7 +61,7 @@ export abstract class AbstractConfigHandler implements IConfigHandler {
 
   protected warnIfConfigFileExists(): void {
     if (this.configFileExists()) {
-      const displayName = this.getConfigFilePath().replace(/^\//, '');
+      const displayName = this.getConfigFilePath().replace(/^\.\//, '');
 
       process.stdout.write(
         c.red(
