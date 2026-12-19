@@ -129,11 +129,12 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     showProgress: boolean
   ): Promise<'ok' | 'unformatted' | 'error'> {
     const options = await this.optionsFor(prettier, file, configPath);
-    const input = readFileSync(file, 'utf8');
 
     let isDifferent: boolean;
 
     try {
+      const input = readFileSync(file, 'utf8');
+
       if (fix) {
         const output = await prettier.format(input, options);
         isDifferent = output !== input;
@@ -145,7 +146,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
         isDifferent = !(await prettier.check(input, options));
       }
     } catch (error) {
-      // An unparsable file is a finding, not a crash, so downstream tools still run.
+      // An unreadable or unparsable file is a finding, not a crash, so downstream tools still run.
       this.reportIssue(fix, showProgress, () =>
         process.stderr.write(`${prefix('error')} ${display}: ${String(error)}\n`)
       );
