@@ -190,7 +190,7 @@ test('--file keeps only the findings in that file, across tools', () => {
     'src/b.ts'
   );
   assert.match(stdout, /^eslint eqeqeq src\/b\.ts:3 warn use ===$/m);
-  assert.match(stdout, /^prettier format src\/b\.ts$/m);
+  assert.match(stdout, /^format format src\/b\.ts$/m);
   assert.doesNotMatch(stdout, /src\/a\.ts|src\/c\.ts/);
 });
 
@@ -407,4 +407,34 @@ test('drill rows stay advisory', () => {
   assert.match(digest.stdout, /\(\+2 more workspaces\)/);
   assert.match(digest.stdout, /^TOTAL: 0 finding\(s\)$/m);
   assert.doesNotMatch(drillOf(eightFailingEngines, '--flat').stdout, /^check-engine /m);
+});
+
+// CLI 8 writes format-report.json; CLI 7 wrote prettier-report.json. Both name the
+// same tool to the digest, so a caller never sees which CLI ran.
+test('lists format-report.json issues under format', () => {
+  const { stdout, status } = drillOf(
+    { 'format-report.json': { issues: ['src/a.ts'] } },
+    '--only',
+    'format'
+  );
+  assert.equal(status, 1);
+  assert.match(stdout, /^format format src\/a\.ts$/m);
+  assert.match(
+    digestOf({ 'format-report.json': { issues: ['src/a.ts'] } }),
+    /^FORMAT {2}1 file\(s\) need formatting.*\n {2}src\/a\.ts$/m
+  );
+});
+
+test('lists prettier-report.json issues under format too', () => {
+  const { stdout, status } = drillOf(
+    { 'prettier-report.json': { issues: ['src/b.ts'] } },
+    '--only',
+    'format'
+  );
+  assert.equal(status, 1);
+  assert.match(stdout, /^format format src\/b\.ts$/m);
+  assert.match(
+    digestOf({ 'prettier-report.json': { issues: ['src/b.ts'] } }),
+    /^FORMAT {2}1 file\(s\) need formatting.*\n {2}src\/b\.ts$/m
+  );
 });

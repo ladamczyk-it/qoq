@@ -285,3 +285,14 @@ test('a baseline that disappeared is no verdict, never a fresh baseline', () => 
   assert.equal(existsSync(join(dir, 'gone.tsv')), false);
   assert.deepEqual(calls(dir), [], 'nothing runs without a baseline to compare with');
 });
+
+// The gate's verdict comes from the digest, so a format report the digest skips
+// would pass a file the formatter still wants changed.
+test('a non-empty format-report.json alone is a FAIL', () => {
+  const dir = project({
+    fake: { exit: 1, write: { 'format-report.json': { issues: ['src/a.ts'] } } },
+  });
+  const { status, stdout } = check(dir);
+  assert.equal(status, 3, stdout);
+  assert.match(stdout, /src\/a\.ts/);
+});

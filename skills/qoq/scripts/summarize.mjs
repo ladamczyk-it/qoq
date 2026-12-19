@@ -133,23 +133,25 @@ const flat = [];
 const add = (tool, rule, loc, msg = '') =>
   flat.push({ tool, rule: String(rule), loc: String(loc), msg });
 
-// ---------- Prettier ----------
-// Report is written by PrettierExecutor's JS-API path: { issues: string[] } —
-// the list of files that are not Prettier-formatted (relative paths).
-const prettier = read('prettier-report.json');
-if (prettier && !prettier.__parseError) {
-  const files = (prettier.issues ?? []).map(rel);
-  files.forEach((f) => add('prettier', 'format', f));
+// ---------- Format ----------
+// Report is written by the format executor's JS-API path: { issues: string[] } —
+// the list of files that are not formatted (relative paths). CLI 8 names it
+// format-report.json; CLI 7 wrote prettier-report.json, which is still read so a
+// digest from an older qoq-cli is not silently dropped.
+const format = read('format-report.json') ?? read('prettier-report.json');
+if (format && !format.__parseError) {
+  const files = (format.issues ?? []).map(rel);
+  files.forEach((f) => add('format', 'format', f));
   if (files.length) {
     totalFindings += files.length;
     sections.push(
-      `PRETTIER  ${files.length} file(s) need formatting  [auto-fixable: run qoq --fix]\n  ${files
+      `FORMAT  ${files.length} file(s) need formatting  [auto-fixable: run qoq --fix]\n  ${files
         .slice(0, MAX)
         .join('\n  ')}${moreLine(files.length)}`
     );
   }
-} else if (prettier?.__parseError) {
-  sections.push(`PRETTIER  ⚠ could not parse report: ${prettier.__parseError}`);
+} else if (format?.__parseError) {
+  sections.push(`FORMAT  ⚠ could not parse report: ${format.__parseError}`);
 }
 
 // ---------- ESLint ----------
