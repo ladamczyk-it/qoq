@@ -470,10 +470,15 @@ export const execute = async (
     // Not a tool: the self-check runs after everything it reports on, and hands its warnings to the summary.
     const basicExecutor = new BasicExecutor(modulesConfig, isSilent);
 
-    await basicExecutor.runTool(options, files, {});
+    const selfcheckOutcome = await basicExecutor.runTool(options, files, {});
 
     if (isAborted()) {
       return;
+    }
+
+    // Only a crash is reported: its warnings never fail a run.
+    if (selfcheckOutcome.status === 'crashed') {
+      entries.push({ name: 'Selfcheck', outcome: selfcheckOutcome });
     }
 
     suggestFromEntries(entries);

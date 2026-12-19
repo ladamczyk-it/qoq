@@ -24,10 +24,12 @@ vi.mock('./runner/workerPool.ts', () => ({
   },
 }));
 
+const selfcheck = vi.hoisted(() => ({ runTool: vi.fn(), getWarnings: vi.fn() }));
+
 vi.mock('./basic/BasicExecutor.ts', () => ({
   BasicExecutor: class {
-    runTool = vi.fn().mockResolvedValue({});
-    getWarnings = vi.fn().mockReturnValue({ lines: [], hasRemovedEntries: false });
+    runTool = selfcheck.runTool;
+    getWarnings = selfcheck.getWarnings;
   },
 }));
 
@@ -92,6 +94,8 @@ beforeEach(() => {
   store.record.mockReset();
   store.hasLog.mockReset().mockImplementation((tool) => tool === 'eslint');
   store.write.mockReset();
+  selfcheck.runTool.mockReset().mockResolvedValue({});
+  selfcheck.getWarnings.mockReset().mockReturnValue({ lines: [], hasRemovedEntries: false });
   vi.mocked(createLogStore).mockClear();
   pool.run.mockReset().mockImplementation(({ tool }, { onOutput }) => {
     if (tool === 'eslint') {
@@ -304,5 +308,45 @@ describe('execute — logs that cannot be written', () => {
     await execute(config, { ...baseOptions, silent: true });
 
     expect(stderrText()).not.toContain('Could not save');
+  });
+});
+
+describe('execute — Selfcheck outcome', () => {
+  it('should show a Selfcheck crash in the summary', async () => {
+    selfcheck.runTool.mockResolvedValue(done({ status: 'crashed', reason: 'boom' }));
+
+    await execute(config, baseOptions);
+
+    const rows = stdoutText().split('\n').filter(Boolean);
+
+    expect(rows.findLast((row) => row.includes('Selfcheck'))).toContain(
+      '💥 Selfcheck — crashed: boom'
+    );
+    expect(rows.findLast((row) => row.includes('Selfcheck'))).toBe(
+      rows.filter((row) => row.includes('—')).at(-1)
+    );
+  });
+
+  it('should fail the run when Selfcheck crashes', async () => {
+    selfcheck.runTool.mockResolvedValue(done({ status: 'crashed', reason: 'boom' }));
+
+    await execute(config, baseOptions);
+
+    expect(process.exitCode).toBe(EExitCode.EXCEPTION);
+    expect(writtenMetadata().exitCode).toBe(EExitCode.EXCEPTION);
+    expect(writtenMetadata().tools.map(({ displayName }) => displayName)).not.toContain(
+      'Selfcheck'
+    );
+  });
+
+  it('should keep a Selfcheck with warnings out of the summary rows', async () => {
+    selfcheck.runTool.mockResolvedValue(done());
+    selfcheck.getWarnings.mockReturnValue({ lines: ['some warning'], hasRemovedEntries: false });
+
+    await execute(config, baseOptions);
+
+    expect(stdoutText()).toContain('some warning');
+    expect(stdoutText()).not.toContain('Selfcheck —');
+    expect(process.exitCode).toBeUndefined();
   });
 });
