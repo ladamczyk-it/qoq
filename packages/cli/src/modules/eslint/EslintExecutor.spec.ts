@@ -157,6 +157,25 @@ describe('EslintExecutor', () => {
       expect(loadFormatter).toHaveBeenCalledWith('stylish');
     });
 
+    it('should say so when nothing was found', async () => {
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+      await new EslintExecutor(configWithEslint, true, true).run(baseOptions);
+
+      expect(stdoutWrite).toHaveBeenCalledWith('ESLint found no errors or warnings.\n');
+    });
+
+    it('should not claim a clean run with errors or warnings', async () => {
+      const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+      lintFiles.mockResolvedValue([{ ...okResult, messages: [{}], errorCount: 1 }]);
+      await new EslintExecutor(configWithEslint, true, true).run(baseOptions);
+      lintFiles.mockResolvedValue([{ ...okResult, messages: [{}], warningCount: 1 }]);
+      await new EslintExecutor(configWithEslint, true, true).run(baseOptions);
+
+      expect(stdoutWrite).not.toHaveBeenCalledWith('ESLint found no errors or warnings.\n');
+    });
+
     it('should return ERROR when eslint reports errors', async () => {
       lintFiles.mockResolvedValue([{ ...okResult, messages: [{}], errorCount: 1 }]);
       const executor = new EslintExecutor(configWithEslint, true, true);

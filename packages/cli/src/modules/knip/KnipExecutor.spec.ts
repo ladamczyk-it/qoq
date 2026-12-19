@@ -451,3 +451,34 @@ describe('KnipExecutor knip run', () => {
     });
   });
 });
+
+describe('KnipExecutor success line', () => {
+  it('should say so when nothing was found', async () => {
+    await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+
+    expect(stdoutText()).toBe('✂️  Excellent, Knip found no issues.\n');
+  });
+
+  it("should not claim a clean run when it isn't one", async () => {
+    const success = 'Excellent, Knip found no issues.';
+
+    vi.mocked(main).mockResolvedValue(buildResults({ exports: 1 }) as never);
+    await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+    expect(stdoutText()).not.toContain(success);
+
+    vi.mocked(createOptions).mockResolvedValue({
+      ...knipOptions,
+      isDisableConfigHints: false,
+    } as never);
+    vi.mocked(main).mockResolvedValue({
+      ...buildResults({ exports: 0 }),
+      configurationHints: [{ type: 'entry-empty', workspaceName: '.', identifier: 'x' }],
+    } as never);
+    await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, configHints: true });
+    expect(stdoutText()).not.toContain(success);
+
+    vi.mocked(main).mockResolvedValue(buildResults({ exports: 0 }, true) as never);
+    await new KnipExecutor(configWithKnip, true, true).run(baseOptions);
+    expect(stdoutText()).not.toContain(success);
+  });
+});

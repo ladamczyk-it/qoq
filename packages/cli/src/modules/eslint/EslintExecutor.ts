@@ -117,6 +117,8 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
 
     if (output) {
       process.stdout.write(`${output}\n`);
+    } else if (errorCount === 0 && warningCount === 0) {
+      process.stdout.write('ESLint found no errors or warnings.\n');
     }
 
     // The stylish formatter doesn't surface the warning cap; the CLI prints this

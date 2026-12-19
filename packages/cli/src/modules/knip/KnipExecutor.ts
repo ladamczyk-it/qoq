@@ -86,6 +86,9 @@ export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
 
     if (output.length > 0) {
       process.stdout.write(`${output.join('\n')}\n`);
+    } else if (!results.hasConfigLoadErrors) {
+      // Knip's own CLI prints this line; `main` doesn't, so a clean run would write nothing.
+      process.stdout.write('✂️  Excellent, Knip found no issues.\n');
     }
 
     // A crash rather than a returned code: a non-OK return reads as "findings".
