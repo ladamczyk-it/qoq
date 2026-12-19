@@ -73,7 +73,22 @@ export default {
       template: 'qoq-eslint-v9-ts',
       files: ['packages/**/src/**/*.ts'],
       ignores: ['**/*.spec.ts'],
-      rules,
+      rules: {
+        ...rules,
+        'no-restricted-syntax': [
+          1,
+          ...['stdout', 'stdin', 'stderr']
+            .flatMap((stream) => [
+              `AssignmentExpression[left.type='MemberExpression'][left.object.name='${stream}']`,
+              `AssignmentExpression[left.type='MemberExpression'][left.object.property.name='${stream}']`,
+            ])
+            .map((selector) => ({
+              selector,
+              message:
+                'Leave the stream as you found it: do not assign to a member of stdout, stdin or stderr.',
+            })),
+        ],
+      },
     },
     {
       template: 'qoq-eslint-v9-js',

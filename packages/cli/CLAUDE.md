@@ -8,7 +8,10 @@ Consumer-facing context (commands, `qoq.config.js` schema, generated files) live
 npm run build # Rolldown bundle + tsc declarations → ./bin
 npm run dev   # Build and run locally
 npm test      # from the repo root — no per-package test script
+npm run typecheck # from the repo root; Vitest does not typecheck specs
 ```
+
+A script written to prove something is typechecked, and its exit code read, before its output is quoted as evidence.
 
 ## Internal architecture
 
