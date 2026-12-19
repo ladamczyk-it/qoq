@@ -55,7 +55,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
       throw new Error('No formatter selected, setup aborted.');
     }
 
-    this.writeConfigFile(`"${EModulesPrettier.PRETTIER}"`);
+    this.writeConfigFile(`"${FORMAT_ENGINES.prettier.templatePackage}"`);
 
     const { srcPath } = this.modulesConfig;
 

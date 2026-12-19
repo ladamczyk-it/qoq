@@ -88,7 +88,7 @@ describe('FormatConfigHandler', () => {
 
       await handler.getPrompts();
 
-      expect(writeFileSync).toHaveBeenCalledWith('./.prettierrc', `"${EModulesPrettier.PRETTIER}"`);
+      expect(writeFileSync).toHaveBeenCalledWith('./.prettierrc', '"@ladamczyk/qoq-prettier"');
       expect(modulesConfig.modules.format).toStrictEqual({ engine: 'prettier', sources: [''] });
     });
 
