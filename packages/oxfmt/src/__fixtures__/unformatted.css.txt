@@ -1,0 +1,13 @@
+:root{--brand-color:#FFF;--space:8px}
+.card,.card-title,.card-active>.card-body:hover::after{
+    display:flex;
+  flex-direction:column;
+    margin:0 0 var(--space)   0;
+  font-family:'Helvetica Neue',Arial,sans-serif;
+  color:var( --brand-color );
+  transition:opacity .2s ease-in-out,transform .2s cubic-bezier(.4,0,.2,1)
+}
+@media (width>=600px) and (width<=900px){.card{display:grid;
+grid-template-areas:"header header" "sidebar main";
+  grid-template-columns:repeat(auto-fill,minmax(calc(var(--space)*20),1fr))}}
+.icon::before{content:"\201C";width:calc(100% - var(--space));background-image:url("data:image/png;base64,abc")}

@@ -1,0 +1,18 @@
+export interface IItem{id:number,title:string}
+
+interface IProps{items:IItem[];selected?:number;onSelect:(id:number)=>void;emptyMessage:string}
+
+export const ItemList=({items,selected,onSelect,emptyMessage}:IProps):JSX.Element=>{
+  if(!items.length){return <p className='empty'>{emptyMessage}</p>}
+  return (<ul className="list" data-testid="item-list" aria-label="A list of all of the items that can be selected">
+      {items.map(item=><li key={item.id} className={item.id===selected?"item item--selected":"item"}>
+        <button type="button" data-testid={`select-${item.id}`} onClick={()=>onSelect(item.id)}>Select {item.title} from the list of items right now</button>
+        {item.id===selected&&<span>  selected  </span>}
+        {item.title.length>20?<abbr title={item.title}>{item.title.slice(0,20)}</abbr>:<strong>{item.title}</strong>}
+        <input
+            type="checkbox"
+                checked={item.id===selected} readOnly /> <em>done</em>
+      </li>)}
+    </ul>
+  )
+}

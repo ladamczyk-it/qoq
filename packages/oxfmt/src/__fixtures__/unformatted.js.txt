@@ -1,0 +1,31 @@
+import { readFile,
+  writeFile } from "node:fs/promises"
+import path from "node:path"
+
+export const settings={ "name":"demo",retries:3,nested:{list:[1,2,3,],flag:true}}
+
+export function describeValue(value,fallback="a rather long fallback label used to force wrapping of this signature"){
+    if(value>10&&value<100&&value!==42&&value!==43&&value!==44&&value!==45&&value!==46&&value!==47){return "medium"}
+    else if (value === 0) {return fallback}
+    return value > 1000 ? "an extremely large value indeed, far beyond anything expected" : "small"
+}
+
+export const chain = async (file) => (await readFile(path.join(settings.name,file),"utf8")).split("\n").map(line=>line.trim()).filter(Boolean).join(",")
+
+export const save = (file, content) => writeFile(file, content, { encoding: "utf8", flag: "w", mode: 0o600 })
+
+export const total = [1,2,3].reduce((sum,current)=>
+{
+  return sum+current
+},0)
+;[4, 5].forEach(item => console.warn(`item ${item}`))
+
+export class Counter{
+  count=0
+  static create(){return new Counter()}
+
+  increment  ( ) { this.count+=1; return this }
+}
+export const sql = `
+   keep   this   template
+`

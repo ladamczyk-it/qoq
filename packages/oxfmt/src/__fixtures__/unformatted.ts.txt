@@ -1,0 +1,27 @@
+export interface IUser{ id:number; name:string
+  roles:Array<"admin"|"editor"|"viewer"|"owner"|"guest"|"auditor"|"billing"|"support">,
+  greet(greeting:string):string }
+
+export type TResult<TValue,TFailure extends Error=Error> = {ok:true,value:TValue}|{ok:false,error:TFailure}
+
+export enum EColor{RED="red",GREEN="green"}
+
+export class Repository<TItem extends {id:number}>{
+  private readonly items:Map<number,TItem>=new Map()
+  public constructor(private readonly label:string,initial:TItem[]=[]){ initial.forEach(item=>this.add(item)) }
+
+  public add(item:TItem):this{this.items.set(item.id,item);return this}
+
+  public describe():string{ return `${this.label} holds ${this.items.size} items, which is a long enough sentence to wrap` }
+}
+
+export const pick=<TObject extends object,TKey extends keyof TObject>(source:TObject,key:TKey):TObject[TKey]=>source[key]
+
+export function toResult(input:unknown):TResult<string>{
+  switch(typeof input){
+  case "string": return {ok:true,value:input}
+  case "number": return {ok:true,value:input.toString()}
+  default:
+    return {ok:false,error:new Error(`unsupported input of type ${typeof input} given to toResult`)}
+  }
+}
