@@ -200,11 +200,12 @@ this brief goes to `agy` first, as role `explore` in session `explore`
 ([agy.md](agy.md)). The `Explore` subagent stays the fallback. Close the
 session once the findings are in hand, before the architect starts.
 
-Its return is a **context pack**, and a `use` verdict means the validator found
-every excerpt verbatim in its file at its range. So read the pack and **open
-no file it names**, not even for the lines between its excerpts: the architect
-audits, and it reads what it needs. The pack goes to the architect as
-`Explore`'s findings, verbatim.
+Its return is a **context pack**, and on a `use` verdict every excerpt in it was
+read from disk by the validator. So read the pack and **open no file it names**,
+not even for the lines between its excerpts: the architect audits, and it reads
+what it needs. The exception is a path under `unverified:`, which `agy` located
+but never pinned to a line: read that one yourself. The pack goes to the
+architect as `Explore`'s findings, verbatim.
 
 ### Render the mockup at the judged widths
 

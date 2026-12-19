@@ -6,7 +6,8 @@
 //   node <skill>/scripts/agy-acp.mjs --session <s> send --stdin < <payload> \
 //     | node <skill>/scripts/agy-validate.mjs \
 //         --role sheriff|review-spec|review-standards|architect|explore [--mode <mode>] [--followup]
-//         [--cwd <repo>]   (explore: where its excerpts are checked)
+//         [--cwd <repo>]   (explore: where its excerpts are read from)
+//         [--keep <file>]  (explore: holds the good items across the follow-up)
 //
 // `--followup` marks the answer to agy.md's one follow-up (or a resumed
 // question or permission): whatever would earn another one is a fallback, so
@@ -25,15 +26,16 @@
 // agent's **What you return** block — no YAML parser, since skill scripts
 // import nothing. The architect returns prose: its four sections in order, with
 // no file links, since what it cites lands in ticket Context. Explore returns a
-// context pack (agy.md), and every excerpt in it must be in its file at its
-// range: a pack that passes is read as true, which is what lets the main thread
-// skip re-reading what it quotes.
+// context pack (agy.md) of paths, ranges and anchor lines: this script finds
+// each anchor and copies the excerpt off disk, so agy never has to quote and
+// what the main thread reads is the file itself. The one follow-up asks only for
+// the items that failed; any still failing are listed as `unverified:`.
 // agy-validate.node-test.mjs fails when an agent file's block and these tables
 // drift apart.
 // ponytail: no real YAML parse; vendor a parser if evals show a malformed return passing.
 
-import { readFileSync, realpathSync } from 'node:fs';
-import { isAbsolute, join, normalize } from 'node:path';
+import { readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TOP = {
@@ -283,85 +285,181 @@ export const checkProse = (text, roleName) => {
   return null;
 };
 
-// The `located` items, each `{ path, range, excerpt }`; `excerpt: |` takes the
-// lines indented under it.
-const packItems = (body) =>
-  findingItems(body.replaceAll(/^([ \t]*)- path:/gm, '$1- id:')).map((item) => {
-    const lines = item.replace(/^- id:/, 'path:').split('\n');
-    const at = lines.findIndex((line) => /^\s*excerpt:/.test(line));
-    let excerpt = at === -1 ? undefined : unquote(lines[at].replace(/^\s*excerpt:/, ''));
-    if (excerpt === '|' || excerpt === '|-') {
-      const indent = lines[at].search(/\S/);
-      const block = [];
-      for (const line of lines.slice(at + 1)) {
-        if (line.trim() && line.search(/\S/) <= indent) {
-          break;
-        }
-        block.push(line);
-      }
-      excerpt = block.join('\n');
-    }
-    const head = lines.join('\n');
-    return { path: unquote(scalar(head, 'path')), range: unquote(scalar(head, 'range')), excerpt };
-  });
-
 const trimmed = (text) =>
   text
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
 
-// Every non-blank excerpt line, in order, inside the cited range of the file.
-const checkExcerpt = ({ path, range, excerpt }, cwd) => {
-  if (!path || !range || excerpt === undefined) {
-    return `${path || 'an item'} is missing path, range or excerpt`;
+// `key: value`, or the lines indented under `key: |`.
+const blockScalar = (lines, key) => {
+  const at = lines.findIndex((line) => new RegExp(`^\\s*${key}:`).test(line));
+  if (at === -1) {
+    return undefined;
   }
-  if (isAbsolute(path) || normalize(path).startsWith('..')) {
-    return `${path} is not repo-relative`;
+  const value = lines[at].slice(lines[at].indexOf(':') + 1).trim();
+  if (!/^\|[-+]?$/.test(value)) {
+    return value;
   }
-  const [start, end = start] = range.split('-').map(Number);
-  let file;
-  try {
-    file = readFileSync(join(cwd, path), 'utf8').split('\n');
-  } catch {
-    return `${path} doesn't exist`;
-  }
-  if (!(start >= 1 && end >= start && end <= file.length)) {
-    return `${path}:${range} is outside the file`;
-  }
-  const want = trimmed(excerpt);
-  const have = trimmed(file.slice(start - 1, end).join('\n'));
-  let next = 0;
-  for (const line of have) {
-    if (line === want[next]) {
-      next += 1;
+  const indent = lines[at].search(/\S/);
+  const block = [];
+  for (const line of lines.slice(at + 1)) {
+    if (line.trim() && line.search(/\S/) <= indent) {
+      break;
     }
+    block.push(line);
   }
-  return want.length > 0 && next === want.length
-    ? null
-    : `${path}:${range} doesn't contain its excerpt verbatim`;
+  return block.join('\n');
 };
 
-/** @returns {string | null} what is wrong with explore's pack, or null when it holds */
-export const checkPack = (yaml, cwd) => {
+const packItems = (body) =>
+  findingItems(body.replaceAll(/^([ \t]*)- path:/gm, '$1- id:')).map((item) => {
+    const lines = item.replace(/^- id:/, 'path:').split('\n');
+    const head = lines.join('\n');
+    return {
+      path: unquote(scalar(head, 'path')),
+      range: unquote(scalar(head, 'range')),
+      why: scalar(head, 'why'),
+      anchor: trimmed(blockScalar(lines, 'anchor') ?? '')[0],
+    };
+  });
+
+// The file's lines, only when the path stays inside the repo after symlinks:
+// what is read here is printed into the pack.
+const repoFile = (cwd, path) => {
+  if (!path || isAbsolute(path)) {
+    return null;
+  }
+  try {
+    const file = realpathSync(join(cwd, path));
+    const inside = relative(realpathSync(cwd), file);
+    return inside === '..' || inside.startsWith(`..${sep}`)
+      ? null
+      : readFileSync(file, 'utf8').replace(/\n$/, '').split('\n');
+  } catch {
+    return null;
+  }
+};
+
+// The anchor as written, or without the quotes YAML put round it.
+const spellings = (anchor) => {
+  const bare = unquote(anchor);
+  return new Set([anchor, bare, bare.replaceAll("''", "'"), bare.replaceAll(/\\(["\\])/g, '$1')]);
+};
+
+// An item with its range moved to where the anchor is, nearest the stated start,
+// and the excerpt read from disk; or what is wrong with it.
+const slice = (item, cwd) => {
+  const { path, range, why, anchor } = item;
+  if (!path || !range || !why || !anchor) {
+    return { wrong: `${path || 'an item'} is missing path, range, why or anchor` };
+  }
+  const file = repoFile(cwd, path);
+  if (!file) {
+    return { wrong: `${path} isn't a file in the repo` };
+  }
+  const [start, end = start] = range.split('-').map(Number);
+  if (!(start >= 1 && end >= start)) {
+    return { wrong: `${path}:${range} isn't a line range` };
+  }
+  const wanted = spellings(anchor);
+  const [found] = file
+    .flatMap((line, index) => (wanted.has(line.trim()) ? [index + 1] : []))
+    .toSorted((a, b) => Math.abs(a - start) - Math.abs(b - start));
+  if (!found) {
+    return { wrong: `${path}:${range} has an anchor that isn't a line of the file` };
+  }
+  const last = Math.min(found + end - start, file.length);
+  return { path, range: `${found}-${last}`, why, excerpt: file.slice(found - 1, last) };
+};
+
+const printPack = ({ located, conventions, tests }, unverified) =>
+  [
+    'located:',
+    ...located.flatMap((item) => [
+      `  - path: ${item.path}`,
+      `    range: ${item.range}`,
+      `    why: ${item.why}`,
+      '    excerpt: |',
+      ...item.excerpt.map((line) => `      ${line}`),
+    ]),
+    ...(unverified.length > 0 ? ['unverified:', ...unverified.map((path) => `  - ${path}`)] : []),
+    `conventions: ${conventions}`,
+    `tests: ${tests}`,
+  ].join('\n');
+
+/**
+ * explore's pack, sliced from disk. `kept` is what an earlier reply already got
+ * right, so this one need only hold the items that failed.
+ * @returns {{ wrong: string } | { pack: object, bad: object[] }}
+ */
+export const readPack = (yaml, cwd, kept) => {
   if (LINKED_LOCATION.test(yaml)) {
-    return 'a location is a link, not a repo-relative path';
+    return { wrong: 'a location is a link, not a repo-relative path' };
   }
   const top = topLevel(yaml);
-  const missing = ['located', 'conventions', 'tests'].filter((key) => !top.has(key));
+  const missing = (kept ? ['located'] : ['located', 'conventions', 'tests']).filter(
+    (key) => !top.has(key)
+  );
   if (missing.length > 0) {
-    return `missing ${missing.join(', ')}`;
+    return { wrong: `missing ${missing.join(', ')}` };
   }
   if (!cwd) {
-    return 'no --cwd to check the excerpts against';
+    return { wrong: 'no --cwd to read the excerpts from' };
   }
-  for (const item of packItems(top.get('located'))) {
-    const wrong = checkExcerpt(item, cwd);
-    if (wrong) {
-      return wrong;
+  const items = packItems(top.get('located')).map((item) => ({ item, ...slice(item, cwd) }));
+  const located = [...(kept?.located ?? [])];
+  const isNew = (item) =>
+    !located.some((old) => old.path === item.path && old.range === item.range);
+  // What this reply adds: a kept item repeated back answers nothing.
+  const added = items.filter((item) => item.wrong || isNew(item));
+  located.push(...added.filter((item) => !item.wrong));
+  const bad = [
+    // Asked for again and left out: still unverified.
+    ...(kept?.bad ?? []).filter((old) => !added.some(({ item }) => item.path === old.path)),
+    ...items.filter((item) => item.wrong).map(({ item, wrong }) => ({ path: item.path, wrong })),
+  ];
+  const block = (key) => kept?.[key] ?? top.get(key);
+  return { pack: { located, conventions: block('conventions'), tests: block('tests') }, bad };
+};
+
+const readKept = (keep) => {
+  try {
+    return JSON.parse(readFileSync(keep, 'utf8'));
+  } catch {
+    return undefined;
+  }
+};
+
+const classifyPack = (yaml, envelope, { cwd, followup, keep }, retry) => {
+  const kept = followup && keep ? readKept(keep) : undefined;
+  if (keep) {
+    rmSync(keep, { force: true });
+  }
+  // With items already kept, a reply that can't be read loses only the ones asked for.
+  let read =
+    yaml === null
+      ? { wrong: 'no ```yaml block at the end of the return' }
+      : readPack(yaml, cwd, kept);
+  if (read.wrong && kept?.located.length > 0) {
+    read = { pack: kept, bad: kept.bad };
+  }
+  const { wrong, pack, bad } = read;
+  if (wrong) {
+    return retry('MALFORMED', wrong);
+  }
+  const why = bad.map((item) => item.wrong).join('; ');
+  if (bad.length > 0 && (!followup || pack.located.length === 0)) {
+    if (!followup && keep) {
+      writeFileSync(keep, JSON.stringify({ ...pack, bad }));
     }
+    return retry('MALFORMED', why);
   }
-  return null;
+  const unverified = [...new Set(bad.map((item) => item.path))].filter((path) =>
+    repoFile(cwd, path)
+  );
+  const reason = bad.length > 0 ? `the pack validates, but for: ${why}` : 'the pack validates';
+  return out('use', 'OK', reason, envelope, printPack(pack, unverified));
 };
 
 // The two slips agy makes that a YAML parser refuses and a line reader doesn't:
@@ -443,7 +541,8 @@ const out = (verdict, code, reason, envelope = {}, body = '') =>
     body,
   ].join('\n');
 
-const classifyDone = (envelope, { role, mode, followup, cwd }, retry) => {
+const classifyDone = (envelope, options, retry) => {
+  const { role, mode, followup } = options;
   if (ROLES[role].sections) {
     const wrong = checkProse(envelope.rawResponse, role);
     return wrong
@@ -451,14 +550,11 @@ const classifyDone = (envelope, { role, mode, followup, cwd }, retry) => {
       : out('use', 'OK', 'the return validates', envelope, envelope.rawResponse.trim());
   }
   const yaml = lastYamlBlock(envelope.rawResponse);
+  if (ROLES[role].pack) {
+    return classifyPack(yaml, envelope, options, retry);
+  }
   if (yaml === null) {
     return retry('MALFORMED', 'no ```yaml block at the end of the return');
-  }
-  if (ROLES[role].pack) {
-    const wrong = checkPack(yaml, cwd);
-    return wrong
-      ? retry('MALFORMED', wrong)
-      : out('use', 'OK', 'the pack validates', envelope, yaml);
   }
   const problem = checkYaml(yaml, role, mode);
   if (problem) {
@@ -513,7 +609,7 @@ const parse = (stdout) => {
 };
 
 /** One envelope (the bridge's whole stdout) → the next step, per agy.md's table. */
-export const classify = (stdout, { role, mode, followup = false, cwd }) => {
+export const classify = (stdout, { role, mode, followup = false, cwd, keep }) => {
   const envelope = parse(stdout);
   if (!envelope) {
     return out('downgrade', 'BRIDGE_FAILURE', 'the bridge printed no JSON envelope');
@@ -525,7 +621,7 @@ export const classify = (stdout, { role, mode, followup = false, cwd }) => {
       : out('followup', code, reason, envelope);
 
   const verdict = {
-    done: () => classifyDone(envelope, { role, mode, followup, cwd }, retry),
+    done: () => classifyDone(envelope, { role, mode, followup, cwd, keep }, retry),
     needs_permission: () => classifyPermission(envelope, followup),
     cancelled: () => out('fallback', 'CANCELLED', envelope.cancelReason ?? 'cancelled', envelope),
     error: () => classifyError(envelope, retry),
@@ -562,7 +658,7 @@ if (
       // nothing piped: the bridge never ran
     }
     process.stdout.write(
-      `${classify(stdin, { role, mode: flag('mode'), followup: args.includes('--followup'), cwd: flag('cwd') })}\n`
+      `${classify(stdin, { role, mode: flag('mode'), followup: args.includes('--followup'), cwd: flag('cwd'), keep: flag('keep') })}\n`
     );
   }
 }
