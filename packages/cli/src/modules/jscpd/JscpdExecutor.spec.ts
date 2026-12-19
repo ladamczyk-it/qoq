@@ -240,7 +240,7 @@ describe('JscpdExecutor', () => {
       const outcome = await executor.runTool(baseOptions);
 
       expect(stderrWrite).toHaveBeenCalledWith(
-        expect.stringContaining('jscpd: Error: path does not exist: src')
+        expect.stringContaining('Error: Error: path does not exist: src')
       );
       expect(outcome).toMatchObject({
         status: 'crashed',
@@ -249,7 +249,7 @@ describe('JscpdExecutor', () => {
       expect(exit).not.toHaveBeenCalled();
     });
 
-    it('should print why when there is no jscpd binary for this platform', async () => {
+    it('should print a failure once', async () => {
       runJscpd.mockImplementation(() => {
         throw Object.assign(new Error('no prebuilt binary for this platform'), {
           code: 'JSCPD_NO_BINARY',
@@ -259,13 +259,16 @@ describe('JscpdExecutor', () => {
 
       const outcome = await executor.runTool(baseOptions);
 
-      expect(stderrWrite).toHaveBeenCalledWith(
-        expect.stringContaining('jscpd: no prebuilt binary for this platform')
-      );
+      const printed = stderrWrite.mock.calls
+        .map(([chunk]) => String(chunk))
+        .filter((text) => text.includes('no prebuilt binary for this platform'));
+
+      expect(printed).toHaveLength(1);
       expect(outcome).toMatchObject({
         status: 'crashed',
         reason: 'Error: no prebuilt binary for this platform',
       });
+      expect(existsSync(getOutputDir(getArgs()))).toBe(false);
       expect(exit).not.toHaveBeenCalled();
     });
 

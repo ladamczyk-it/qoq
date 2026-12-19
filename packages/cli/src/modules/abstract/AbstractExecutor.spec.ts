@@ -267,18 +267,6 @@ describe('AbstractExecutor', () => {
       expect(exitMock).not.toHaveBeenCalled();
     });
 
-    it('reports an unknown throw as a crash', async () => {
-      const stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-      const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
-      const outcome = await exec(() => {
-        throw new Error('boom');
-      }).runTool(baseOptions);
-
-      expect(stderrMock).toHaveBeenCalledWith('Unknown error!\n');
-      expect(outcome).toMatchObject({ status: 'crashed', reason: 'Error: boom' });
-      expect(exitMock).not.toHaveBeenCalled();
-    });
-
     it('carries the reported metric for one run only', async () => {
       let report = true;
       const executor = exec((self) => {
@@ -336,7 +324,7 @@ describe('AbstractExecutor', () => {
         throw new ExecutorCrashError('mine');
       }).runTool(baseOptions);
 
-      expect(stderrMock).not.toHaveBeenCalledWith('Unknown error!\n');
+      expect(stderrMock).not.toHaveBeenCalled();
       expect(outcome.reason).toBe('mine');
     });
   });
@@ -350,5 +338,56 @@ describe('AbstractExecutor', () => {
         JSON.stringify({ ok: true })
       );
     });
+  });
+});
+
+describe('AbstractExecutor crash reporting', () => {
+  const exec = (onExecute: () => EExitCode) =>
+    new TestExecutor(dummyModulesConfig, () => 'context', true, true, onExecute);
+
+  beforeEach(() => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('should print the reason of an unexpected crash', async () => {
+    const stderrMock = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+    const outcome = await exec(() => {
+      throw new TypeError('bad config');
+    }).runTool(baseOptions);
+
+    expect(stderrMock).toHaveBeenCalledWith('TypeError: bad config\n');
+    expect(stderrMock).not.toHaveBeenCalledWith(expect.stringContaining('Unknown error!'));
+    expect(outcome).toMatchObject({ status: 'crashed', reason: 'TypeError: bad config' });
+    expect(exitMock).not.toHaveBeenCalled();
+  });
+
+  it('should describe a thrown undefined', async () => {
+    const outcome = await exec(() => {
+      // @todo the spec throws a non-Error on purpose, to cover what runTool does with one
+      // eslint-disable-next-line @typescript-eslint/only-throw-error
+      throw undefined;
+    }).runTool(baseOptions);
+
+    expect(outcome).toMatchObject({ status: 'crashed', reason: 'undefined' });
+  });
+
+  it('should describe a thrown circular object', async () => {
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+
+    const outcome = await exec(() => {
+      // @todo the spec throws a non-Error on purpose, to cover what runTool does with one
+      // eslint-disable-next-line @typescript-eslint/only-throw-error
+      throw circular;
+    }).runTool(baseOptions);
+
+    expect(outcome.status).toBe('crashed');
+    expect(outcome.reason).not.toBe('');
   });
 });

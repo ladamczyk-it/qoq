@@ -102,9 +102,11 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
         return outcome('crashed', { reason: error.message });
       }
 
-      process.stderr.write('Unknown error!\n');
+      const reason = describeValue(error);
 
-      return outcome('crashed', { reason: describeValue(error) });
+      process.stderr.write(`${reason}\n`);
+
+      return outcome('crashed', { reason });
     } finally {
       this.reporter = undefined;
 
@@ -197,5 +199,15 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
 // An error and its `cause` are both `unknown`, so neither can be interpolated
 // directly — a plain object would render as "[object Object]", which is the
 // uninformative output handlePrepareError's reporting exists to replace.
-const describeValue = (value: unknown): string =>
-  value instanceof Error ? `${value.name}: ${value.message}` : JSON.stringify(value);
+const describeValue = (value: unknown): string => {
+  if (value instanceof Error) {
+    return `${value.name}: ${value.message}`;
+  }
+
+  try {
+    // JSON.stringify gives undefined for undefined and throws on a circular value
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+};

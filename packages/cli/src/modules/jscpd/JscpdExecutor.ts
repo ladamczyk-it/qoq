@@ -123,12 +123,6 @@ export class JscpdExecutor extends AbstractApiExecutor {
       }
 
       return Promise.resolve(exceeded ? EExitCode.ERROR : EExitCode.OK);
-    } catch (e) {
-      // AbstractExecutor#run reports any throw as a bare "Unknown error!", so the
-      // reason (no binary for this platform, a bad path) is printed here first.
-      process.stderr.write(c.red(`jscpd: ${(e as Error).message}\n`));
-
-      throw e;
     } finally {
       rmSync(reportDir, { recursive: true, force: true });
     }
