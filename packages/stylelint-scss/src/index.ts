@@ -2,7 +2,7 @@ import { baseConfig as baseCssConfig, StylelintConfig } from '@ladamczyk/qoq-sty
 
 export const baseConfig: StylelintConfig = {
   ...baseCssConfig,
-  extends: ['stylelint-config-standard-scss', 'stylelint-config-clean-order', 'stylelint-prettier'],
+  extends: ['stylelint-config-standard-scss', 'stylelint-config-clean-order'],
   overrides: [
     {
       files: ['*.scss', '**/*.scss'],

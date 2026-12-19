@@ -23,7 +23,6 @@ export default baseConfig;
 | ------------------------------------------- | ----------------------------------------------------- |
 | `stylelint-config-standard`                 | Standard CSS rules                                    |
 | `stylelint-config-clean-order`              | Property declaration ordering                         |
-| `stylelint-prettier`                        | Prettier as a Stylelint rule                          |
 | `stylelint-file-max-lines`                  | Max 600 lines per file                                |
 | `stylelint-high-performance-animation`      | Warns on low-performance animation properties         |
 | `stylelint-no-unsupported-browser-features` | Warns on unsupported CSS features (severity: warning) |

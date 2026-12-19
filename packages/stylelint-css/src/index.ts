@@ -1,5 +1,6 @@
 import type { Config } from 'stylelint';
 
+// @todo the empty interface re-exports stylelint's Config under this package's own name
 // eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-object-type
 export interface StylelintConfig extends Config {}
 
@@ -19,7 +20,7 @@ export const bemRule = {
 };
 
 export const baseConfig: StylelintConfig = {
-  extends: ['stylelint-config-standard', 'stylelint-config-clean-order', 'stylelint-prettier'],
+  extends: ['stylelint-config-standard', 'stylelint-config-clean-order'],
   plugins: [
     'stylelint-file-max-lines',
     'stylelint-high-performance-animation',
