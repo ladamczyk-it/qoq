@@ -51,6 +51,7 @@ export const createInkReporter = async ({
   const [react, ink] = await Promise.all([import('react'), import('ink')]);
   let state = createAccordionState(tools, names);
   let isMounted = true;
+  let isLastView = false;
 
   const Accordion = () => {
     ink.useInput((input, key) => {
@@ -60,7 +61,7 @@ export const createInkReporter = async ({
       }
       dispatch({ type: 'key', input, key });
     });
-    return createAccordionElement(react, ink, fitToHeight(state, stdout.rows));
+    return isLastView ? null : createAccordionElement(react, ink, fitToHeight(state, stdout.rows));
   };
   const instance = ink.render(react.createElement(Accordion), {
     stdout,
@@ -89,7 +90,20 @@ export const createInkReporter = async ({
     onToolOutput: (tool, _stream, chunk) => dispatch({ type: 'output', tool, chunk }),
     onToolFinish: (tool, outcome) => dispatch({ type: 'finish', tool, outcome }),
     finish: (summary, wallMs) => {
+      // The last view is scrollable, so it opens every row in full. Ink would redraw a frame taller
+      // than the window once more while unmounting and copy its top into the scrollback, so Ink
+      // draws nothing here and the view is written once, after the unmount.
+      const lastView = ink.renderToString(
+        createAccordionElement(react, ink, {
+          ...state,
+          expanded: state.rows.map(({ tool }) => tool),
+        }),
+        { columns: stdout.columns }
+      );
+      isLastView = true;
+      instance.rerender(react.createElement(Accordion));
       unmount();
+      stdout.write(`${lastView}\n`);
       const sumMs = summary.entries.reduce((sum, { outcome }) => sum + outcome.durationMs, 0);
       const excerpts = Object.fromEntries(
         state.rows.map(({ name, tail }) => [name, tail.slice(-EXCERPT_LINES)])

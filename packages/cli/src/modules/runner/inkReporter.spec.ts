@@ -69,6 +69,7 @@ const mount = async ({
     stdin,
     onAbort,
     writes,
+    stdoutRows: () => stdout.rows,
     frame: () =>
       (writes.findLast(({ text }) => text.trim() !== '')?.text ?? '')
         .split('\n')
@@ -281,5 +282,103 @@ describe('createInkReporter', () => {
     const summary = writes.find(({ text }) => text.startsWith('💥 Knip —'))?.text;
     expect(summary).toContain('    line 6\n');
     expect(summary).toContain('    line 15\n');
+  });
+});
+
+describe('createInkReporter last view', () => {
+  beforeAll(() => {
+    vi.stubEnv('CI', 'false');
+    vi.stubEnv('CONTINUOUS_INTEGRATION', 'false');
+  });
+
+  afterEach(() => {
+    unmountReporter?.();
+    unmountReporter = undefined;
+  });
+
+  afterAll(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const summaryOf = (entries: { name: string; outcome: IToolOutcome }[]) => ({
+    entries,
+    selfcheckWarnings: { lines: [], hasRemovedEntries: false },
+  });
+
+  it('should open every row in the last view', async () => {
+    const { reporter, writes, frame } = await mount({ tools: ['prettier', 'knip', 'eslint'] });
+    reporter.onToolOutput('prettier', 'stdout', 'p1\n');
+    reporter.onToolFinish('prettier', done);
+    reporter.onToolOutput('knip', 'stdout', 'k1\n');
+    reporter.onToolFinish('knip', done);
+    reporter.onToolFinish('eslint', done);
+    await vi.waitFor(() => expect(frame().join('\n')).toContain('✔ ESLint'));
+
+    await reporter.finish(
+      summaryOf([
+        { name: 'Prettier', outcome: done },
+        { name: 'Knip', outcome: done },
+        { name: 'ESLint', outcome: done },
+      ]),
+      3000
+    );
+
+    const summaryAt = writes.findIndex(({ text }) => text.startsWith('✔ Prettier —'));
+    const last = writes
+      .slice(0, summaryAt)
+      .findLast(({ text }) => text.trim() !== '')
+      ?.text.split('\n')
+      .map((line) => line.trimEnd());
+    expect(last?.slice(0, 6)).toStrictEqual([
+      '›[1] ✔ Prettier  done (1.2s)',
+      '    p1',
+      ' [2] ✔ Knip  done (1.2s)',
+      '    k1',
+      ' [3] ✔ ESLint  done (1.2s)',
+      '    no output',
+    ]);
+  });
+
+  it('should not fit the last view into the terminal height', async () => {
+    const { reporter, writes, frame, stdoutRows } = await mount({
+      rows: 24,
+      tools: ['prettier', 'knip', 'eslint'],
+    });
+    for (const tool of ['prettier', 'knip', 'eslint'] as const) {
+      const lines = Array.from({ length: 20 }, (_, index) => `${tool} ${index + 1}`);
+      reporter.onToolOutput(tool, 'stdout', `${lines.join('\n')}\n`);
+      reporter.onToolFinish(tool, findings);
+    }
+    await vi.waitFor(() => expect(frame().join('\n')).toContain('eslint 20'));
+    expect(frame().slice(0, -1).length).toBeLessThanOrEqual(23);
+
+    await reporter.finish(
+      summaryOf([
+        { name: 'Prettier', outcome: findings },
+        { name: 'Knip', outcome: findings },
+        { name: 'ESLint', outcome: findings },
+      ]),
+      3000
+    );
+
+    expect(stdoutRows()).toBe(24);
+    const summaryAt = writes.findIndex(({ text }) => text.startsWith('✖ Prettier —'));
+    const last = writes.slice(0, summaryAt).findLast(({ text }) => text.trim() !== '')?.text;
+    for (const tool of ['prettier', 'knip', 'eslint']) {
+      for (let line = 1; line <= 20; line += 1) {
+        expect(last).toContain(`    ${tool} ${line}\n`);
+      }
+    }
+  });
+
+  it('should leave the rows closed when the run is aborted', async () => {
+    const { reporter, writes, frame } = await mount();
+    reporter.onToolOutput('knip', 'stdout', 'secret\n');
+    reporter.onToolFinish('knip', done);
+    await vi.waitFor(() => expect(frame().join('\n')).toContain('✔ Knip'));
+
+    reporter.unmount();
+
+    expect(writes.map(({ text }) => text).join('')).not.toContain('secret');
   });
 });
