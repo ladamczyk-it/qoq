@@ -60,6 +60,7 @@
     "@types/micromatch": "4.0.10",
     "@types/prompts": "2.4.9",
     "@types/react": "19.3.4",
+    "oxfmt": "0.83.0",
     "rimraf": "6.1.5",
     "rolldown": "1.5.1",
     "typescript": "7.0.2"

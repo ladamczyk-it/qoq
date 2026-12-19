@@ -79,7 +79,7 @@ where:
 
 `--skip-format` skips it for one run. `--json` writes `format-report.json`. The IDE config path is set through `configPaths.format`, which defaults to `/.prettierrc` for Prettier and `/oxfmt.config.ts` for oxfmt. `qoq --init` asks which formatter to use, then installs `@ladamczyk/qoq-prettier` or, for oxfmt, `@ladamczyk/qoq-oxfmt` and `oxfmt`, and writes `.prettierrc` or `oxfmt.config.ts` to match.
 
-Prettier execution respects `.prettierignore`. oxfmt reads its own `ignorePatterns` from `oxfmt.config.ts`.
+Both engines respect `.prettierignore`. oxfmt also reads `ignorePatterns` from `oxfmt.config.ts`.
 
 oxfmt config file:
 

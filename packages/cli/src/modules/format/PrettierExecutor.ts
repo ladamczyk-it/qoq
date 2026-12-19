@@ -8,6 +8,7 @@ import { toPosix } from '../../helpers/paths.ts';
 import { AbstractApiWithProgressExecutor } from '../abstract/AbstractApiWithProgressExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
+import { metricOf } from './metric.ts';
 import { expandPatterns, narrowStaged } from './targets.ts';
 
 import type { Options } from 'prettier';
@@ -250,12 +251,6 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     return targets;
   }
 }
-
-const metricOf = (unformatted: number, errors: number, fix: boolean): string =>
-  [
-    `${unformatted} ${fix ? 'formatted' : 'unformatted'}`,
-    ...(errors > 0 ? [`${errors} unparsable`] : []),
-  ].join(', ');
 
 // Prettier's logger prefixes warn/error lines with a coloured `[warn]`/`[error]`.
 const prefix = (level: 'warn' | 'error'): string =>

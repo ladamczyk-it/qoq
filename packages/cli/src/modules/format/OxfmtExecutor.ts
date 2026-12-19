@@ -10,6 +10,7 @@ import { toPosix } from '../../helpers/paths.ts';
 import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
+import { metricOf } from './metric.ts';
 import { narrowStaged, resolvePaths } from './targets.ts';
 
 const NO_TARGET = 'Expected at least one target file';
@@ -18,12 +19,6 @@ const NO_TARGET = 'Expected at least one target file';
 const DIAGNOSTIC_PATH = /(?:╭─|,-)\[(.+):\d+:\d+\]/g;
 
 const toLines = (stdout: string): string[] => stdout.split('\n').filter(Boolean).map(toPosix);
-
-const metricOf = (unformatted: number, unparsable: number, fix: boolean): string =>
-  [
-    `${unformatted} ${fix ? 'formatted' : 'unformatted'}`,
-    ...(unparsable > 0 ? [`${unparsable} unparsable`] : []),
-  ].join(', ');
 
 export class OxfmtExecutor extends AbstractApiExecutor<string[]> {
   protected getCommandName(): string {

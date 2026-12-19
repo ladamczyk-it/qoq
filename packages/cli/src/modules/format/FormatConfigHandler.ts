@@ -20,10 +20,10 @@ export class FormatConfigHandler extends AbstractConfigHandler {
   async getPrompts(): Promise<void> {
     const {
       formatEngine,
-      prettierSources,
+      formatSources,
     }: {
       formatEngine?: TFormatEngine;
-      prettierSources: string[];
+      formatSources: string[];
     } = await prompts.prompt([
       {
         type: 'select',
@@ -45,7 +45,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
       },
       {
         type: (prev: boolean) => (prev ? 'list' : null),
-        name: 'prettierSources',
+        name: 'formatSources',
         message: 'Provide paths (from project root dir), space " " separated',
         separator: ' ',
       },
@@ -60,7 +60,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
 
     this.modulesConfig.modules.format = {
       engine: formatEngine,
-      sources: prettierSources ? prettierSources.filter((entry) => !!entry) : [srcPath],
+      sources: formatSources ? formatSources.filter((entry) => !!entry) : [srcPath],
     };
 
     // Both read the path of the engine stored above.

@@ -30,7 +30,7 @@ let stderr: MockInstance<typeof process.stderr.write>;
 const configFor = (sources: string[]): IModulesConfig => ({
   ...dummyModulesConfig,
   configPaths: { ...dummyModulesConfig.configPaths, format: '/oxfmt.config.ts' },
-  modules: { format: { engine: 'prettier', sources } },
+  modules: { format: { engine: 'oxfmt', sources } },
 });
 
 const run = (
