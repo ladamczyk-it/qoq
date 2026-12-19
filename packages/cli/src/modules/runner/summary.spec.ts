@@ -161,22 +161,11 @@ describe('formatRunSummary', () => {
     selfcheckWarnings: { lines: ['x'], hasRemovedEntries: false },
   };
 
-  it('should keep the summary unchanged without excerpts', () => {
+  it('should print one row per tool followed by the health check', () => {
     expect(formatRunSummary(mixedRun)).toBe(
       '💥 Knip — crashed: bad (<0.1s)\n' +
         '✔ Prettier — done (<0.1s)\n' +
         '✖ Eslint — 2 errors, 0 warnings (1.2s)\n' +
-        '\nConfig health check found 1 redundant entry:\n  • x\n'
-    );
-  });
-
-  it('should indent the excerpt under each failing row only', () => {
-    expect(
-      formatRunSummary(mixedRun, { Knip: ['at a.ts'], Prettier: ['fine'], Eslint: ['b', 'c'] })
-    ).toBe(
-      '💥 Knip — crashed: bad (<0.1s)\n    at a.ts\n' +
-        '✔ Prettier — done (<0.1s)\n' +
-        '✖ Eslint — 2 errors, 0 warnings (1.2s)\n    b\n    c\n' +
         '\nConfig health check found 1 redundant entry:\n  • x\n'
     );
   });

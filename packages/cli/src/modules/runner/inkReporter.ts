@@ -13,8 +13,6 @@ interface IInkReporterArgs {
   onAbort: () => void;
 }
 
-const EXCERPT_LINES = 10;
-
 // Ink can only redraw lines still on screen, so a taller frame leaves its top in the scrollback.
 const fitToHeight = (state: IAccordionState, height: number | undefined): IAccordionState => {
   if (height === undefined) {
@@ -105,10 +103,7 @@ export const createInkReporter = async ({
       unmount();
       stdout.write(`${lastView}\n`);
       const sumMs = summary.entries.reduce((sum, { outcome }) => sum + outcome.durationMs, 0);
-      const excerpts = Object.fromEntries(
-        state.rows.map(({ name, tail }) => [name, tail.slice(-EXCERPT_LINES)])
-      );
-      stdout.write(formatRunSummary(summary, excerpts));
+      stdout.write(formatRunSummary(summary));
       stdout.write(formatRunFooter(wallMs, sumMs));
       return Promise.resolve();
     },

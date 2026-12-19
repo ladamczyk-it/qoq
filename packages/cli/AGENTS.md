@@ -41,7 +41,7 @@ A check run shows one row per tool when stdin and stdout are both TTYs and the r
 - `Enter` or `Space` opens the focused row. `1`–`9` toggle the row with that number; a row past 9 has no number, so reach it with the arrows.
 - A row with findings or a crash opens by itself when its tool finishes; close it and it stays closed. `a` opens every such row again and keeps the rows already open.
 - An open row shows the tool's last 20 lines, fewer when the terminal is short. A tool that printed nothing shows `no output yet` while it is pending or running and `no output` once it has finished.
-- When every tool has settled, every row opens in full (up to 20 lines each, even taller than the terminal; rows you closed open too), then the view closes by itself and prints the run summary, the last 10 lines of each failing tool, the footer and the `qoq logs <tool>` hint.
+- When every tool has settled, every row opens in full (up to 20 lines each, even taller than the terminal; rows you closed open too), then the view closes by itself and prints the run summary, the footer and the `qoq logs <tool>` hint.
 - `Ctrl+C` aborts: exit `130`, no summary, and the previous run's logs are kept.
 - When the logs can't be written (a read-only or full disk), the run goes on without them: the summary prints, the exit code stays the tools' own, the `qoq logs <tool>` hint is left out, and `Could not save the run logs: <message>` goes to stderr after the summary. `--json` and `--silent` print nothing about it.
 - `qoq logs <tool>` for a tool that printed nothing in the last run prints its row from the list and `<Name> printed nothing in the last run.`; a tool the last run doesn't list, or no last run, is still `No log for …` with exit `1`.

@@ -158,15 +158,14 @@ describe('createInkReporter', () => {
     );
   });
 
-  it('should print the last 10 lines of each failing tool', async () => {
-    const { reporter, writes } = await mount();
+  const crashedKnipRun = async () => {
+    const mounted = await mount();
     const lines = Array.from({ length: 15 }, (_, index) => `line ${index + 1}`);
-    reporter.onToolOutput('knip', 'stderr', `${lines.join('\n')}\n`);
-    reporter.onToolFinish('knip', crashed);
-    reporter.onToolOutput('prettier', 'stdout', 'all formatted\n');
-    reporter.onToolFinish('prettier', done);
-
-    await reporter.finish(
+    mounted.reporter.onToolOutput('knip', 'stderr', `${lines.join('\n')}\n`);
+    mounted.reporter.onToolFinish('knip', crashed);
+    mounted.reporter.onToolOutput('prettier', 'stdout', 'all formatted\n');
+    mounted.reporter.onToolFinish('prettier', done);
+    await mounted.reporter.finish(
       {
         entries: [
           { name: 'Knip', outcome: crashed },
@@ -176,13 +175,28 @@ describe('createInkReporter', () => {
       },
       3000
     );
+    return { ...mounted, lines };
+  };
 
-    const summary = writes.find(({ text }) => text.startsWith('💥 Knip —'))?.text;
-    expect(summary).toBe(
-      '💥 Knip — crashed: bad (2.8s)\n' +
-        '    line 6\n    line 7\n    line 8\n    line 9\n    line 10\n' +
-        '    line 11\n    line 12\n    line 13\n    line 14\n    line 15\n' +
-        '✔ Prettier — done (1.2s)\n'
+  it("should print a failing tool's output once", async () => {
+    const { writes, lines } = await crashedKnipRun();
+
+    const summaryAt = writes.findIndex(({ text }) => text.startsWith('💥 Knip —'));
+    const lastViewAt = writes.slice(0, summaryAt).findLastIndex(({ text }) => text.trim() !== '');
+    const printed = writes
+      .slice(lastViewAt)
+      .flatMap(({ text }) => text.split('\n'))
+      .map((line) => line.trim());
+    for (const line of lines) {
+      expect(printed.filter((printedLine) => printedLine === line)).toHaveLength(1);
+    }
+  });
+
+  it('should print the summary without excerpts', async () => {
+    const { writes } = await crashedKnipRun();
+
+    expect(writes.find(({ text }) => text.startsWith('💥 Knip —'))?.text).toBe(
+      '💥 Knip — crashed: bad (2.8s)\n✔ Prettier — done (1.2s)\n'
     );
   });
 
@@ -261,27 +275,6 @@ describe('createInkReporter', () => {
     await vi.waitFor(() => expect(frame().join('\n')).toContain('k20'));
     expect(frame().filter((line) => line.startsWith('    p'))).toHaveLength(2);
     expect(frame().filter((line) => line.startsWith('    k'))).toHaveLength(8);
-  });
-
-  it('should cut the excerpts from the full tail', async () => {
-    const { reporter, writes, frame } = await mount({ rows: 6 });
-    const lines = Array.from({ length: 15 }, (_, index) => `line ${index + 1}`);
-    reporter.onToolOutput('knip', 'stderr', `${lines.join('\n')}\n`);
-    reporter.onToolFinish('knip', crashed);
-    await vi.waitFor(() => expect(frame().join('\n')).toContain('line 15'));
-    expect(frame().join('\n')).not.toContain('line 6\n');
-
-    await reporter.finish(
-      {
-        entries: [{ name: 'Knip', outcome: crashed }],
-        selfcheckWarnings: { lines: [], hasRemovedEntries: false },
-      },
-      3000
-    );
-
-    const summary = writes.find(({ text }) => text.startsWith('💥 Knip —'))?.text;
-    expect(summary).toContain('    line 6\n');
-    expect(summary).toContain('    line 15\n');
   });
 });
 

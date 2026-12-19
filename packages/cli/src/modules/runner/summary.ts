@@ -57,20 +57,8 @@ const formatSelfcheckBlock = (warnings: ISelfcheckWarnings): string => {
   return `${formatSelfcheckHeader(warnings)}${indentedLines}`;
 };
 
-const formatExcerpt = ({ status }: IToolOutcome, lines: string[] = []): string =>
-  status === 'findings' || status === 'crashed'
-    ? lines.map((line) => `    ${line}\n`).join('')
-    : '';
-
-export const formatRunSummary = (
-  summary: IRunSummary,
-  excerpts: Partial<Record<string, string[]>> = {}
-): string => {
-  const rows = summary.entries
-    .map(
-      (entry) => `${formatSummaryRow(entry)}\n${formatExcerpt(entry.outcome, excerpts[entry.name])}`
-    )
-    .join('');
+export const formatRunSummary = (summary: IRunSummary): string => {
+  const rows = summary.entries.map((entry) => `${formatSummaryRow(entry)}\n`).join('');
   return `${rows}${formatSelfcheckBlock(summary.selfcheckWarnings)}`;
 };
 
