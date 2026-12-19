@@ -15,6 +15,7 @@ import { readLastRun, readToolLog } from './modules/runner/logStore.ts';
 import { TOOL_NAMES } from './modules/runner/toolRegistry.ts';
 import { IExecuteOptions, IExecuteStagedOptions, TConcurrencyOption } from './modules/types.ts';
 
+import type { ILastRunLogEntry } from './modules/runner/logStore.ts';
 import type { Command } from 'cac';
 
 export const cli = cac('qoq');
@@ -222,9 +223,7 @@ cli
     process.stdout.write(`${JSON.stringify(await loadUserConfig())}\n`);
   });
 
-const formatLogRow = (
-  entry: NonNullable<ReturnType<typeof readLastRun>>['tools'][number]
-): string => {
+const formatLogRow = (entry: ILastRunLogEntry): string => {
   const detail = [entry.status, entry.metric ?? entry.reason].filter(Boolean).join(' ');
 
   return `${entry.displayName} — ${detail} (${formatExecutionTime(entry.durationMs)})\n`;
