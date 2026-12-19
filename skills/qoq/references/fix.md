@@ -1,6 +1,6 @@
 # `qoq fix` — the check/fix loop
 
-Tool findings only: Prettier, ESLint, Knip, JSCPD, and whatever else the project
+Tool findings only: Prettier or oxfmt, ESLint, Knip, JSCPD, and whatever else the project
 has enabled. Judgement calls are `refactor`'s. This is the command every other
 one leans on, and it's the only one that invokes no other command.
 

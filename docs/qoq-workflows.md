@@ -760,7 +760,7 @@ flowchart TD
     CCOLD --> CMOVE["move into place"]
     CMOVE --> CMORE{"files<br/>left?"}
     CMORE -->|"yes"| CFILE
-    CMORE -->|"no"| CGATE["**qoq fix**, scoped to the files<br/>changed — *markdown is Prettier's<br/>business; reflowed paragraphs and<br/>re-aligned tables come back unformatted*"]
+    CMORE -->|"no"| CGATE["**qoq fix**, scoped to the files<br/>changed — *markdown is the formatter's<br/>business; reflowed paragraphs and<br/>re-aligned tables come back unformatted*"]
 
     CGATE --> CDONE(["**done** — one table:<br/>file · before · after · saved,<br/>from the script's own word counts.<br/>plus every skip, and every dropped<br/>literal judged redundant"])
 

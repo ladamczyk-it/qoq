@@ -31,7 +31,7 @@ The same CLI is the gate behind the `qoq` Claude Code skill, a guarded delivery 
 
 **Default checks** run on every command and need no configuration. Each can be skipped for a single run with its `--skip-*` flag:
 
-- **Formatting** with Prettier (`--skip-format`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **ESLint** linting (`--skip-eslint`).
+- **Formatting** with Prettier or oxfmt (`--skip-format`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **ESLint** linting (`--skip-eslint`).
 
 **Periodic tools** are opt-in and advisory. They run on full runs at most once every `periodic.every` days (default 14), set through `periodic.tools`:
 
@@ -110,13 +110,13 @@ But if no config file found, it will ask to create one every time You'll run che
 
 ## Formatter
 
-The `format` check needs `format: { engine: 'prettier' }` in `qoq.config.js`. See [formatter docs](./docs/CONFIG.md#prettier).
+The `format` check needs `format: { engine: 'prettier' }` or `format: { engine: 'oxfmt' }` in `qoq.config.js`. See [formatter docs](./docs/CONFIG.md#prettier).
 
 ## Automatic configuration
 
 Simply answer all the questions, and the wizard will generate initial configuration values for you. Once complete, it will install all necessary packages from the [@ladamczyk/qoq-\*](https://www.npmjs.com/search?q=%40ladamczyk%2Fqoq-) workspace and create the following files in your project's root directory:
 
-- `.prettierrc` – Supports IDE formatting with a pre-configured template.
+- `.prettierrc` – Supports IDE formatting with a pre-configured template (or `oxfmt.config.ts` when the oxfmt engine is picked).
 - `eslint.config.js` – Connects the CLI-generated ESLint config with your IDE.
 - `stylelint.config.js` – Connects the CLI-generated Stylelint config with your IDE (only when you enable the Stylelint check).
 - `qoq.config.js` – Provides configuration for the CLI.

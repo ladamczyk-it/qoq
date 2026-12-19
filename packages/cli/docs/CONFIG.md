@@ -61,12 +61,12 @@ Periodic tools are advisory: a failed check, such as an offline registry, shows 
 
 # Prettier
 
-The `format` tool checks, or with `--fix` rewrites, formatting. Prettier is the only engine today. Configure it via:
+The `format` tool checks, or with `--fix` rewrites, formatting. Configure the engine via:
 
 ```js
 {
     format: {
-        engine: 'prettier',
+        engine: 'oxfmt', // or 'prettier'
         sources: [...]
     }
 }
@@ -74,12 +74,22 @@ The `format` tool checks, or with `--fix` rewrites, formatting. Prettier is the 
 
 where:
 
-- `engine` is required. The only allowed value is `'prettier'`.
+- `engine` is required. The allowed values are `'prettier'` and `'oxfmt'`.
 - `sources` is `string[]` that holds paths to format. Defaults to `[${srcPath}]`.
 
-`--skip-format` skips it for one run. `--json` writes `format-report.json`. The IDE config path is set through `configPaths.format`. `qoq --init` asks which formatter to use.
+`--skip-format` skips it for one run. `--json` writes `format-report.json`. The IDE config path is set through `configPaths.format`, which defaults to `/.prettierrc` for Prettier and `/oxfmt.config.ts` for oxfmt. `qoq --init` asks which formatter to use, then installs `@ladamczyk/qoq-prettier` or, for oxfmt, `@ladamczyk/qoq-oxfmt` and `oxfmt`, and writes `.prettierrc` or `oxfmt.config.ts` to match.
 
-Execution will respect `.prettierignore` config.
+Prettier execution respects `.prettierignore`. oxfmt reads its own `ignorePatterns` from `oxfmt.config.ts`.
+
+oxfmt config file:
+
+- In a project with `"type": "commonjs"` in `package.json`, `oxfmt.config.ts` must use `require` and `module.exports`. With `import`, oxfmt silently leaves files unformatted.
+- In a project with `"type": "module"`, it must use `import`.
+- `sources` and staged files must be inside the working directory. A file outside it crashes the oxfmt run.
+
+Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
+
+oxfmt has no JSON sorting, so `@ladamczyk/qoq-prettier-with-json-sort` is only an option for Prettier. oxfmt is 0.x, so its options and output can change between minor versions.
 
 ## Upgrading from the `prettier` key
 
@@ -87,7 +97,7 @@ A run stops with exit 2 and one of these messages:
 
 - "`prettier` was renamed: use `format: { engine: 'prettier', sources }`."
 - "`configPaths.prettier` was renamed to `configPaths.format`."
-- "Invalid `format.engine`: "x". Allowed values: prettier."
+- "Invalid `format.engine`: "x". Allowed values: prettier, oxfmt."
 - "Missing `format.engine` in qoq.config. Run `qoq --init` to pick a formatter, or pass --skip-format."
 - "`--skip-prettier` was removed: use `--skip-format`."
 - "`prettier` was renamed to `format`." (for `qoq prettier`)
