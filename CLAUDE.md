@@ -57,6 +57,7 @@ second stale trigger blurb in every session's context.
 - `packages/utils` — shared utilities
 - `packages/eslint-v9-*` — ESLint flat config templates (JS/TS × framework × test runner). Each package exports its own delta layer plus `configs.*` `defineConfig` arrays composed from its ancestry, so ESLint's own per-file cascade does the merging instead of a pre-merge step
 - `packages/prettier[-with-json-sort]` — Prettier config templates
+- `packages/oxfmt` — oxfmt config template
 - `packages/knip` — Knip config template
 - `packages/jscpd` — JSCPD config template
 - `packages/stylelint-{css,scss}` — Stylelint config templates

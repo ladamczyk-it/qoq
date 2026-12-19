@@ -1,0 +1,36 @@
+{
+  "name": "@ladamczyk/qoq-oxfmt",
+  "version": "7.8.1",
+  "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxfmt",
+  "bugs": {
+    "url": "https://github.com/ladamczyk-it/qoq/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ladamczyk-it/qoq.git",
+    "directory": "packages/oxfmt"
+  },
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./src/config.d.cts",
+      "default": "./src/config.cjs"
+    }
+  },
+  "main": "./src/config.cjs",
+  "types": "./src/config.d.cts",
+  "files": [
+    "src",
+    "AGENTS.md"
+  ],
+  "dependencies": {
+    "oxfmt": "0.83.0"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
+    "npm": ">= 10"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

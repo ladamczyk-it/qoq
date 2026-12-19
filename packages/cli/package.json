@@ -83,6 +83,7 @@
     "@ladamczyk/qoq-eslint-v9-ts-vitest-rtl": "^7",
     "@ladamczyk/qoq-jscpd": "^7",
     "@ladamczyk/qoq-knip": "^7",
+    "@ladamczyk/qoq-oxfmt": "^7",
     "@ladamczyk/qoq-prettier": "^7",
     "@ladamczyk/qoq-prettier-with-json-sort": "^7",
     "@ladamczyk/qoq-stylelint-css": "^7",
@@ -134,6 +135,9 @@
       "optional": true
     },
     "@ladamczyk/qoq-eslint-v9-ts-vitest-rtl": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxfmt": {
       "optional": true
     },
     "@ladamczyk/qoq-prettier": {
