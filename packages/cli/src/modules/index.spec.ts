@@ -150,9 +150,12 @@ const baseOptions: IExecutorOptions = {
   concurrency: 'off',
 };
 
+const format: IModulesConfig['modules']['format'] = { engine: 'prettier', sources: [] };
+
 const configWithLinters: IModulesConfig = {
   ...dummyModulesConfig,
   modules: {
+    format,
     stylelint: { strict: false },
     structurelint: { structure: [] },
     skillslint: { path: './skills' },
@@ -164,7 +167,7 @@ const configWithLinters: IModulesConfig = {
 const withPeriodic = (periodic: unknown): IModulesConfig =>
   ({
     ...dummyModulesConfig,
-    modules: { ...dummyModulesConfig.modules, periodic },
+    modules: { format, periodic },
   }) as IModulesConfig;
 
 describe('execute — pool', () => {
@@ -342,7 +345,7 @@ describe('execute', () => {
   });
 
   it('should not run tools that are absent from the config', async () => {
-    await execute(dummyModulesConfig, baseOptions);
+    await execute({ ...dummyModulesConfig, modules: { format } }, baseOptions);
 
     expect(toolsRun()).toStrictEqual(['knip', 'format', 'eslint', 'jscpd']);
   });
@@ -560,7 +563,7 @@ describe('execute — summary', () => {
     outcomes.outdated = done({ status: 'skipped', reason: 'not due' });
 
     await execute(
-      { ...configWithLinters, modules: { periodic: { every: 14, tools: ['outdated'] } } },
+      { ...configWithLinters, modules: { format, periodic: { every: 14, tools: ['outdated'] } } },
       baseOptions
     );
 

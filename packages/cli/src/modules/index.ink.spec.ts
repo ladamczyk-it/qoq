@@ -89,7 +89,10 @@ const baseOptions: IExecutorOptions = {
 
 const config: IModulesConfig = {
   ...dummyModulesConfig,
-  modules: { ...dummyModulesConfig.modules, periodic: { every: 14, tools: ['outdated'] } },
+  modules: {
+    format: { engine: 'prettier', sources: [] },
+    periodic: { every: 14, tools: ['outdated'] },
+  },
 };
 
 let stdoutWrite: MockInstance<typeof process.stdout.write>;

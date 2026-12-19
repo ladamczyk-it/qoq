@@ -15,6 +15,7 @@ import { AbstractConfigHandler } from './abstract/AbstractConfigHandler.ts';
 import { BasicConfigHandler } from './basic/BasicConfigHandler.ts';
 import { BasicExecutor } from './basic/BasicExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
+import { findFormatError, findRenamedKeyError } from './format/findFormatError.ts';
 import { FormatConfigHandler } from './format/FormatConfigHandler.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
 import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableConfigHandler.ts';
@@ -243,6 +244,11 @@ const findPeriodicRunError = (
   return undefined;
 };
 
+const stopRun = (message: string): void => {
+  process.stderr.write(c.red(`${message}\n`));
+  process.exitCode = EExitCode.EXCEPTION;
+};
+
 // ESLint, Stylelint, outdated and scan suggest from inside their executors, where the cause is known;
 // those arrive on the outcome, and the rest are inferred from which tool found something.
 const suggestFromEntries = (entries: IRunSummaryEntry[]): void => {
@@ -425,11 +431,12 @@ export const execute = async (
     void sendStats(getUsedOptions());
   }
 
-  const periodicError = files ? undefined : findPeriodicRunError(modulesConfig, tools);
+  const configError =
+    (files ? undefined : findPeriodicRunError(modulesConfig, tools)) ??
+    findFormatError(modulesConfig, options, files, tools);
 
-  if (periodicError) {
-    process.stderr.write(c.red(`${periodicError}\n`));
-    process.exitCode = EExitCode.EXCEPTION;
+  if (configError) {
+    stopRun(configError);
 
     return;
   }
@@ -545,6 +552,14 @@ export const scan = async (
 ): Promise<void> => {
   if (modulesConfig.stats && !options.warmup) {
     void sendStats(getUsedOptions());
+  }
+
+  const renamedKeyError = findRenamedKeyError(modulesConfig);
+
+  if (renamedKeyError) {
+    stopRun(renamedKeyError);
+
+    return;
   }
 
   const result = await new ScanExecutor(modulesConfig, !!options.silent, false, timeout).run(

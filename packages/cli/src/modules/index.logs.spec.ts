@@ -69,7 +69,10 @@ const baseOptions: IExecutorOptions = {
 
 const config: IModulesConfig = {
   ...dummyModulesConfig,
-  modules: { ...dummyModulesConfig.modules, periodic: { every: 14, tools: ['outdated'] } },
+  modules: {
+    format: { engine: 'prettier', sources: [] },
+    periodic: { every: 14, tools: ['outdated'] },
+  },
 };
 
 const outcomes: Partial<Record<TToolName, IToolOutcome>> = {};
