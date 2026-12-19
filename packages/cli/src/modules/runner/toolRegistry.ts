@@ -1,12 +1,12 @@
 import { CheckEngineExecutor } from '../check-engine/CheckEngineExecutor.ts';
 import { CheckTargetExecutor } from '../check-target/CheckTargetExecutor.ts';
 import { EslintExecutor } from '../eslint/EslintExecutor.ts';
+import { PrettierExecutor } from '../format/PrettierExecutor.ts';
 import { JscpdExecutor } from '../jscpd/JscpdExecutor.ts';
 import { JustifyDisableExecutor } from '../justify-disable/JustifyDisableExecutor.ts';
 import { KnipExecutor } from '../knip/KnipExecutor.ts';
 import { OutdatedExecutor } from '../outdated/OutdatedExecutor.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../periodic/types.ts';
-import { PrettierExecutor } from '../prettier/PrettierExecutor.ts';
 import { SkillslintExecutor } from '../skillslint/SkillslintExecutor.ts';
 import { StructurelintExecutor } from '../structurelint/StructurelintExecutor.ts';
 import { StylelintExecutor } from '../stylelint/StylelintExecutor.ts';

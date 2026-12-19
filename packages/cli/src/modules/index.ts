@@ -15,12 +15,12 @@ import { AbstractConfigHandler } from './abstract/AbstractConfigHandler.ts';
 import { BasicConfigHandler } from './basic/BasicConfigHandler.ts';
 import { BasicExecutor } from './basic/BasicExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
+import { FormatConfigHandler } from './format/FormatConfigHandler.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
 import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableConfigHandler.ts';
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
 import { PeriodicConfigHandler } from './periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
-import { PrettierConfigHandler } from './prettier/PrettierConfigHandler.ts';
 import { resolvePoolSize } from './runner/concurrency.ts';
 import { buildToolDag, runDag } from './runner/dagScheduler.ts';
 import { createLogStore } from './runner/logStore.ts';
@@ -59,7 +59,7 @@ const getHandlersBySequence = (
   new BasicConfigHandler(modulesConfig, config),
   new PeriodicConfigHandler(modulesConfig, config),
   new KnipConfigHandler(modulesConfig, config),
-  new PrettierConfigHandler(modulesConfig, config),
+  new FormatConfigHandler(modulesConfig, config),
   new EslintConfigHandler(modulesConfig, config),
   new JscpdConfigHandler(modulesConfig, config),
   new StylelintConfigHandler(modulesConfig, config),

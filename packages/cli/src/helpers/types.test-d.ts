@@ -34,6 +34,17 @@ describe('QoqConfig template fields', () => {
   });
 });
 
+describe('QoqConfig format field', () => {
+  it('accepts a format block with an engine under satisfies', () => {
+    ({ format: { engine: 'prettier', sources: ['.'] } }) satisfies QoqConfig;
+  });
+
+  it('rejects the renamed prettier key', () => {
+    // @ts-expect-error `prettier` was renamed to `format`
+    ({ prettier: { sources: ['.'] } }) satisfies QoqConfig;
+  });
+});
+
 describe('QoqConfig scan field', () => {
   it('accepts an adapter, a timeout and a failOn threshold under satisfies', () => {
     ({

@@ -5,7 +5,7 @@ import { dummyModulesConfig } from '__tests__/common.ts';
 
 import { EConfigType } from '../../helpers/types.ts';
 import { EslintConfigHandler } from '../eslint/EslintConfigHandler.ts';
-import { PrettierConfigHandler } from '../prettier/PrettierConfigHandler.ts';
+import { FormatConfigHandler } from '../format/FormatConfigHandler.ts';
 import { StylelintConfigHandler } from '../stylelint/StylelintConfigHandler.ts';
 
 import { BasicConfigHandler } from './BasicConfigHandler.ts';
@@ -18,7 +18,7 @@ describe('BasicConfigHandler', () => {
       expect(configHandler.getConfigFromModules()).toStrictEqual({
         configPaths: {
           eslint: './eslint.config.js',
-          prettier: './.prettierrc',
+          format: './.prettierrc',
           stylelint: './stylelint.config.js',
         },
         srcPath: '',
@@ -31,7 +31,7 @@ describe('BasicConfigHandler', () => {
       expect(configHandler.getModulesFromConfig()).toStrictEqual({
         configPaths: {
           eslint: './eslint.config.js',
-          prettier: './.prettierrc',
+          format: './.prettierrc',
           stylelint: './stylelint.config.js',
         },
         configType: 'ESM',
@@ -68,7 +68,7 @@ describe('BasicConfigHandler', () => {
   describe('minimal config from wizard defaults', () => {
     const canonicalConfigPaths = {
       eslint: EslintConfigHandler.CONFIG_FILE_PATH,
-      prettier: PrettierConfigHandler.CONFIG_FILE_PATH,
+      format: FormatConfigHandler.CONFIG_FILE_PATH,
       stylelint: StylelintConfigHandler.CONFIG_FILE_PATH,
     };
 
@@ -116,6 +116,22 @@ describe('BasicConfigHandler', () => {
       });
 
       expect(handler.getModulesFromConfig().configType).toBe(EConfigType.CJS);
+    });
+  });
+
+  describe('getModulesFromConfig format config path', () => {
+    it('should default to the prettierrc path', () => {
+      const handler = new BasicConfigHandler(structuredClone(dummyModulesConfig), {});
+
+      expect(handler.getModulesFromConfig().configPaths.format).toBe('/.prettierrc');
+    });
+
+    it('should let a user configPaths.format override the default', () => {
+      const handler = new BasicConfigHandler(structuredClone(dummyModulesConfig), {
+        configPaths: { format: './custom.prettierrc' },
+      });
+
+      expect(handler.getModulesFromConfig().configPaths.format).toBe('./custom.prettierrc');
     });
   });
 

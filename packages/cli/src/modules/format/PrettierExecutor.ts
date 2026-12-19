@@ -33,7 +33,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     files: string[] = []
   ): Promise<IPrettierContext> {
     const { srcPath, modules } = this.modulesConfig;
-    const sources = modules?.prettier?.sources ?? [srcPath];
+    const sources = modules?.format?.sources ?? [srcPath];
 
     if (files.length === 0) {
       return { patterns: sources };
@@ -55,7 +55,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     // templates); kept external in rolldown.config.js.
     const prettier = await import('prettier');
 
-    const configPath = resolveCwdRelativePath(this.modulesConfig.configPaths.prettier);
+    const configPath = resolveCwdRelativePath(this.modulesConfig.configPaths.format);
     const targets = await this.resolveTargets(prettier, patterns);
 
     if (targets.length === 0) {

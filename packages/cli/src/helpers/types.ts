@@ -2,7 +2,6 @@ import { IModuleEslintConfig } from '../modules/eslint/types.ts';
 import { TJscpdFormat } from '../modules/jscpd/types.ts';
 import { IModuleJustifyDisableConfig } from '../modules/justify-disable/types.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../modules/periodic/types.ts';
-import { IModulePrettierConfig } from '../modules/prettier/types.ts';
 import { IScanConfig } from '../modules/scan/types.ts';
 import { IModuleSkillslintConfig } from '../modules/skillslint/types.ts';
 import { TModuleStructurelintConfig } from '../modules/structurelint/types.ts';
@@ -17,6 +16,7 @@ export enum EConfigType {
   ESM = 'ESM',
 }
 
+// @todo QoqConfig is a published type name, kept without the `I` prefix interfaces otherwise need
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export interface QoqConfig {
   srcPath?: string;
@@ -67,7 +67,7 @@ export interface QoqConfig {
     tools?: TPeriodicToolName[];
   };
   scan?: IScanConfig;
-  prettier?: IModulePrettierConfig;
+  format?: { engine: 'prettier' | 'oxfmt'; sources?: string[] };
   eslint?: IModuleEslintConfig[];
   jscpd?: {
     format?: TJscpdFormat[];
@@ -92,7 +92,7 @@ export interface QoqConfig {
     workspaces?: Record<string, Record<string, unknown>>;
   };
   configPaths?: {
-    prettier?: string;
+    format?: string;
     eslint?: string;
     stylelint?: string;
   };

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
 
-import { PrettierConfigHandler } from './PrettierConfigHandler.ts';
+import { FormatConfigHandler } from './FormatConfigHandler.ts';
 import { EModulesPrettier } from './types.ts';
 
 vi.mock('fs', async (importOriginal) => ({
@@ -16,8 +16,8 @@ vi.mock('fs', async (importOriginal) => ({
   rmSync: vi.fn(),
 }));
 
-describe('PrettierConfigHandler', () => {
-  const configHandler = new PrettierConfigHandler(dummyModulesConfig, {});
+describe('FormatConfigHandler', () => {
+  const configHandler = new FormatConfigHandler(dummyModulesConfig, {});
 
   beforeEach(() => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
@@ -35,12 +35,14 @@ describe('PrettierConfigHandler', () => {
     });
 
     it('should serialize custom sources that differ from the source path', () => {
-      const handler = new PrettierConfigHandler(
-        { ...structuredClone(dummyModulesConfig), modules: { prettier: { sources: ['lib'] } } },
+      const handler = new FormatConfigHandler(
+        { ...structuredClone(dummyModulesConfig), modules: { format: { sources: ['lib'] } } },
         {}
       );
 
-      expect(handler.getConfigFromModules()).toStrictEqual({ prettier: { sources: ['lib'] } });
+      expect(handler.getConfigFromModules()).toStrictEqual({
+        format: { engine: 'prettier', sources: ['lib'] },
+      });
     });
   });
 
@@ -49,12 +51,12 @@ describe('PrettierConfigHandler', () => {
       expect(configHandler.getModulesFromConfig()).toStrictEqual({
         configPaths: {
           eslint: './eslint.config.js',
-          prettier: './.prettierrc',
+          format: './.prettierrc',
           stylelint: './stylelint.config.js',
         },
         configType: 'ESM',
         modules: {
-          prettier: {
+          format: {
             sources: [''],
           },
         },
@@ -67,44 +69,46 @@ describe('PrettierConfigHandler', () => {
     it('should default sources to the source path when no extra paths are requested', async () => {
       prompts.inject([EModulesPrettier.PRETTIER, false]);
       const modulesConfig = structuredClone(dummyModulesConfig);
-      const handler = new PrettierConfigHandler(modulesConfig, {});
+      const handler = new FormatConfigHandler(modulesConfig, {});
 
       await handler.getPrompts();
 
       expect(writeFileSync).toHaveBeenCalledWith('./.prettierrc', `"${EModulesPrettier.PRETTIER}"`);
-      expect(modulesConfig.modules.prettier).toStrictEqual({ sources: [''] });
+      expect(modulesConfig.modules.format).toStrictEqual({ sources: [''] });
     });
 
     it('should keep the requested extra paths as sources', async () => {
       prompts.inject([EModulesPrettier.PRETTIER_WITH_JSON_SORT, true, ['lib', 'docs']]);
       const modulesConfig = structuredClone(dummyModulesConfig);
-      const handler = new PrettierConfigHandler(modulesConfig, {});
+      const handler = new FormatConfigHandler(modulesConfig, {});
 
       await handler.getPrompts();
 
-      expect(modulesConfig.modules.prettier).toStrictEqual({ sources: ['lib', 'docs'] });
+      expect(modulesConfig.modules.format).toStrictEqual({ sources: ['lib', 'docs'] });
     });
   });
 
   describe('minimal config from wizard defaults', () => {
-    it('emits an empty config when the user keeps the default sources', async () => {
+    it('writes only the engine when the user keeps the default sources', async () => {
       prompts.inject([EModulesPrettier.PRETTIER, false]);
       const modulesConfig = structuredClone(dummyModulesConfig);
-      const handler = new PrettierConfigHandler(modulesConfig, {});
+      const handler = new FormatConfigHandler(modulesConfig, {});
 
       await handler.getPrompts();
 
-      expect(handler.getConfigFromModules()).toStrictEqual({});
+      expect(handler.getConfigFromModules()).toStrictEqual({ format: { engine: 'prettier' } });
     });
 
-    it('serializes only the sources when the user adds extra paths', async () => {
+    it('serializes the engine and sources when the user adds extra paths', async () => {
       prompts.inject([EModulesPrettier.PRETTIER, true, ['lib']]);
       const modulesConfig = structuredClone(dummyModulesConfig);
-      const handler = new PrettierConfigHandler(modulesConfig, {});
+      const handler = new FormatConfigHandler(modulesConfig, {});
 
       await handler.getPrompts();
 
-      expect(handler.getConfigFromModules()).toStrictEqual({ prettier: { sources: ['lib'] } });
+      expect(handler.getConfigFromModules()).toStrictEqual({
+        format: { engine: 'prettier', sources: ['lib'] },
+      });
     });
   });
 

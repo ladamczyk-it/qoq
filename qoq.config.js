@@ -17,7 +17,8 @@ export default {
   periodic: {
     tools: ['outdated', 'check-engine'],
   },
-  prettier: {
+  format: {
+    engine: 'prettier',
     sources: ['.'],
   },
   // The React template widens the derived format list to js/jsx/tsx; keep jscpd on the TypeScript it has always scanned.

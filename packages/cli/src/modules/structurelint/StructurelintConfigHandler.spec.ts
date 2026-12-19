@@ -30,7 +30,7 @@ describe('StructurelintConfigHandler', () => {
       expect(configHandler.getModulesFromConfig()).toStrictEqual({
         configPaths: {
           eslint: './eslint.config.js',
-          prettier: './.prettierrc',
+          format: './.prettierrc',
           stylelint: './stylelint.config.js',
         },
         configType: 'ESM',

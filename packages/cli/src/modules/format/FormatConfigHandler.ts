@@ -10,10 +10,10 @@ import { QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
 
-import { EModulesPrettier } from './types.ts';
+import { EModulesPrettier, FORMAT_ENGINES, TFormatEngine } from './types.ts';
 
-export class PrettierConfigHandler extends AbstractConfigHandler {
-  static readonly CONFIG_FILE_PATH = '/.prettierrc';
+export class FormatConfigHandler extends AbstractConfigHandler {
+  static readonly CONFIG_FILE_PATH = FORMAT_ENGINES.prettier.configPath;
 
   async getPrompts(): Promise<void> {
     this.warnIfConfigFileExists();
@@ -54,7 +54,7 @@ export class PrettierConfigHandler extends AbstractConfigHandler {
 
     const { srcPath } = this.modulesConfig;
 
-    this.modulesConfig.modules.prettier = {
+    this.modulesConfig.modules.format = {
       sources: prettierSources ? prettierSources.filter((entry) => !!entry) : [srcPath],
     };
   }
@@ -62,11 +62,13 @@ export class PrettierConfigHandler extends AbstractConfigHandler {
   getConfigFromModules(): QoqConfig {
     const {
       srcPath,
-      modules: { prettier },
+      modules: { format },
     } = this.modulesConfig;
 
-    if (prettier?.sources && !isEqual(prettier.sources, [srcPath])) {
-      this.config.prettier = { ...prettier };
+    if (format) {
+      const { engine = 'prettier', sources } = format;
+
+      this.config.format = { engine, ...(!isEqual(sources, [srcPath]) && { sources }) };
     }
 
     return super.getConfigFromModules();
@@ -75,8 +77,12 @@ export class PrettierConfigHandler extends AbstractConfigHandler {
   getModulesFromConfig(): IModulesConfig {
     const { srcPath, modules } = this.modulesConfig;
 
-    modules.prettier = {
-      sources: this.config.prettier?.sources ?? [srcPath],
+    // `oxfmt` is accepted by the config type before this module knows the engine.
+    const engine = this.config.format?.engine as TFormatEngine | undefined;
+
+    modules.format = {
+      ...(engine && { engine }),
+      sources: this.config.format?.sources ?? [srcPath],
     };
 
     return super.getModulesFromConfig();
@@ -95,10 +101,10 @@ export class PrettierConfigHandler extends AbstractConfigHandler {
           }`,
         ];
       } catch {
-        this.packages = [`@ladamczyk/${EModulesPrettier.PRETTIER}`];
+        this.packages = [FORMAT_ENGINES.prettier.templatePackage];
       }
     } else {
-      this.packages = [`@ladamczyk/${EModulesPrettier.PRETTIER}`];
+      this.packages = [FORMAT_ENGINES.prettier.templatePackage];
     }
 
     return super.getPackages();
