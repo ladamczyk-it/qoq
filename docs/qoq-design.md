@@ -1902,16 +1902,26 @@ that reads files.
 
 **Why `explore` returns a verified context pack, not prose.** Prose pointers
 can't be trusted, so the main thread re-read every file they named and the
-replacement saved little (eval 123). A pack quotes the lines that matter, and
-the validator checks each excerpt verbatim in its file at its range. A pack
-that passes is known to be true, so plan.md can say "open no file it names". The excerpt check reuses the sheriff's anchor idea: the model claims
-and a script verifies, so no model judgment is needed. A tree-sitter repo map
-or a code-intelligence index would find callers more exactly, but each is a
-dependency the skill's scripts don't take, and a fixture-sized repo doesn't
-need either. The same check is why `agy` may fan out to its own subagents
-while exploring. Only the returned pack is trusted, and it is verified whatever
-produced it. A fan-out that runs past the turn timeout ends in the native fallback,
-so a slow fan-out costs both runs' wall time.
+replacement saved little (eval 123). A pack carries the lines that matter, so
+plan.md can say "open no file it names". `agy` names a path, a range and the
+range's first line; the script finds that line and copies the excerpt from disk.
+It first asked `agy` to quote the excerpt and rejected any mismatch, and a
+benchmark run lost a finished exploration to a correct quote one line longer
+than its range. Copying can't misquote, and the anchor still catches a made-up
+location, which a bare range wouldn't. It no longer proves where a range ends.
+A tree-sitter repo map or a code-intelligence index would find callers more
+exactly, but each is a dependency the skill's scripts don't take. The same check
+is why `agy` may fan out to its own subagents while exploring: only the returned
+pack is trusted, and it is verified whatever produced it.
+
+**Why only the failed items go back.** Re-asking for the whole pack pays for the
+good items twice, and the second reply can break one that passed. After the one
+follow-up, a path still failing is listed `unverified:` for the main thread to
+read: one file, against a whole native `Explore` run (87 s in the benchmark).
+The script merges the two replies, so no model copies an item between them.
+
+**Why `explore` is pinned to Hydrogen.** It took 33 s on the benchmark repo, and
+unpinned it runs on whatever model the user's `agy` settings name.
 
 **Why no `IPC_IDLE_TTL_MS` on the call.** A command that starts with an
 environment assignment doesn't match the skill's `Bash(node:*)` permission, so

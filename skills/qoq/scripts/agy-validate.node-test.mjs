@@ -8,7 +8,8 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import test from 'node:test';
 
 import { checkYaml, classify, lastYamlBlock, REQUIRED, ROLES, yamlSlip } from './agy-validate.mjs';
@@ -326,49 +327,72 @@ const pack = (located) =>
       'tests: none',
     ].join('\n')
   );
-const item = (path, range, excerpt) => [
+const item = (path, range, anchor) => [
   `  - path: ${path}`,
   `    range: ${range}`,
   '    why: w',
-  ...(excerpt.includes('\n')
-    ? ['    excerpt: |', ...excerpt.split('\n').map((line) => `      ${line}`)]
-    : [`    excerpt: ${excerpt}`]),
+  '    anchor: |',
+  `      ${anchor}`,
 ];
-const explore = (stdout, followup = false) =>
-  verdict(stdout, { role: 'explore', mode: undefined, cwd: FIXTURE, followup });
+const explore = (stdout, followup = false, keep = undefined) =>
+  classify(stdout, { role: 'explore', cwd: FIXTURE, followup, keep });
+const code = (output) => output.split('\n', 2).map((line) => line.split(': ')[1]);
 
-test('explore: a pack whose excerpts are in their files at their ranges is used', () => {
-  const good = pack([
-    ...item(
-      'src/auth/TokenService.ts',
-      '30-48',
-      "verify(token: string): ITokenPayload {\n  throw new TokenError('EXPIRED');"
-    ),
-    ...item(
-      'src/index.ts',
-      '1-1',
-      "export { TokenError, TokenService, type ITokenPayload } from './auth/TokenService.js';"
-    ),
-  ]);
-  assert.deepEqual(explore(good), ['use', 'OK']);
-  assert.deepEqual(explore(pack([])), ['use', 'OK']);
+const SERVICE = 'src/auth/TokenService.ts';
+const EXPORTS =
+  "export { TokenError, TokenService, type ITokenPayload } from './auth/TokenService.js';";
+const good = item('src/index.ts', '1-1', EXPORTS);
+const verifyLine = 'verify(token: string): ITokenPayload {';
+
+test("explore: excerpts are read from disk, at the anchor's line", () => {
+  const file = readFileSync(`${FIXTURE}/${SERVICE}`, 'utf8').split('\n');
+  const at = file.findIndex((line) => line.trim() === verifyLine) + 1;
+  // A drifted start moves the end with it; an end past the file is cut there.
+  const output = explore(pack([...item(SERVICE, `${at + 2}-${at + 4}`, verifyLine), ...good]));
+  assert.deepEqual(code(output), ['use', 'OK']);
+  assert.match(output, new RegExp(`range: ${at}-${at + 2}\\n`));
+  assert.ok(output.includes(`      ${file[at + 1]}`));
+  assert.match(explore(pack(item('src/index.ts', '1-999', EXPORTS))), /range: 1-2\n/);
+  assert.match(explore(pack(item('src/index.ts', '1-1', `"${EXPORTS}"`))), /verdict: use/);
+  assert.match(explore(pack([])), /verdict: use/);
 });
 
-test('explore: an excerpt not in its range, a bad path, or a missing key is malformed', () => {
+test('explore: a made-up anchor, a bad path, or a missing key is malformed', () => {
   for (const bad of [
-    pack(item('src/auth/TokenService.ts', '1-10', "throw new TokenError('EXPIRED');")),
-    pack(item('src/auth/TokenService.ts', '30-48', 'return null;')),
-    pack(item('src/auth/TokenService.ts', '30-999', 'verify(token: string): ITokenPayload {')),
+    pack(item(SERVICE, '30-48', 'return null;')),
     pack(item('src/nope.ts', '1-1', 'x')),
     pack(item('/etc/hosts', '1-1', 'x')),
     pack(item('../outside.ts', '1-1', 'x')),
+    pack(item('src/index.ts', 'all', EXPORTS)),
     done('located: []\ntests: none'),
   ]) {
-    assert.deepEqual(explore(bad), ['followup', 'MALFORMED']);
+    assert.deepEqual(code(explore(bad)), ['followup', 'MALFORMED']);
   }
-  assert.deepEqual(explore(pack(item('src/nope.ts', '1-1', 'x')), true), ['fallback', 'MALFORMED']);
-  const noCwd = classify(pack([]), { role: 'explore' });
-  assert.match(noCwd, /no --cwd/);
+  assert.deepEqual(code(explore(pack(item('src/nope.ts', '1-1', 'x')), true)), [
+    'fallback',
+    'MALFORMED',
+  ]);
+  assert.match(classify(pack([]), { role: 'explore' }), /no --cwd/);
+});
+
+test('explore: the follow-up carries only the failed items, and a second miss is unverified', () => {
+  const keep = `${tmpdir()}/agy-validate-${process.pid}.kept`;
+  const first = () => explore(pack([...good, ...item(SERVICE, '1-2', 'made up')]), false, keep);
+  const reply = (lines) => done(['located:', ...lines].join('\n'));
+
+  assert.deepEqual(code(first()), ['followup', 'MALFORMED']);
+  const fixed = explore(reply(item(SERVICE, '1-1', verifyLine)), true, keep);
+  assert.deepEqual(code(fixed), ['use', 'OK']);
+  assert.ok(fixed.includes('path: src/index.ts') && fixed.includes(`path: ${SERVICE}`));
+  assert.ok(fixed.includes('conventions: failures throw') && !fixed.includes('unverified'));
+
+  for (const second of [reply(item(SERVICE, '1-2', 'still made up')), reply([]), done('sorry')]) {
+    first();
+    const output = explore(second, true, keep);
+    assert.deepEqual(code(output), ['use', 'OK']);
+    assert.ok(output.includes(`unverified:\n  - ${SERVICE}`), output);
+  }
+  assert.equal(existsSync(keep), false);
 });
 
 test("a YAML slip a parser refuses is a follow-up, and the agents' own examples have none", () => {
