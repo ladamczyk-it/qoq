@@ -62,14 +62,14 @@
     "@ladamczyk/qoq-utils": "^7.8.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "10.2.0",
-    "eslint-plugin-import-x": "4.20.3",
+    "eslint-plugin-import-x": "4.20.4",
     "eslint-plugin-sonarjs": "4.2.3",
     "globals": "17.15.0"
   },
   "devDependencies": {
     "rimraf": "6.1.5",
     "rolldown": "1.5.1",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",

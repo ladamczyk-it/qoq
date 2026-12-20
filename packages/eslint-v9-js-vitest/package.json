@@ -51,7 +51,7 @@
   "devDependencies": {
     "rimraf": "6.1.5",
     "rolldown": "1.5.1",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "peerDependencies": {
     "eslint": "^10.17.0"

@@ -35,7 +35,7 @@
   "devDependencies": {
     "rimraf": "6.1.5",
     "rolldown": "1.5.1",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",

@@ -64,7 +64,7 @@
     "oxfmt": "0.83.0",
     "rimraf": "6.1.5",
     "rolldown": "1.5.1",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "peerDependencies": {
     "@ladamczyk/check-engine": "^7.9.0",
