@@ -80,7 +80,7 @@ no temp file is written. Erasable syntax only: no `enum`, `namespace` or
 parameter properties. Without `"type": "module"` in the project's
 `package.json`, Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning.
 
-All fields are optional except `format.engine`, which is required whenever `format` runs. Defaults apply to the rest when omitted. With no config file (CI, `staged`, or a declined wizard), a run where `format` would run exits 2. See `docs/CONFIG.md#prettier` for the stop messages and the upgrade from the `prettier` key.
+All fields are optional except `format.engine`, which is required whenever `format` runs. Defaults apply to the rest when omitted. With no config file (CI, `staged`, or a declined wizard), a run where `format` would run exits 2. See `docs/CONFIG.md#format` for the stop messages and the upgrade from the `prettier` key.
 
 ```js
 export default {

@@ -110,7 +110,7 @@ But if no config file found, it will ask to create one every time You'll run che
 
 ## Formatter
 
-The `format` check needs `format: { engine: 'prettier' }` or `format: { engine: 'oxfmt' }` in `qoq.config.js`. See [formatter docs](./docs/CONFIG.md#prettier).
+The `format` check needs `format: { engine: 'prettier' }` or `format: { engine: 'oxfmt' }` in `qoq.config.js`. See [formatter docs](./docs/CONFIG.md#format).
 
 ## Automatic configuration
 

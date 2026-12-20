@@ -19,7 +19,7 @@ const TYPING_SLOTS = 2;
 
 const LINES = [
   { text: 'Running Knip:', className: styles.tool },
-  { text: 'Running Prettier:', className: styles.tool },
+  { text: 'Running Format:', className: styles.tool },
   { text: 'Running JSCPD:', className: styles.tool },
   { text: 'Found 2 clones.', className: styles.warn },
   { text: 'Running Eslint:', className: styles.tool },

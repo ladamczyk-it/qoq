@@ -59,7 +59,9 @@ Periodic tools are advisory: a failed check, such as an offline registry, shows 
 - Each tool's lock is `node_modules/@ladamczyk/qoq-cli/bin/.<tool>-lock` (e.g. `.outdated-lock`), and its mtime decides when the tool is due. A reinstall wipes it, so the next full run runs the tool again.
 - The retired npm skip flag is refused with exit 2 and points to `--skip-outdated`. The old `npm` config block is flagged by the Selfcheck: use `periodic.tools` instead.
 
-# Prettier
+<a id="prettier"></a>
+
+# Format
 
 The `format` tool checks, or with `--fix` rewrites, formatting. Configure the engine via:
 

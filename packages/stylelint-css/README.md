@@ -13,6 +13,8 @@
 
 Blank lines are not checked: neither Prettier nor oxfmt adds them, so no rule reports a missing one. Property order is still enforced.
 
+The preset no longer loads the Prettier plugin, so a config that sets `prettier/prettier` now reports an unknown rule. Remove that setting.
+
 ## Install
 
     npm install @ladamczyk/qoq-stylelint-css

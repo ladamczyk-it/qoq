@@ -1,6 +1,6 @@
 # qoq
 
-> qoq (Quality over Quantity, @ladamczyk/qoq-cli) is an AI quality gate and guardrails suite for Claude Code and JS/TS projects: one CLI runs Prettier or oxfmt, ESLint, Knip, JSCPD, Stylelint, and npm checks behind one config, and the qoq skill turns them into a guarded delivery loop.
+> qoq (Quality over Quantity, @ladamczyk/qoq-cli) is an AI quality gate and guardrails suite for Claude Code and JS/TS projects: one CLI runs Prettier or oxfmt, ESLint, Knip, JSCPD, Stylelint, and dependency checks behind one config, and the qoq skill turns them into a guarded delivery loop.
 
 Full docs: https://qoq.adamczyk.ovh/llms-full.txt (each page also as Markdown at <page URL>.md)
 
@@ -8,7 +8,7 @@ Install: `npm i -D @ladamczyk/qoq-cli`, `npx -y @ladamczyk/qoq-cli --init` (writ
 
 CLI & exit codes: `qoq --check` (0 clean, 1 findings), `qoq --fix`, `qoq <tool...>`, `qoq staged [files...]`, `qoq --warmup` (`postinstall`), `qoq scan` (OSV.dev on `package-lock.json`; exits 1 only on complete scan >= `failOn`, 0 on `skipped`/`inconclusive`). Flags: `--skip-<tool>` (outdated, check-engine, check-target, format, jscpd, knip, eslint, stylelint, structurelint, skillslint, justify-disable), `--disable-cache`, `--concurrency off|auto`, `--production`, `--no-config-hints`, `--json --output <dir>`, `--silent` (default in `CI=true`). Skill scripts: `check.mjs` (0 clean, 3 findings, 1/2 `NO VERDICT`), `stderr-new.mjs` (0 clean, 3 new, 2 error).
 
-Config: `qoq.config.{js,ts,mjs,cjs}` (`satisfies QoqConfig`, stripped in memory) — `srcPath`, `configType`, `configPaths`, `hints`, `future`, `stats`, `learning`, `npm`, `format` (`engine` required: `prettier` or `oxfmt`; `sources`), `jscpd`, `knip`, `eslint`, `stylelint`, `structurelint`, `skillslint`, `justifyDisable`, `scan`.
+Config: `qoq.config.{js,ts,mjs,cjs}` (`satisfies QoqConfig`, stripped in memory) — `srcPath`, `configType`, `configPaths`, `hints`, `future`, `stats`, `learning`, `periodic` (`every`, `tools`), `format` (`engine` required: `prettier` or `oxfmt`; `sources`), `jscpd`, `knip`, `eslint`, `stylelint`, `structurelint`, `skillslint`, `justifyDisable`, `scan`.
 
 JS API: `@ladamczyk/qoq-cli` (`QoqConfig`, `IScanAdapter`, `IScanFinding`); `@ladamczyk/qoq-eslint-v9-*` (`configs.base`, `test`/`strict` on `ts`, delta layers `jsLayer`/`tsLayer`/`reactLayer`/...) for `defineConfig({ extends: [configs.base] })`; `@ladamczyk/qoq-knip` (`jsConfig`/`tsConfig`/`jsReactConfig`/`tsReactConfig`); `@ladamczyk/qoq-prettier` (`qoq-prettier-with-json-sort` is deprecated).
 
@@ -45,7 +45,7 @@ Gotchas: edit `qoq.config.*`, not generated configs; `template` names are unscop
 
 ## Included tools
 
-- [Outdated](https://outdated.adamczyk.ovh/): the advisory dependency check of qoq --check, throttled by npm.checkOutdatedEvery and skipped with --skip-outdated; qoq npm --json writes its JSON report for the /qoq bump skill. llms.txt: https://outdated.adamczyk.ovh/llms.txt
+- [Outdated](https://outdated.adamczyk.ovh/): the opt-in advisory dependency check of qoq --check, enabled by periodic.tools, throttled by periodic.every and skipped with --skip-outdated; qoq outdated --json writes its JSON report for the /qoq bump skill. llms.txt: https://outdated.adamczyk.ovh/llms.txt
 - [Structurelint](https://structurelint.adamczyk.ovh/): optional blocking check of file and folder structure, enabled by a structurelint block in qoq.config.js. llms.txt: https://structurelint.adamczyk.ovh/llms.txt
 - [Skillslint](https://skillslint.adamczyk.ovh/): optional linting and 0-100 scoring of Agent Skills (SKILL.md), enabled by a skillslint block. llms.txt: https://skillslint.adamczyk.ovh/llms.txt
 - [Justify-disable](https://justify-disable.adamczyk.ovh/): optional check that every eslint-disable and stylelint-disable carries a written @todo reason, enabled by justifyDisable.severity warn or error. llms.txt: https://justify-disable.adamczyk.ovh/llms.txt
