@@ -471,6 +471,16 @@ describe('cli periodic flags', () => {
     stderrWrite.mockRestore();
   });
 
+  it('lists no npm skip flag in llms.txt', async () => {
+    const fs = await vi.importActual<typeof import('fs')>('fs');
+    const llms = fs.readFileSync(
+      new URL('../../../website/static/llms.txt', import.meta.url),
+      'utf-8'
+    );
+
+    expect(llms).not.toMatch(/--skip-npm|--skip-<tool>` \(npm\b/);
+  });
+
   it('should skip the format tool under --check --skip-format', async () => {
     await run('--check', '--skip-format');
 

@@ -172,6 +172,20 @@ describe('initConfig in an empty directory', () => {
     );
   });
 
+  it('installs a pinned oxfmt over another installed version', async () => {
+    const installedDir = join(projectDir, 'node_modules/oxfmt');
+    mkdirSync(installedDir, { recursive: true });
+    writeFileSync(join(installedDir, 'package.json'), '{"name":"oxfmt","version":"0.0.1"}');
+    answers.formatEngine = 'oxfmt';
+
+    await initConfig(undefined);
+
+    answers.formatEngine = 'prettier';
+    expect(vi.mocked(installPackages).mock.lastCall?.[0]).toContainEqual(
+      expect.stringMatching(/^oxfmt@\d/)
+    );
+  });
+
   it('does not reinstall a package the project already has', async () => {
     const installedDir = join(projectDir, 'node_modules/@ladamczyk/qoq-knip');
     mkdirSync(installedDir, { recursive: true });

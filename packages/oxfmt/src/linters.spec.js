@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +12,8 @@ import { ESLint } from 'eslint';
 import { format, check } from 'prettier';
 import stylelint from 'stylelint';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+
+import { createProject } from './__fixtures__/createProject.js';
 
 const sourceDir = dirname(fileURLToPath(import.meta.url));
 const repoDir = join(sourceDir, '..', '..', '..');
@@ -79,20 +80,9 @@ const engines = {
   },
 };
 
-const createProject = () => {
-  const projectDir = mkdtempSync(join(tmpdir(), 'qoq-linters-'));
+const createLintProject = () => {
+  const projectDir = createProject();
 
-  mkdirSync(join(projectDir, 'node_modules', '@ladamczyk'), { recursive: true });
-  symlinkSync(
-    join(sourceDir, '..'),
-    join(projectDir, 'node_modules', '@ladamczyk', 'qoq-oxfmt'),
-    'dir'
-  );
-  writeFileSync(join(projectDir, 'package.json'), '{ "type": "module" }');
-  writeFileSync(
-    join(projectDir, 'oxfmt.config.ts'),
-    "import config from '@ladamczyk/qoq-oxfmt';\n\nexport default config;\n"
-  );
   // No React types in the temp project: just enough JSX for the type-aware rules.
   writeFileSync(
     join(projectDir, 'jsx.d.ts'),
@@ -160,7 +150,7 @@ describe.each(Object.entries(engines))('%s output', (_, engine) => {
 
   beforeAll(async () => {
     vi.stubEnv('BROWSERSLIST', 'last 1 chrome version');
-    projectDir = createProject();
+    projectDir = createLintProject();
     await engine.format(projectDir);
   }, 60_000);
 

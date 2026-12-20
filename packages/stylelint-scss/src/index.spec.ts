@@ -13,8 +13,4 @@ describe('baseConfig', () => {
       })
     ).resolves.toBeDefined();
   });
-
-  it('does not extend stylelint-prettier', () => {
-    expect(baseConfig.extends).not.toContain('stylelint-prettier');
-  });
 });

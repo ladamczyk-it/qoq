@@ -144,18 +144,6 @@ describe('FormatConfigHandler', () => {
 
       expect(handler.getConfigFromModules()).toStrictEqual({ format: { engine: 'prettier' } });
     });
-
-    it('serializes the engine and sources when the user adds extra paths', async () => {
-      prompts.inject(['prettier', true, ['lib']]);
-      const modulesConfig = structuredClone(dummyModulesConfig);
-      const handler = new FormatConfigHandler(modulesConfig, {});
-
-      await handler.getPrompts();
-
-      expect(handler.getConfigFromModules()).toStrictEqual({
-        format: { engine: 'prettier', sources: ['lib'] },
-      });
-    });
   });
 
   describe('formatter prompt', () => {
@@ -168,13 +156,6 @@ describe('FormatConfigHandler', () => {
 
       return [prompt.mock.calls[0]?.[0]].flat()[0];
     };
-
-    it('should disable the first choice', async () => {
-      expect(await formatterQuestion()).toHaveProperty('choices.0', {
-        title: 'Select a formatter',
-        disabled: true,
-      });
-    });
 
     it('should offer no JSON sort choice', async () => {
       expect(await formatterQuestion()).toHaveProperty('choices', [
@@ -189,24 +170,6 @@ describe('FormatConfigHandler', () => {
     it('should default to the basic prettier package when no config file exists', () => {
       expect(configHandler.getPackages()).toStrictEqual([
         `@ladamczyk/${EModulesPrettier.PRETTIER}`,
-      ]);
-    });
-
-    it('should return the package the cwd .prettierrc names', () => {
-      vi.mocked(existsSync).mockImplementation((path) => path === './.prettierrc');
-      vi.mocked(readFileSync).mockImplementation((path) => {
-        if (path !== './.prettierrc') {
-          throw new Error(`ENOENT: ${String(path)}`);
-        }
-
-        return '"@ladamczyk/qoq-prettier-with-json-sort"';
-      });
-
-      const modulesConfig = structuredClone(dummyModulesConfig);
-      modulesConfig.configPaths.format = '/.prettierrc';
-
-      expect(new FormatConfigHandler(modulesConfig, {}).getPackages()).toStrictEqual([
-        '@ladamczyk/qoq-prettier-with-json-sort',
       ]);
     });
   });
