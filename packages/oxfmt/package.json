@@ -21,10 +21,24 @@
   "types": "./src/config.d.cts",
   "files": [
     "src",
+    "!src/**/*.spec.js",
+    "!src/__fixtures__",
     "AGENTS.md"
   ],
   "dependencies": {
     "oxfmt": "0.83.0"
+  },
+  "devDependencies": {
+    "@ladamczyk/qoq-eslint-v9-js": "^7.8.1",
+    "@ladamczyk/qoq-eslint-v9-ts": "^7.8.1",
+    "@ladamczyk/qoq-eslint-v9-ts-react": "^7.8.1",
+    "@ladamczyk/qoq-prettier": "^7.8.1",
+    "@ladamczyk/qoq-stylelint-css": "^7.8.1",
+    "@ladamczyk/qoq-stylelint-scss": "^7.8.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "stylelint": "18.2.0",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",

@@ -6,7 +6,7 @@ Full docs: https://qoq.adamczyk.ovh/llms-full.txt (each page also as Markdown at
 
 Install: `npm i -D @ladamczyk/qoq-cli`, `npx -y @ladamczyk/qoq-cli --init` (writes `.prettierrc` or `oxfmt.config.ts`, `eslint.config.js`, `qoq.config.js`, `stylelint.config.js`). Claude Code plugins: `/plugin marketplace add ladamczyk-it/qoq`, `/plugin install qoq@qoq-agent-skills` or `qoq-fullstack@qoq-agent-skills`. Node `^22.22.2 || ^24.15.0 || >=26`, npm 10+.
 
-CLI & exit codes: `qoq --check` (0 clean, 1 findings), `qoq --fix`, `qoq <tool...>`, `qoq staged [files...]`, `qoq --warmup` (`postinstall`), `qoq scan` (OSV.dev on `package-lock.json`; exits 1 only on complete scan >= `failOn`, 0 on `skipped`/`inconclusive`). Flags: `--skip-<tool>` (npm, format, jscpd, knip, eslint, stylelint, structurelint, skillslint, justify-disable), `--disable-cache`, `--concurrency off|auto`, `--production`, `--no-config-hints`, `--json --output <dir>`, `--silent` (default in `CI=true`). Skill scripts: `check.mjs` (0 clean, 3 findings, 1/2 `NO VERDICT`), `stderr-new.mjs` (0 clean, 3 new, 2 error).
+CLI & exit codes: `qoq --check` (0 clean, 1 findings), `qoq --fix`, `qoq <tool...>`, `qoq staged [files...]`, `qoq --warmup` (`postinstall`), `qoq scan` (OSV.dev on `package-lock.json`; exits 1 only on complete scan >= `failOn`, 0 on `skipped`/`inconclusive`). Flags: `--skip-<tool>` (outdated, check-engine, check-target, format, jscpd, knip, eslint, stylelint, structurelint, skillslint, justify-disable), `--disable-cache`, `--concurrency off|auto`, `--production`, `--no-config-hints`, `--json --output <dir>`, `--silent` (default in `CI=true`). Skill scripts: `check.mjs` (0 clean, 3 findings, 1/2 `NO VERDICT`), `stderr-new.mjs` (0 clean, 3 new, 2 error).
 
 Config: `qoq.config.{js,ts,mjs,cjs}` (`satisfies QoqConfig`, stripped in memory) — `srcPath`, `configType`, `configPaths`, `hints`, `future`, `stats`, `learning`, `npm`, `format` (`engine` required: `prettier` or `oxfmt`; `sources`), `jscpd`, `knip`, `eslint`, `stylelint`, `structurelint`, `skillslint`, `justifyDisable`, `scan`.
 
@@ -45,7 +45,7 @@ Gotchas: edit `qoq.config.*`, not generated configs; `template` names are unscop
 
 ## Included tools
 
-- [Outdated](https://outdated.adamczyk.ovh/): the advisory dependency check of qoq --check, throttled by npm.checkOutdatedEvery and skipped with --skip-npm; qoq npm --json writes its JSON report for the /qoq bump skill. llms.txt: https://outdated.adamczyk.ovh/llms.txt
+- [Outdated](https://outdated.adamczyk.ovh/): the advisory dependency check of qoq --check, throttled by npm.checkOutdatedEvery and skipped with --skip-outdated; qoq npm --json writes its JSON report for the /qoq bump skill. llms.txt: https://outdated.adamczyk.ovh/llms.txt
 - [Structurelint](https://structurelint.adamczyk.ovh/): optional blocking check of file and folder structure, enabled by a structurelint block in qoq.config.js. llms.txt: https://structurelint.adamczyk.ovh/llms.txt
 - [Skillslint](https://skillslint.adamczyk.ovh/): optional linting and 0-100 scoring of Agent Skills (SKILL.md), enabled by a skillslint block. llms.txt: https://skillslint.adamczyk.ovh/llms.txt
 - [Justify-disable](https://justify-disable.adamczyk.ovh/): optional check that every eslint-disable and stylelint-disable carries a written @todo reason, enabled by justifyDisable.severity warn or error. llms.txt: https://justify-disable.adamczyk.ovh/llms.txt

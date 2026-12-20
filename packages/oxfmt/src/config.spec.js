@@ -44,6 +44,42 @@ afterEach(() => {
   }
 });
 
+describe('package', () => {
+  const readPackageFile = (file) => readFileSync(join(packageDir, file), 'utf8');
+
+  test('declares every package linters.spec.js imports or loads by name', () => {
+    const { name, dependencies, devDependencies } = JSON.parse(readPackageFile('package.json'));
+    const specifiers = readPackageFile('src/linters.spec.js').matchAll(
+      /(?:from |resolve\(|preset: )'((?:@[\w-]+\/)?[a-z][\w-]*)(?:\/[^']*)?'/g
+    );
+    const declared = Object.keys({ ...dependencies, ...devDependencies, [name]: true });
+    const used = [...new Set([...specifiers].map(([, specifier]) => specifier))];
+
+    expect(used).toContain('@ladamczyk/qoq-stylelint-scss');
+    expect(used.filter((dependency) => !declared.includes(dependency))).toStrictEqual([]);
+  });
+
+  test('publishes neither specs nor fixtures', () => {
+    const output = execFileSync('npm', ['pack', '--dry-run', '--json'], {
+      cwd: packageDir,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    });
+    const packed = Object.values(JSON.parse(output))[0].files.map(({ path }) => path);
+
+    expect(packed).toContain('src/config.cjs');
+    expect(packed.filter((path) => /\.spec\.js$|__fixtures__/.test(path))).toStrictEqual([]);
+  });
+});
+
+describe('llms.txt', () => {
+  test('lists no npm skip flag', () => {
+    const llms = readFileSync(join(packageDir, '../../website/static/llms.txt'), 'utf8');
+
+    expect(llms).not.toMatch(/--skip-npm|--skip-<tool>` \(npm\b/);
+  });
+});
+
 describe('config', () => {
   test('exposes the expected oxfmt options', () => {
     expect(config).toStrictEqual({
