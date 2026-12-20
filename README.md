@@ -22,7 +22,7 @@
 QoQ provides essential tooling to ensure code quality across all your projects:
 
 - **ESLint v9** – Enforce best practices with extendable, opinionated presets.
-- **Prettier** – Automatically format code for consistency.
+- **Format** – Automatically format code for consistency with **Prettier** or **oxfmt**, picked in `--init`.
 - **Knip** – Detect and remove unused code effortlessly.
 - **JSCPD** – Identify and eliminate duplicate code.
 - **Stylelint** – Lint CSS/SCSS with opinionated presets.

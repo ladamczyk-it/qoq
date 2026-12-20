@@ -233,6 +233,10 @@ Without the agent there's nobody to say "the CLI errored", so `check.mjs` says
 it: a partial digest under a `⚠` header and exit 2, which `fix` reports as no
 verdict. A stderr tail wouldn't help, since all it would say is `Unknown error!`.
 
+An unparsable report is exit 2 for the same reason, even beside real findings: a
+tool whose report can't be read has no verdict, so neither does the run. It also
+drops the reuse marker, or the same broken file would be read on every rerun.
+
 Findings exit 3, not 1. A node that can't start the script, given a relative path
 from the wrong directory or a plugin install with no `.claude/skills/qoq` copy,
 exits 1. Evals showed the fix thread writing that relative path, so with findings
@@ -1319,7 +1323,7 @@ attempts on trivia and has nothing left for the harder semantic feedback —
 doesn't hold, because Gate 1 spends a budget of its own first: `qoq fix` is a
 check/**fix** loop that runs three internal rounds, fixes what it can, reverts
 any fix that breaks a test, and returns `FAIL` only on what survived all of it. A
-Gate 1 `FAIL` is never "prettier complained". Separate counters would also allow
+Gate 1 `FAIL` is never "format complained". Separate counters would also allow
 six rounds before the tier moved, and the estimator takes one number anyway.
 
 **Why the usage gate is opt-in and per ticket.** A ceiling nobody asked for is
@@ -1512,8 +1516,8 @@ file carries an Outcome block written from the gates, and the scribe would be
 reading the run's verdicts as if they were the plan's intent. The gap between
 them is the one moment both the final code and the plan as written are in hand.
 
-**Why only prettier, not `qoq fix`.** The scribe adds comments and Markdown and
-nothing else. The only tool that has an opinion about either is prettier, which
+**Why only `format`, not `qoq fix`.** The scribe adds comments and Markdown and
+nothing else. The only tool that has an opinion about either is `format`, which
 reflows JSDoc; a full fix loop would spend a whole check to rediscover that.
 
 **Why the ownership marker names its sources.** A fresh-context scribe can't
@@ -1920,8 +1924,9 @@ follow-up, a path still failing is listed `unverified:` for the main thread to
 read: one file, against a whole native `Explore` run (87 s in the benchmark).
 The script merges the two replies, so no model copies an item between them.
 
-**Why `explore` is pinned to Hydrogen.** It took 33 s on the benchmark repo, and
-unpinned it runs on whatever model the user's `agy` settings name.
+**Why `explore` is pinned to Helium high.** High is Helium's default level.
+The 33 s on the benchmark repo was measured on Hydrogen; Helium was not
+benchmarked. Unpinned, it runs on whatever model the user's `agy` settings name.
 
 **Why no `IPC_IDLE_TTL_MS` on the call.** A command that starts with an
 environment assignment doesn't match the skill's `Bash(node:*)` permission, so

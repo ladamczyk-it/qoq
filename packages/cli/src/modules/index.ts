@@ -1,10 +1,16 @@
-import { existsSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'fs';
 
-import { EExitCode, executeCommand, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
+import {
+  EExitCode,
+  executeCommand,
+  isPackageInstalled,
+  resolveCwdRelativePath,
+} from '@ladamczyk/qoq-utils';
 import { cosmiconfig } from 'cosmiconfig';
 import c from 'picocolors';
 import prompts from 'prompts';
 
+import { WizardCancelledError } from '../helpers/exceptions/WizardCancelledError.ts';
 import { formatCode } from '../helpers/formatCode.ts';
 import { installPackages } from '../helpers/packages.ts';
 import { printSkillHint, shouldShowSkillHint, suggestSkill } from '../helpers/skillHint.ts';
@@ -15,12 +21,14 @@ import { AbstractConfigHandler } from './abstract/AbstractConfigHandler.ts';
 import { BasicConfigHandler } from './basic/BasicConfigHandler.ts';
 import { BasicExecutor } from './basic/BasicExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
+import { findFormatError, findRenamedKeyError } from './format/findFormatError.ts';
+import { FormatConfigHandler } from './format/FormatConfigHandler.ts';
+import { EModulesPrettier } from './format/types.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
 import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableConfigHandler.ts';
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
 import { PeriodicConfigHandler } from './periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
-import { PrettierConfigHandler } from './prettier/PrettierConfigHandler.ts';
 import { resolvePoolSize } from './runner/concurrency.ts';
 import { buildToolDag, runDag } from './runner/dagScheduler.ts';
 import { createLogStore } from './runner/logStore.ts';
@@ -59,7 +67,7 @@ const getHandlersBySequence = (
   new BasicConfigHandler(modulesConfig, config),
   new PeriodicConfigHandler(modulesConfig, config),
   new KnipConfigHandler(modulesConfig, config),
-  new PrettierConfigHandler(modulesConfig, config),
+  new FormatConfigHandler(modulesConfig, config),
   new EslintConfigHandler(modulesConfig, config),
   new JscpdConfigHandler(modulesConfig, config),
   new StylelintConfigHandler(modulesConfig, config),
@@ -91,8 +99,18 @@ export const initConfig = async (
   const config = {} as QoqConfig;
   const handlers = getHandlersBySequence(modulesConfig, config);
 
-  for (const handler of handlers) {
-    await handler.getPrompts();
+  try {
+    for (const handler of handlers) {
+      await handler.getPrompts();
+    }
+  } catch (error) {
+    if (!(error instanceof WizardCancelledError)) {
+      throw error;
+    }
+
+    process.stderr.write(c.red(`${error.message}\n`));
+    // Both entry points leave this promise unhandled, which would print a stack trace.
+    process.exit(EExitCode.EXCEPTION);
   }
 
   // Last item in the wizard: it's the only question not about a tool, and it
@@ -113,7 +131,15 @@ export const initConfig = async (
     formatCode(modulesConfig.configType, {}, [], JSON.stringify(config))
   );
 
-  await installPackages(handlers.flatMap((handler) => handler.getPackages()));
+  // No prompt asks for these, and the run that follows the wizard reads them.
+  modulesConfig.configPaths = getModulesFromConfig(config, workspaces).configPaths;
+
+  // A versioned spec (the oxfmt pin) never matches, so its handler decides about it.
+  await installPackages(
+    handlers
+      .flatMap((handler) => handler.getPackages())
+      .filter((dependency) => !isPackageInstalled(dependency))
+  );
 
   if (!skipWarmup) {
     await executeCommand('qoq', ['--warmup']);
@@ -200,6 +226,11 @@ export const getConfig = async (
   return getModulesFromConfig(config, workspaces);
 };
 
+const UNKNOWN_TOOL_HINTS: Partial<Record<string, string>> = {
+  npm: "\n`npm` was removed: run `qoq outdated`, or add 'outdated' to `periodic.tools`.",
+  prettier: '\n`prettier` was renamed to `format`.',
+};
+
 // `staged` never gets here: a hook must not fail on a config problem a full run reports.
 const findPeriodicRunError = (
   modulesConfig: IModulesConfig,
@@ -229,10 +260,7 @@ const findPeriodicRunError = (
 
   for (const tool of tools ?? []) {
     if (!perRunNames.includes(tool as TToolName) && !periodicNames.includes(tool)) {
-      const hint =
-        tool === 'npm'
-          ? "\n`npm` was removed: run `qoq outdated`, or add 'outdated' to `periodic.tools`."
-          : '';
+      const hint = UNKNOWN_TOOL_HINTS[tool] ?? '';
 
       return `Unknown tool "${tool}". Per-run tools: ${perRunNames.join(', ')}. Periodic tools: ${periodicNames.join(', ')}.${hint}`;
     }
@@ -241,20 +269,26 @@ const findPeriodicRunError = (
   return undefined;
 };
 
+const stopRun = (message: string): void => {
+  process.stderr.write(c.red(`${message}\n`));
+  process.exitCode = EExitCode.EXCEPTION;
+};
+
 // ESLint, Stylelint, outdated and scan suggest from inside their executors, where the cause is known;
 // those arrive on the outcome, and the rest are inferred from which tool found something.
-const suggestFromEntries = (entries: IRunSummaryEntry[]): void => {
+const suggestFromEntries = (
+  entries: IRunSummaryEntry[],
+  outcomes: Partial<Record<TToolName, IToolOutcome>>
+): void => {
   entries.forEach(({ outcome }) => outcome.suggestedSkills.forEach((skill) => suggestSkill(skill)));
 
-  const found = entries
-    .filter(({ outcome }) => outcome.status === 'findings')
-    .map(({ name }) => name);
+  const found = TOOL_NAMES.filter((tool) => outcomes[tool]?.status === 'findings');
 
-  if (found.some((name) => ['Knip', 'Structurelint', 'Justify-disable'].includes(name))) {
+  if (found.some((tool) => ['knip', 'structurelint', 'justify-disable'].includes(tool))) {
     suggestSkill('fix');
   }
 
-  if (found.includes('JSCPD')) {
+  if (found.includes('jscpd')) {
     suggestSkill('refactor');
   }
 };
@@ -410,6 +444,38 @@ const printLogsNotice = (hasLogs: boolean, logsError: string | undefined, isSile
   }
 };
 
+// On the main thread: the plain reporter shows a tool's output only when it fails.
+const printFormatDeprecation = (
+  modulesConfig: IModulesConfig,
+  isSilent: boolean,
+  options: IExecutorOptions,
+  files?: string[],
+  tools?: string[]
+): void => {
+  const { configPaths, modules } = modulesConfig;
+
+  if (
+    isSilent ||
+    modules.format?.engine !== 'prettier' ||
+    selectTool('format', modulesConfig, options, files, tools) !== 'run'
+  ) {
+    return;
+  }
+
+  const configPath = resolveCwdRelativePath(configPaths.format);
+
+  if (
+    existsSync(configPath) &&
+    readFileSync(configPath, 'utf-8').includes(EModulesPrettier.PRETTIER_WITH_JSON_SORT)
+  ) {
+    process.stderr.write(
+      c.yellow(
+        '`@ladamczyk/qoq-prettier-with-json-sort` is deprecated: use `@ladamczyk/qoq-prettier`.\n'
+      )
+    );
+  }
+};
+
 export const execute = async (
   modulesConfig: IModulesConfig,
   options: IExecutorOptions,
@@ -423,11 +489,12 @@ export const execute = async (
     void sendStats(getUsedOptions());
   }
 
-  const periodicError = files ? undefined : findPeriodicRunError(modulesConfig, tools);
+  const configError =
+    (files ? undefined : findPeriodicRunError(modulesConfig, tools)) ??
+    findFormatError(modulesConfig, options);
 
-  if (periodicError) {
-    process.stderr.write(c.red(`${periodicError}\n`));
-    process.exitCode = EExitCode.EXCEPTION;
+  if (configError) {
+    stopRun(configError);
 
     return;
   }
@@ -481,7 +548,7 @@ export const execute = async (
       entries.push({ name: 'Selfcheck', outcome: selfcheckOutcome });
     }
 
-    suggestFromEntries(entries);
+    suggestFromEntries(entries, outcomes);
 
     const wallDurationMs = performance.now() - startTime;
     const code = getRunExitCode(entries.map(({ outcome }) => outcome));
@@ -526,6 +593,8 @@ export const execute = async (
 
     printLogsNotice(!!logs, logsError, isSilent);
 
+    printFormatDeprecation(modulesConfig, isSilent, options, files, tools);
+
     if (code !== EExitCode.OK) {
       process.exitCode = code;
     }
@@ -543,6 +612,14 @@ export const scan = async (
 ): Promise<void> => {
   if (modulesConfig.stats && !options.warmup) {
     void sendStats(getUsedOptions());
+  }
+
+  const renamedKeyError = findRenamedKeyError(modulesConfig);
+
+  if (renamedKeyError) {
+    stopRun(renamedKeyError);
+
+    return;
   }
 
   const result = await new ScanExecutor(modulesConfig, !!options.silent, false, timeout).run(

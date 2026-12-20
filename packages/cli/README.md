@@ -31,7 +31,7 @@ The same CLI is the gate behind the `qoq` Claude Code skill, a guarded delivery 
 
 **Default checks** run on every command and need no configuration. Each can be skipped for a single run with its `--skip-*` flag:
 
-- **Prettier** formatting (`--skip-prettier`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **ESLint** linting (`--skip-eslint`).
+- **Formatting** with Prettier or oxfmt (`--skip-format`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **ESLint** linting (`--skip-eslint`).
 
 **Periodic tools** are opt-in and advisory. They run on full runs at most once every `periodic.every` days (default 14), set through `periodic.tools`:
 
@@ -64,17 +64,17 @@ flowchart TD
         CT["check-target<br/>*only when listed or named;<br/>under --fix: waits on the dotted edge*"]
     end
 
-    KNIP --> PRETTIER["prettier"]
-    PRETTIER --> ESLINT["eslint"]
-    PRETTIER --> STYLE["stylelint<br/>*only when configured*"]
+    KNIP --> FORMAT["format"]
+    FORMAT --> ESLINT["eslint"]
+    FORMAT --> STYLE["stylelint<br/>*only when configured*"]
     ESLINT --> JSCPD["jscpd"]
     STYLE --> JSCPD
 
     ESLINT -. "--fix" .-> JD
     STYLE -. "--fix" .-> JD
-    PRETTIER -. "--fix" .-> SKILLS
-    PRETTIER -. "--fix" .-> CE
-    PRETTIER -. "--fix" .-> CT
+    FORMAT -. "--fix" .-> SKILLS
+    FORMAT -. "--fix" .-> CE
+    FORMAT -. "--fix" .-> CT
 
     JSCPD --> SELF
     STRUCT --> SELF
@@ -108,11 +108,15 @@ First of all, if not configured via npx we need to run wizard manually, You can 
 
 But if no config file found, it will ask to create one every time You'll run check or fix. It supports monorepo without adding anything, based on `package.json` entry `workspaces`.
 
+## Formatter
+
+The `format` check defaults to `oxfmt`; pass `format: { engine: 'prettier' }` in `qoq.config.js` to use Prettier instead. See [formatter docs](./docs/CONFIG.md#format).
+
 ## Automatic configuration
 
 Simply answer all the questions, and the wizard will generate initial configuration values for you. Once complete, it will install all necessary packages from the [@ladamczyk/qoq-\*](https://www.npmjs.com/search?q=%40ladamczyk%2Fqoq-) workspace and create the following files in your project's root directory:
 
-- `.prettierrc` – Supports IDE formatting with a pre-configured template.
+- `oxfmt.config.ts` – Supports IDE formatting with a pre-configured template (or `.prettierrc` when Prettier is picked).
 - `eslint.config.js` – Connects the CLI-generated ESLint config with your IDE.
 - `stylelint.config.js` – Connects the CLI-generated Stylelint config with your IDE (only when you enable the Stylelint check).
 - `qoq.config.js` – Provides configuration for the CLI.

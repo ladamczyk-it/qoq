@@ -69,7 +69,10 @@ const baseOptions: IExecutorOptions = {
 
 const config: IModulesConfig = {
   ...dummyModulesConfig,
-  modules: { ...dummyModulesConfig.modules, periodic: { every: 14, tools: ['outdated'] } },
+  modules: {
+    format: { engine: 'prettier', sources: [] },
+    periodic: { every: 14, tools: ['outdated'] },
+  },
 };
 
 const outcomes: Partial<Record<TToolName, IToolOutcome>> = {};
@@ -131,9 +134,9 @@ describe('execute — logs', () => {
     expect(Number.isNaN(Date.parse(metadata.timestamp))).toBe(false);
     expect(metadata.tools.map(({ tool }) => tool)).toStrictEqual([
       'knip',
-      'prettier',
-      'jscpd',
+      'format',
       'eslint',
+      'jscpd',
       'structurelint',
       'skillslint',
       'justify-disable',
@@ -147,7 +150,7 @@ describe('execute — logs', () => {
       reason: 'disabled',
       hasLog: false,
     });
-    expect(metadata.tools[3]).toStrictEqual({
+    expect(metadata.tools[2]).toStrictEqual({
       tool: 'eslint',
       displayName: 'Eslint',
       status: 'findings',
@@ -156,8 +159,8 @@ describe('execute — logs', () => {
       hasLog: true,
     });
     expect(metadata.tools[1]).toStrictEqual({
-      tool: 'prettier',
-      displayName: 'Prettier',
+      tool: 'format',
+      displayName: 'Format',
       status: 'done',
       durationMs: 0,
       hasLog: false,
@@ -250,7 +253,7 @@ describe('execute — logs that cannot be written', () => {
     await expect(execute(config, baseOptions)).resolves.toBeUndefined();
 
     expect(stdoutText()).toContain('Eslint');
-    expect(stdoutText()).toContain('Prettier');
+    expect(stdoutText()).toContain('Format');
     expect(stdoutText()).toContain('Total execution time');
   });
 

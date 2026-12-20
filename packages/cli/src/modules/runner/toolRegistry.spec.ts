@@ -44,10 +44,10 @@ describe('toolRegistry', () => {
   it('should list the tools and their config gates', () => {
     expect(TOOL_NAMES).toStrictEqual([
       'knip',
-      'prettier',
-      'jscpd',
+      'format',
       'eslint',
       'stylelint',
+      'jscpd',
       'structurelint',
       'skillslint',
       'justify-disable',
@@ -66,7 +66,7 @@ describe('toolRegistry', () => {
   it('should pair every tool with its skip flag', () => {
     expect(TOOL_SKIP_OPTIONS).toStrictEqual({
       knip: 'skipKnip',
-      prettier: 'skipPrettier',
+      format: 'skipFormat',
       jscpd: 'skipJscpd',
       eslint: 'skipEslint',
       stylelint: 'skipStylelint',
@@ -143,10 +143,10 @@ describe('toolRegistry', () => {
 
     expect(names).toStrictEqual([
       'Knip',
-      'Prettier',
-      'JSCPD',
+      'Format',
       'Eslint',
       'Stylelint',
+      'JSCPD',
       'Structurelint',
       'Skillslint',
       'Justify-disable',

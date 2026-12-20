@@ -18,4 +18,5 @@ interface IModuleStylelintConfigWithPattern extends IModuleStylelintConfig {
 }
 
 export type TModuleStylelintConfig =
-  IModuleStylelintConfigWithTemplate | IModuleStylelintConfigWithPattern;
+  | IModuleStylelintConfigWithTemplate
+  | IModuleStylelintConfigWithPattern;

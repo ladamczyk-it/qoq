@@ -1,6 +1,6 @@
 # `qoq fix` — the check/fix loop
 
-Tool findings only: Prettier, ESLint, Knip, JSCPD, and whatever else the project
+Tool findings only: Prettier or oxfmt, ESLint, Knip, JSCPD, and whatever else the project
 has enabled. Judgement calls are `refactor`'s. This is the command every other
 one leans on, and it's the only one that invokes no other command.
 
@@ -63,7 +63,7 @@ print thousands of report lines instead of a digest.
 
 **Exit 0 is clean, exit 3 is findings, and anything else is no verdict**, never
 PASS. 2 means the project has no `qoq:check`, the build failed, the CLI
-crashed, or (the `ticket` form) the CLI is older than 6.4.1 and can't scope:
+crashed, a report is unparsable, or (the `ticket` form) the CLI is older than 6.4.1 and can't scope:
 bring the user the upgrade line it prints. 1 means node couldn't start the script at all: a wrong path or a wrong
 directory. A crash prints a partial digest under a `⚠` header,
 and a tool with no section in it didn't run. Stop and report:
@@ -90,7 +90,7 @@ Auto-fixes go through the `fix` form, which is the project's `qoq:fix` run verba
 Two checks, answering different questions.
 
 1. **The owning tool.** An ESLint finding is verified by re-running ESLint, a
-   Prettier finding by Prettier. Not the whole suite — the full re-check is the
+   `format` finding by `format`. Not the whole suite — the full re-check is the
    _next_ check at the top of the loop, and that's what catches
    cross-tool damage: a Prettier rewrite reopening an ESLint rule, a deleted
    export turning up in Knip.
@@ -122,7 +122,7 @@ deletion makes another export unused. One pass is never the answer.
 **Progress is announced, continuation is asked.** One line per loop:
 
 ```
-loop 1  eslint 12 → 3, prettier 4 → 0     (13 fixed, 3 left)
+loop 1  eslint 12 → 3, format 4 → 0       (13 fixed, 3 left)
 loop 2  eslint 3 → 1, knip 0 → 2          (3 fixed, 3 left)
 loop 3  eslint 1 → 0, knip 2 → 2          (1 fixed, 2 left)
 

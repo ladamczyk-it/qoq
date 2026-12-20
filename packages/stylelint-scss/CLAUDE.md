@@ -2,6 +2,8 @@
 
 Consumer-facing context (exported config, inheritance) lives in `AGENTS.md`.
 
+Blank-line rules are off (`null` in `rules`); property order stays enforced.
+
 ## Commands
 
 ```bash

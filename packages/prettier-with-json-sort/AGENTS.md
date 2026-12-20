@@ -1,5 +1,7 @@
 # @ladamczyk/qoq-prettier-with-json-sort — Agent Context
 
+**Deprecated:** use `@ladamczyk/qoq-prettier` instead.
+
 Prettier configuration template that extends `@ladamczyk/qoq-prettier` with automatic JSON key sorting.
 
 ## Usage

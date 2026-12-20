@@ -1,15 +1,15 @@
 # @ladamczyk/qoq-cli — Agent Context
 
-`@ladamczyk/qoq-cli` orchestrates Prettier, ESLint, Knip, JSCPD, Stylelint, Structurelint, Skillslint, Justify-disable, and the periodic `outdated`, `check-engine` and `check-target` checks behind the commands below, plus an on-demand `scan`. It reads `qoq.config.js` from the consumer project root, generates tool-specific config files at runtime into its own `bin/` directory, and delegates to each tool.
+`@ladamczyk/qoq-cli` orchestrates Prettier or oxfmt (format), ESLint, Knip, JSCPD, Stylelint, Structurelint, Skillslint, Justify-disable, and the periodic `outdated`, `check-engine` and `check-target` checks behind the commands below, plus an on-demand `scan`. It reads `qoq.config.js` from the consumer project root, generates tool-specific config files at runtime into its own `bin/` directory, and delegates to each tool.
 
 ## Commands
 
 ```bash
-qoq --init              # interactive wizard — writes qoq.config.js, eslint.config.js, .prettierrc (+ stylelint.config.js if Stylelint is enabled)
+qoq --init              # interactive wizard — writes qoq.config.js, eslint.config.js, .prettierrc or oxfmt.config.ts (+ stylelint.config.js if Stylelint is enabled)
 qoq --check             # full quality check (CI / pre-push)
 qoq staged [files]      # check the given files only (pre-commit / lint-staged)
 qoq --fix               # auto-fix across all tools
-qoq [tools...]          # run only the named tools, e.g. `qoq eslint prettier`
+qoq [tools...]          # run only the named tools, e.g. `qoq eslint format`
 qoq outdated            # run the periodic outdated check now, ignoring its period; leaves its lock untouched
 qoq scan [flags]        # on-demand vulnerability scan of package-lock.json; never part of the checks
 qoq logs [tool]         # print a tool's output from the last run, or list the logs
@@ -17,17 +17,17 @@ qoq logs [tool]         # print a tool's output from the last run, or list the l
 
 Check commands accept these flags (`scan` takes only `--json`, `--output`, `--timeout`, `--production`, `--graph`, `--silent`; see `docs/CONFIG.md#scan`):
 
-| Flag                                                                                                                        | Effect                                                                                                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--disable-cache`                                                                                                           | Skip caching for all tools                                                                                                                                                                                                                               |
-| `--skip-{prettier,jscpd,knip,eslint,outdated,check-engine,check-target,stylelint,structurelint,skillslint,justify-disable}` | Skip individual tools                                                                                                                                                                                                                                    |
-| `--concurrency <auto\|off\|n>`                                                                                              | Size of qoq's own tool worker pool. `auto` (default) is max(1, physical cores - 1) workers, read from sysfs on Linux and the logical CPU count elsewhere; `off` runs one tool at a time; `n` runs n workers. It doesn't change parallelism inside a tool |
-| `--production`                                                                                                              | Run Knip in production mode                                                                                                                                                                                                                              |
-| `--config-hints`                                                                                                            | Show Knip config hints (hidden by default)                                                                                                                                                                                                               |
-| `--silent`                                                                                                                  | Suppress QoQ output                                                                                                                                                                                                                                      |
-| `--warmup`                                                                                                                  | Pre-generate config files without running tools                                                                                                                                                                                                          |
-| `--json`                                                                                                                    | Write each tool's output to a JSON file in `--output`                                                                                                                                                                                                    |
-| `--output <path>`                                                                                                           | Directory for JSON reports (default: `bin/report`); requires `--json`                                                                                                                                                                                    |
+| Flag                                                                                                                      | Effect                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--disable-cache`                                                                                                         | Skip caching for all tools                                                                                                                                                                                                                               |
+| `--skip-{format,jscpd,knip,eslint,outdated,check-engine,check-target,stylelint,structurelint,skillslint,justify-disable}` | Skip individual tools                                                                                                                                                                                                                                    |
+| `--concurrency <auto\|off\|n>`                                                                                            | Size of qoq's own tool worker pool. `auto` (default) is max(1, physical cores - 1) workers, read from sysfs on Linux and the logical CPU count elsewhere; `off` runs one tool at a time; `n` runs n workers. It doesn't change parallelism inside a tool |
+| `--production`                                                                                                            | Run Knip in production mode                                                                                                                                                                                                                              |
+| `--config-hints`                                                                                                          | Show Knip config hints (hidden by default)                                                                                                                                                                                                               |
+| `--silent`                                                                                                                | Suppress QoQ output                                                                                                                                                                                                                                      |
+| `--warmup`                                                                                                                | Pre-generate config files without running tools                                                                                                                                                                                                          |
+| `--json`                                                                                                                  | Write each tool's output to a JSON file in `--output`                                                                                                                                                                                                    |
+| `--output <path>`                                                                                                         | Directory for JSON reports (default: `bin/report`); requires `--json`                                                                                                                                                                                    |
 
 Check commands exit `0` when clean, `1` on findings and `2` when a tool crashed. A crash doesn't stop the run: it still finishes and reports, and only the tools that depend on the crashed one are skipped. `2` wins over `1`. A crash of the Selfcheck (the config health check, not a tool) exits `2` too; its warnings never fail a run. `130` when an interactive run is aborted (`Ctrl+C`, SIGINT or SIGTERM). An invalid `--concurrency` value also exits `2`, before anything runs.
 
@@ -50,9 +50,9 @@ A check run shows one row per tool when stdin and stdout are both TTYs and the r
 
 **Default checks** run on every command unless explicitly skipped with the matching `--skip-*` flag:
 
-- **Prettier** (`--skip-prettier`), **JSCPD** (`--skip-jscpd`), **Knip** (`--skip-knip`), **ESLint** (`--skip-eslint`)
+- **Format** (`--skip-format`, engine Prettier or oxfmt), **JSCPD** (`--skip-jscpd`), **Knip** (`--skip-knip`), **ESLint** (`--skip-eslint`)
 
-**Periodic tools** run only when listed in `periodic.tools`, on full runs at most once per `periodic.every` days (default 14, `0` = every run), in the first wave beside Knip (under `--fix`, only `outdated`; `check-engine` and `check-target` wait for Prettier), and never on `staged`. `outdated` is `@ladamczyk/outdated`'s JS API (table of problems; under `--json` the schema v3 result is written verbatim to `outdated-report.json`). `check-engine` (`@ladamczyk/check-engine`'s `check()`; under `--json` its Report is written to `check-engine-report.json`) and `check-target` (`@ladamczyk/check-target`'s `analyzeTarget()`; under `--json` its result is written to `check-target-report.json`) are optional peers: install each one you enable, or that tool crashes with the install command and the run exits 2 once every other tool has finished. Advisory: a failed check is skipped and never fails the run. Skip one run with `--skip-outdated`, `--skip-check-engine` or `--skip-check-target`. See `docs/CONFIG.md#periodic-tools`.
+**Periodic tools** run only when listed in `periodic.tools`, on full runs at most once per `periodic.every` days (default 14, `0` = every run), in the first wave beside Knip (under `--fix`, only `outdated`; `check-engine` and `check-target` wait for `format`), and never on `staged`. `outdated` is `@ladamczyk/outdated`'s JS API (table of problems; under `--json` the schema v3 result is written verbatim to `outdated-report.json`). `check-engine` (`@ladamczyk/check-engine`'s `check()`; under `--json` its Report is written to `check-engine-report.json`) and `check-target` (`@ladamczyk/check-target`'s `analyzeTarget()`; under `--json` its result is written to `check-target-report.json`) are optional peers: install each one you enable, or that tool crashes with the install command and the run exits 2 once every other tool has finished. Advisory: a failed check is skipped and never fails the run. Skip one run with `--skip-outdated`, `--skip-check-engine` or `--skip-check-target`. See `docs/CONFIG.md#periodic-tools`.
 
 **Optional checks** run only when their config block is present in `qoq.config.js`; omit the block to disable them, or skip for a single run with the matching `--skip-*` flag:
 
@@ -80,7 +80,7 @@ no temp file is written. Erasable syntax only: no `enum`, `namespace` or
 parameter properties. Without `"type": "module"` in the project's
 `package.json`, Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning.
 
-All fields are optional. Defaults apply when omitted.
+All fields are optional; defaults apply when omitted (`format.engine` defaults to `'oxfmt'`). See `docs/CONFIG.md#format` for the stop messages and the upgrade from the `prettier` key.
 
 ```js
 export default {
@@ -133,7 +133,7 @@ export default {
   configPaths: {
     // override locations of generated IDE config files
     eslint: '/eslint.config.js',
-    prettier: '/.prettierrc',
+    format: '/.prettierrc',
     stylelint: '/stylelint.config.js',
   },
 
@@ -142,8 +142,9 @@ export default {
     tools: ['outdated'], // opt-in: outdated, check-engine, check-target; absent or [] runs none
   },
 
-  prettier: {
-    sources: ['./src'], // paths passed to Prettier
+  format: {
+    engine: 'oxfmt', // optional; 'oxfmt' (default) or 'prettier'
+    sources: ['./src'], // paths to format, default [srcPath]
   },
 
   jscpd: {
@@ -215,7 +216,8 @@ QoQ writes tool configs into its own `bin/` at runtime — the consumer project 
 
 - `eslint.config.js` — re-exports `@ladamczyk/qoq-cli/bin/eslint.config.{m,c}js`
 - `stylelint.config.js` — re-exports `@ladamczyk/qoq-cli/bin/stylelint.config.{m,c}js`
-- `.prettierrc` — points to a `@ladamczyk/qoq-prettier*` template
+- `.prettierrc` — points to a `@ladamczyk/qoq-prettier*` template (`@ladamczyk/qoq-prettier-with-json-sort` is deprecated: use `@ladamczyk/qoq-prettier`)
+- `oxfmt.config.ts` — re-exports `@ladamczyk/qoq-oxfmt` (default engine); `require`/`module.exports` under `"type": "commonjs"`, `import` under `"type": "module"`
 
 **Runtime-generated inside `node_modules/@ladamczyk/qoq-cli/bin/`** (do not edit):
 
@@ -229,7 +231,7 @@ QoQ writes tool configs into its own `bin/` at runtime — the consumer project 
 | `report/eslint-report.json`          | ESLint findings (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                                                   |
 | `report/knip-report.json`            | Knip findings (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                                                     |
 | `report/jscpd-report.json`           | JSCPD JSON output directory (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                                       |
-| `report/prettier-report.json`        | List of files with formatting issues (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                              |
+| `report/format-report.json`          | List of files with formatting issues (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                              |
 | `report/stylelint-report.json`       | Stylelint findings (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                                                |
 | `report/structurelint-report.json`   | Structurelint violations (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                                          |
 | `report/skillslint-report.json`      | Skillslint textlint problems + skill scores (written when `--json` is passed)                                                                                                                                                                                                                                                                                                                                                       |

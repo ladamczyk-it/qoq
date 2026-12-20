@@ -190,7 +190,7 @@ test('--file keeps only the findings in that file, across tools', () => {
     'src/b.ts'
   );
   assert.match(stdout, /^eslint eqeqeq src\/b\.ts:3 warn use ===$/m);
-  assert.match(stdout, /^prettier format src\/b\.ts$/m);
+  assert.match(stdout, /^format format src\/b\.ts$/m);
   assert.doesNotMatch(stdout, /src\/a\.ts|src\/c\.ts/);
 });
 
@@ -407,4 +407,91 @@ test('drill rows stay advisory', () => {
   assert.match(digest.stdout, /\(\+2 more workspaces\)/);
   assert.match(digest.stdout, /^TOTAL: 0 finding\(s\)$/m);
   assert.doesNotMatch(drillOf(eightFailingEngines, '--flat').stdout, /^check-engine /m);
+});
+
+// CLI 8 writes format-report.json; CLI 7 wrote prettier-report.json. Both name the
+// same tool to the digest, so a caller never sees which CLI ran.
+test('lists format-report.json issues under format', () => {
+  const { stdout, status } = drillOf(
+    { 'format-report.json': { issues: ['src/a.ts'] } },
+    '--only',
+    'format'
+  );
+  assert.equal(status, 1);
+  assert.match(stdout, /^format format src\/a\.ts$/m);
+  assert.match(
+    digestOf({ 'format-report.json': { issues: ['src/a.ts'] } }),
+    /^FORMAT {2}1 file\(s\) need formatting.*\n {2}src\/a\.ts$/m
+  );
+});
+
+test('lists prettier-report.json issues under format too', () => {
+  const { stdout, status } = drillOf(
+    { 'prettier-report.json': { issues: ['src/b.ts'] } },
+    '--only',
+    'format'
+  );
+  assert.equal(status, 1);
+  assert.match(stdout, /^format format src\/b\.ts$/m);
+  assert.match(
+    digestOf({ 'prettier-report.json': { issues: ['src/b.ts'] } }),
+    /^FORMAT {2}1 file\(s\) need formatting.*\n {2}src\/b\.ts$/m
+  );
+});
+
+const corruptRunOf = (reports, ...flags) => {
+  const dir = mkdtempSync(join(tmpdir(), 'summarize-'));
+  for (const [name, raw] of Object.entries(reports)) {
+    writeFileSync(join(dir, name), raw);
+  }
+  return spawnSync(process.execPath, [SCRIPT, dir, ...flags], { encoding: 'utf8' });
+};
+
+test('names a corrupt Stylelint report as unparsable', () => {
+  const { stdout } = corruptRunOf({ 'stylelint-report.json': '{not json' });
+  assert.match(stdout, /^STYLELINT {2}⚠ could not parse report: /m);
+  assert.doesNotMatch(stdout, /all tools clean/);
+});
+
+// Exit 2 is "no verdict"; 1 would read as findings and 0 as clean.
+for (const name of [
+  'format',
+  'prettier',
+  'eslint',
+  'knip',
+  'jscpd',
+  'outdated',
+  'check-engine',
+  'check-target',
+  'stylelint',
+  'structurelint',
+  'skillslint',
+  'justify-disable',
+]) {
+  test(`a corrupt ${name} report exits 2`, () => {
+    assert.equal(corruptRunOf({ [`${name}-report.json`]: '{not json' }).status, 2);
+  });
+}
+
+test('a corrupt report exits 2 even beside findings', () => {
+  const { status, stdout } = corruptRunOf({
+    'format-report.json': JSON.stringify({ issues: ['src/a.ts'] }),
+    'stylelint-report.json': '{not json',
+  });
+  assert.equal(status, 2);
+  assert.match(stdout, /^FORMAT {2}1 file\(s\)/m);
+});
+
+test('an empty report file is corrupt, not clean', () => {
+  const { status, stdout } = corruptRunOf({ 'eslint-report.json': '' });
+  assert.equal(status, 2);
+  assert.match(stdout, /^ESLINT {2}⚠ could not parse report: /m);
+});
+
+test('the drill-down over a corrupt report exits 2 and names it', () => {
+  for (const flags of [['--flat'], ['--only', 'stylelint']]) {
+    const { status, stderr } = corruptRunOf({ 'stylelint-report.json': '{not json' }, ...flags);
+    assert.equal(status, 2);
+    assert.match(stderr, /could not parse stylelint-report\.json/);
+  }
 });

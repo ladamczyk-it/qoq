@@ -113,7 +113,7 @@ items that passed wait there while `agy` fixes the rest. `skills` is `["code-rev
 The architect's, the sheriff's and both reviewer axes' payloads also carry
 `"model": "gemini-4-neon-high"`: on real code the lighter settings missed most of
 what the native agents found. Explore's carries
-`"model": "gemini-4-hydrogen-medium"`: locating needs speed, and agy's default
+`"model": "gemini-helium-high"`, Helium's default level: agy's own default
 is whatever the user last set.
 A skill `agy` doesn't have, the client links in from what Claude Code has
 installed and lists in `skillsLinked`. One left in `skillsMissing` isn't

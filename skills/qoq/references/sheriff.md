@@ -110,7 +110,7 @@ for any finding put to them, now or at the end:
 
 - **remediate** — into the loop below
 - **accept** — this thread writes `qoq-sheriff: accepted — <the user's reason,
-verbatim>` above the first location, in that file's comment syntax, and commits
+  verbatim>` above the first location, in that file's comment syntax, and commits
   it alone as `chore(m<N>): accept security risk S<n>`. A file with no comment
   syntax (JSON) can't carry one: say so, and record it as **defer** instead,
   which re-raises on later runs

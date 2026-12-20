@@ -1,12 +1,14 @@
 import { CheckEngineExecutor } from '../check-engine/CheckEngineExecutor.ts';
 import { CheckTargetExecutor } from '../check-target/CheckTargetExecutor.ts';
 import { EslintExecutor } from '../eslint/EslintExecutor.ts';
+import { OxfmtExecutor } from '../format/OxfmtExecutor.ts';
+import { PrettierExecutor } from '../format/PrettierExecutor.ts';
+import { DEFAULT_FORMAT_ENGINE } from '../format/types.ts';
 import { JscpdExecutor } from '../jscpd/JscpdExecutor.ts';
 import { JustifyDisableExecutor } from '../justify-disable/JustifyDisableExecutor.ts';
 import { KnipExecutor } from '../knip/KnipExecutor.ts';
 import { OutdatedExecutor } from '../outdated/OutdatedExecutor.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../periodic/types.ts';
-import { PrettierExecutor } from '../prettier/PrettierExecutor.ts';
 import { SkillslintExecutor } from '../skillslint/SkillslintExecutor.ts';
 import { StructurelintExecutor } from '../structurelint/StructurelintExecutor.ts';
 import { StylelintExecutor } from '../stylelint/StylelintExecutor.ts';
@@ -17,10 +19,10 @@ import type { TToolName } from './types.ts';
 
 export const TOOL_NAMES: TToolName[] = [
   'knip',
-  'prettier',
-  'jscpd',
+  'format',
   'eslint',
   'stylelint',
+  'jscpd',
   'structurelint',
   'skillslint',
   'justify-disable',
@@ -41,7 +43,7 @@ export const TOOL_SKIP_OPTIONS: Record<
   Extract<keyof IExecuteStagedOptions, `skip${string}`>
 > = {
   knip: 'skipKnip',
-  prettier: 'skipPrettier',
+  format: 'skipFormat',
   jscpd: 'skipJscpd',
   eslint: 'skipEslint',
   stylelint: 'skipStylelint',
@@ -114,9 +116,18 @@ const periodic =
   (modulesConfig, { silent, ignoreLock }) =>
     new executorClass(modulesConfig, silent, false, ignoreLock);
 
+const format: TExecutorFactory = (modulesConfig, executorOptions) => {
+  const engine = modulesConfig.modules.format?.engine ?? DEFAULT_FORMAT_ENGINE;
+
+  return perRun(engine === 'prettier' ? PrettierExecutor : OxfmtExecutor)(
+    modulesConfig,
+    executorOptions
+  );
+};
+
 const EXECUTOR_FACTORIES: Record<TToolName, TExecutorFactory> = {
   knip: perRun(KnipExecutor),
-  prettier: perRun(PrettierExecutor),
+  format,
   jscpd: perRun(JscpdExecutor),
   eslint: perRun(EslintExecutor),
   stylelint: perRun(StylelintExecutor),

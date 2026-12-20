@@ -11,6 +11,10 @@
 [![Homepage](https://img.shields.io/github/package-json/homepage/ladamczyk-it/qoq?label=Homepage&color=orange&style=plastic)](https://qoq.adamczyk.ovh/)
 [![Author](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fladamczyk-it%2Fqoq%2Frefs%2Fheads%2Fmaster%2Fpackage.json&query=%24.author.name&label=Author&color=orange&style=plastic)](https://adamczyk.ovh/)
 
+Blank lines are not checked: neither Prettier nor oxfmt adds them, so no rule reports a missing one. Property order is still enforced.
+
+The preset no longer loads the Prettier plugin, so a config that sets `prettier/prettier` now reports an unknown rule. Remove that setting.
+
 ## Install
 
     npm install @ladamczyk/qoq-stylelint-scss

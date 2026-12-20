@@ -1,18 +1,17 @@
-import { lstatSync, readFileSync, writeFileSync } from 'fs';
-import { relative, resolve } from 'path';
+import { readFileSync, writeFileSync } from 'fs';
 
 import { EExitCode, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
-import c from 'picocolors';
 
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { toPosix } from '../../helpers/paths.ts';
 import { AbstractApiWithProgressExecutor } from '../abstract/AbstractApiWithProgressExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
-import type { Options } from 'prettier';
+import { logPrefix } from './logPrefix.ts';
+import { metricOf } from './metric.ts';
+import { expandPatterns, narrowStaged } from './targets.ts';
 
-// Directories prettier's CLI always prunes during pattern expansion.
-const IGNORED_DIRECTORIES = ['.git', '.sl', '.svn', '.hg', '.jj', 'node_modules'];
+import type { Options } from 'prettier';
 
 // Ignore files prettier respects by default (the CLI's `--ignore-path` default).
 const IGNORE_FILES = ['.gitignore', '.prettierignore'];
@@ -24,7 +23,7 @@ interface IPrettierContext {
 
 export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierContext> {
   protected getCommandName(): string {
-    return 'prettier';
+    return 'format';
   }
 
   protected async prepare(
@@ -33,17 +32,13 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     files: string[] = []
   ): Promise<IPrettierContext> {
     const { srcPath, modules } = this.modulesConfig;
-    const sources = modules?.prettier?.sources ?? [srcPath];
+    const sources = modules?.format?.sources ?? [srcPath];
 
     if (files.length === 0) {
       return { patterns: sources };
     }
 
-    // Staged files narrow `sources`, never widen it: a file a full check skips
-    // must not fail a commit, matching ESLint's `files` and Stylelint's glob.
-    const scope = new Set((await expandPatterns(sources)).map(normalize));
-
-    return { patterns: files.filter((file) => scope.has(normalize(file))) };
+    return { patterns: await narrowStaged(sources, files) };
   }
 
   protected async execute(
@@ -55,7 +50,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     // templates); kept external in rolldown.config.js.
     const prettier = await import('prettier');
 
-    const configPath = resolveCwdRelativePath(this.modulesConfig.configPaths.prettier);
+    const configPath = resolveCwdRelativePath(this.modulesConfig.configPaths.format);
     const targets = await this.resolveTargets(prettier, patterns);
 
     if (targets.length === 0) {
@@ -148,7 +143,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     } catch (error) {
       // An unreadable or unparsable file is a finding, not a crash, so downstream tools still run.
       this.reportIssue(fix, showProgress, () =>
-        process.stderr.write(`${prefix('error')} ${display}: ${String(error)}\n`)
+        process.stderr.write(`${logPrefix('error')} ${display}: ${String(error)}\n`)
       );
 
       return 'error';
@@ -156,7 +151,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
 
     if (isDifferent) {
       this.reportIssue(fix, showProgress, () =>
-        process.stderr.write(`${prefix('warn')} ${display}\n`)
+        process.stderr.write(`${logPrefix('warn')} ${display}\n`)
       );
 
       return 'unformatted';
@@ -210,7 +205,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     }
 
     process.stderr.write(
-      `${prefix('warn')} ${
+      `${logPrefix('warn')} ${
         fix
           ? `Code style issues fixed in ${describe(unformatted)}.`
           : `Code style issues found in ${describe(unformatted)}. Run Prettier with --write to fix.`
@@ -256,58 +251,3 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     return targets;
   }
 }
-
-// Mirrors prettier's CLI pattern expansion: explicit files pass through, a
-// directory expands to `<dir>/**/*`, and anything else is treated as a glob.
-const expandPatterns = async (patterns: string[]): Promise<string[]> => {
-  const { default: fastGlob } = await import('fast-glob');
-
-  const cwd = process.cwd();
-  const files: string[] = [];
-  const globs: string[] = [];
-
-  for (const pattern of patterns) {
-    const stat = statSafe(resolve(cwd, pattern));
-
-    if (stat?.isFile()) {
-      files.push(pattern);
-    } else if (stat?.isDirectory()) {
-      const prefixPath = relative(cwd, resolve(cwd, pattern)) || '.';
-      globs.push(`${prefixPath}/**/*`);
-    } else if (!pattern.startsWith('!')) {
-      globs.push(pattern);
-    }
-  }
-
-  const matched = globs.length
-    ? await fastGlob(globs, {
-        cwd,
-        dot: true,
-        onlyFiles: true,
-        followSymbolicLinks: false,
-        ignore: IGNORED_DIRECTORIES.map((directory) => `**/${directory}`),
-      })
-    : [];
-
-  return [...new Set([...files, ...matched])].sort((a, b) => a.localeCompare(b));
-};
-
-const metricOf = (unformatted: number, errors: number, fix: boolean): string =>
-  [
-    `${unformatted} ${fix ? 'formatted' : 'unformatted'}`,
-    ...(errors > 0 ? [`${errors} unparsable`] : []),
-  ].join(', ');
-
-const normalize = (path: string): string => toPosix(relative(process.cwd(), resolve(path)));
-
-// Prettier's logger prefixes warn/error lines with a coloured `[warn]`/`[error]`.
-const prefix = (level: 'warn' | 'error'): string =>
-  `[${(level === 'warn' ? c.yellow : c.red)(level)}]`;
-
-const statSafe = (path: string): ReturnType<typeof lstatSync> | undefined => {
-  try {
-    return lstatSync(path);
-  } catch {
-    return undefined;
-  }
-};

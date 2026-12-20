@@ -1,10 +1,10 @@
 import { EConfigType, QoqConfig } from '../helpers/types.ts';
 
 import { IModuleEslintConfig } from './eslint/types.ts';
+import { IModuleFormatConfig } from './format/types.ts';
 import { IModuleJscpdConfig } from './jscpd/types.ts';
 import { IModuleJustifyDisableConfig } from './justify-disable/types.ts';
 import { IModuleKnipConfig } from './knip/types.ts';
-import { IModulePrettierConfig } from './prettier/types.ts';
 import { IModuleSkillslintConfig } from './skillslint/types.ts';
 import { TModuleStructurelintConfig } from './structurelint/types.ts';
 import { TModuleStylelintConfig } from './stylelint/types.ts';
@@ -13,7 +13,7 @@ export interface IModulesConfig {
   srcPath: string;
   configType: EConfigType;
   configPaths: {
-    prettier: string;
+    format: string;
     eslint: string;
     stylelint: string;
   };
@@ -29,7 +29,7 @@ export interface IModulesConfig {
   rawConfig?: QoqConfig;
   modules: {
     periodic?: { every: number; tools: string[] };
-    prettier?: IModulePrettierConfig;
+    format?: IModuleFormatConfig;
     eslint?: IModuleEslintConfig[];
     jscpd?: IModuleJscpdConfig;
     knip?: IModuleKnipConfig;
@@ -48,7 +48,7 @@ export interface IExecuteStagedOptions {
   skipOutdated?: boolean;
   skipCheckEngine?: boolean;
   skipCheckTarget?: boolean;
-  skipPrettier?: boolean;
+  skipFormat?: boolean;
   skipJscpd?: boolean;
   skipKnip?: boolean;
   skipEslint?: boolean;

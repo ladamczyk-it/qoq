@@ -18,7 +18,7 @@ General settings:
 {
     configPaths: {
         eslint: '/eslint.config.js',
-        prettier: '/.prettierrc',
+        format: '/.prettierrc',
         stylelint: '/stylelint.config.js',
     }
 }
@@ -50,7 +50,7 @@ where:
 - `every` is a whole number of days between runs. Defaults to `14`. Set `0` to run the tools on every full run.
 - `tools` lists the periodic tools to enable: `outdated`, `check-engine`, `check-target`. Absent or `[]` means no periodic tool runs.
 
-Periodic tools are advisory: a failed check, such as an offline registry, shows `skipped: check failed: <message>` in the run summary, writes no lock and never changes the exit code. A tool that isn't due shows `skipped: not due`. They run on full runs only (`qoq --check`, `qoq --fix`), and `qoq staged` never runs them. A check run starts them in the first wave beside Knip, and the Selfcheck runs after every tool has settled. Under `--fix`, only `outdated` stays in that wave: `check-engine` and `check-target` wait for Prettier, since `--fix` may rewrite the `package.json` and `tsconfig.json` they read.
+Periodic tools are advisory: a failed check, such as an offline registry, shows `skipped: check failed: <message>` in the run summary, writes no lock and never changes the exit code. A tool that isn't due shows `skipped: not due`. They run on full runs only (`qoq --check`, `qoq --fix`), and `qoq staged` never runs them. A check run starts them in the first wave beside Knip, and the Selfcheck runs after every tool has settled. Under `--fix`, only `outdated` stays in that wave: `check-engine` and `check-target` wait for `format`, since `--fix` may rewrite the `package.json` and `tsconfig.json` they read.
 
 - `--skip-outdated`, `--skip-check-engine` and `--skip-check-target` skip that tool for one run. The default command and `staged` all accept them.
 - `check-engine` and `check-target` are optional peers: install each one you enable with `npm i -D @ladamczyk/check-engine` or `npm i -D @ladamczyk/check-target`. An enabled tool whose package isn't installed shows `crashed` with the install command in its reason (`npm i -D @ladamczyk/check-engine`), whether or not it is due, and the run exits 2 once every other tool has finished.
@@ -59,13 +59,16 @@ Periodic tools are advisory: a failed check, such as an offline registry, shows 
 - Each tool's lock is `node_modules/@ladamczyk/qoq-cli/bin/.<tool>-lock` (e.g. `.outdated-lock`), and its mtime decides when the tool is due. A reinstall wipes it, so the next full run runs the tool again.
 - The retired npm skip flag is refused with exit 2 and points to `--skip-outdated`. The old `npm` config block is flagged by the Selfcheck: use `periodic.tools` instead.
 
-# Prettier
+<a id="prettier"></a>
 
-Prettier execution can be configured via:
+# Format
+
+The `format` tool checks, or with `--fix` rewrites, formatting. Configure the engine via:
 
 ```js
 {
-    prettier: {
+    format: {
+        engine: 'oxfmt', // or 'prettier'
         sources: [...]
     }
 }
@@ -73,9 +76,42 @@ Prettier execution can be configured via:
 
 where:
 
+- `engine` is optional. Allowed values are `'oxfmt'` (default) and `'prettier'`.
 - `sources` is `string[]` that holds paths to format. Defaults to `[${srcPath}]`.
 
-Execution will respect `.prettierignore` config.
+`--skip-format` skips it for one run. `--json` writes `format-report.json`. The IDE config path is set through `configPaths.format`, which defaults to `/.prettierrc` for Prettier and `/oxfmt.config.ts` for oxfmt. `qoq --init` asks which formatter to use, then installs `@ladamczyk/qoq-prettier` or, for oxfmt, `@ladamczyk/qoq-oxfmt` and `oxfmt`, and writes `.prettierrc` or `oxfmt.config.ts` to match.
+
+Both engines respect `.prettierignore`. oxfmt also reads `ignorePatterns` from `oxfmt.config.ts`.
+
+oxfmt config file:
+
+- In a project with `"type": "commonjs"` in `package.json`, `oxfmt.config.ts` must use `require` and `module.exports`.
+- In a project with `"type": "module"`, it must use `import`.
+- `sources` and staged files must be inside the working directory.
+
+oxfmt runs through its JS API (`format()`), which differs from oxfmt's CLI in a few ways:
+
+- `.editorconfig` is not read (excluded for now).
+- `.jsonc` configs (comments or trailing commas) are not supported (excluded for now); use `.ts`/`.js`/`.mjs`/`.cjs` or strict `.json`.
+- `associations` is not supported by `format()` in oxfmt `0.83.0` and fails the run if non-empty.
+
+Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.83.0` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
+
+oxfmt has no JSON sorting, so `@ladamczyk/qoq-prettier-with-json-sort` is only an option for Prettier. oxfmt is 0.x, so its options and output can change between minor versions.
+
+## Upgrading from the `prettier` key
+
+A run stops with exit 2 and one of these messages:
+
+- "`prettier` was renamed: use `format: { engine: 'prettier', sources }`."
+- "`configPaths.prettier` was renamed to `configPaths.format`."
+- "Invalid `format.engine`: "x". Allowed values: prettier, oxfmt."
+- "`--skip-prettier` was removed: use `--skip-format`."
+- "`prettier` was renamed to `format`." (for `qoq prettier`)
+
+`@ladamczyk/qoq-prettier-with-json-sort` is deprecated, and a run whose Prettier config names it prints: "`@ladamczyk/qoq-prettier-with-json-sort` is deprecated: use `@ladamczyk/qoq-prettier`."
+
+The report was named `prettier-report.json` before CLI 8. A `qoq` skill older than the one shipped with CLI 8 doesn't read `format-report.json`, so it misses format findings: update the skill together with the CLI.
 
 # JSCPD
 

@@ -7,7 +7,7 @@ export const dummyModulesConfig: IModulesConfig = {
   modules: {},
   configPaths: {
     eslint: './eslint.config.js',
-    prettier: './.prettierrc',
+    format: './.prettierrc',
     stylelint: './stylelint.config.js',
   },
 };

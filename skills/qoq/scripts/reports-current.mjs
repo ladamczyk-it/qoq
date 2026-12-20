@@ -25,6 +25,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const REPORTS = [
+  'format-report.json',
+  // CLI 7's name for the same report; a directory left by it still has to count.
   'prettier-report.json',
   'eslint-report.json',
   'knip-report.json',

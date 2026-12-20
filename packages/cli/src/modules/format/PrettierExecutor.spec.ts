@@ -11,6 +11,7 @@ import { dummyModulesConfig } from '__tests__/common.ts';
 
 import { IExecutorOptions } from '../types.ts';
 
+import { FormatConfigHandler } from './FormatConfigHandler.ts';
 import { PrettierExecutor } from './PrettierExecutor.ts';
 
 const { check, format, getFileInfo, resolveConfig } = vi.hoisted(() => ({
@@ -39,7 +40,7 @@ const baseOptions: IExecutorOptions = {
 
 const config = {
   ...dummyModulesConfig,
-  modules: { prettier: { sources: ['.'] } },
+  modules: { format: { engine: 'prettier' as const, sources: ['.'] } },
 };
 
 const executor = new PrettierExecutor(config, true, true);
@@ -81,7 +82,7 @@ describe('PrettierExecutor', () => {
 
   describe('getName', () => {
     it('should return the capitalized command name', () => {
-      expect(executor.getName()).toBe('Prettier');
+      expect(executor.getName()).toBe('Format');
     });
   });
 
@@ -115,7 +116,7 @@ describe('PrettierExecutor', () => {
 
   describe('staged files', () => {
     const scoped = new PrettierExecutor(
-      { ...dummyModulesConfig, modules: { prettier: { sources: ['./src'] } } },
+      { ...dummyModulesConfig, modules: { format: { engine: 'prettier', sources: ['./src'] } } },
       true,
       true
     );
@@ -127,6 +128,16 @@ describe('PrettierExecutor', () => {
 
     it('should check a staged file inside the configured sources', async () => {
       await scoped.run(baseOptions, ['src/c.ts']);
+
+      expect(check).toHaveBeenCalledTimes(1);
+    });
+
+    it('should check only the files under format.sources from the config', async () => {
+      const modulesConfig = new FormatConfigHandler(structuredClone(dummyModulesConfig), {
+        format: { engine: 'prettier', sources: ['./src'] },
+      }).getModulesFromConfig();
+
+      await new PrettierExecutor(modulesConfig, true, true).run(baseOptions);
 
       expect(check).toHaveBeenCalledTimes(1);
     });
@@ -203,7 +214,7 @@ describe('PrettierExecutor', () => {
 
   describe('json mode', () => {
     const readReport = (): { issues: string[] } =>
-      JSON.parse(readFileSync(join(workdir, 'prettier-report.json'), 'utf8')) as {
+      JSON.parse(readFileSync(join(workdir, 'format-report.json'), 'utf8')) as {
         issues: string[];
       };
 
@@ -304,9 +315,9 @@ describe('PrettierExecutor outcome', () => {
 
       await executor.runTool({ ...baseOptions, json: 'true', output: workdir });
 
-      expect(JSON.parse(readFileSync(join(workdir, 'prettier-report.json'), 'utf8'))).toStrictEqual(
-        { issues: ['a.ts'] }
-      );
+      expect(JSON.parse(readFileSync(join(workdir, 'format-report.json'), 'utf8'))).toStrictEqual({
+        issues: ['a.ts'],
+      });
     });
 
     it('should still crash on a broken config', async () => {
@@ -320,7 +331,7 @@ describe('PrettierExecutor outcome', () => {
     it('reports an unparsable file under --json', async () => {
       check.mockRejectedValueOnce(new Error('SyntaxError'));
       const single = new PrettierExecutor(
-        { ...dummyModulesConfig, modules: { prettier: { sources: ['a.ts'] } } },
+        { ...dummyModulesConfig, modules: { format: { engine: 'prettier', sources: ['a.ts'] } } },
         true,
         true
       );
@@ -328,9 +339,9 @@ describe('PrettierExecutor outcome', () => {
       const outcome = await single.runTool({ ...baseOptions, json: 'true', output: workdir });
 
       expect(outcome.status).toBe('findings');
-      expect(JSON.parse(readFileSync(join(workdir, 'prettier-report.json'), 'utf8'))).toStrictEqual(
-        { issues: ['a.ts'] }
-      );
+      expect(JSON.parse(readFileSync(join(workdir, 'format-report.json'), 'utf8'))).toStrictEqual({
+        issues: ['a.ts'],
+      });
       expect(stderr).toHaveBeenCalledWith(`[${c.red('error')}] a.ts: Error: SyntaxError\n`);
     });
 

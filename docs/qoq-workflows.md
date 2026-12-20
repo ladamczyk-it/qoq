@@ -169,7 +169,7 @@ flowchart TD
         C0 -->|"no"| RUN["empty the report files<br/>*a tool the script skips leaves no<br/>stale report behind*<br/>build first if the CLI is a symlink<br/>then `npm run qoq:check -- --json`<br/>*the project's flags hold*<br/>**with --skip-knip:** `npx qoq staged<br/>--json --skip-knip<br/>&lt;its flags&gt; &lt;files&gt;` instead<br/>*a ticket pays for its files only;<br/>qoq-cli below 6.4.1 → no verdict, upgrade*"]
         C0 -->|"yes"| DIG
         RUN -->|"exit 0 or 1"| DIG["the digest, first line quoting<br/>the script that ran<br/>*never the raw reports — a capped group<br/>or a line number comes from<br/>`summarize.mjs --only` / `--file`*"]
-        RUN -->|"crash, failed build"| NOV(["**exit 2: no verdict**<br/>partial digest under a ⚠ header<br/>*never PASS — nor is any exit but<br/>0 or 3: 1 is node failing to start it*"])
+        RUN -->|"crash, failed build,<br/>unparsable report"| NOV(["**exit 2: no verdict**<br/>partial digest under a ⚠ header<br/>*never PASS — nor is any exit but<br/>0 or 3: 1 is node failing to start it*"])
     end
 
     CHK --> C00
@@ -626,7 +626,7 @@ flowchart TD
     EVIS -->|"a difference rejected"| ENEW
     EDOCQ{"docs on?<br/>*--docs, or qoq.config<br/>future.unstable_skill_docs*"}
     EDOCQ -->|"no — the default"| ERETQ
-    EDOCQ -->|yes| EDOC["**qoq document — plan mode**<br/>*experimental*<br/>qoq-scribe at sonnet over the milestone<br/>text + its ticket-commit range ·<br/>**qoq-artist** on its candidates when<br/>diagrams are on too · prettier ·<br/>**docs(mN)** commit.<br/>*never stops the run: a question,<br/>drift or marker becomes a Docs<br/>advisory, walked through at the end*"]
+    EDOCQ -->|yes| EDOC["**qoq document — plan mode**<br/>*experimental*<br/>qoq-scribe at sonnet over the milestone<br/>text + its ticket-commit range ·<br/>**qoq-artist** on its candidates when<br/>diagrams are on too · format ·<br/>**docs(mN)** commit.<br/>*never stops the run: a question,<br/>drift or marker becomes a Docs<br/>advisory, walked through at the end*"]
     EDOC --> ERETQ
     ERETQ{"any ticket retried,<br/>escalated or blocked?<br/>*always on*"}
     ERETQ -->|no| EARCH
@@ -760,7 +760,7 @@ flowchart TD
     CCOLD --> CMOVE["move into place"]
     CMOVE --> CMORE{"files<br/>left?"}
     CMORE -->|"yes"| CFILE
-    CMORE -->|"no"| CGATE["**qoq fix**, scoped to the files<br/>changed — *markdown is Prettier's<br/>business; reflowed paragraphs and<br/>re-aligned tables come back unformatted*"]
+    CMORE -->|"no"| CGATE["**qoq fix**, scoped to the files<br/>changed — *markdown is the formatter's<br/>business; reflowed paragraphs and<br/>re-aligned tables come back unformatted*"]
 
     CGATE --> CDONE(["**done** — one table:<br/>file · before · after · saved,<br/>from the script's own word counts.<br/>plus every skip, and every dropped<br/>literal judged redundant"])
 
@@ -803,7 +803,7 @@ flowchart TD
 
     DQS -->|done| DARTQ{"plan mode **and**<br/>diagrams on?"}
     DARTQ -->|yes| DART["**qoq-artist** — docs mode, over<br/>diagram_candidates + its own<br/>charts in the scribe's files"] --> DFMT
-    DARTQ -->|no| DFMT["npx qoq prettier --fix<br/>*the only gate a comments-only<br/>change can trip*"]
+    DARTQ -->|no| DFMT["npx qoq format --fix<br/>*the only gate a comments-only<br/>change can trip*"]
     DFMT --> DMODE2{"mode"}
     DMODE2 -->|path| DWALK["walk through markers ·<br/>readme: missing → ask.<br/>answers replace markers ·<br/>**offer** to draw diagram_candidates"] --> DSTOP(["**stop — uncommitted**"])
     DMODE2 -->|plan| DCOMMIT["commit **only** the report's files —<br/>docs(mN): name. drift + markers →<br/>**Docs advisories**"] --> DARCH(["back to execute → deliver"])
@@ -851,7 +851,7 @@ flowchart TD
     MUNV --> MRET["typed report — diagrams · declined ·<br/>stale_hand_drawn · printed"]
 
     MRET --> MMODE{"mode"}
-    MMODE -->|standalone| MSHOW(["prettier if a file was written ·<br/>show it · **stop — uncommitted**"])
+    MMODE -->|standalone| MSHOW(["format if a file was written ·<br/>show it · **stop — uncommitted**"])
     MMODE -->|plan| MAPPR(["listed at approval · **drop** → main<br/>thread deletes it · **wrong** → resume it<br/>with the correction and the id"])
     MMODE -->|docs| MDOCS(["joins the **docs(mN)** commit ·<br/>unvalidated + stale hand-drawn →<br/>**Docs advisories**"])
 

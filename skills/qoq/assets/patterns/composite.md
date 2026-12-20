@@ -20,7 +20,8 @@ A recursive type and a recursive function:
 
 ```ts
 type Node =
-  { kind: 'file'; name: string; bytes: number } | { kind: 'dir'; name: string; children: Node[] };
+  | { kind: 'file'; name: string; bytes: number }
+  | { kind: 'dir'; name: string; children: Node[] };
 
 const size = (n: Node): number =>
   n.kind === 'file' ? n.bytes : n.children.reduce((t, c) => t + size(c), 0);
@@ -58,7 +59,8 @@ function render(node: any): string {
 
 ```ts
 type Node =
-  { kind: 'file'; name: string; bytes: number } | { kind: 'dir'; name: string; children: Node[] };
+  | { kind: 'file'; name: string; bytes: number }
+  | { kind: 'dir'; name: string; children: Node[] };
 
 const fold = <T>(
   n: Node,

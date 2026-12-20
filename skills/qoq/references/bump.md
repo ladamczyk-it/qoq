@@ -57,7 +57,7 @@ entry per package, whichever report raised it.
 
 - **`skipped` or `inconclusive`** (offline, a timeout, no `package-lock.json`
   under pnpm/yarn): one line in the plan, `vulnerability scan didn't run:
-<reason>`, then carry on with the outdated set. Never present it as clean.
+  <reason>`, then carry on with the outdated set. Never present it as clean.
 - **Every finding**, whatever `failOn` says, highest severity first, with its
   `id` and `url`. `dev: true` is labelled `dev`.
 - **`fixVersion` is the floor** for that package's target.

@@ -29,7 +29,7 @@ a decision that was never made:
   and holds nothing.
 - The parent doesn't → leave it in the child and delete the copy.
 - The parent needs something _derived_ from it → compute during render. `const
-isValid = value.length > 3` needs no state and no effect.
+  isValid = value.length > 3` needs no state and no effect.
 
 Two modes is genuinely more code than one, so only build it when the same
 component has real callers on both sides — a shared component in a library, or

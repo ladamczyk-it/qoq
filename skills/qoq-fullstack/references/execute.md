@@ -93,4 +93,4 @@ made here. Then:
 - **No** to either of the other two → wake nothing new and run no integration
   check. The repos stop cleanly, as `qoq` does. Leave `Feature status` at
   `in-progress` and end with: _Limit reached. Resume with `/qoq-fullstack
-execute <slug>` and the same limit flags once the window rolls over._
+  execute <slug>` and the same limit flags once the window rolls over._

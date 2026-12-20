@@ -64,10 +64,10 @@ describe('createAccordionElement', () => {
 
     expect(lines.slice(0, 11)).toStrictEqual([
       '›[1] · Knip',
-      ' [2] · Prettier',
-      ' [3] · Jscpd',
-      ' [4] · Eslint',
-      ' [5] · Stylelint',
+      ' [2] · Format',
+      ' [3] · Eslint',
+      ' [4] · Stylelint',
+      ' [5] · Jscpd',
       ' [6] · Structurelint',
       ' [7] · Skillslint',
       ' [8] · Justify-disable',
@@ -84,7 +84,7 @@ describe('createAccordionElement', () => {
       outcome: outcome('findings', { metric: '2 errors, 0 warnings' }),
     });
 
-    expect(renderFrame(state)).toContain(' [4] ✖ Eslint  2 errors, 0 warnings (1.2s)');
+    expect(renderFrame(state)).toContain(' [3] ✖ Eslint  2 errors, 0 warnings (1.2s)');
   });
 
   it('should render a running row with its progress', () => {
@@ -108,8 +108,8 @@ describe('createAccordionElement', () => {
     };
     const lines = renderFrame(state);
 
-    expect(lines.slice(3, 6)).toStrictEqual([collapsed[3], '    x', '    y']);
-    expect([...lines.slice(0, 4), ...lines.slice(6, 13)]).toStrictEqual(collapsed.slice(0, 11));
+    expect(lines.slice(2, 5)).toStrictEqual([collapsed[2], '    x', '    y']);
+    expect([...lines.slice(0, 3), ...lines.slice(5, 13)]).toStrictEqual(collapsed.slice(0, 11));
   });
 
   it('should say when a finished tool printed nothing', () => {
@@ -130,18 +130,18 @@ describe('createAccordionElement', () => {
     expect(withTail.slice(0, 3)).toStrictEqual([
       '›[1] ✔ Knip  0 issues (1.2s)',
       '    x',
-      ' [2] · Prettier',
+      ' [2] · Format',
     ]);
   });
 
   it('should say when a tool has printed nothing yet', () => {
     const running = reduceAccordion(fresh(), { type: 'start', tool: 'knip' });
-    const lines = renderFrame({ ...running, expanded: ['knip', 'prettier'] });
+    const lines = renderFrame({ ...running, expanded: ['knip', 'format'] });
 
     expect(lines.slice(0, 4)).toStrictEqual([
       '›[1] ⠋ Knip  running…',
       '    no output yet',
-      ' [2] · Prettier',
+      ' [2] · Format',
       '    no output yet',
     ]);
   });
@@ -164,7 +164,7 @@ describe('createAccordionElement', () => {
     );
     const lines = renderFrame(state);
 
-    expect(lines[1]).toBe(' [2] · Prettier');
+    expect(lines[1]).toBe(' [2] · Format');
     expect(lines[0]).toMatch(/^›\[1\] ⠋ Knip {2}running… Processing: a\/a\/.*…$/);
     expect(lines[0]?.length).toBe(100);
   });
@@ -172,13 +172,13 @@ describe('createAccordionElement', () => {
   it('should keep a crash reason to its first line', () => {
     const state = reduceAccordion(fresh(), {
       type: 'finish',
-      tool: 'prettier',
+      tool: 'format',
       outcome: outcome('crashed', { reason: 'TypeError: YAML Error:\nCannot read properties' }),
     });
     const lines = renderFrame(state);
 
-    expect(lines[1]).toBe(' [2] 💥 Prettier  crashed: TypeError: YAML Error:');
-    expect(lines[3]).toBe(' [3] · Jscpd');
+    expect(lines[1]).toBe(' [2] 💥 Format  crashed: TypeError: YAML Error:');
+    expect(lines[3]).toBe(' [3] · Eslint');
   });
 
   it('should cut a long tail line instead of wrapping it', () => {
@@ -192,7 +192,7 @@ describe('createAccordionElement', () => {
     const lines = renderFrame(state);
 
     expect(lines[1]).toBe(`    ${'z'.repeat(95)}…`);
-    expect(lines[2]).toBe(' [2] · Prettier');
+    expect(lines[2]).toBe(' [2] · Format');
   });
 
   it('should fall back to the status word when a finished row has no metric', () => {
@@ -208,7 +208,7 @@ describe('createAccordionElement', () => {
   it('should mark the focused row and leave the first row unmarked', () => {
     const lines = renderFrame({ ...fresh(), focus: 2 });
 
-    expect(lines.slice(0, 3)).toStrictEqual([' [1] · Knip', ' [2] · Prettier', '›[3] · Jscpd']);
+    expect(lines.slice(0, 3)).toStrictEqual([' [1] · Knip', ' [2] · Format', '›[3] · Eslint']);
   });
 
   it('should render a skipped row with its reason', () => {
@@ -218,7 +218,7 @@ describe('createAccordionElement', () => {
       outcome: outcome('skipped', { reason: 'not configured' }),
     });
 
-    expect(renderFrame(state)[4]).toBe(' [5] ⊘ Stylelint  skipped: not configured');
+    expect(renderFrame(state)[3]).toBe(' [4] ⊘ Stylelint  skipped: not configured');
   });
 
   it('should hide the tail of a row that is not expanded', () => {

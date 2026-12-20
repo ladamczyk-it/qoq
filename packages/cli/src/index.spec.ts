@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { camelFlags, cli } from './index.ts';
 import { execute, getConfig, initConfig, loadUserConfig, scan } from './modules/index.ts';
 import { readLastRun, readToolLog } from './modules/runner/logStore.ts';
+import { selectTool } from './modules/runner/toolRegistry.ts';
 
 import type { MockInstance } from 'vitest';
 
@@ -98,11 +99,11 @@ describe('cli', () => {
     });
 
     it('should forward positional tool names to execute', async () => {
-      await run('eslint', 'prettier');
+      await run('eslint', 'format');
 
       expect(execute).toHaveBeenCalledWith(dummyConfig, expect.anything(), undefined, [
         'eslint',
-        'prettier',
+        'format',
       ]);
     });
 
@@ -470,6 +471,59 @@ describe('cli periodic flags', () => {
     stderrWrite.mockRestore();
   });
 
+  it('lists no npm skip flag in llms.txt', async () => {
+    const fs = await vi.importActual<typeof import('fs')>('fs');
+    const llms = fs.readFileSync(
+      new URL('../../../website/static/llms.txt', import.meta.url),
+      'utf-8'
+    );
+
+    expect(llms).not.toMatch(/--skip-npm|--skip-<tool>` \(npm\b/);
+  });
+
+  it('should skip the format tool under --check --skip-format', async () => {
+    await run('--check', '--skip-format');
+
+    const [, options] = vi.mocked(execute).mock.calls[0]!;
+
+    expect(selectTool('format', dummyConfig as never, options)).toBe('skipped by flag');
+  });
+
+  it.each([[['--skip-prettier']], [['staged', '--skip-prettier', 'a.ts']]])(
+    'should refuse the removed flag in %j and run nothing',
+    async (argv) => {
+      const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+      await run(...argv);
+
+      expect(stderrWrite).toHaveBeenCalledWith(
+        '`--skip-prettier` was removed: use `--skip-format`.\n'
+      );
+      expect(process.exitCode).toBe(2);
+      expect(execute).not.toHaveBeenCalled();
+
+      stderrWrite.mockRestore();
+    }
+  );
+
+  it('should refuse the prettier tool name with a rename hint', async () => {
+    const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const actual = await vi.importActual<typeof import('./modules/index.ts')>('./modules/index.ts');
+    vi.mocked(execute).mockImplementationOnce(actual.execute);
+
+    await run('prettier');
+
+    expect(stderrWrite).toHaveBeenCalledWith(
+      expect.stringContaining('Unknown tool "prettier". Per-run tools: knip, format,')
+    );
+    expect(stderrWrite).toHaveBeenCalledWith(
+      expect.stringContaining('`prettier` was renamed to `format`.')
+    );
+    expect(process.exitCode).toBe(2);
+
+    stderrWrite.mockRestore();
+  });
+
   it('should pass a periodic tool name through as a positional', async () => {
     await run('outdated', '--json');
 
@@ -540,7 +594,7 @@ describe('logs command', () => {
 
     expect(readToolLog).toHaveBeenCalledExactlyOnceWith('../../package.json');
     expect(stderr).toHaveBeenCalledExactlyOnceWith(
-      'No log for "../../package.json". Known tools: knip, prettier, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable, outdated, check-engine, check-target.\n'
+      'No log for "../../package.json". Known tools: knip, format, eslint, stylelint, jscpd, structurelint, skillslint, justify-disable, outdated, check-engine, check-target.\n'
     );
     expect(stdout).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
@@ -562,11 +616,11 @@ describe('logs command', () => {
           hasLog: true,
         },
         {
-          tool: 'prettier',
-          displayName: 'Prettier',
+          tool: 'format',
+          displayName: 'Format',
           status: 'skipped',
           durationMs: 0,
-          reason: '--skip-prettier',
+          reason: '--skip-format',
           hasLog: false,
         },
         { tool: 'knip', displayName: 'Knip', status: 'findings', durationMs: 1900, hasLog: true },

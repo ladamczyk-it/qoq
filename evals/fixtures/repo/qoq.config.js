@@ -1,6 +1,7 @@
 export default {
   srcPath: './src',
   stats: false,
+  format: { engine: 'prettier' },
   knip: {
     entry: './src/index.ts',
     project: './src/**/*.ts',

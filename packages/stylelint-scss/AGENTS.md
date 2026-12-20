@@ -21,3 +21,6 @@ export default baseConfig;
 
 - Replaces `stylelint-config-standard` with `stylelint-config-standard-scss`
 - SCSS file override: `css-nesting` browser feature suppressed from unsupported-feature warnings
+- `scss/operator-no-unspaced` is off
+
+Blank lines are not checked: neither Prettier nor oxfmt adds them, so no rule reports a missing one. Property order is still enforced.

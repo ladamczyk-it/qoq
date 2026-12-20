@@ -47,6 +47,7 @@
     "cac": "7.1.1",
     "cosmiconfig": "10.0.1",
     "fast-glob": "3.3.3",
+    "ignore": "7.0.18",
     "ink": "8.0.0",
     "micromatch": "4.0.8",
     "picocolors": "1.1.1",
@@ -60,6 +61,7 @@
     "@types/micromatch": "4.0.10",
     "@types/prompts": "2.4.9",
     "@types/react": "19.3.4",
+    "oxfmt": "0.83.0",
     "rimraf": "6.1.5",
     "rolldown": "1.5.1",
     "typescript": "7.0.2"
@@ -83,6 +85,7 @@
     "@ladamczyk/qoq-eslint-v9-ts-vitest-rtl": "^7",
     "@ladamczyk/qoq-jscpd": "^7",
     "@ladamczyk/qoq-knip": "^7",
+    "@ladamczyk/qoq-oxfmt": "^7",
     "@ladamczyk/qoq-prettier": "^7",
     "@ladamczyk/qoq-prettier-with-json-sort": "^7",
     "@ladamczyk/qoq-stylelint-css": "^7",
@@ -134,6 +137,9 @@
       "optional": true
     },
     "@ladamczyk/qoq-eslint-v9-ts-vitest-rtl": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxfmt": {
       "optional": true
     },
     "@ladamczyk/qoq-prettier": {

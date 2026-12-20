@@ -95,10 +95,10 @@ describe('buildToolDag', () => {
   it('builds the check DAG', () => {
     expect(buildToolDag({ fix: false })).toStrictEqual([
       { tool: 'knip', dependsOn: [] },
-      { tool: 'prettier', dependsOn: ['knip'] },
+      { tool: 'format', dependsOn: ['knip'] },
+      { tool: 'eslint', dependsOn: ['format'] },
+      { tool: 'stylelint', dependsOn: ['format'] },
       { tool: 'jscpd', dependsOn: ['eslint', 'stylelint'] },
-      { tool: 'eslint', dependsOn: ['prettier'] },
-      { tool: 'stylelint', dependsOn: ['prettier'] },
       { tool: 'structurelint', dependsOn: [] },
       { tool: 'skillslint', dependsOn: [] },
       { tool: 'justify-disable', dependsOn: [] },
@@ -111,16 +111,16 @@ describe('buildToolDag', () => {
   it('orders file writers under fix', () => {
     expect(buildToolDag({ fix: true })).toStrictEqual([
       { tool: 'knip', dependsOn: [] },
-      { tool: 'prettier', dependsOn: ['knip'] },
+      { tool: 'format', dependsOn: ['knip'] },
+      { tool: 'eslint', dependsOn: ['format'] },
+      { tool: 'stylelint', dependsOn: ['format'] },
       { tool: 'jscpd', dependsOn: ['eslint', 'stylelint'] },
-      { tool: 'eslint', dependsOn: ['prettier'] },
-      { tool: 'stylelint', dependsOn: ['prettier'] },
       { tool: 'structurelint', dependsOn: [] },
-      { tool: 'skillslint', dependsOn: ['prettier'] },
+      { tool: 'skillslint', dependsOn: ['format'] },
       { tool: 'justify-disable', dependsOn: ['eslint', 'stylelint'] },
       { tool: 'outdated', dependsOn: [] },
-      { tool: 'check-engine', dependsOn: ['prettier'] },
-      { tool: 'check-target', dependsOn: ['prettier'] },
+      { tool: 'check-engine', dependsOn: ['format'] },
+      { tool: 'check-target', dependsOn: ['format'] },
     ]);
   });
 });
@@ -178,9 +178,9 @@ describe('runDag dependencies', () => {
     harness.settle('knip');
     await flushMicrotasks();
 
-    expect(harness.calls.slice(7)).toStrictEqual(['prettier']);
+    expect(harness.calls.slice(7)).toStrictEqual(['format']);
 
-    harness.settle('prettier');
+    harness.settle('format');
     await flushMicrotasks();
 
     expect(harness.calls.slice(8)).toStrictEqual(['eslint', 'stylelint']);
@@ -264,7 +264,7 @@ describe('runDag outcomes', () => {
       suggestedSkills: [],
     };
 
-    expect(results.prettier).toStrictEqual(upstreamCrashed);
+    expect(results.format).toStrictEqual(upstreamCrashed);
     expect(results.eslint).toStrictEqual(upstreamCrashed);
     expect(results.stylelint).toStrictEqual(upstreamCrashed);
     expect(results.jscpd).toStrictEqual(upstreamCrashed);
@@ -287,7 +287,7 @@ describe('runDag outcomes', () => {
     await flushMicrotasks();
     harness.settle('knip');
     await flushMicrotasks();
-    harness.settle('prettier');
+    harness.settle('format');
     await flushMicrotasks();
     harness.settle('eslint', 'findings');
     harness.settle('stylelint');
@@ -304,7 +304,7 @@ describe('runDag outcomes', () => {
 
     const done = runDag({
       nodes: buildToolDag({ fix: false }),
-      preSkipped: { prettier: 'skipped by flag' },
+      preSkipped: { format: 'skipped by flag' },
       poolSize: 11,
       runner: harness.runner,
       request: { options },
@@ -318,17 +318,17 @@ describe('runDag outcomes', () => {
     await flushMicrotasks();
 
     expect(harness.calls.slice(7)).toStrictEqual(['eslint', 'stylelint']);
-    expect(harness.calls).not.toContain('prettier');
-    expect(harness.started).not.toContain('prettier');
+    expect(harness.calls).not.toContain('format');
+    expect(harness.started).not.toContain('format');
     expect(harness.finished).toContainEqual([
-      'prettier',
+      'format',
       { status: 'skipped', reason: 'skipped by flag', durationMs: 0, suggestedSkills: [] },
     ]);
 
     await harness.settleAll(10);
     const results = await done;
 
-    expect(results.prettier).toStrictEqual({
+    expect(results.format).toStrictEqual({
       status: 'skipped',
       reason: 'skipped by flag',
       durationMs: 0,
@@ -350,7 +350,7 @@ describe('runDag outcomes', () => {
     await flushMicrotasks();
     harness.settle('knip');
     await flushMicrotasks();
-    harness.settle('prettier');
+    harness.settle('format');
     await flushMicrotasks();
     harness.reject('stylelint', new Error('worker died'));
     await flushMicrotasks();
@@ -391,11 +391,11 @@ describe('runDag reporting and requests', () => {
       'check-engine',
       'check-target',
       'eslint',
+      'format',
       'jscpd',
       'justify-disable',
       'knip',
       'outdated',
-      'prettier',
       'skillslint',
       'structurelint',
       'stylelint',
@@ -444,7 +444,7 @@ describe('runDag reporting and requests', () => {
 
     expect(harness.calls).toStrictEqual([
       'knip',
-      'prettier',
+      'format',
       'eslint',
       'stylelint',
       'jscpd',
