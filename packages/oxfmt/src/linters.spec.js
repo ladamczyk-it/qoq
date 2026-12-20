@@ -36,16 +36,6 @@ const styles = [
 ];
 const files = [...scripts, ...styles].map(({ file }) => file);
 
-// Every layout or style rule observed on formatter output. Both formatters keep blank lines as
-// written and add none, so inserting them is Stylelint's job.
-const BLANK_LINE_RULES = [
-  'at-rule-empty-line-before',
-  'declaration-empty-line-before',
-  // Only its "expected an empty line" variant: the fixtures declare properties in order.
-  'order/properties-order',
-  'rule-empty-line-before',
-  'scss/dollar-variable-empty-line-before',
-];
 // Not formatting: the plugin reads SCSS `@else` as the CSS `@else` of `css-when-else`.
 const SCSS_ELSE_FALSE_POSITIVE = 'plugin/no-unsupported-browser-features';
 
@@ -192,9 +182,7 @@ describe.each(Object.entries(engines))('%s output', (_, engine) => {
   test('gets no formatting finding from Stylelint', async () => {
     const findings = await lintStyles(projectDir);
 
-    expect(ruleIds(findings), findings.join('\n')).toStrictEqual(
-      [...BLANK_LINE_RULES, SCSS_ELSE_FALSE_POSITIVE].sort()
-    );
+    expect(ruleIds(findings), findings.join('\n')).toStrictEqual([SCSS_ELSE_FALSE_POSITIVE]);
   });
 
   test('is still clean after Stylelint --fix', async () => {
@@ -205,5 +193,66 @@ describe.each(Object.entries(engines))('%s output', (_, engine) => {
     for (const { file } of styles) {
       await expect(engine.isFormatted(projectDir, file), file).resolves.toBe(true);
     }
+  });
+});
+
+// Shapes the fixtures lack: no blank line before a comment, nested rule or `//` comment.
+const NO_BLANK_LINES = `.a {
+  margin: 0;
+  /* note */
+  color: red;
+  .b {
+    color: red;
+  }
+}
+/* note */
+.c {
+  color: red;
+}
+`;
+const SCSS_NO_BLANK_LINES = `.d {
+  $gap: 1px;
+  margin: $gap;
+  // note
+  color: red;
+}
+`;
+
+describe.each(styles)('$preset', ({ file, preset }) => {
+  const lint = async (code) => {
+    const { results } = await stylelint.lint({
+      code,
+      codeFilename: join(repoDir, file.replace('unformatted', 'inline')),
+      config: { extends: [preset] },
+      configBasedir: repoDir,
+    });
+
+    return results[0].warnings.map(({ rule }) => rule);
+  };
+
+  beforeAll(() => {
+    vi.stubEnv('BROWSERSLIST', 'last 1 chrome version');
+  });
+
+  afterAll(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('loads through require()', () => {
+    expect(createRequire(import.meta.url)(preset).baseConfig.extends).toContain(
+      'stylelint-config-clean-order'
+    );
+  });
+
+  test('accepts code without blank lines', async () => {
+    const extra = file.endsWith('.scss') ? SCSS_NO_BLANK_LINES : '';
+
+    await expect(lint(NO_BLANK_LINES + extra)).resolves.toStrictEqual([]);
+  });
+
+  test('reports a property declared out of order', async () => {
+    await expect(lint('a {\n  color: red;\n  display: block;\n}\n')).resolves.toStrictEqual([
+      'order/properties-order',
+    ]);
   });
 });

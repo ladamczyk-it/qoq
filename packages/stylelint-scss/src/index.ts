@@ -5,15 +5,8 @@ export const baseConfig: StylelintConfig = {
   extends: ['stylelint-config-standard-scss', 'stylelint-config-clean-order'],
   rules: {
     ...baseCssConfig.rules,
-    // `} @else {` stays on one line: both formatters write it that way.
-    'at-rule-empty-line-before': [
-      'always',
-      {
-        ignore: ['first-nested', 'blockless-after-same-name-blockless', 'after-comment'],
-        ignoreAtRules: ['else'],
-        severity: 'warning',
-      },
-    ],
+    'scss/dollar-variable-empty-line-before': null,
+    'scss/double-slash-comment-empty-line-before': null,
     // Neither formatter spaces `!=` and --fix cannot repair it.
     'scss/operator-no-unspaced': null,
   },

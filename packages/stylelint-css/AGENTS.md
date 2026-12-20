@@ -26,3 +26,5 @@ export default baseConfig;
 | `stylelint-file-max-lines`                  | Max 600 lines per file                                |
 | `stylelint-high-performance-animation`      | Warns on low-performance animation properties         |
 | `stylelint-no-unsupported-browser-features` | Warns on unsupported CSS features (severity: warning) |
+
+Blank lines are not checked: neither Prettier nor oxfmt adds them, so no rule reports a missing one. Property order is still enforced.
