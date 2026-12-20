@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import c from 'picocolors';
 import prompts from 'prompts';
 
@@ -14,7 +13,7 @@ export class SkillslintConfigHandler extends AbstractConfigHandler {
       skillslint,
     }: {
       skillslint: boolean;
-    } = await prompts.prompt([
+    } = await prompts([
       {
         type: 'toggle',
         name: 'skillslint',
@@ -33,7 +32,7 @@ export class SkillslintConfigHandler extends AbstractConfigHandler {
       skillslintPath,
     }: {
       skillslintPath: string;
-    } = await prompts.prompt([
+    } = await prompts([
       {
         type: 'text',
         name: 'skillslintPath',

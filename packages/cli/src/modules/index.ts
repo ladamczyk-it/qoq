@@ -186,9 +186,7 @@ export const getConfig = async (
   const qoqConfig = await searchUserConfig();
 
   if (!skipInit && !qoqConfig) {
-    // @todo prompts.prompt is untyped
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-    const { config } = await prompts.prompt({
+    const { config } = await prompts({
       type: 'toggle',
       name: 'config',
       message: `No QoQ config found, do You want to run setup now?`,

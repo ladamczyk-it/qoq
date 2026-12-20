@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import prompts from 'prompts';
 
 import { QoqConfig } from '../../helpers/types.ts';
@@ -11,7 +10,7 @@ export class JustifyDisableConfigHandler extends AbstractConfigHandler {
       justifyDisable,
     }: {
       justifyDisable?: 'off' | 'warn' | 'error';
-    } = await prompts.prompt([
+    } = await prompts([
       {
         type: 'select',
         name: 'justifyDisable',

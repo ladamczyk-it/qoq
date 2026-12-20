@@ -1,3 +1,4 @@
+// @todo TypeScript function overloads declare argument-driven return types for executeCommand
 /* eslint-disable no-redeclare */
 import { CommonSpawnOptions, spawn } from 'child_process';
 

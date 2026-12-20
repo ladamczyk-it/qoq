@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import prompts from 'prompts';
 import isEqual from 'react-fast-compare';
 
@@ -50,7 +49,7 @@ export class KnipConfigHandler extends AbstractConfigHandler {
       knipIgnoreFiles: string[];
       knipIgnoreMembers: string[];
       knipIgnoreUnresolved: string[];
-    } = await prompts.prompt([
+    } = await prompts([
       {
         type: 'list',
         name: 'knipEntry',

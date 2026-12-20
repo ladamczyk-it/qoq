@@ -21,6 +21,13 @@ vi.mock('fs', async (importOriginal) => ({
   rmSync: vi.fn(),
 }));
 
+vi.mock('prompts', async (importOriginal) => {
+  const actual = await importOriginal<{ default: typeof prompts }>();
+  const wrapped = vi.fn((...args: Parameters<typeof prompts>) => actual.default(...args));
+
+  return { default: Object.assign(wrapped, actual.default) };
+});
+
 vi.mock('@ladamczyk/qoq-utils', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ladamczyk/qoq-utils')>()),
   getPackageInfo: vi.fn(),
@@ -169,8 +176,9 @@ describe('FormatConfigHandler', () => {
   describe('formatter prompt', () => {
     const formatterQuestion = async (): Promise<unknown> => {
       const prompt = vi
-        .spyOn(prompts, 'prompt')
-        .mockResolvedValue({ formatEngine: 'oxfmt', otherSources: false });
+        .mocked(prompts)
+        .mockResolvedValueOnce({ formatEngine: 'oxfmt', otherSources: false });
+      prompt.mockClear();
 
       await new FormatConfigHandler(structuredClone(dummyModulesConfig), {}).getPrompts();
 

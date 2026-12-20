@@ -1,5 +1,3 @@
-// @todo prompts.prompt is untyped
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import { getPackageJson, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 import prompts from 'prompts';
 
@@ -15,24 +13,23 @@ export class BasicConfigHandler extends AbstractConfigHandler {
   static readonly CONFIG_FILE_DIR = resolveCwdRelativePath('/');
 
   async getPrompts(): Promise<void> {
-    const { srcPath, configType }: { srcPath: string; configType: EConfigType } =
-      await prompts.prompt([
-        {
-          type: 'text',
-          name: 'srcPath',
-          message: `What's your project source path (from project root dir)?`,
-          initial: DEFAULT_SRC,
-        },
-        {
-          type: 'select',
-          name: 'configType',
-          message: 'In what format should we create config file?',
-          choices: [
-            { title: EConfigType.CJS, value: EConfigType.CJS },
-            { title: EConfigType.ESM, value: EConfigType.ESM },
-          ],
-        },
-      ]);
+    const { srcPath, configType }: { srcPath: string; configType: EConfigType } = await prompts([
+      {
+        type: 'text',
+        name: 'srcPath',
+        message: `What's your project source path (from project root dir)?`,
+        initial: DEFAULT_SRC,
+      },
+      {
+        type: 'select',
+        name: 'configType',
+        message: 'In what format should we create config file?',
+        choices: [
+          { title: EConfigType.CJS, value: EConfigType.CJS },
+          { title: EConfigType.ESM, value: EConfigType.ESM },
+        ],
+      },
+    ]);
 
     this.modulesConfig.srcPath = srcPath;
     this.modulesConfig.configType = configType;

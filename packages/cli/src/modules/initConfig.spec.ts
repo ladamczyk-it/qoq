@@ -35,22 +35,20 @@ const answers = vi.hoisted((): Record<string, unknown> => ({
 }));
 
 vi.mock('prompts', () => ({
-  default: {
-    prompt: vi.fn(
-      (questions: { name: string } | { name: string }[], options?: { onCancel: () => void }) => {
-        const asked = [questions].flat();
+  default: vi.fn(
+    (questions: { name: string } | { name: string }[], options?: { onCancel: () => void }) => {
+      const asked = [questions].flat();
 
-        // An Error answer is a Ctrl-C, which prompts reports through onCancel.
-        if (asked.some(({ name }) => answers[name] instanceof Error)) {
-          options?.onCancel();
+      // An Error answer is a Ctrl-C, which prompts reports through onCancel.
+      if (asked.some(({ name }) => answers[name] instanceof Error)) {
+        options?.onCancel();
 
-          return Promise.resolve({});
-        }
-
-        return Promise.resolve(Object.fromEntries(asked.map(({ name }) => [name, answers[name]])));
+        return Promise.resolve({});
       }
-    ),
-  },
+
+      return Promise.resolve(Object.fromEntries(asked.map(({ name }) => [name, answers[name]])));
+    }
+  ),
 }));
 vi.mock('@ladamczyk/qoq-utils', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ladamczyk/qoq-utils')>()),

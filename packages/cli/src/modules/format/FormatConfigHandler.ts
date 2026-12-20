@@ -1,5 +1,3 @@
-// @todo prompts.prompt is untyped
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import { existsSync, readFileSync } from 'fs';
 
 import { getPackageInfo, getPackageJson, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
@@ -30,7 +28,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
     }: {
       formatEngine?: TFormatEngine;
       formatSources: string[];
-    } = await prompts.prompt(
+    } = await prompts(
       [
         {
           type: 'select',

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import prompts from 'prompts';
 import isEqual from 'react-fast-compare';
 
@@ -20,7 +19,7 @@ export class JscpdConfigHandler extends AbstractConfigHandler {
       jscpdThreshold: number;
       jscpdFormat: string[];
       jscpdIgnore: string[];
-    } = await prompts.prompt([
+    } = await prompts([
       {
         type: 'number',
         name: 'jscpdThreshold',

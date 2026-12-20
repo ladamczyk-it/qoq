@@ -1,5 +1,3 @@
-// @todo prompts.prompt is untyped
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import prompts from 'prompts';
 
 import { QoqConfig, TPeriodicToolName } from '../../helpers/types.ts';
@@ -13,7 +11,7 @@ export class PeriodicConfigHandler extends AbstractConfigHandler {
 
   async getPrompts(): Promise<void> {
     // A cancelled prompt leaves its answer undefined, hence the defaults.
-    const { periodicTools = [] }: { periodicTools?: TPeriodicToolName[] } = await prompts.prompt([
+    const { periodicTools = [] }: { periodicTools?: TPeriodicToolName[] } = await prompts([
       {
         type: 'multiselect',
         name: 'periodicTools',
@@ -26,7 +24,7 @@ export class PeriodicConfigHandler extends AbstractConfigHandler {
     let every = PeriodicConfigHandler.DEFAULT_PERIOD_IN_DAYS;
 
     if (periodicTools.length > 0) {
-      const { periodicEvery = every }: { periodicEvery?: number } = await prompts.prompt([
+      const { periodicEvery = every }: { periodicEvery?: number } = await prompts([
         {
           type: 'number',
           name: 'periodicEvery',

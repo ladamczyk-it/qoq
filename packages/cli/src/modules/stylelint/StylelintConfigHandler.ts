@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import c from 'picocolors';
 import prompts from 'prompts';
 
@@ -17,7 +16,7 @@ export class StylelintConfigHandler extends AbstractConfigHandler {
       stylelint,
     }: {
       stylelint: boolean;
-    } = await prompts.prompt([
+    } = await prompts([
       {
         type: 'toggle',
         name: 'stylelint',
@@ -40,7 +39,7 @@ export class StylelintConfigHandler extends AbstractConfigHandler {
     }: {
       stylelintPackage: EModulesStylelint;
       stylelintStrict: boolean;
-    } = await prompts.prompt([
+    } = await prompts([
       {
         type: 'select',
         name: 'stylelintPackage',

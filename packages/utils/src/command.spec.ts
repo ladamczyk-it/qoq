@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import { spawn } from 'child_process';
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -13,6 +12,8 @@ vi.mock('child_process', () => ({
 
 const mockSpawn = vi.mocked(spawn);
 
+type TEventCallback = (...args: unknown[]) => void;
+
 const asChildProcess = (value: unknown): ChildProcess => value as ChildProcess;
 
 describe('executeCommand', () => {
@@ -22,20 +23,20 @@ describe('executeCommand', () => {
 
   const mockChildProcess = {
     stdout: {
-      on: vi.fn((event, callback) => {
+      on: vi.fn((event: string, callback: TEventCallback) => {
         if (event === 'data') {
           callback(Buffer.from('stdout data'));
         }
       }),
     },
     stderr: {
-      on: vi.fn((event, callback) => {
+      on: vi.fn((event: string, callback: TEventCallback) => {
         if (event === 'data') {
           callback(Buffer.from('stderr data'));
         }
       }),
     },
-    on: vi.fn((event, callback) => {
+    on: vi.fn((event: string, callback: TEventCallback) => {
       if (event === 'close') {
         callback(0);
       }
@@ -60,7 +61,7 @@ describe('executeCommand', () => {
     mockSpawn.mockReturnValue(
       asChildProcess({
         ...mockChildProcess,
-        on: vi.fn((event, callback) => {
+        on: vi.fn((event: string, callback: TEventCallback) => {
           if (event === 'error') {
             callback(new Error('Mock error'));
           }
@@ -75,7 +76,7 @@ describe('executeCommand', () => {
     mockSpawn.mockReturnValue(
       asChildProcess({
         ...mockChildProcess,
-        on: vi.fn((event, callback) => {
+        on: vi.fn((event: string, callback: TEventCallback) => {
           if (event === 'close') {
             callback(1);
           }
@@ -105,7 +106,7 @@ describe('executeCommand', () => {
     mockSpawn.mockReturnValue(
       asChildProcess({
         ...mockChildProcess,
-        on: vi.fn((event, callback) => {
+        on: vi.fn((event: string, callback: TEventCallback) => {
           if (event === 'close') {
             callback(null);
           }
@@ -122,7 +123,7 @@ describe('executeCommand', () => {
       asChildProcess({
         stdout: null,
         stderr: null,
-        on: vi.fn((event, callback) => {
+        on: vi.fn((event: string, callback: TEventCallback) => {
           if (event === 'close') {
             callback(0);
           }

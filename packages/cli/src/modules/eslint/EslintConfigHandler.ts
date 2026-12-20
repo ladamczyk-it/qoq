@@ -1,5 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call, sonarjs/cognitive-complexity */
-import { getPackageInfo } from '@ladamczyk/qoq-utils';
+import { isPackageInstalled } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
 import prompts from 'prompts';
 
@@ -17,39 +16,12 @@ export class EslintConfigHandler extends AbstractConfigHandler {
   async getPrompts(): Promise<void> {
     this.warnIfConfigFileExists();
 
-    let isTypeScriptInstalled: boolean;
+    const isTypeScriptInstalled = isPackageInstalled('typescript');
+    const isReactInstalled = isPackageInstalled('react');
+    const isJestInstalled = isPackageInstalled('jest');
+    const isVitestInstalled = isPackageInstalled('vitest');
 
-    try {
-      isTypeScriptInstalled = !!getPackageInfo('typescript');
-    } catch {
-      isTypeScriptInstalled = false;
-    }
-
-    let isReactInstalled: boolean;
-
-    try {
-      isReactInstalled = !!getPackageInfo('react');
-    } catch {
-      isReactInstalled = false;
-    }
-
-    let isJestInstalled: boolean;
-
-    try {
-      isJestInstalled = !!getPackageInfo('jest');
-    } catch {
-      isJestInstalled = false;
-    }
-
-    let isVitestInstalled: boolean;
-
-    try {
-      isVitestInstalled = !!getPackageInfo('vitest');
-    } catch {
-      isVitestInstalled = false;
-    }
-
-    const { eslintPackages }: { eslintPackages: EModulesEslint[] } = await prompts.prompt([
+    const { eslintPackages }: { eslintPackages: EModulesEslint[] } = await prompts([
       {
         type: 'toggle',
         name: 'eslint',
@@ -166,7 +138,7 @@ export class EslintConfigHandler extends AbstractConfigHandler {
           eslintPackage
         ] ?? { files: '', ignores: '' };
 
-        const { files, ignores }: { files: string[]; ignores: string[] } = await prompts.prompt([
+        const { files, ignores }: { files: string[]; ignores: string[] } = await prompts([
           {
             type: 'list',
             name: 'files',

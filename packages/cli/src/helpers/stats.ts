@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import { readFileSync, writeFileSync } from 'fs';
 
 // Transport, endpoints and their 2s cap live in qoq-utils, shared with
@@ -33,7 +32,7 @@ export const askStatsConsent = async (): Promise<boolean> => {
     ].join('')
   );
 
-  const { stats } = await prompts.prompt({
+  const { stats } = await prompts({
     type: 'toggle',
     name: 'stats',
     message: 'Send anonymous usage stats?',

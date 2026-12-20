@@ -109,7 +109,7 @@ export default {
     path: './skills',
   },
   justifyDisable: {
-    severity: 'warn',
+    severity: 'error',
   },
   structurelint: {
     structureRoot: 'packages',

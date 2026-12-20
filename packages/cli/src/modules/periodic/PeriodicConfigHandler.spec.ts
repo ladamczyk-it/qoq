@@ -1,5 +1,3 @@
-// @todo prompts.prompt is untyped
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import prompts from 'prompts';
 import { describe, it, expect } from 'vitest';
 
@@ -92,7 +90,7 @@ describe('PeriodicConfigHandler', () => {
       expect(handler.getConfigFromModules()).not.toHaveProperty('periodic');
       // The 99 is still queued, so no period was asked; this also drains it for the next test.
       await expect(
-        prompts.prompt({ type: 'number', name: 'unasked', message: '' })
+        prompts({ type: 'number', name: 'unasked', message: '' })
       ).resolves.toStrictEqual({ unasked: 99 });
     });
 

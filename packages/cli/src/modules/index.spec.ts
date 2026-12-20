@@ -16,6 +16,8 @@ import type { TToolRunner } from './runner/dagScheduler.ts';
 import type { IToolOutcome, TToolName } from './runner/types.ts';
 import type { Mock } from 'vitest';
 
+vi.mock('prompts', () => ({ default: vi.fn() }));
+
 const pool = vi.hoisted(() => ({ construct: vi.fn(), run: vi.fn<TToolRunner>(), close: vi.fn() }));
 
 vi.mock('./runner/workerPool.ts', () => ({
@@ -745,7 +747,7 @@ describe('loadModulesConfig', () => {
   beforeEach(() => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-    vi.spyOn(prompts, 'prompt').mockResolvedValue({ config: false });
+    vi.mocked(prompts).mockClear().mockResolvedValue({ config: false });
     vi.mocked(askStatsConsent).mockClear();
     process.stdout.isTTY = true;
   });
@@ -763,7 +765,7 @@ describe('loadModulesConfig', () => {
 
     expect(modulesConfig.workspaces).toStrictEqual(['packages/*']);
     expect(modulesConfig.rawConfig).toBe(config);
-    expect(prompts.prompt).not.toHaveBeenCalled();
+    expect(prompts).not.toHaveBeenCalled();
     expect(askStatsConsent).not.toHaveBeenCalled();
     expect(stderrText()).toBe('');
   });
@@ -774,7 +776,7 @@ describe('loadModulesConfig', () => {
     const modulesConfig = await loadModulesConfig();
 
     expect(modulesConfig.rawConfig).toStrictEqual({});
-    expect(prompts.prompt).not.toHaveBeenCalled();
+    expect(prompts).not.toHaveBeenCalled();
     expect(stderrText()).toBe('');
   });
 });

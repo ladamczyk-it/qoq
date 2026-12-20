@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
 import jsRules from '@eslint/js';
 import { getPackageInfo } from '@ladamczyk/qoq-utils';
 import { defineConfig } from 'eslint/config';
@@ -13,6 +12,7 @@ import type { ESLint, Linter } from 'eslint';
 // the inheritance chain instead of declaring eslint-plugin-import-x themselves.
 export { importPlugin, createNodeResolver };
 
+// @todo EslintConfig is a published type name, kept without the `I` prefix interfaces otherwise need
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export interface EslintConfig extends Linter.Config {
   rules: Linter.RulesRecord;
@@ -22,9 +22,11 @@ export interface EslintConfig extends Linter.Config {
 // composes with `defineConfig`. A layer may legitimately carry no `rules` at all
 // (see eslint-v9-ts-jest), which is why this is `Linter.Config` and not
 // `EslintConfig`; the latter stays for rule records (`EslintConfig['rules']`).
+// @todo EslintLayer is a published type name, kept without the `T` prefix type aliases otherwise need
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export type EslintLayer = Linter.Config;
 
+// @todo EslintConfigPlugin is a published re-export interface, kept without the `I` prefix
 // eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-object-type
 export interface EslintConfigPlugin extends ESLint.Plugin {
   // just re-export
@@ -240,7 +242,6 @@ export const jsLayer: EslintLayer = {
     },
   },
   plugins: {
-    // @ts-ignore
     'import-x': importPlugin,
     sonarjs: sonarJsPlugin,
   },

@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'fs';
+import { stripVTControlCharacters } from 'node:util';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -63,8 +64,7 @@ describe('printSkillHint', () => {
 
     printSkillHint();
 
-    // eslint-disable-next-line no-control-regex
-    const text = String(write.mock.calls[0]?.[0]).replace(/\u001b\[\d+m/g, '');
+    const text = stripVTControlCharacters(String(write.mock.calls[0]?.[0]));
 
     write.mockRestore();
 
