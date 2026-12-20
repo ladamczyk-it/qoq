@@ -438,3 +438,60 @@ test('lists prettier-report.json issues under format too', () => {
     /^FORMAT {2}1 file\(s\) need formatting.*\n {2}src\/b\.ts$/m
   );
 });
+
+const corruptRunOf = (reports, ...flags) => {
+  const dir = mkdtempSync(join(tmpdir(), 'summarize-'));
+  for (const [name, raw] of Object.entries(reports)) {
+    writeFileSync(join(dir, name), raw);
+  }
+  return spawnSync(process.execPath, [SCRIPT, dir, ...flags], { encoding: 'utf8' });
+};
+
+test('names a corrupt Stylelint report as unparsable', () => {
+  const { stdout } = corruptRunOf({ 'stylelint-report.json': '{not json' });
+  assert.match(stdout, /^STYLELINT {2}⚠ could not parse report: /m);
+  assert.doesNotMatch(stdout, /all tools clean/);
+});
+
+// Exit 2 is "no verdict"; 1 would read as findings and 0 as clean.
+for (const name of [
+  'format',
+  'prettier',
+  'eslint',
+  'knip',
+  'jscpd',
+  'outdated',
+  'check-engine',
+  'check-target',
+  'stylelint',
+  'structurelint',
+  'skillslint',
+  'justify-disable',
+]) {
+  test(`a corrupt ${name} report exits 2`, () => {
+    assert.equal(corruptRunOf({ [`${name}-report.json`]: '{not json' }).status, 2);
+  });
+}
+
+test('a corrupt report exits 2 even beside findings', () => {
+  const { status, stdout } = corruptRunOf({
+    'format-report.json': JSON.stringify({ issues: ['src/a.ts'] }),
+    'stylelint-report.json': '{not json',
+  });
+  assert.equal(status, 2);
+  assert.match(stdout, /^FORMAT {2}1 file\(s\)/m);
+});
+
+test('an empty report file is corrupt, not clean', () => {
+  const { status, stdout } = corruptRunOf({ 'eslint-report.json': '' });
+  assert.equal(status, 2);
+  assert.match(stdout, /^ESLINT {2}⚠ could not parse report: /m);
+});
+
+test('the drill-down over a corrupt report exits 2 and names it', () => {
+  for (const flags of [['--flat'], ['--only', 'stylelint']]) {
+    const { status, stderr } = corruptRunOf({ 'stylelint-report.json': '{not json' }, ...flags);
+    assert.equal(status, 2);
+    assert.match(stderr, /could not parse stylelint-report\.json/);
+  }
+});

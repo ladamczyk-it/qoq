@@ -31,6 +31,9 @@ fs.mkdirSync('${REPORTS}', { recursive: true });
 for (const [name, body] of Object.entries(cfg.write ?? {})) {
   fs.writeFileSync('${REPORTS}/' + name, JSON.stringify(body));
 }
+for (const [name, body] of Object.entries(cfg.raw ?? {})) {
+  fs.writeFileSync('${REPORTS}/' + name, body);
+}
 if (cfg.stderr) process.stderr.write(cfg.stderr + '\\n');
 process.exit(cfg.exit ?? 0);
 `;
@@ -295,4 +298,11 @@ test('a non-empty format-report.json alone is a FAIL', () => {
   const { status, stdout } = check(dir);
   assert.equal(status, 3, stdout);
   assert.match(stdout, /src\/a\.ts/);
+});
+
+test('an unparsable report is no verdict and is regenerated on the next run', () => {
+  const dir = project({ fake: { raw: { 'stylelint-report.json': '{not json' } } });
+  assert.equal(check(dir).status, 2);
+  assert.equal(check(dir).status, 2);
+  assert.equal(calls(dir).length, 2);
 });

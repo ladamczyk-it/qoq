@@ -20,7 +20,8 @@
 //                 `--only scan` reads scan-report.json, which the digest never does.
 //
 // Exit code: 0 when no findings, 1 when any tool reported findings, 2 on a
-// usage/parse error. The non-zero "findings" code lets a caller branch without
+// usage error, no reports, or a report that can't be parsed (no verdict, even
+// beside findings). The non-zero "findings" code lets a caller branch without
 // parsing the text.
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -63,6 +64,7 @@ const rel = (p) => {
 };
 
 let reportsFound = 0;
+const unparsable = [];
 const read = (name) => {
   const path = join(reportDir, name);
   if (!existsSync(path)) {
@@ -70,10 +72,14 @@ const read = (name) => {
   }
   reportsFound++;
   try {
-    const raw = readFileSync(path, 'utf8').trim();
-    return raw ? JSON.parse(raw) : undefined;
+    return JSON.parse(readFileSync(path, 'utf8'));
   } catch (err) {
-    return { __parseError: String(err?.message ?? err) };
+    // Said here, once, so no tool's section can forget it and read as clean.
+    const why = String(err?.message ?? err);
+    unparsable.push(`could not parse ${name}: ${why}`);
+    const tool = name.replace('-report.json', '').toUpperCase();
+    sections.push(`${tool}  ⚠ could not parse report: ${why}`);
+    return undefined;
   }
 };
 
@@ -139,7 +145,7 @@ const add = (tool, rule, loc, msg = '') =>
 // format-report.json; CLI 7 wrote prettier-report.json, which is still read so a
 // digest from an older qoq-cli is not silently dropped.
 const format = read('format-report.json') ?? read('prettier-report.json');
-if (format && !format.__parseError) {
+if (format) {
   const files = (format.issues ?? []).map(rel);
   files.forEach((f) => add('format', 'format', f));
   if (files.length) {
@@ -150,8 +156,6 @@ if (format && !format.__parseError) {
         .join('\n  ')}${moreLine(files.length)}`
     );
   }
-} else if (format?.__parseError) {
-  sections.push(`FORMAT  ⚠ could not parse report: ${format.__parseError}`);
 }
 
 // ---------- ESLint ----------
@@ -216,13 +220,11 @@ if (Array.isArray(eslint)) {
         `(${errors} error, ${warnings} warn, ${fixable} auto-fixable)\n${lines.join('\n')}`
     );
   }
-} else if (eslint?.__parseError) {
-  sections.push(`ESLINT  ⚠ could not parse report: ${eslint.__parseError}`);
 }
 
 // ---------- Knip ----------
 const knip = read('knip-report.json');
-if (knip && !knip.__parseError) {
+if (knip) {
   // Two shapes exist across knip versions: a flat { files, issues:{...} } and a
   // per-file issues array. Normalize both into category -> [labels].
   const cats = {
@@ -303,8 +305,6 @@ if (knip && !knip.__parseError) {
       `KNIP  ${count} finding(s)  [judgment needed — verify before deleting]\n${lines.join('\n')}`
     );
   }
-} else if (knip?.__parseError) {
-  sections.push(`KNIP  ⚠ could not parse report: ${knip.__parseError}`);
 }
 
 // ---------- JSCPD ----------
@@ -312,7 +312,7 @@ if (knip && !knip.__parseError) {
 // { percentage, clones:[{ format, lines, firstFile:{name,start,end}, secondFile:{…} }] }
 // (jscpd's heavy `fragment`/token/location data is dropped at the source).
 const jscpd = read('jscpd-report.json');
-if (jscpd && !jscpd.__parseError) {
+if (jscpd) {
   const dups = jscpd.clones ?? [];
   const pct = jscpd.percentage;
   for (const d of dups) {
@@ -341,8 +341,6 @@ if (jscpd && !jscpd.__parseError) {
       )}${moreLine(dups.length, 'clones')}`
     );
   }
-} else if (jscpd?.__parseError) {
-  sections.push(`JSCPD  ⚠ could not parse report: ${jscpd.__parseError}`);
 }
 
 // ---------- outdated (advisory) ----------
@@ -352,7 +350,7 @@ if (jscpd && !jscpd.__parseError) {
 // (check.mjs's baseline), only the `--only outdated` drill that bump uses.
 // `blocked` is informational (latest needs a newer Node) — shown, never counted.
 const outdatedReport = read('outdated-report.json');
-if (outdatedReport && !outdatedReport.__parseError) {
+if (outdatedReport) {
   const pkgs = (outdatedReport.packages ?? []).filter((p) => !p.flags?.includes('ok'));
   // The fields `bump` plans from, so it never reads the report itself.
   const fields = [
@@ -399,14 +397,12 @@ if (outdatedReport && !outdatedReport.__parseError) {
       `OUTDATED  ${total} package(s) need attention  [judgment needed — check changelogs before major bumps]\n  advisory — never a gate finding\n${lines.join('\n')}`
     );
   }
-} else if (outdatedReport?.__parseError) {
-  sections.push(`OUTDATED  ⚠ could not parse report: ${outdatedReport.__parseError}`);
 }
 
 // ---------- check-engine (advisory) ----------
 // @ladamczyk/check-engine's Report verbatim.
 const checkEngine = read('check-engine-report.json');
-if (checkEngine && !checkEngine.__parseError) {
+if (checkEngine) {
   const failing = (checkEngine.workspaces ?? []).filter((w) => w.status === 'fail');
   failing.forEach((w) => add('check-engine', w.status, w.path, w.reason));
   if (failing.length) {
@@ -415,14 +411,12 @@ if (checkEngine && !checkEngine.__parseError) {
       `CHECK-ENGINE  ${failing.length} workspace(s) failing\n  advisory — never a gate finding${lines.join('')}${moreLine(failing.length, 'workspaces')}`
     );
   }
-} else if (checkEngine?.__parseError) {
-  sections.push(`CHECK-ENGINE  ⚠ could not parse report: ${checkEngine.__parseError}`);
 }
 
 // ---------- check-target (advisory) ----------
 // @ladamczyk/check-target's result verbatim.
 const checkTarget = read('check-target-report.json');
-if (checkTarget && !checkTarget.__parseError) {
+if (checkTarget) {
   const { checkStatus, suggestedTarget } = checkTarget;
   // no-tsconfig and no-browserslist mean the check was skipped, so they stay quiet like ok.
   if (['unsafe', 'lagging'].includes(checkStatus?.status)) {
@@ -431,8 +425,6 @@ if (checkTarget && !checkTarget.__parseError) {
       `CHECK-TARGET\n  advisory — never a gate finding\n  ${checkStatus.status}  ${checkStatus.message}${suggested}`
     );
   }
-} else if (checkTarget?.__parseError) {
-  sections.push(`CHECK-TARGET  ⚠ could not parse report: ${checkTarget.__parseError}`);
 }
 
 // ---------- Stylelint (optional) ----------
@@ -495,7 +487,7 @@ if (Array.isArray(stylelint)) {
 
 // ---------- Structurelint (optional) ----------
 const structurelint = read('structurelint-report.json');
-if (structurelint && !structurelint.__parseError) {
+if (structurelint) {
   const violations = structurelint.violations ?? [];
   const byType = new Map(); // 'unexpected' | 'missing' -> { count, locs: [] }
   for (const v of violations) {
@@ -517,13 +509,11 @@ if (structurelint && !structurelint.__parseError) {
       )}`
     );
   }
-} else if (structurelint?.__parseError) {
-  sections.push(`STRUCTURELINT  ⚠ could not parse report: ${structurelint.__parseError}`);
 }
 
 // ---------- Skillslint (optional) ----------
 const skillslint = read('skillslint-report.json');
-if (skillslint && !skillslint.__parseError) {
+if (skillslint) {
   // Two finding kinds: textlint prose problems (per file) and skills whose
   // quality scores fall below the configured threshold.
   const byRule = new Map(); // ruleId -> { count, errors, locs:[] }
@@ -586,13 +576,11 @@ if (skillslint && !skillslint.__parseError) {
       )}`
     );
   }
-} else if (skillslint?.__parseError) {
-  sections.push(`SKILLSLINT  ⚠ could not parse report: ${skillslint.__parseError}`);
 }
 
 // ---------- Justify-disable (optional) ----------
 const justifyDisable = read('justify-disable-report.json');
-if (justifyDisable && !justifyDisable.__parseError) {
+if (justifyDisable) {
   const violations = justifyDisable.violations ?? [];
   const byRule = new Map(); // rule -> { count, errors, locs: [] }
   let errors = 0;
@@ -629,8 +617,6 @@ if (justifyDisable && !justifyDisable.__parseError) {
         `(${errors} error, ${violations.length - errors} warn)  [not auto-fixable — add a \`@todo <reason>\` comment on the line above the directive, or remove the directive]\n${lines.join('\n')}`
     );
   }
-} else if (justifyDisable?.__parseError) {
-  sections.push(`JUSTIFY-DISABLE  ⚠ could not parse report: ${justifyDisable.__parseError}`);
 }
 
 // ---------- Drill-down ----------
@@ -639,10 +625,6 @@ if (drill) {
   if (onlyTool === 'scan') {
     // Read only on request: scan is a separate subcommand, never part of --check.
     const scan = read('scan-report.json');
-    if (scan?.__parseError) {
-      process.stderr.write(`⚠ could not parse scan-report.json: ${scan.__parseError}\n`);
-      process.exit(2);
-    }
     if (scan) {
       const reason = scan.reason ? ` reason=${scan.reason}` : '';
       scanLines.push(`scan status=${scan.status}${reason}`);
@@ -688,6 +670,10 @@ if (drill) {
   ];
   const findings = hits.filter((f) => f.rule !== 'ok' && !ADVISORY.has(f.tool)).length;
   process.stdout.write(`${out.join('\n')}${out.length ? '\n' : ''}${findings} finding(s)\n`);
+  if (unparsable.length) {
+    process.stderr.write(`⚠ ${unparsable.join('\n⚠ ')}\n`);
+    process.exit(2);
+  }
   process.exit(findings ? 1 : 0);
 }
 
@@ -707,4 +693,5 @@ if (!sections.length) {
   );
 }
 
-process.exit(totalFindings > 0 ? 1 : 0);
+const found = totalFindings > 0 ? 1 : 0;
+process.exit(unparsable.length ? 2 : found);

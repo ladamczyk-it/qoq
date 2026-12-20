@@ -23,7 +23,7 @@
 //   - reuse: skips the run when the reports are newer than the scope, and the
 //     marker says the same mode and script body wrote them. A ticket run leaves
 //     no knip report, so a full verdict must never be built on it, and the other
-//     way round
+//     way round. An unparsable report drops the marker, so the next run redoes it
 //   - empties the report files before a run. A tool the script skips writes no
 //     report, and a leftover from an earlier run would put its stale findings
 //     back in the digest
@@ -47,7 +47,7 @@
 //               what `staged` checks, and it is required.
 //
 // Exit code: 0 no findings, 3 findings, 2 no verdict (no `qoq:check`, a failed
-// build, a CLI crash, or no reports at all). Findings are 3, not 1, because 1 is
+// build, a CLI crash, no reports at all, or an unparsable report). Findings are 3, not 1, because 1 is
 // what node exits with when it can't start this script at all (a wrong path, a
 // wrong working directory). Anything but 0 or 3 is no verdict, never PASS.
 
@@ -218,6 +218,11 @@ const header = `gate: qoq:check → ${script}${
 const digest = spawnSync(process.execPath, [SUMMARIZE, reportDir], { encoding: 'utf8' });
 const text = `${digest.stdout}${digest.stderr}`;
 const code = digest.status;
+
+// Reusing a report that can't be read would repeat the no verdict forever.
+if (code === 2) {
+  rmSync(markerPath, { force: true });
+}
 
 if (crashed !== undefined) {
   const relayed = crashedStderr.map((line) => `  stderr: ${line}\n`).join('');

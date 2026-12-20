@@ -233,6 +233,10 @@ Without the agent there's nobody to say "the CLI errored", so `check.mjs` says
 it: a partial digest under a `⚠` header and exit 2, which `fix` reports as no
 verdict. A stderr tail wouldn't help, since all it would say is `Unknown error!`.
 
+An unparsable report is exit 2 for the same reason, even beside real findings: a
+tool whose report can't be read has no verdict, so neither does the run. It also
+drops the reuse marker, or the same broken file would be read on every rerun.
+
 Findings exit 3, not 1. A node that can't start the script, given a relative path
 from the wrong directory or a plugin install with no `.claude/skills/qoq` copy,
 exits 1. Evals showed the fix thread writing that relative path, so with findings
