@@ -6,6 +6,7 @@ Oxlint React delta layer for QoQ (native react + compat via jsPlugins)
 
 - **Analyzed Oxlint version:** [`oxlint@1.98.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.98.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint package(s):** [`@ladamczyk/qoq-eslint-v9-js-react`](../eslint-v9-js-react) ([npm](https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-js-react)), [`@ladamczyk/qoq-eslint-v9-ts-react`](../eslint-v9-ts-react) ([npm](https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-ts-react))
+- **ESLint compatibility:** **61.3%** (49 / 80 delta rules: 39 native, 10 `jsPlugins`, 31 omitted)
 - **Re-analyze drift after bumping oxlint:** `npm run oxlint:parity`
 - **JS plugin (alpha in oxlint):** `eslint-plugin-compat`
 

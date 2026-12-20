@@ -6,6 +6,7 @@ Oxlint JavaScript base layer for QoQ (core + import + sonarjs via jsPlugins)
 
 - **Analyzed Oxlint version:** [`oxlint@1.98.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.98.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint package(s):** [`@ladamczyk/qoq-eslint-v9-js`](../eslint-v9-js) ([npm](https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-js))
+- **ESLint compatibility:** **97.5%** (231 / 237 rules: 101 native, 130 `jsPlugins`, 6 omitted)
 - **Re-analyze drift after bumping oxlint:** `npm run oxlint:parity`
 - **JS plugin (alpha in oxlint):** `eslint-plugin-sonarjs`
 

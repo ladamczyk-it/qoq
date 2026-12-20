@@ -6,6 +6,7 @@ Oxlint TypeScript delta layer for QoQ (native + type-aware via oxlint-tsgolint)
 
 - **Analyzed Oxlint version:** [`oxlint@1.98.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.98.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint package(s):** [`@ladamczyk/qoq-eslint-v9-ts`](../eslint-v9-ts) ([npm](https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-ts))
+- **ESLint compatibility:** **96.8%** (60 / 62 delta rules: 60 native, 0 `jsPlugins`, 2 omitted)
 - **Re-analyze drift after bumping oxlint:** `npm run oxlint:parity`
 
 ## Notes

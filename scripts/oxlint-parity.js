@@ -35,6 +35,7 @@ const collectEslintEnabledRules = async () => {
     .filter((d) => d.startsWith('eslint-v9-'))
     .sort();
   const enabled = new Set();
+  const byPkg = new Map();
 
   for (const pkg of pkgs) {
     const entry = resolve(PACKAGES_DIR, pkg, 'lib/index.mjs');
@@ -42,6 +43,7 @@ const collectEslintEnabledRules = async () => {
       throw new Error(`Missing built ${entry}. Run "npm run build" first.`);
     }
     const mod = await import(pathToFileURL(entry).href);
+    const pkgRules = new Set();
     for (const variant of Object.keys(mod.configs)) {
       const cfg = mod.configs[variant].map((c) => ({ ...c, files: ['**/*.{js,jsx,ts,tsx}'] }));
       const isTs = pkg.includes('-ts');
@@ -59,12 +61,80 @@ const collectEslintEnabledRules = async () => {
         const sev = Array.isArray(val) ? val[0] : val;
         if (sev !== 0 && sev !== 'off') {
           enabled.add(name);
+          pkgRules.add(name);
         }
       }
     }
+    byPkg.set(pkg, pkgRules);
   }
 
-  return enabled;
+  return { enabled, byPkg };
+};
+
+const diffSets = (a, b) => new Set([...(a ?? [])].filter((r) => !b?.has(r)));
+
+const unionSets = (...sets) => new Set(sets.flatMap((s) => [...(s ?? [])]));
+
+const getLayerEslintRules = (dir, byPkg) => {
+  switch (dir) {
+    case 'oxlint-js':
+      return byPkg.get('eslint-v9-js') ?? new Set();
+    case 'oxlint-ts':
+      return diffSets(byPkg.get('eslint-v9-ts'), byPkg.get('eslint-v9-js'));
+    case 'oxlint-react':
+      return unionSets(
+        diffSets(byPkg.get('eslint-v9-js-react'), byPkg.get('eslint-v9-js')),
+        diffSets(byPkg.get('eslint-v9-ts-react'), byPkg.get('eslint-v9-ts'))
+      );
+    case 'oxlint-jest':
+      return unionSets(
+        diffSets(byPkg.get('eslint-v9-js-jest'), byPkg.get('eslint-v9-js')),
+        diffSets(byPkg.get('eslint-v9-ts-jest'), byPkg.get('eslint-v9-ts'))
+      );
+    case 'oxlint-vitest':
+      return unionSets(
+        diffSets(byPkg.get('eslint-v9-js-vitest'), byPkg.get('eslint-v9-js')),
+        diffSets(byPkg.get('eslint-v9-ts-vitest'), byPkg.get('eslint-v9-ts'))
+      );
+    case 'oxlint-rtl':
+      return unionSets(
+        diffSets(byPkg.get('eslint-v9-js-jest-rtl'), byPkg.get('eslint-v9-js-jest')),
+        diffSets(byPkg.get('eslint-v9-ts-jest-rtl'), byPkg.get('eslint-v9-ts-jest')),
+        diffSets(byPkg.get('eslint-v9-js-vitest-rtl'), byPkg.get('eslint-v9-js-vitest')),
+        diffSets(byPkg.get('eslint-v9-ts-vitest-rtl'), byPkg.get('eslint-v9-ts-vitest'))
+      );
+    default:
+      return new Set();
+  }
+};
+
+const pct = (part, total) => (total === 0 ? '100.0%' : `${((part / total) * 100).toFixed(1)}%`);
+
+const summarizeCoverage = (rules, classify) => {
+  let native = 0;
+  let jsPlugin = 0;
+  let omitted = 0;
+
+  for (const r of rules) {
+    const kind = classify(r);
+    if (kind === 'native') {
+      native += 1;
+    } else if (kind === 'jsPlugin') {
+      jsPlugin += 1;
+    } else if (kind === 'omitted') {
+      omitted += 1;
+    }
+  }
+
+  const covered = native + jsPlugin;
+  return {
+    total: rules.size,
+    native,
+    jsPlugin,
+    omitted,
+    covered,
+    percent: pct(covered, rules.size),
+  };
 };
 
 const loadOxlintPackages = async () => {
@@ -95,7 +165,7 @@ const loadOxlintPackages = async () => {
 
 const main = async () => {
   const { version, nativeRules } = getInstalledOxlint();
-  const eslintRules = await collectEslintEnabledRules();
+  const { enabled: eslintRules, byPkg } = await collectEslintEnabledRules();
   const oxlintPkgs = await loadOxlintPackages();
 
   const errors = [];
@@ -148,25 +218,37 @@ const main = async () => {
     }
   }
 
-  for (const r of [...eslintRules].sort()) {
+  const classify = (r) => {
     const [scope, name] = r.includes('/') ? r.split('/') : ['eslint', r];
-    if (mappedByEslint.has(r) || omittedByEslint.has(r) || jsPluginPrefixes.has(scope)) {
-      continue;
+    if (omittedByEslint.has(r)) {
+      return 'omitted';
+    }
+    if (mappedByEslint.has(r)) {
+      return 'native';
+    }
+    if (jsPluginPrefixes.has(scope)) {
+      return 'jsPlugin';
     }
     const candidate = r.includes('/') ? r : `eslint/${r}`;
     if (enabledOxRules.has(candidate)) {
-      continue;
+      return 'native';
     }
     if (r === 'no-restricted-imports' && enabledOxRules.has('eslint/no-restricted-imports')) {
-      continue;
+      return 'native';
     }
     // Check direct same-name native rule (e.g. jest/*, vitest/*)
     if (enabledOxRules.has(`${scope}/${name}`)) {
-      continue;
+      return 'native';
     }
-    errors.push(
-      `[unclassified] ESLint rule "${r}" is not mapped, jsPlugin-covered, or omitted in any packages/oxlint-* parity.json`
-    );
+    return 'unclassified';
+  };
+
+  for (const r of [...eslintRules].sort()) {
+    if (classify(r) === 'unclassified') {
+      errors.push(
+        `[unclassified] ESLint rule "${r}" is not mapped, jsPlugin-covered, or omitted in any packages/oxlint-* parity.json`
+      );
+    }
   }
 
   if (errors.length > 0) {
@@ -180,9 +262,16 @@ const main = async () => {
     return;
   }
 
+  const overall = summarizeCoverage(eslintRules, classify);
   process.stdout.write(
-    `Oxlint parity OK (oxlint@${version}): ${eslintRules.size} ESLint rules accounted for across ${oxlintPkgs.length} packages.\n`
+    `Oxlint parity OK (oxlint@${version}): ${overall.covered}/${overall.total} ESLint rules (${overall.percent} compatible: ${overall.native} native, ${overall.jsPlugin} jsPlugin, ${overall.omitted} omitted) across ${oxlintPkgs.length} packages.\n`
   );
+  for (const { dir } of oxlintPkgs) {
+    const s = summarizeCoverage(getLayerEslintRules(dir, byPkg), classify);
+    process.stdout.write(
+      `  ${dir.padEnd(14)} ${s.percent.padStart(6)}  (${s.covered}/${s.total}: ${s.native} native, ${s.jsPlugin} jsPlugin, ${s.omitted} omitted)\n`
+    );
+  }
 };
 
 await main();
