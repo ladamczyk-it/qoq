@@ -30,7 +30,7 @@
 // each anchor and copies the excerpt off disk, so agy never has to quote and
 // what the main thread reads is the file itself. The one follow-up asks only for
 // the items that failed; any still failing are listed as `unverified:`.
-// agy-validate.node-test.mjs fails when an agent file's block and these tables
+// tests/skills/qoq/agy-validate.spec.ts fails when an agent file's block and these tables
 // drift apart.
 // ponytail: no real YAML parse; vendor a parser if evals show a malformed return passing.
 

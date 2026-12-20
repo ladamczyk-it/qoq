@@ -27,7 +27,8 @@ Structurelint, Skillslint and Justify-disable are the separate
 | `npm run build`      | all packages, via Lerna                                 |
 | `npm test`           | config-inspector first, then vitest across all packages |
 | `npm test Name`      | to run specific test                                    |
-| `npm run test:skill` | the skill's own scripts (`node:test`, not vitest)       |
+| `npm run test:skill` | the skill's own scripts (`tests/skills/`, Vitest)       |
+| `npm run test:site`  | site/repo script tests (`tests/site/`, Vitest)          |
 | `npm run qoq:check`  | full quality check — this is what CI and pre-push run   |
 | `npm run qoq:fix`    | auto-fix                                                |
 
@@ -65,15 +66,9 @@ second stale trigger blurb in every session's context.
 
 ## Testing
 
-`packages/*/src/**/*.spec.{ts,js}`, Vitest across all packages.
+`packages/*/src/**/*.spec.{ts,js}` and `tests/{site,skills}/**/*.spec.ts`, Vitest across all projects (`packages/*`, `site`, `skill`).
 
-The `skills/*/scripts/*.node-test.mjs` files are **`node:test`, not Vitest** —
-`vitest.config.js`'s `projects: ['packages/*']` never sees them. `npm run
-test:skill` runs them, and `husky:pre-push` does too. Appending them to `npm
-test` would break the documented `npm test Name`, since npm puts extra args at
-the end of the script string. Don't rename them `*.spec.mjs`: that matches
-vitest's default include, so a skill copied into a project's `.claude/skills/`
-would put them in that project's own suite.
+The repo- and skill-script specs live outside `skills/` under `tests/skills/` and `tests/site/` (TypeScript Vitest specs) so shipped plugin skill directories never carry `vitest` imports or `*.spec.*` files that a host project's default Vitest `include` would pick up when copied into `.claude/skills/`. `npm run test:skill` and `npm run test:site` run them via `--project`, and `npm test` (used by CI and `husky:pre-push`) runs every project together while preserving `npm test Name`.
 
 `npm run config:diff` compares what ESLint actually resolves (via `calculateConfigForFile`)
 for every `eslint-v9-*` package against a git ref, defaulting to `master` — it checks the ref
@@ -81,7 +76,7 @@ out to a temporary worktree, builds it there, and diffs the result against the c
 checkout. It's on-demand, not part of the gate: it isn't wired into `qoq:check` or
 `husky:pre-push` because installing and building a second checkout takes minutes.
 
-The website's Playwright specs (`website/e2e/`, `npm run test:e2e`) that drive a timer or playback
+The website's Playwright specs (`website/e2e/`, `npm run test:site:e2e`) that drive a timer or playback
 must assert a pre-action state that differs from the end state, or they stay green when the feature
 does nothing. Call `page.clock.install()`, then `pauseAt`, and advance only with `runFor` (one
 interval per step), or real time fires the interval while `toHaveCount` retries. Show the spec red

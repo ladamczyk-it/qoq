@@ -98,8 +98,20 @@ export default {
       rules,
     },
     {
+      template: 'qoq-eslint-v9-ts',
+      files: ['tests/**/*.ts'],
+      ignores: ['**/*.spec.ts'],
+      rules,
+    },
+    {
+      template: 'qoq-eslint-v9-js-vitest',
+      files: ['packages/**/src/**/*.spec.js'],
+      ignores: [],
+      rules,
+    },
+    {
       template: 'qoq-eslint-v9-ts-vitest',
-      files: ['packages/**/src/**/*.spec.ts'],
+      files: ['packages/**/src/**/*.spec.ts', 'tests/**/*.spec.ts'],
       ignores: [],
       rules,
     },

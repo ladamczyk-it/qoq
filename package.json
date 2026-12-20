@@ -22,7 +22,7 @@
     "config:diff": "node ./scripts/config-diff.js",
     "config-inspector": "node ./scripts/config-inspector.js",
     "config-inspector:clean": "rimraf -g ./packages/eslint-v9-*/stats/",
-    "husky:pre-push": "run-s build smoke:bins test test:skill test:site qoq:check",
+    "husky:pre-push": "run-s build smoke:bins test qoq:check",
     "pre:test": "npm run config-inspector",
     "prepare": "husky",
     "publish:full": "run-s husky:pre-push publish:release",
@@ -36,11 +36,11 @@
     "sync:plugin-version": "node ./scripts/sync-plugin-version.js",
     "test": "npm run pre:test && vitest run",
     "test:coverage": "npm run pre:test && npm run test -- --coverage",
-    "test:e2e": "npm run test:e2e --prefix website",
     "test:execute": "vitest run",
-    "test:site": "node --test 'scripts/*.node-test.mjs' 'website/scripts/*.node-test.mjs'",
-    "test:skill": "node --test 'skills/*/scripts/*.node-test.mjs'",
-    "typecheck": "lerna run typecheck"
+    "test:site": "vitest run --project site",
+    "test:site:e2e": "npm run test:e2e --prefix website",
+    "test:skill": "vitest run --project skill",
+    "typecheck": "lerna run typecheck && tsc -p tests/tsconfig.json"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

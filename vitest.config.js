@@ -6,11 +6,17 @@ import { defineConfig } from 'vitest/config';
 export const commonConfig = {
   test: {
     coverage: {
-      include: ['**/src/**'],
+      include: [
+        '**/src/**',
+        'scripts/**/*.{js,mjs}',
+        'website/scripts/**/*.{js,mjs}',
+        'skills/*/scripts/**/*.{js,mjs}',
+      ],
       exclude: [
         '**/__tests__/**',
         '**/lib/**',
         '**/*.spec.[jt]s',
+        '**/*.mock-*.mjs',
         '**/types.ts',
         '**/*.d.ts',
         '**/bin.{ts,js}',
@@ -20,5 +26,22 @@ export const commonConfig = {
 };
 
 export default defineConfig({
-  test: { ...commonConfig.test, projects: ['packages/*'] },
+  test: {
+    ...commonConfig.test,
+    projects: [
+      'packages/*',
+      {
+        test: {
+          name: 'site',
+          include: ['tests/site/**/*.spec.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'skill',
+          include: ['tests/skills/**/*.spec.ts'],
+        },
+      },
+    ],
+  },
 });

@@ -12,5 +12,3 @@ export {
   repoPlans,
   table,
 } from '../qoq/scripts/feature-state.mjs';
-// Test-only: the throwaway parent folder for the node:test specs.
-export { index, parent } from '../qoq/scripts/feature.fixture.mjs';

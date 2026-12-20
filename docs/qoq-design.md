@@ -315,7 +315,7 @@ dir itself. So the hook tries `skills/qoq/scripts/` under it, then `scripts/`. I
 fails closed: if Claude Code ever changes that variable, every Bash call is
 refused with node's "cannot find module", and that's loud. Until then it was
 inline `node -e`, which needed no variable but couldn't be read or linted as
-code. `npx-guard.node-test.mjs` runs the command exactly as the frontmatter ships
+code. `tests/skills/qoq/npx-guard.spec.ts` runs the command exactly as the frontmatter ships
 it, under both layouts. It matches `npx` anywhere
 in the command string, so a commit message quoting `npx vitest` is blocked too;
 rare, and the message says why. It has no exception for an `npx` the project's
