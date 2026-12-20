@@ -1,3 +1,4 @@
+import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -12,6 +13,12 @@ import { IExecutorOptions, IModulesConfig } from '../types.ts';
 
 import { OxfmtExecutor } from './OxfmtExecutor.ts';
 import { PrettierExecutor } from './PrettierExecutor.ts';
+
+vi.mock('child_process', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('child_process')>();
+
+  return { ...actual, spawnSync: vi.fn(actual.spawnSync) };
+});
 
 const UNFORMATTED = 'const a=1\n';
 const FORMATTED = 'const a = 1;\n';
@@ -50,6 +57,10 @@ const hasReport = (): boolean => existsSync(join(workdir, 'format-report.json'))
 
 const printed = (): string =>
   stripVTControlCharacters(stderr.mock.calls.map(([chunk]) => String(chunk)).join(''));
+
+const endListRun = (result: Partial<SpawnSyncReturns<string>>): void => {
+  vi.mocked(spawnSync).mockReturnValueOnce(result as SpawnSyncReturns<string>);
+};
 
 describe('OxfmtExecutor', () => {
   beforeEach(() => {
@@ -140,6 +151,42 @@ describe('OxfmtExecutor', () => {
       reason: expect.stringContaining('Failed to load configuration file'),
     });
     expect(hasReport()).toBe(false);
+  });
+
+  it.each([
+    ['ends by signal', { status: null, signal: 'SIGKILL' as const, stderr: '' }],
+    ['overflows maxBuffer', { status: null, error: new Error('spawnSync ENOBUFS'), stderr: '' }],
+    [
+      'has an error beside exit 1',
+      { status: 1, error: new Error('spawnSync ENOBUFS'), stderr: '' },
+    ],
+  ])('crashes and writes nothing when a list run with files %s', async (_case, result) => {
+    write('a.ts', UNFORMATTED);
+    endListRun({ stdout: 'a.ts\n', ...result });
+
+    const outcome = await run({ fix: true });
+
+    expect(outcome).toMatchObject({ status: 'crashed' });
+    expect(read('a.ts')).toBe(UNFORMATTED);
+  });
+
+  it('crashes with the message of a spawn failure that has no stderr', async () => {
+    write('a.ts', UNFORMATTED);
+    endListRun({ status: null, error: new Error('spawnSync E2BIG') });
+
+    const outcome = await run();
+
+    expect(outcome).toMatchObject({ status: 'crashed', reason: 'spawnSync E2BIG' });
+  });
+
+  it('crashes on a status other than 0, 1 or 2 with files listed', async () => {
+    write('a.ts', UNFORMATTED);
+    endListRun({ status: 3, stdout: 'a.ts\n', stderr: '' });
+
+    const outcome = await run({ fix: true });
+
+    expect(outcome).toMatchObject({ status: 'crashed' });
+    expect(read('a.ts')).toBe(UNFORMATTED);
   });
 
   it('never gives oxfmt a staged file outside sources', async () => {

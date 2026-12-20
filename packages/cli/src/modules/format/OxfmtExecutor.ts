@@ -50,6 +50,11 @@ export class OxfmtExecutor extends AbstractApiExecutor<string[]> {
   ): Promise<EExitCode> {
     const listed = this.oxfmt('--list-different', paths);
 
+    // A signal, a maxBuffer overflow or a failed spawn: the list is missing or cut short.
+    if (listed.error || ![0, 1, 2].includes(listed.status!)) {
+      this.crash(listed);
+    }
+
     if (listed.status === 2 && listed.stderr.includes(NO_TARGET)) {
       throw new TerminateExecutorGracefully('no matching files');
     }
@@ -105,8 +110,10 @@ export class OxfmtExecutor extends AbstractApiExecutor<string[]> {
     }
   }
 
-  private crash({ error, stderr }: SpawnSyncReturns<string>): never {
-    return this.failWithCrash(error?.message ?? stderr.trim());
+  private crash({ error, stderr, status, signal }: SpawnSyncReturns<string>): never {
+    return this.failWithCrash(
+      error?.message ?? (stderr.trim() || `oxfmt ended: ${signal ?? status}`)
+    );
   }
 
   private oxfmt(mode: '--list-different' | '--write', paths: string[]): SpawnSyncReturns<string> {
