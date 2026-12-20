@@ -1,5 +1,4 @@
-// @todo TypeScript function overloads declare argument-driven return types for executeCommand
-/* eslint-disable no-redeclare */
+// TypeScript function overloads declare argument-driven return types for executeCommand
 import { CommonSpawnOptions, spawn } from 'child_process';
 
 export enum EExitCode {

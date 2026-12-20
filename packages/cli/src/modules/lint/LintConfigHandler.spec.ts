@@ -197,7 +197,11 @@ describe('LintConfigHandler', () => {
       expect(pkgs).toContain(`@ladamczyk/${EModulesOxlint.OXLINT_TS}`);
       expect(pkgs.some((p) => p.includes('tsgo'))).toBe(false);
       // Either oxlint@OXLINT_VERSION is requested (if not installed) or omitted (if pin matches).
-      expect(pkgs.length === 1 || pkgs.includes(`oxlint@${OXLINT_VERSION}`)).toBe(true);
+      const allowed = new Set([
+        `@ladamczyk/${EModulesOxlint.OXLINT_TS}`,
+        `oxlint@${OXLINT_VERSION}`,
+      ]);
+      expect(pkgs.every((p) => allowed.has(p))).toBe(true);
     });
   });
 });

@@ -21,6 +21,7 @@ interface IOxlintDiagnosticLabel {
 
 interface IOxlintDiagnostic {
   message?: string;
+  help?: string;
   code?: string;
   severity?: string;
   filename?: string;
@@ -67,7 +68,9 @@ export const buildLintReportFromOxlint = (diagnostics: IOxlintDiagnostic[]): TLi
     entry.messages.push({
       ruleId: normalizeOxlintRuleId(diagnostic.code),
       severity: diagnostic.severity === 'error' ? 2 : 1,
-      message: diagnostic.message ?? '',
+      message: diagnostic.help
+        ? `${diagnostic.message ?? ''} (${diagnostic.help})`
+        : (diagnostic.message ?? ''),
       line: span?.line ?? 0,
       column: span?.column ?? 0,
       fix: false,

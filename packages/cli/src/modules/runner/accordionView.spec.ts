@@ -12,6 +12,9 @@ import { TOOL_NAMES } from './toolRegistry.ts';
 import type { IAccordionState } from './accordionState.ts';
 import type { IToolOutcome, TToolName } from './types.ts';
 
+const withRowTail = (rows: IAccordionState['rows'], tool: TToolName, tail: string[]) =>
+  rows.map((row) => (row.tool === tool ? { ...row, tail } : row));
+
 const names = Object.fromEntries(
   TOOL_NAMES.map((tool) => [tool, tool[0]?.toUpperCase() + tool.slice(1)])
 ) as Record<TToolName, string>;
@@ -104,7 +107,7 @@ describe('createAccordionElement', () => {
     const state = {
       ...fresh(),
       expanded: ['lint' as const],
-      rows: fresh().rows.map((row) => (row.tool === 'lint' ? { ...row, tail: ['x', 'y'] } : row)),
+      rows: withRowTail(fresh().rows, 'lint', ['x', 'y']),
     };
     const lines = renderFrame(state);
 
@@ -122,7 +125,7 @@ describe('createAccordionElement', () => {
     const withTail = renderFrame({
       ...finished,
       expanded: ['knip'],
-      rows: finished.rows.map((row) => (row.tool === 'knip' ? { ...row, tail: ['x'] } : row)),
+      rows: withRowTail(finished.rows, 'knip', ['x']),
     });
 
     expect(lines.slice(0, 2)).toStrictEqual(['›[1] ✔ Knip  0 issues (1.2s)', '    no output']);
@@ -185,9 +188,7 @@ describe('createAccordionElement', () => {
     const state = {
       ...fresh(),
       expanded: ['knip' as const],
-      rows: fresh().rows.map((row) =>
-        row.tool === 'knip' ? { ...row, tail: ['z'.repeat(250)] } : row
-      ),
+      rows: withRowTail(fresh().rows, 'knip', ['z'.repeat(250)]),
     };
     const lines = renderFrame(state);
 
@@ -224,7 +225,7 @@ describe('createAccordionElement', () => {
   it('should hide the tail of a row that is not expanded', () => {
     const state = {
       ...fresh(),
-      rows: fresh().rows.map((row) => (row.tool === 'lint' ? { ...row, tail: ['x', 'y'] } : row)),
+      rows: withRowTail(fresh().rows, 'lint', ['x', 'y']),
     };
 
     expect(renderFrame(state).slice(0, 11)).toStrictEqual(renderFrame(fresh()).slice(0, 11));

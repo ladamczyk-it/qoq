@@ -89,6 +89,17 @@ const baseOptions: IExecutorOptions = {
   concurrency: 'off',
 };
 
+const maybeNoteMetric = (
+  shouldReport: () => boolean,
+  self: { noteMetric(metric: string): void }
+): EExitCode => {
+  if (shouldReport()) {
+    self.noteMetric('3 problems');
+  }
+
+  return EExitCode.ERROR;
+};
+
 describe('AbstractExecutor', () => {
   beforeEach(() => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
@@ -269,13 +280,7 @@ describe('AbstractExecutor', () => {
 
     it('carries the reported metric for one run only', async () => {
       let report = true;
-      const executor = exec((self) => {
-        if (report) {
-          self.noteMetric('3 problems');
-        }
-
-        return EExitCode.ERROR;
-      });
+      const executor = exec((self) => maybeNoteMetric(() => report, self));
 
       expect(await executor.runTool(baseOptions)).toMatchObject({ metric: '3 problems' });
 

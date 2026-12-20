@@ -35,7 +35,8 @@ describe('createAccordionState', () => {
 
     expect(state.rows.map((row) => row.tool)).toStrictEqual(TOOL_NAMES);
     expect(state.rows).toHaveLength(11);
-    expect(state.rows.every((row) => row.phase === 'pending' && row.tail.length === 0)).toBe(true);
+    expect(state.rows.every((row) => row.phase === 'pending')).toBe(true);
+    expect(state.rows.every((row) => row.tail.length === 0)).toBe(true);
     expect(state.rows[0]?.name).toBe('KNIP');
     expect(state.focus).toBe(0);
     expect(state.expanded).toStrictEqual([]);

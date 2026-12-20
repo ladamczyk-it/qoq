@@ -59,7 +59,9 @@ describe('eslint config deprecation guard', () => {
 
   it('keeps the lodash debounce restrictions the legacy merge dropped', async () => {
     const composed = await resolveComposed('src/example.tsx');
-    const [severity, options] = composed.rules['no-restricted-imports'] ?? [];
+    const entry = composed.rules['no-restricted-imports'];
+    expect(Array.isArray(entry)).toBe(true);
+    const [severity, options] = entry as [number, unknown];
 
     expect(severity).toBe(1);
     expect(options).toStrictEqual(

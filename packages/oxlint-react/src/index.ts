@@ -12,7 +12,6 @@ export const rules = {
   'react/error-boundaries': 'error',
   'react/exhaustive-deps': 'warn',
   'react/hook-use-state': 'warn',
-  'react/iframe-missing-sandbox': 'warn',
   'react/jsx-curly-brace-presence': [
     'error',
     { props: 'never', children: 'never', propElementValues: 'always' },

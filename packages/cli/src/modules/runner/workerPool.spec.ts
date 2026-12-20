@@ -32,6 +32,14 @@ const createSignal = () => {
   return { fire, fired };
 };
 
+const recordStdout =
+  (events: string[], index: number, fire: () => void) => (stream: 'stdout' | 'stderr') => {
+    if (stream === 'stdout') {
+      events.push(`start ${index}`);
+      fire();
+    }
+  };
+
 describe('WorkerPool', () => {
   // Node announces every worker this process creates, so the pool needs no test-only accessor
   let workers: Worker[] = [];
@@ -79,12 +87,7 @@ describe('WorkerPool', () => {
     const runBlockingJob = async (index: number) => {
       await pool.run(request('lint'), {
         ...ignoreCallbacks,
-        onOutput: (stream) => {
-          if (stream === 'stdout') {
-            events.push(`start ${index}`);
-            started[index]?.fire();
-          }
-        },
+        onOutput: recordStdout(events, index, () => started[index]?.fire()),
       });
       events.push(`result ${index}`);
     };

@@ -1,6 +1,6 @@
 import { EslintConfig } from '@ladamczyk/qoq-eslint-v9-js';
 
-import { TPartialBy } from '../../helpers/types.ts';
+type TPartialBy<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
 
 export enum EModulesEslint {
   ESLINT_V9_JS = 'qoq-eslint-v9-js',

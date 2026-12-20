@@ -52,18 +52,20 @@ describe('workspace engines', () => {
 
   it('gives every workspace entry the shared engines and the root entry in package-lock.json the root engines', () => {
     const { packages } = readJson<ILockfile>('package-lock.json');
-    const workspaceKeys = Object.keys(packages).filter((key) => key === '' || isWorkspaceKey(key));
+    const workspaceKeys = Object.keys(packages).filter(isWorkspaceKey);
     const enginesByKey = workspaceKeys.map((key) => ({
       key,
       node: packages[key]?.engines?.node,
       npm: packages[key]?.engines?.npm,
     }));
 
-    expect(workspaceKeys.length).toBeGreaterThan(1);
+    expect(packages['']?.engines?.node).toBe(ROOT_NODE_RANGE);
+    expect(packages['']?.engines?.npm).toBe(NPM_RANGE);
+    expect(workspaceKeys.length).toBeGreaterThan(0);
     expect(enginesByKey).toStrictEqual(
       workspaceKeys.map((key) => ({
         key,
-        node: key === '' ? ROOT_NODE_RANGE : NODE_RANGE,
+        node: NODE_RANGE,
         npm: NPM_RANGE,
       }))
     );

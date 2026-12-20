@@ -39,10 +39,6 @@
       "oxlint": "react/jsx-no-script-url"
     },
     {
-      "eslint": "@eslint-react/dom-no-unsafe-iframe-sandbox",
-      "oxlint": "react/iframe-missing-sandbox"
-    },
-    {
       "eslint": "@eslint-react/dom-no-void-elements-with-children",
       "oxlint": "react/void-dom-elements-no-children"
     },
@@ -193,6 +189,11 @@
     {
       "eslint": "@eslint-react/dom-no-render",
       "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/dom-no-unsafe-iframe-sandbox",
+      "reason": "Oxlint's react/iframe-missing-sandbox flags missing sandbox attributes rather than unsafe allow-scripts + allow-same-origin combinations; not equivalent.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {

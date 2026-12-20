@@ -16,6 +16,13 @@ type TEventCallback = (...args: unknown[]) => void;
 
 const asChildProcess = (value: unknown): ChildProcess => value as ChildProcess;
 
+const onEvent = (expected: string, arg: unknown) =>
+  vi.fn((event: string, callback: TEventCallback) => {
+    if (event === expected) {
+      callback(arg);
+    }
+  });
+
 describe('executeCommand', () => {
   beforeEach(() => {
     mockSpawn.mockReset();
@@ -61,11 +68,7 @@ describe('executeCommand', () => {
     mockSpawn.mockReturnValue(
       asChildProcess({
         ...mockChildProcess,
-        on: vi.fn((event: string, callback: TEventCallback) => {
-          if (event === 'error') {
-            callback(new Error('Mock error'));
-          }
-        }),
+        on: onEvent('error', new Error('Mock error')),
       })
     );
 
@@ -76,11 +79,7 @@ describe('executeCommand', () => {
     mockSpawn.mockReturnValue(
       asChildProcess({
         ...mockChildProcess,
-        on: vi.fn((event: string, callback: TEventCallback) => {
-          if (event === 'close') {
-            callback(1);
-          }
-        }),
+        on: onEvent('close', 1),
       })
     );
 
@@ -106,11 +105,7 @@ describe('executeCommand', () => {
     mockSpawn.mockReturnValue(
       asChildProcess({
         ...mockChildProcess,
-        on: vi.fn((event: string, callback: TEventCallback) => {
-          if (event === 'close') {
-            callback(null);
-          }
-        }),
+        on: onEvent('close', null),
       })
     );
 
@@ -123,11 +118,7 @@ describe('executeCommand', () => {
       asChildProcess({
         stdout: null,
         stderr: null,
-        on: vi.fn((event: string, callback: TEventCallback) => {
-          if (event === 'close') {
-            callback(0);
-          }
-        }),
+        on: onEvent('close', 0),
       })
     );
 

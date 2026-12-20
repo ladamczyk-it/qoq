@@ -261,7 +261,7 @@ describe('execute — interactive run', () => {
 
       expect(process.exitCode).toBe(130);
       expect(pool.close.mock.invocationCallOrder[0]).toBeLessThan(
-        pool.run.mock.invocationCallOrder[0] ?? Infinity
+        pool.run.mock.invocationCallOrder[0] as number
       );
     });
   });

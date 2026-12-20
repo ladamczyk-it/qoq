@@ -4,7 +4,7 @@ import { mkdirSync } from 'fs';
 import { relative } from 'path';
 
 import { readPackage } from '@npmcli/package-json/lib/read-package';
-import cac from 'cac';
+import { cac } from 'cac';
 
 import { formatExecutionTime } from './helpers/common.ts';
 import { PACKAGE_JSON_PATH } from './helpers/constants.ts';

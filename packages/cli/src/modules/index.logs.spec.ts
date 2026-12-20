@@ -127,7 +127,7 @@ describe('execute — logs', () => {
 
     const metadata = writtenMetadata();
 
-    expect(metadata.exitCode).toBe(process.exitCode ?? 0);
+    expect(metadata.exitCode).toBe(process.exitCode);
     expect(metadata.exitCode).toBe(EExitCode.ERROR);
     expect(metadata.sumToolDurationMs).toBe(1500);
     expect(metadata.wallDurationMs).toBeGreaterThanOrEqual(0);

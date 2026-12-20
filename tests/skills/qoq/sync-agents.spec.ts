@@ -184,6 +184,6 @@ describe('sync-agents', () => {
     expect(sheriff).not.toMatch(/\$CLAUDE_PROJECT_DIR\/\.claude\/skills\/qoq/);
     const script = /command: node "([^"]+)" qoq-sheriff \|\| exit 2/.exec(sheriff)?.[1];
     expect(script, 'qoq-sheriff carries the agent-guard hook').toBeTruthy();
-    expect(existsSync(script ?? ''), `${script ?? ''} exists`).toBe(true);
+    expect(existsSync(script as string), `${String(script)} exists`).toBe(true);
   });
 });

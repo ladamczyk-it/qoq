@@ -9,15 +9,12 @@ import { TModuleStylelintConfig } from '../modules/stylelint/types.ts';
 
 export type TPeriodicToolName = keyof typeof PERIODIC_TOOL_PACKAGES;
 
-export type TPartialBy<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
-
 export enum EConfigType {
   CJS = 'CJS',
   ESM = 'ESM',
 }
 
-// @todo QoqConfig is a published type name, kept without the `I` prefix interfaces otherwise need
-// eslint-disable-next-line @typescript-eslint/naming-convention
+// QoqConfig is a published type name, kept without the `I` prefix interfaces otherwise need
 export interface QoqConfig {
   srcPath?: string;
   // Overrides the CJS/ESM format auto-detected from the consumer's package.json

@@ -9,6 +9,7 @@ export const rules = {
   'eslint/no-empty-function': 'warn',
   'eslint/no-shadow': 'warn',
   'eslint/no-undef': 'off',
+  'eslint/require-await': 'off',
   'eslint/no-unused-expressions': 'error',
   'eslint/no-unused-vars': ['warn', { args: 'after-used' }],
   'eslint/prefer-destructuring': 'warn',

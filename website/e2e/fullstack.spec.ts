@@ -473,11 +473,13 @@ test.describe('fullstack replay', () => {
     await page.goto('/fullstack');
 
     const order = await page.evaluate(() => {
-      const before = (a: string, b: string): boolean =>
-        Boolean(
-          document.querySelector(a)?.compareDocumentPosition(document.querySelector(b) as Node) &
-          Node.DOCUMENT_POSITION_FOLLOWING
+      const before = (a: string, b: string): boolean => {
+        const nodeA = document.querySelector(a);
+        const nodeB = document.querySelector(b);
+        return Boolean(
+          nodeA && nodeB && nodeA.compareDocumentPosition(nodeB) & Node.DOCUMENT_POSITION_FOLLOWING
         );
+      };
 
       return [
         before('[data-fullstack]', '[data-playback]'),

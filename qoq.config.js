@@ -1,10 +1,10 @@
-import { getNoRestrictedImportsPaths } from '@ladamczyk/qoq-eslint-v9-js';
+import { getNoRestrictedImportsPaths } from '@ladamczyk/qoq-oxlint-js';
 
 import { websiteEslint } from './qoq.website.js';
 
 const rules = {
-  'no-restricted-imports': [
-    1,
+  'eslint/no-restricted-imports': [
+    'warn',
     {
       paths: getNoRestrictedImportsPaths(),
     },
@@ -62,60 +62,44 @@ export default {
       'eslint-plugin-sonarjs',
       'eslint-plugin-compat',
       'eslint-plugin-testing-library',
+      'eslint',
       'oxlint',
       '@typescript-eslint/utils',
     ],
   },
   lint: {
+    engine: 'oxlint',
     configs: [
       {
-        template: 'qoq-eslint-v9-js',
-        files: ['skills/**/*.{js,cjs,mjs}'],
+        template: 'qoq-oxlint-js',
+        files: [
+          'skills/**/*.{js,cjs,mjs}',
+          'packages/**/src/**/*.{js,ts,tsx}',
+          'tests/**/*.{ts,tsx}',
+          'website/src/**/*.{ts,tsx}',
+          'website/docusaurus.config.ts',
+          'website/e2e/**/*.ts',
+          'website/playwright.config.ts',
+        ],
         // A byte copy of the ipc project's bridge.mjs, kept identical so it can be re-synced.
         ignores: ['skills/qoq/scripts/agy-bridge.mjs'],
-      },
-      {
-        template: 'qoq-eslint-v9-ts',
-        files: ['packages/**/src/**/*.ts'],
-        ignores: ['**/*.spec.ts'],
-        rules: {
-          ...rules,
-          'no-restricted-syntax': [
-            1,
-            ...['stdout', 'stdin', 'stderr']
-              .flatMap((stream) => [
-                `AssignmentExpression[left.type='MemberExpression'][left.object.name='${stream}']`,
-                `AssignmentExpression[left.type='MemberExpression'][left.object.property.name='${stream}']`,
-              ])
-              .map((selector) => ({
-                selector,
-                message:
-                  'Leave the stream as you found it: do not assign to a member of stdout, stdin or stderr.',
-              })),
-          ],
-        },
-      },
-      {
-        template: 'qoq-eslint-v9-js',
-        files: ['packages/**/src/**/*.js'],
-        ignores: ['**/*.spec.js'],
         rules,
       },
       {
-        template: 'qoq-eslint-v9-ts',
-        files: ['tests/**/*.ts'],
-        ignores: ['**/*.spec.ts'],
+        template: 'qoq-oxlint-ts',
+        files: [
+          'packages/**/src/**/*.ts',
+          'tests/**/*.ts',
+          'website/src/**/*.{ts,tsx}',
+          'website/docusaurus.config.ts',
+          'website/e2e/**/*.ts',
+          'website/playwright.config.ts',
+        ],
         rules,
       },
       {
-        template: 'qoq-eslint-v9-js-vitest',
-        files: ['packages/**/src/**/*.spec.js'],
-        ignores: [],
-        rules,
-      },
-      {
-        template: 'qoq-eslint-v9-ts-vitest',
-        files: ['packages/**/src/**/*.spec.ts', 'tests/**/*.spec.ts'],
+        template: 'qoq-oxlint-vitest',
+        files: ['packages/**/src/**/*.spec.{js,ts}', 'tests/**/*.spec.ts'],
         ignores: [],
         rules,
       },

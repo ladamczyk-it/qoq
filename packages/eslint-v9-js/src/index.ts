@@ -12,8 +12,7 @@ import type { ESLint, Linter } from 'eslint';
 // the inheritance chain instead of declaring eslint-plugin-import-x themselves.
 export { importPlugin, createNodeResolver };
 
-// @todo EslintConfig is a published type name, kept without the `I` prefix interfaces otherwise need
-// eslint-disable-next-line @typescript-eslint/naming-convention
+// EslintConfig is a published type name, kept without the `I` prefix interfaces otherwise need
 export interface EslintConfig extends Linter.Config {
   rules: Linter.RulesRecord;
 }
@@ -22,12 +21,11 @@ export interface EslintConfig extends Linter.Config {
 // composes with `defineConfig`. A layer may legitimately carry no `rules` at all
 // (see eslint-v9-ts-jest), which is why this is `Linter.Config` and not
 // `EslintConfig`; the latter stays for rule records (`EslintConfig['rules']`).
-// @todo EslintLayer is a published type name, kept without the `T` prefix type aliases otherwise need
-// eslint-disable-next-line @typescript-eslint/naming-convention
+// EslintLayer is a published type name, kept without the `T` prefix type aliases otherwise need
 export type EslintLayer = Linter.Config;
 
 // @todo EslintConfigPlugin is a published re-export interface, kept without the `I` prefix
-// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-object-type
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface EslintConfigPlugin extends ESLint.Plugin {
   // just re-export
 }
@@ -88,8 +86,8 @@ export const REACT_ONLY_SONARJS_RULES = [
 // eslint-plugin-sonarjs — this package is the only one that needs it directly.
 // `restoreSonarjsRules` below is the intended way to consume it.
 export const SONARJS_RECOMMENDED_RULES: EslintConfig['rules'] = (
-  sonarJsPlugin.configs?.recommended as ESLint.Plugin
-).rules as unknown as EslintConfig['rules'];
+  sonarJsPlugin.configs?.recommended as ESLint.Plugin | undefined
+)?.rules as unknown as EslintConfig['rules'];
 
 /**
  * Rule entries re-enabling a sonarjs group this base config disables

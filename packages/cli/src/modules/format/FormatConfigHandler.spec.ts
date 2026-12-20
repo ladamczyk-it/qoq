@@ -35,6 +35,14 @@ vi.mock('@ladamczyk/qoq-utils', async (importOriginal) => ({
 
 const pinnedOxfmtVersion = oxfmtTemplate.dependencies.oxfmt;
 
+const fakeReadPrettierConfig = (path: unknown): string => {
+  if (path !== './config/.prettierrc') {
+    throw new Error(`ENOENT: ${String(path)}`);
+  }
+
+  return '"@ladamczyk/qoq-prettier-with-json-sort"';
+};
+
 describe('FormatConfigHandler', () => {
   const configHandler = new FormatConfigHandler(dummyModulesConfig, {});
 
@@ -216,13 +224,7 @@ describe('FormatConfigHandler', () => {
   describe('getPackages with a configured path', () => {
     it('should return the package the file at configPaths.format names', () => {
       vi.mocked(existsSync).mockImplementation((path) => path === './config/.prettierrc');
-      vi.mocked(readFileSync).mockImplementation((path) => {
-        if (path !== './config/.prettierrc') {
-          throw new Error(`ENOENT: ${String(path)}`);
-        }
-
-        return '"@ladamczyk/qoq-prettier-with-json-sort"';
-      });
+      vi.mocked(readFileSync).mockImplementation(fakeReadPrettierConfig);
       const modulesConfig = {
         ...structuredClone(dummyModulesConfig),
         modules: { format: { engine: 'prettier' as const, sources: [''] } },
