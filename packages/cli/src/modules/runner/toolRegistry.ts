@@ -1,12 +1,14 @@
 import { CheckEngineExecutor } from '../check-engine/CheckEngineExecutor.ts';
 import { CheckTargetExecutor } from '../check-target/CheckTargetExecutor.ts';
-import { EslintExecutor } from '../eslint/EslintExecutor.ts';
 import { OxfmtExecutor } from '../format/OxfmtExecutor.ts';
 import { PrettierExecutor } from '../format/PrettierExecutor.ts';
 import { DEFAULT_FORMAT_ENGINE } from '../format/types.ts';
 import { JscpdExecutor } from '../jscpd/JscpdExecutor.ts';
 import { JustifyDisableExecutor } from '../justify-disable/JustifyDisableExecutor.ts';
 import { KnipExecutor } from '../knip/KnipExecutor.ts';
+import { EslintExecutor } from '../lint/EslintExecutor.ts';
+import { OxlintExecutor } from '../lint/OxlintExecutor.ts';
+import { DEFAULT_LINT_ENGINE } from '../lint/types.ts';
 import { OutdatedExecutor } from '../outdated/OutdatedExecutor.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../periodic/types.ts';
 import { SkillslintExecutor } from '../skillslint/SkillslintExecutor.ts';
@@ -20,7 +22,7 @@ import type { TToolName } from './types.ts';
 export const TOOL_NAMES: TToolName[] = [
   'knip',
   'format',
-  'eslint',
+  'lint',
   'stylelint',
   'jscpd',
   'structurelint',
@@ -45,7 +47,7 @@ export const TOOL_SKIP_OPTIONS: Record<
   knip: 'skipKnip',
   format: 'skipFormat',
   jscpd: 'skipJscpd',
-  eslint: 'skipEslint',
+  lint: 'skipLint',
   stylelint: 'skipStylelint',
   structurelint: 'skipStructurelint',
   skillslint: 'skipSkillslint',
@@ -125,11 +127,20 @@ const format: TExecutorFactory = (modulesConfig, executorOptions) => {
   );
 };
 
+const lint: TExecutorFactory = (modulesConfig, executorOptions) => {
+  const engine = modulesConfig.modules.lint?.engine ?? DEFAULT_LINT_ENGINE;
+
+  return perRun(engine === 'oxlint' ? OxlintExecutor : EslintExecutor)(
+    modulesConfig,
+    executorOptions
+  );
+};
+
 const EXECUTOR_FACTORIES: Record<TToolName, TExecutorFactory> = {
   knip: perRun(KnipExecutor),
   format,
   jscpd: perRun(JscpdExecutor),
-  eslint: perRun(EslintExecutor),
+  lint,
   stylelint: perRun(StylelintExecutor),
   structurelint: perRun(StructurelintExecutor),
   skillslint: perRun(SkillslintExecutor),

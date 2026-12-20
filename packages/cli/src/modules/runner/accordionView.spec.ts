@@ -65,7 +65,7 @@ describe('createAccordionElement', () => {
     expect(lines.slice(0, 11)).toStrictEqual([
       '›[1] · Knip',
       ' [2] · Format',
-      ' [3] · Eslint',
+      ' [3] · Lint',
       ' [4] · Stylelint',
       ' [5] · Jscpd',
       ' [6] · Structurelint',
@@ -80,11 +80,11 @@ describe('createAccordionElement', () => {
   it("should render a finished row's metric and duration", () => {
     const state = reduceAccordion(fresh(), {
       type: 'finish',
-      tool: 'eslint',
+      tool: 'lint',
       outcome: outcome('findings', { metric: '2 errors, 0 warnings' }),
     });
 
-    expect(renderFrame(state)).toContain(' [3] ✖ Eslint  2 errors, 0 warnings (1.2s)');
+    expect(renderFrame(state)).toContain(' [3] ✖ Lint  2 errors, 0 warnings (1.2s)');
   });
 
   it('should render a running row with its progress', () => {
@@ -103,8 +103,8 @@ describe('createAccordionElement', () => {
     const collapsed = renderFrame(fresh());
     const state = {
       ...fresh(),
-      expanded: ['eslint' as const],
-      rows: fresh().rows.map((row) => (row.tool === 'eslint' ? { ...row, tail: ['x', 'y'] } : row)),
+      expanded: ['lint' as const],
+      rows: fresh().rows.map((row) => (row.tool === 'lint' ? { ...row, tail: ['x', 'y'] } : row)),
     };
     const lines = renderFrame(state);
 
@@ -178,7 +178,7 @@ describe('createAccordionElement', () => {
     const lines = renderFrame(state);
 
     expect(lines[1]).toBe(' [2] 💥 Format  crashed: TypeError: YAML Error:');
-    expect(lines[3]).toBe(' [3] · Eslint');
+    expect(lines[3]).toBe(' [3] · Lint');
   });
 
   it('should cut a long tail line instead of wrapping it', () => {
@@ -208,7 +208,7 @@ describe('createAccordionElement', () => {
   it('should mark the focused row and leave the first row unmarked', () => {
     const lines = renderFrame({ ...fresh(), focus: 2 });
 
-    expect(lines.slice(0, 3)).toStrictEqual([' [1] · Knip', ' [2] · Format', '›[3] · Eslint']);
+    expect(lines.slice(0, 3)).toStrictEqual([' [1] · Knip', ' [2] · Format', '›[3] · Lint']);
   });
 
   it('should render a skipped row with its reason', () => {
@@ -224,7 +224,7 @@ describe('createAccordionElement', () => {
   it('should hide the tail of a row that is not expanded', () => {
     const state = {
       ...fresh(),
-      rows: fresh().rows.map((row) => (row.tool === 'eslint' ? { ...row, tail: ['x', 'y'] } : row)),
+      rows: fresh().rows.map((row) => (row.tool === 'lint' ? { ...row, tail: ['x', 'y'] } : row)),
     };
 
     expect(renderFrame(state).slice(0, 11)).toStrictEqual(renderFrame(fresh()).slice(0, 11));

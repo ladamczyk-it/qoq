@@ -45,7 +45,7 @@ describe('toolRegistry', () => {
     expect(TOOL_NAMES).toStrictEqual([
       'knip',
       'format',
-      'eslint',
+      'lint',
       'stylelint',
       'jscpd',
       'structurelint',
@@ -68,7 +68,7 @@ describe('toolRegistry', () => {
       knip: 'skipKnip',
       format: 'skipFormat',
       jscpd: 'skipJscpd',
-      eslint: 'skipEslint',
+      lint: 'skipLint',
       stylelint: 'skipStylelint',
       structurelint: 'skipStructurelint',
       skillslint: 'skipSkillslint',
@@ -93,7 +93,7 @@ describe('toolRegistry', () => {
     expect(selectTool('check-engine', withPeriodic([]), options, undefined, ['check-engine'])).toBe(
       'run'
     );
-    expect(selectTool('outdated', withPeriodic(['outdated']), options, undefined, ['eslint'])).toBe(
+    expect(selectTool('outdated', withPeriodic(['outdated']), options, undefined, ['lint'])).toBe(
       'no row'
     );
   });
@@ -108,12 +108,12 @@ describe('toolRegistry', () => {
     const config = { ...dummyModulesConfig, modules: { stylelint: {} } } as IModulesConfig;
 
     expect(selectTool('stylelint', config, opts({ skipStylelint: true }))).toBe('skipped by flag');
-    expect(selectTool('knip', config, opts(), undefined, ['eslint'])).toBe('not selected');
-    expect(selectTool('knip', config, opts({ skipKnip: true }), undefined, ['eslint'])).toBe(
+    expect(selectTool('knip', config, opts(), undefined, ['lint'])).toBe('not selected');
+    expect(selectTool('knip', config, opts({ skipKnip: true }), undefined, ['lint'])).toBe(
       'skipped by flag'
     );
     expect(selectTool('structurelint', config, opts())).toBe('not configured');
-    expect(selectTool('eslint', config, opts())).toBe('run');
+    expect(selectTool('lint', config, opts())).toBe('run');
   });
 
   it('should give unconfigured stylelint no row', () => {
@@ -121,9 +121,7 @@ describe('toolRegistry', () => {
     expect(selectTool('stylelint', dummyModulesConfig, opts({ skipStylelint: true }))).toBe(
       'no row'
     );
-    expect(selectTool('stylelint', dummyModulesConfig, opts(), undefined, ['eslint'])).toBe(
-      'no row'
-    );
+    expect(selectTool('stylelint', dummyModulesConfig, opts(), undefined, ['lint'])).toBe('no row');
   });
 
   it('should explain a named stylelint without config', () => {
@@ -144,7 +142,7 @@ describe('toolRegistry', () => {
     expect(names).toStrictEqual([
       'Knip',
       'Format',
-      'Eslint',
+      'Lint',
       'Stylelint',
       'JSCPD',
       'Structurelint',

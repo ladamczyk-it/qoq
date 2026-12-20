@@ -38,7 +38,7 @@ describe('logStore', () => {
       sumToolDurationMs: 1200,
       tools: [
         {
-          tool: 'eslint',
+          tool: 'lint',
           displayName: 'ESLint',
           status: 'done',
           durationMs: 1200,
@@ -49,11 +49,11 @@ describe('logStore', () => {
     };
     const store = createLogStore(dir);
 
-    store.record('eslint', 'a');
-    store.record('eslint', 'b');
+    store.record('lint', 'a');
+    store.record('lint', 'b');
     store.write(metadata);
 
-    expect(readFileSync(join(dir, 'eslint.log'), 'utf8')).toBe('ab');
+    expect(readFileSync(join(dir, 'lint.log'), 'utf8')).toBe('ab');
     expect(JSON.parse(readFileSync(join(dir, 'last-run.json'), 'utf8'))).toStrictEqual(metadata);
   });
 
@@ -124,9 +124,9 @@ describe('logStore', () => {
   });
 
   it("should read a tool's log", () => {
-    writeFileSync(join(dir, 'eslint.log'), 'lint output');
+    writeFileSync(join(dir, 'lint.log'), 'lint output');
 
-    expect(readToolLog('eslint', dir)).toBe('lint output');
+    expect(readToolLog('lint', dir)).toBe('lint output');
     expect(readToolLog('stylelint', dir)).toBeNull();
   });
 

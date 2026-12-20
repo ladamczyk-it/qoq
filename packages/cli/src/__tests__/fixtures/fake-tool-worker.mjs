@@ -39,7 +39,7 @@ parentPort.on('message', (message) => {
     process.exit(3);
   }
 
-  if (tool === 'eslint') {
+  if (tool === 'lint') {
     blockedJobs.push(finish);
 
     return;

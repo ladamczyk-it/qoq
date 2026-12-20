@@ -1,0 +1,334 @@
+{
+  "package": "@ladamczyk/qoq-oxlint-react",
+  "analyzedOxlintVersion": "1.98.0",
+  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0",
+  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.98.0",
+  "docsUrl": "https://oxc.rs/docs/guide/usage/linter",
+  "eslintEquivalents": [
+    {
+      "name": "@ladamczyk/qoq-eslint-v9-js-react",
+      "path": "../eslint-v9-js-react",
+      "npm": "https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-js-react"
+    },
+    {
+      "name": "@ladamczyk/qoq-eslint-v9-ts-react",
+      "path": "../eslint-v9-ts-react",
+      "npm": "https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-ts-react"
+    }
+  ],
+  "jsPlugins": ["eslint-plugin-compat"],
+  "mapped": [
+    {
+      "eslint": "@eslint-react/dom-no-dangerously-set-innerhtml",
+      "oxlint": "react/no-danger"
+    },
+    {
+      "eslint": "@eslint-react/dom-no-dangerously-set-innerhtml-with-children",
+      "oxlint": "react/no-danger-with-children"
+    },
+    {
+      "eslint": "@eslint-react/dom-no-find-dom-node",
+      "oxlint": "react/no-find-dom-node"
+    },
+    {
+      "eslint": "@eslint-react/dom-no-render-return-value",
+      "oxlint": "react/no-render-return-value"
+    },
+    {
+      "eslint": "@eslint-react/dom-no-script-url",
+      "oxlint": "react/jsx-no-script-url"
+    },
+    {
+      "eslint": "@eslint-react/dom-no-unsafe-iframe-sandbox",
+      "oxlint": "react/iframe-missing-sandbox"
+    },
+    {
+      "eslint": "@eslint-react/dom-no-void-elements-with-children",
+      "oxlint": "react/void-dom-elements-no-children"
+    },
+    {
+      "eslint": "@eslint-react/error-boundaries",
+      "oxlint": "react/error-boundaries"
+    },
+    {
+      "eslint": "@eslint-react/exhaustive-deps",
+      "oxlint": "react/exhaustive-deps"
+    },
+    {
+      "eslint": "@eslint-react/jsx-no-children-prop",
+      "oxlint": "react/no-children-prop"
+    },
+    {
+      "eslint": "@eslint-react/jsx-no-children-prop-with-children",
+      "oxlint": "react/no-children-prop"
+    },
+    {
+      "eslint": "@eslint-react/jsx-no-comment-textnodes",
+      "oxlint": "react/jsx-no-comment-textnodes"
+    },
+    {
+      "eslint": "@eslint-react/jsx-no-namespace",
+      "oxlint": "react/no-namespace"
+    },
+    {
+      "eslint": "@eslint-react/no-array-index-key",
+      "oxlint": "react/no-array-index-key"
+    },
+    {
+      "eslint": "@eslint-react/no-children-count",
+      "oxlint": "react/no-react-children"
+    },
+    {
+      "eslint": "@eslint-react/no-children-for-each",
+      "oxlint": "react/no-react-children"
+    },
+    {
+      "eslint": "@eslint-react/no-children-map",
+      "oxlint": "react/no-react-children"
+    },
+    {
+      "eslint": "@eslint-react/no-children-only",
+      "oxlint": "react/no-react-children"
+    },
+    {
+      "eslint": "@eslint-react/no-children-to-array",
+      "oxlint": "react/no-react-children"
+    },
+    {
+      "eslint": "@eslint-react/no-clone-element",
+      "oxlint": "react/no-clone-element"
+    },
+    {
+      "eslint": "@eslint-react/no-direct-mutation-state",
+      "oxlint": "react/no-direct-mutation-state"
+    },
+    {
+      "eslint": "@eslint-react/no-missing-key",
+      "oxlint": "react/jsx-key"
+    },
+    {
+      "eslint": "@eslint-react/no-multi-comp",
+      "oxlint": "react/no-multi-comp"
+    },
+    {
+      "eslint": "@eslint-react/no-nested-component-definitions",
+      "oxlint": "react/no-unstable-nested-components"
+    },
+    {
+      "eslint": "@eslint-react/no-set-state-in-component-did-mount",
+      "oxlint": "react/no-did-mount-set-state"
+    },
+    {
+      "eslint": "@eslint-react/no-set-state-in-component-did-update",
+      "oxlint": "react/no-did-update-set-state"
+    },
+    {
+      "eslint": "@eslint-react/no-set-state-in-component-will-update",
+      "oxlint": "react/no-will-update-set-state"
+    },
+    {
+      "eslint": "@eslint-react/no-unsafe-component-will-mount",
+      "oxlint": "react/no-unsafe"
+    },
+    {
+      "eslint": "@eslint-react/no-unsafe-component-will-receive-props",
+      "oxlint": "react/no-unsafe"
+    },
+    {
+      "eslint": "@eslint-react/no-unsafe-component-will-update",
+      "oxlint": "react/no-unsafe"
+    },
+    {
+      "eslint": "@eslint-react/purity",
+      "oxlint": "react/purity"
+    },
+    {
+      "eslint": "@eslint-react/rules-of-hooks",
+      "oxlint": "react/rules-of-hooks"
+    },
+    {
+      "eslint": "@eslint-react/set-state-in-effect",
+      "oxlint": "react/set-state-in-effect"
+    },
+    {
+      "eslint": "@eslint-react/set-state-in-render",
+      "oxlint": "react/set-state-in-render"
+    },
+    {
+      "eslint": "@eslint-react/static-components",
+      "oxlint": "react/static-components"
+    },
+    {
+      "eslint": "@eslint-react/unsupported-syntax",
+      "oxlint": "react/unsupported-syntax"
+    },
+    {
+      "eslint": "@eslint-react/use-memo",
+      "oxlint": "react/use-memo"
+    },
+    {
+      "eslint": "@eslint-react/use-state",
+      "oxlint": "react/hook-use-state"
+    },
+    {
+      "eslint": "@stylistic/jsx-curly-brace-presence",
+      "oxlint": "react/jsx-curly-brace-presence"
+    },
+    {
+      "eslint": "react-refresh/only-export-components",
+      "oxlint": "react/only-export-components"
+    }
+  ],
+  "omitted": [
+    {
+      "eslint": "@eslint-react/dom-no-flush-sync",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/dom-no-hydrate",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/dom-no-render",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/dom-no-use-form-state",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/jsx-no-key-after-spread",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/jsx-no-leaked-dollar",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/jsx-no-leaked-semicolon",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/naming-convention-context-name",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/naming-convention-id-name",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/naming-convention-ref-name",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-access-state-in-setstate",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-component-will-mount",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-component-will-receive-props",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-component-will-update",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-context-provider",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-create-ref",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-forward-ref",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-nested-lazy-component-declarations",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-unnecessary-use-prefix",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-unused-class-component-members",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/no-use-context",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/rsc-function-definition",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/web-api-no-leaked-event-listener",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/web-api-no-leaked-fetch",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/web-api-no-leaked-intersection-observer",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/web-api-no-leaked-interval",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/web-api-no-leaked-resize-observer",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@eslint-react/web-api-no-leaked-timeout",
+      "reason": "No native equivalent in oxlint 1.98.0 react plugin.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@stylistic/lines-between-class-members",
+      "reason": "Stylistic spacing rule with no native rule in oxlint 1.98.0.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    },
+    {
+      "eslint": "@stylistic/spaced-comment",
+      "reason": "Stylistic spacing rule with no native rule in oxlint 1.98.0.",
+      "alternative": "Use lint.engine: \"eslint\" if required."
+    }
+  ]
+}

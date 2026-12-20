@@ -144,14 +144,14 @@ describe('execute — interactive run', () => {
     expect(tools).toStrictEqual([
       'knip',
       'format',
-      'eslint',
+      'lint',
       'jscpd',
       'structurelint',
       'skillslint',
       'justify-disable',
       'outdated',
     ]);
-    expect(names.eslint).toBe('Eslint');
+    expect(names.lint).toBe('Lint');
     expect(stdout).toBe(process.stdout);
     expect(stdin).toBe(process.stdin);
     expect(ink.reporter.finish).toHaveBeenCalledOnce();

@@ -1,0 +1,43 @@
+# @ladamczyk/qoq-oxlint-js
+
+Oxlint JavaScript base layer for QoQ (core + import + sonarjs via jsPlugins)
+
+## Parity Baseline
+
+- **Analyzed Oxlint version:** [`oxlint@1.98.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.98.0), [docs](https://oxc.rs/docs/guide/usage/linter))
+- **Equivalent ESLint package(s):** [`@ladamczyk/qoq-eslint-v9-js`](../eslint-v9-js) ([npm](https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-js))
+- **Re-analyze drift after bumping oxlint:** `npm run oxlint:parity`
+- **JS plugin (alpha in oxlint):** `eslint-plugin-sonarjs`
+
+## Notes
+
+- `eslint-config-prettier` is not needed: oxlint has no formatting rules conflicting with Prettier/oxfmt.
+- 45 of the 151 `sonarjs/*` rules enabled across QoQ layers touch `parserServices` / `typeChecker` and may degrade or no-op under `jsPlugins` (no TS type checker is passed to JS plugins): `anchor-precedence`, `argument-type`, `array-callback-without-return`, `bitwise-operators`, `concise-regex`, `constructor-for-side-effects`, `different-types-comparison`, `duplicates-in-character-class`, `empty-string-repetition`, `existing-groups`, `function-return-type`, `in-operator-type-error`, `index-of-compare-to-positive-number`, `jsx-no-leaked-render`, `new-operator-misuse`, `no-array-delete`, `no-associative-arrays`, `no-async-constructor`, `no-collection-size-mischeck`, `no-empty-after-reluctant`, `no-empty-alternatives`, `no-empty-group`, `no-ignored-return`, `no-in-misuse`, `no-incompatible-assertion-types`, `no-selector-parameter`, `no-small-switch`, `no-try-promise`, `no-undefined-argument`, `no-useless-intersection`, `null-dereference`, `prefer-immediate-return`, `prefer-read-only-props`, `prefer-regexp-exec`, `reduce-initial-value`, `regex-complexity`, `single-char-in-character-classes`, `single-character-alternation`, `slow-regex`, `super-linear-regex`, `synchronous-exception-assertions`, `synchronous-suite-callback`, `unused-import`, `unused-named-groups`, `void-use`.
+
+## Mapped / Renamed Rules
+
+| ESLint Rule                           | Oxlint Rule                                                                                                                |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `import-x/default`                    | [`import/default`](https://oxc.rs/docs/guide/usage/linter/rules/import/default.html)                                       |
+| `import-x/export`                     | [`import/export`](https://oxc.rs/docs/guide/usage/linter/rules/import/export.html)                                         |
+| `import-x/named`                      | [`import/named`](https://oxc.rs/docs/guide/usage/linter/rules/import/named.html)                                           |
+| `import-x/namespace`                  | [`import/namespace`](https://oxc.rs/docs/guide/usage/linter/rules/import/namespace.html)                                   |
+| `import-x/no-cycle`                   | [`import/no-cycle`](https://oxc.rs/docs/guide/usage/linter/rules/import/no-cycle.html)                                     |
+| `import-x/no-duplicates`              | [`import/no-duplicates`](https://oxc.rs/docs/guide/usage/linter/rules/import/no-duplicates.html)                           |
+| `import-x/no-empty-named-blocks`      | [`import/no-empty-named-blocks`](https://oxc.rs/docs/guide/usage/linter/rules/import/no-empty-named-blocks.html)           |
+| `import-x/no-mutable-exports`         | [`import/no-mutable-exports`](https://oxc.rs/docs/guide/usage/linter/rules/import/no-mutable-exports.html)                 |
+| `import-x/no-named-as-default`        | [`import/no-named-as-default`](https://oxc.rs/docs/guide/usage/linter/rules/import/no-named-as-default.html)               |
+| `import-x/no-named-as-default-member` | [`import/no-named-as-default-member`](https://oxc.rs/docs/guide/usage/linter/rules/import/no-named-as-default-member.html) |
+| `import-x/no-named-default`           | [`import/no-named-default`](https://oxc.rs/docs/guide/usage/linter/rules/import/no-named-default.html)                     |
+| `import-x/no-self-import`             | [`import/no-self-import`](https://oxc.rs/docs/guide/usage/linter/rules/import/no-self-import.html)                         |
+
+## Omitted Rules & Why
+
+| ESLint Rule              | Why Omitted                                                                                    | Alternative                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `consistent-return`      | No non-type-aware native rule in oxlint 1.98.0 (only type-aware typescript/consistent-return). | Enabled in @ladamczyk/qoq-oxlint-ts; otherwise tsc noImplicitReturns. |
+| `no-dupe-args`           | Not implemented in oxlint 1.98.0.                                                              | Strict mode / JS & TS parser syntax error.                            |
+| `no-invalid-this`        | Not implemented in oxlint 1.98.0.                                                              | TS noImplicitThis in TS projects.                                     |
+| `no-octal`               | Not implemented in oxlint 1.98.0.                                                              | Strict mode / ESM parser syntax error.                                |
+| `import-x/no-unresolved` | Intentionally omitted by oxlint (no module-resolution rule).                                   | tsc / bundler resolution.                                             |
+| `import-x/order`         | Not implemented in oxlint 1.98.0.                                                              | Optional future @ladamczyk/qoq-oxfmt sortImports.                     |

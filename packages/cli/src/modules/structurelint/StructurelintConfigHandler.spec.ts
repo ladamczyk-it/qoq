@@ -29,7 +29,7 @@ describe('StructurelintConfigHandler', () => {
     it('should return the modules from config', () => {
       expect(configHandler.getModulesFromConfig()).toStrictEqual({
         configPaths: {
-          eslint: './eslint.config.js',
+          lint: './eslint.config.js',
           format: './.prettierrc',
           stylelint: './stylelint.config.js',
         },

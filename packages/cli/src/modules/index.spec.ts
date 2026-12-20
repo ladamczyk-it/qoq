@@ -90,7 +90,7 @@ const noWarnings = { lines: [], hasRemovedEntries: false };
 const ALL_TOOLS: TToolName[] = [
   'knip',
   'format',
-  'eslint',
+  'lint',
   'stylelint',
   'jscpd',
   'structurelint',
@@ -203,10 +203,10 @@ describe('execute — pool', () => {
     await execute(configWithLinters, baseOptions);
 
     expect(toolsRun().toSorted()).toStrictEqual(
-      allToolsExcept('format', 'eslint', 'stylelint', 'jscpd')
+      allToolsExcept('format', 'lint', 'stylelint', 'jscpd')
     );
 
-    for (const name of ['Format', 'Eslint', 'Stylelint', 'JSCPD']) {
+    for (const name of ['Format', 'Lint', 'Stylelint', 'JSCPD']) {
       expect(stdoutText()).toContain(`⊘ ${name} — skipped: upstream crashed`);
     }
 
@@ -217,7 +217,7 @@ describe('execute — pool', () => {
     await execute(configWithLinters, { ...baseOptions, skipFormat: true });
 
     expect(toolsRun()).not.toContain('format');
-    expect(toolsRun()).toContain('eslint');
+    expect(toolsRun()).toContain('lint');
     expect(toolsRun()).toContain('stylelint');
   });
 
@@ -242,7 +242,7 @@ describe('execute — pool', () => {
       lines: ['a = 1 — matches the tool default'],
       hasRemovedEntries: false,
     });
-    outcomes.eslint = done({ status: 'findings' });
+    outcomes.lint = done({ status: 'findings' });
 
     await execute(configWithLinters, { ...baseOptions, json: 'report' });
 
@@ -263,7 +263,7 @@ describe('execute — pool', () => {
   ])('%s', async (_title, isTTY, ci) => {
     process.stdout.isTTY = isTTY;
     process.stdin.isTTY = isTTY;
-    outcomes.eslint = done({ durationMs: 2000 });
+    outcomes.lint = done({ durationMs: 2000 });
 
     await execute(configWithLinters, { ...baseOptions, ci });
 
@@ -337,7 +337,7 @@ describe('execute', () => {
       skipKnip: true,
       skipFormat: true,
       skipJscpd: true,
-      skipEslint: true,
+      skipLint: true,
       skipStylelint: true,
       skipStructurelint: true,
       skipSkillslint: true,
@@ -349,10 +349,10 @@ describe('execute', () => {
   it('should not run tools that are absent from the config', async () => {
     await execute({ ...dummyModulesConfig, modules: { format } }, baseOptions);
 
-    expect(toolsRun()).toStrictEqual(['knip', 'format', 'eslint', 'jscpd']);
+    expect(toolsRun()).toStrictEqual(['knip', 'format', 'lint', 'jscpd']);
   });
 
-  it.each(['eslint', 'justify-disable'])('should run only %s when it is named', async (tool) => {
+  it.each(['lint', 'justify-disable'])('should run only %s when it is named', async (tool) => {
     await execute(configWithLinters, baseOptions, undefined, [tool]);
 
     expect(toolsRun()).toStrictEqual([tool]);
@@ -364,7 +364,7 @@ describe('execute', () => {
     await execute(configWithLinters, baseOptions, files);
 
     expect(requests()).toContainEqual({
-      tool: 'eslint',
+      tool: 'lint',
       options: baseOptions,
       files,
       ignoreLock: false,
@@ -374,12 +374,12 @@ describe('execute', () => {
   });
 
   it('should flag a findings outcome and report it as a summary row', async () => {
-    outcomes.eslint = done({ status: 'findings' });
+    outcomes.lint = done({ status: 'findings' });
 
     await execute(configWithLinters, baseOptions);
 
     expect(process.exitCode).toBe(EExitCode.ERROR);
-    expect(stdoutText()).toContain('✖ Eslint — findings');
+    expect(stdoutText()).toContain('✖ Lint — findings');
   });
 
   it('should leave the exit code untouched when every tool succeeds', async () => {
@@ -394,7 +394,7 @@ describe('execute', () => {
     const order = toolsRun();
 
     expect(order).toContain('justify-disable');
-    expect(order.indexOf('justify-disable')).toBeGreaterThan(order.indexOf('eslint'));
+    expect(order.indexOf('justify-disable')).toBeGreaterThan(order.indexOf('lint'));
     expect(order.indexOf('justify-disable')).toBeGreaterThan(order.indexOf('stylelint'));
   });
 
@@ -440,7 +440,7 @@ describe('execute — periodic', () => {
   ])('never runs a periodic tool %s', async (_name, tools, options, files) => {
     await execute(withPeriodic({ every: 14, tools }), { ...baseOptions, ...options }, files);
 
-    expect(toolsRun()).toStrictEqual(['knip', 'format', 'eslint', 'jscpd']);
+    expect(toolsRun()).toStrictEqual(['knip', 'format', 'lint', 'jscpd']);
   });
 
   it('runs a named check-target ignoring the lock', async () => {
@@ -486,13 +486,13 @@ describe('execute — periodic', () => {
       'npm as a tool name',
       { every: 14, tools: [] },
       ['npm'],
-      'Unknown tool "npm". Per-run tools: knip, format, eslint, stylelint, jscpd, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.\n`npm` was removed: run `qoq outdated`, or add \'outdated\' to `periodic.tools`.',
+      'Unknown tool "npm". Per-run tools: knip, format, lint, stylelint, jscpd, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.\n`npm` was removed: run `qoq outdated`, or add \'outdated\' to `periodic.tools`.',
     ],
     [
       'an unknown tool name',
       { every: 14, tools: [] },
       ['foo'],
-      'Unknown tool "foo". Per-run tools: knip, format, eslint, stylelint, jscpd, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.',
+      'Unknown tool "foo". Per-run tools: knip, format, lint, stylelint, jscpd, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.',
     ],
   ])('refuses %s', async (_name, periodic, tools, message) => {
     await execute(withPeriodic(periodic), baseOptions, undefined, tools);
@@ -509,7 +509,7 @@ describe('execute — periodic', () => {
 
     expect(process.exitCode).toBeUndefined();
     expect(stderrText()).not.toContain('Invalid');
-    expect(toolsRun()).toContain('eslint');
+    expect(toolsRun()).toContain('lint');
   });
 });
 
@@ -529,14 +529,14 @@ describe('execute — summary', () => {
   });
 
   it('should exit 1 on findings and 0 when clean', async () => {
-    outcomes.eslint = done({ status: 'findings' });
+    outcomes.lint = done({ status: 'findings' });
 
     await execute(configWithLinters, baseOptions);
 
     expect(process.exitCode).toBe(1);
 
     process.exitCode = undefined;
-    outcomes.eslint = done();
+    outcomes.lint = done();
     outcomes.knip = done({ status: 'skipped', reason: 'nothing to do' });
 
     await execute(configWithLinters, baseOptions);
@@ -551,12 +551,12 @@ describe('execute — summary', () => {
 
     await execute(config, { ...baseOptions, skipStylelint: true });
 
-    expect(toolsRun()).toContain('eslint');
+    expect(toolsRun()).toContain('lint');
     expect(toolsRun()).not.toContain('stylelint');
     expect(stdoutText()).toContain('⊘ Stylelint — skipped: skipped by flag');
     expect(stdoutText()).toContain('⊘ Structurelint — skipped: not configured');
 
-    await execute(configWithLinters, baseOptions, undefined, ['eslint']);
+    await execute(configWithLinters, baseOptions, undefined, ['lint']);
 
     expect(stdoutText()).toContain('⊘ Knip — skipped: not selected');
   });
@@ -594,7 +594,7 @@ describe('execute — summary', () => {
       .split('\n')
       .slice(ALL_TOOLS.length, ALL_TOOLS.length * 2);
 
-    expect(toolsRun().indexOf('eslint')).toBeLessThan(toolsRun().indexOf('jscpd'));
+    expect(toolsRun().indexOf('lint')).toBeLessThan(toolsRun().indexOf('jscpd'));
     expect(summary.map((row) => row.split(' ')[1]!.toLowerCase())).toStrictEqual(ALL_TOOLS);
   });
 
@@ -612,7 +612,7 @@ describe('execute — summary', () => {
   });
 
   it('should merge suggested skills from outcomes', async () => {
-    outcomes.eslint = done({ status: 'findings', suggestedSkills: ['fix'] });
+    outcomes.lint = done({ status: 'findings', suggestedSkills: ['fix'] });
     outcomes.jscpd = done({ status: 'findings' });
 
     await execute(configWithLinters, baseOptions);
@@ -668,11 +668,11 @@ describe('execute — summary', () => {
   });
 
   it('should print the output of a failing tool between the live rows and the footer', async () => {
-    outcomes.eslint = done({ status: 'findings' });
+    outcomes.lint = done({ status: 'findings' });
 
     await execute(configWithLinters, baseOptions);
 
-    expect(writesTo(process.stdout)[ALL_TOOLS.length]).toBe('\n── Eslint ──\noutput of eslint\n');
+    expect(writesTo(process.stdout)[ALL_TOOLS.length]).toBe('\n── Lint ──\noutput of lint\n');
     expect(writesTo(process.stdout).at(-2)).toContain('Total execution time:');
   });
 });

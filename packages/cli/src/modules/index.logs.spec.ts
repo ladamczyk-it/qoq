@@ -95,13 +95,13 @@ beforeEach(() => {
     delete outcomes[tool as TToolName];
   }
   store.record.mockReset();
-  store.hasLog.mockReset().mockImplementation((tool) => tool === 'eslint');
+  store.hasLog.mockReset().mockImplementation((tool) => tool === 'lint');
   store.write.mockReset();
   selfcheck.runTool.mockReset().mockResolvedValue({});
   selfcheck.getWarnings.mockReset().mockReturnValue({ lines: [], hasRemovedEntries: false });
   vi.mocked(createLogStore).mockClear();
   pool.run.mockReset().mockImplementation(({ tool }, { onOutput }) => {
-    if (tool === 'eslint') {
+    if (tool === 'lint') {
       onOutput('stdout', 'x');
     }
 
@@ -117,12 +117,12 @@ afterEach(() => {
 
 describe('execute — logs', () => {
   it("should record every tool's output", async () => {
-    outcomes.eslint = done({ status: 'findings', durationMs: 1500, metric: '2 errors' });
+    outcomes.lint = done({ status: 'findings', durationMs: 1500, metric: '2 errors' });
     outcomes.knip = done({ status: 'skipped', durationMs: 0, reason: 'disabled' });
 
     await execute(config, baseOptions);
 
-    expect(store.record).toHaveBeenCalledExactlyOnceWith('eslint', 'x');
+    expect(store.record).toHaveBeenCalledExactlyOnceWith('lint', 'x');
     expect(store.write).toHaveBeenCalledOnce();
 
     const metadata = writtenMetadata();
@@ -135,7 +135,7 @@ describe('execute — logs', () => {
     expect(metadata.tools.map(({ tool }) => tool)).toStrictEqual([
       'knip',
       'format',
-      'eslint',
+      'lint',
       'jscpd',
       'structurelint',
       'skillslint',
@@ -151,8 +151,8 @@ describe('execute — logs', () => {
       hasLog: false,
     });
     expect(metadata.tools[2]).toStrictEqual({
-      tool: 'eslint',
-      displayName: 'Eslint',
+      tool: 'lint',
+      displayName: 'Lint',
       status: 'findings',
       durationMs: 1500,
       metric: '2 errors',
@@ -187,7 +187,7 @@ describe('execute — logs', () => {
     await execute(config, { ...baseOptions, json: 'report' });
 
     expect(store.write).toHaveBeenCalledOnce();
-    expect(store.record).toHaveBeenCalledExactlyOnceWith('eslint', 'x');
+    expect(store.record).toHaveBeenCalledExactlyOnceWith('lint', 'x');
   });
 
   it('should write the logs before the summary', async () => {
@@ -227,11 +227,11 @@ describe('execute — logs', () => {
   });
 
   it('should print no summary when silent', async () => {
-    outcomes.eslint = done({ status: 'findings' });
+    outcomes.lint = done({ status: 'findings' });
 
     await execute(config, { ...baseOptions, silent: true });
 
-    expect(stdoutText()).not.toContain('Eslint');
+    expect(stdoutText()).not.toContain('Lint');
     expect(stdoutText()).not.toContain('Total execution time:');
   });
 });
@@ -248,11 +248,11 @@ const failWrite = (): void => {
 describe('execute — logs that cannot be written', () => {
   it("should still print the summary when the logs can't be written", async () => {
     failWrite();
-    outcomes.eslint = done({ status: 'findings', metric: '2 errors' });
+    outcomes.lint = done({ status: 'findings', metric: '2 errors' });
 
     await expect(execute(config, baseOptions)).resolves.toBeUndefined();
 
-    expect(stdoutText()).toContain('Eslint');
+    expect(stdoutText()).toContain('Lint');
     expect(stdoutText()).toContain('Format');
     expect(stdoutText()).toContain('Total execution time');
   });
@@ -291,14 +291,14 @@ describe('execute — logs that cannot be written', () => {
 
   it("should keep the exit code when the logs can't be written", async () => {
     failWrite();
-    outcomes.eslint = done({ status: 'findings' });
+    outcomes.lint = done({ status: 'findings' });
 
     await execute(config, baseOptions);
 
     expect(process.exitCode).toBe(EExitCode.ERROR);
 
     process.exitCode = undefined;
-    delete outcomes.eslint;
+    delete outcomes.lint;
 
     await execute(config, baseOptions);
 

@@ -86,7 +86,7 @@ describe('KnipConfigHandler', () => {
     it('should return the modules from config', () => {
       expect(configHandler.getModulesFromConfig()).toStrictEqual({
         configPaths: {
-          eslint: './eslint.config.js',
+          lint: './eslint.config.js',
           format: './.prettierrc',
           stylelint: './stylelint.config.js',
         },
@@ -98,6 +98,7 @@ describe('KnipConfigHandler', () => {
               'skills/**',
               'qoq.config.{js,cjs,mjs,ts}',
               'eslint.config.{js,cjs,mjs,ts}',
+              'oxlint.config.{js,cjs,mjs,ts}',
               'release.config.{js,cjs,mjs,ts}',
               'stylelint.config.{js,cjs,mjs,ts}',
               'vitest.config.{js,cjs,mjs,ts}',

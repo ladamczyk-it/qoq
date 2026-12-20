@@ -4,8 +4,8 @@ import prompts from 'prompts';
 import { DEFAULT_SRC } from '../../helpers/constants.ts';
 import { EConfigType, QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
-import { EslintConfigHandler } from '../eslint/EslintConfigHandler.ts';
 import { getFormatConfigPath } from '../format/types.ts';
+import { getLintConfigPath } from '../lint/types.ts';
 import { StylelintConfigHandler } from '../stylelint/StylelintConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
 
@@ -50,12 +50,12 @@ export class BasicConfigHandler extends AbstractConfigHandler {
 
     // The wizard reads no config first, so it has no paths to keep.
     if (configPaths) {
-      const { eslint, format, stylelint } = configPaths;
+      const { lint, format, stylelint } = configPaths;
 
       this.config.configPaths = {};
 
-      if (eslint !== EslintConfigHandler.CONFIG_FILE_PATH) {
-        this.config.configPaths.eslint = eslint;
+      if (lint !== getLintConfigPath(this.modulesConfig.modules.lint?.engine)) {
+        this.config.configPaths.lint = lint;
       }
 
       if (format !== getFormatConfigPath(this.modulesConfig.modules.format?.engine)) {
@@ -88,7 +88,7 @@ export class BasicConfigHandler extends AbstractConfigHandler {
     }
 
     this.modulesConfig.configPaths = {
-      eslint: this.config.configPaths?.eslint ?? EslintConfigHandler.CONFIG_FILE_PATH,
+      lint: this.config.configPaths?.lint ?? getLintConfigPath(this.config.lint?.engine),
       format: this.config.configPaths?.format ?? getFormatConfigPath(this.config.format?.engine),
       stylelint: this.config.configPaths?.stylelint ?? StylelintConfigHandler.CONFIG_FILE_PATH,
     };

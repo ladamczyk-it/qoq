@@ -22,7 +22,7 @@ run:
 tool_names:
   [
     format,
-    eslint,
+    lint,
     jscpd,
     knip,
     outdated,

@@ -23,6 +23,7 @@
     "config-inspector": "node ./scripts/config-inspector.js",
     "config-inspector:clean": "rimraf -g ./packages/eslint-v9-*/stats/",
     "husky:pre-push": "run-s build smoke:bins test qoq:check",
+    "oxlint:parity": "node ./scripts/oxlint-parity.js",
     "pre:test": "npm run config-inspector",
     "prepare": "husky",
     "publish:full": "run-s husky:pre-push publish:release",

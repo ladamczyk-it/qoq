@@ -1,6 +1,6 @@
-import { IModuleEslintConfig } from '../modules/eslint/types.ts';
 import { TJscpdFormat } from '../modules/jscpd/types.ts';
 import { IModuleJustifyDisableConfig } from '../modules/justify-disable/types.ts';
+import { IModuleLint } from '../modules/lint/types.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../modules/periodic/types.ts';
 import { IScanConfig } from '../modules/scan/types.ts';
 import { IModuleSkillslintConfig } from '../modules/skillslint/types.ts';
@@ -68,7 +68,7 @@ export interface QoqConfig {
   };
   scan?: IScanConfig;
   format?: { engine?: 'prettier' | 'oxfmt'; sources?: string[] };
-  eslint?: IModuleEslintConfig[];
+  lint?: Partial<IModuleLint>;
   jscpd?: {
     format?: TJscpdFormat[];
     threshold?: number;
@@ -93,7 +93,7 @@ export interface QoqConfig {
   };
   configPaths?: {
     format?: string;
-    eslint?: string;
+    lint?: string;
     stylelint?: string;
   };
 }

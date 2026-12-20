@@ -52,7 +52,7 @@ describe('collectRedundancies', () => {
       justifyDisable: { severity: 'error' },
       skillslint: { path: './docs/skills' },
       configPaths: {
-        eslint: './configs/eslint.js',
+        lint: './configs/eslint.js',
         format: './configs/.prettierrc',
         stylelint: './configs/stylelint.js',
       },
@@ -107,15 +107,15 @@ describe('collectRedundancies', () => {
     expect(
       collectRedundancies({
         configPaths: {
-          eslint: '/eslint.config.js',
+          lint: '/eslint.config.js',
           format: '/oxfmt.config.ts',
           stylelint: '/stylelint.config.js',
         },
       })
     ).toStrictEqual([
       {
-        tool: 'eslint',
-        path: 'configPaths.eslint',
+        tool: 'lint',
+        path: 'configPaths.lint',
         value: '"/eslint.config.js"',
         reason: 'default',
       },
@@ -198,21 +198,23 @@ describe('collectRedundancies', () => {
   });
 });
 
-describe('collectRedundancies eslint base rules', () => {
-  it('should flag eslint rules already present in the base config (normalised)', () => {
+describe('collectRedundancies lint base rules', () => {
+  it('should flag lint rules already present in the base config (normalised)', () => {
     const config: QoqConfig = {
-      eslint: [
-        {
-          template: 'qoq-eslint-v9-ts',
-          files: ['src/**/*.ts'],
-          rules: {
-            'no-console': 0,
-            'no-debugger': 'error',
-            quotes: [2, 'single'],
-            'custom/rule': 'error',
+      lint: {
+        configs: [
+          {
+            template: 'qoq-eslint-v9-ts',
+            files: ['src/**/*.ts'],
+            rules: {
+              'no-console': 0,
+              'no-debugger': 'error',
+              quotes: [2, 'single'],
+              'custom/rule': 'error',
+            },
           },
-        },
-      ],
+        ],
+      },
     };
 
     const baseRules: TRulesRecord = {
@@ -225,22 +227,22 @@ describe('collectRedundancies eslint base rules', () => {
 
     expect(warnings).toStrictEqual([
       {
-        tool: 'eslint',
-        path: 'eslint[0].rules.no-console',
+        tool: 'lint',
+        path: 'lint.configs[0].rules.no-console',
         value: '0',
         reason: 'base-config',
         template: 'qoq-eslint-v9-ts',
       },
       {
-        tool: 'eslint',
-        path: 'eslint[0].rules.no-debugger',
+        tool: 'lint',
+        path: 'lint.configs[0].rules.no-debugger',
         value: '"error"',
         reason: 'base-config',
         template: 'qoq-eslint-v9-ts',
       },
       {
-        tool: 'eslint',
-        path: 'eslint[0].rules.quotes',
+        tool: 'lint',
+        path: 'lint.configs[0].rules.quotes',
         value: '[2,"single"]',
         reason: 'base-config',
         template: 'qoq-eslint-v9-ts',
@@ -250,7 +252,7 @@ describe('collectRedundancies eslint base rules', () => {
 
   it('should not flag eslint rules that differ from the base config', () => {
     const config: QoqConfig = {
-      eslint: [{ template: 'qoq-eslint-v9-ts', rules: { 'no-console': 'error' } }],
+      lint: { configs: [{ template: 'qoq-eslint-v9-ts', rules: { 'no-console': 'error' } }] },
     };
 
     expect(collectRedundancies(config, { 0: { 'no-console': 'off' } })).toStrictEqual([]);
@@ -258,7 +260,7 @@ describe('collectRedundancies eslint base rules', () => {
 
   it('should skip eslint entries with no resolved base rules', () => {
     const config: QoqConfig = {
-      eslint: [{ template: 'qoq-eslint-v9-ts', rules: { 'no-console': 'off' } }],
+      lint: { configs: [{ template: 'qoq-eslint-v9-ts', rules: { 'no-console': 'off' } }] },
     };
 
     expect(collectRedundancies(config, {})).toStrictEqual([]);
@@ -266,10 +268,12 @@ describe('collectRedundancies eslint base rules', () => {
 
   it('should compare each eslint entry against its own template base rules by index', () => {
     const config: QoqConfig = {
-      eslint: [
-        { template: 'qoq-eslint-v9-ts', rules: { 'no-console': 'off' } },
-        { template: 'qoq-eslint-v9-ts-vitest', rules: { 'no-console': 'off' } },
-      ],
+      lint: {
+        configs: [
+          { template: 'qoq-eslint-v9-ts', rules: { 'no-console': 'off' } },
+          { template: 'qoq-eslint-v9-ts-vitest', rules: { 'no-console': 'off' } },
+        ],
+      },
     };
 
     // Same rule, but only entry 0's template already turns it off — entry 1's
@@ -281,8 +285,8 @@ describe('collectRedundancies eslint base rules', () => {
 
     expect(warnings).toStrictEqual([
       {
-        tool: 'eslint',
-        path: 'eslint[0].rules.no-console',
+        tool: 'lint',
+        path: 'lint.configs[0].rules.no-console',
         value: '"off"',
         reason: 'base-config',
         template: 'qoq-eslint-v9-ts',
@@ -298,7 +302,7 @@ describe('collectRedundancies eslint base rules', () => {
       stylelint: { strict: false, template: 'qoq-stylelint-css' },
       // Default path, but must not be flagged — it is skillslint's activation key.
       skillslint: { path: './skills' },
-      eslint: [{ template: 'qoq-eslint-v9-js', rules: { 'no-console': 'off' } }],
+      lint: { configs: [{ template: 'qoq-eslint-v9-js', rules: { 'no-console': 'off' } }] },
     };
 
     const warnings = collectRedundancies(config, { 0: { 'no-console': 'off' } });
@@ -308,7 +312,7 @@ describe('collectRedundancies eslint base rules', () => {
       'periodic.every',
       'jscpd.threshold',
       'stylelint.strict',
-      'eslint[0].rules.no-console',
+      'lint.configs[0].rules.no-console',
     ]);
   });
 });

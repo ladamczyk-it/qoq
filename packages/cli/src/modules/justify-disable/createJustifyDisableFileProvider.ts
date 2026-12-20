@@ -1,6 +1,6 @@
 import micromatch from 'micromatch';
 
-import { IModuleEslintConfig } from '../eslint/types.ts';
+import { IModuleLintConfig } from '../lint/types.ts';
 import { StylelintExecutor } from '../stylelint/StylelintExecutor.ts';
 import { IModulesConfig } from '../types.ts';
 
@@ -12,7 +12,7 @@ const ESLINT_DEFAULT_FILES = ['**/*.js', '**/*.mjs', '**/*.cjs'];
 const matches = (path: string, pattern: string) => micromatch.isMatch(path, pattern, { dot: true });
 
 // ponytail: an entry's `basePath` is ignored, paths are matched cwd-relative.
-const isCoveredByEslintEntry = (path: string, { files, ignores }: IModuleEslintConfig) => {
+const isCoveredByLintEntry = (path: string, { files, ignores }: IModuleLintConfig) => {
   const patterns = files ?? ESLINT_DEFAULT_FILES;
   const isIncluded = patterns.some((pattern) =>
     Array.isArray(pattern) ? pattern.every((part) => matches(path, part)) : matches(path, pattern)
@@ -58,7 +58,7 @@ export const createJustifyDisableFileProvider =
       const extensionTools = deps.extensions[path.split('.').pop()?.toLowerCase() ?? ''] ?? [];
       const tools = [
         ...(extensionTools.includes('eslint') &&
-        (modules.eslint ?? []).some((entry) => isCoveredByEslintEntry(path, entry))
+        (modules.lint?.configs ?? []).some((entry) => isCoveredByLintEntry(path, entry))
           ? ['eslint']
           : []),
         ...(extensionTools.includes('stylelint') &&

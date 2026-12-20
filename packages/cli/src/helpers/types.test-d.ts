@@ -1,15 +1,15 @@
 import { describe, it, expectTypeOf } from 'vitest';
 
-import { EModulesEslint } from '../modules/eslint/types.ts';
+import { EModulesEslint, EModulesOxlint } from '../modules/lint/types.ts';
 import { EModulesStylelint } from '../modules/stylelint/types.ts';
 
 import type { IScanAdapter, IScanDependency, IScanFinding } from '../types.ts';
 import type { QoqConfig } from './types.ts';
 
 describe('QoqConfig template fields', () => {
-  it('accepts a valid eslint template as a plain string literal under satisfies', () => {
+  it('accepts a valid lint template as a plain string literal under satisfies', () => {
     ({
-      eslint: [{ template: 'qoq-eslint-v9-ts', files: ['src'], ignores: [] }],
+      lint: { configs: [{ template: 'qoq-eslint-v9-ts', files: ['src'], ignores: [] }] },
     }) satisfies QoqConfig;
   });
 
@@ -19,10 +19,12 @@ describe('QoqConfig template fields', () => {
     }) satisfies QoqConfig;
   });
 
-  it('constrains the eslint template to the known template strings', () => {
-    type TEslintTemplate = NonNullable<QoqConfig['eslint']>[number]['template'];
+  it('constrains the lint template to the known template strings', () => {
+    type TLintTemplate = NonNullable<NonNullable<QoqConfig['lint']>['configs']>[number]['template'];
 
-    expectTypeOf<TEslintTemplate>().toEqualTypeOf<`${EModulesEslint}` | undefined>();
+    expectTypeOf<TLintTemplate>().toEqualTypeOf<
+      `${EModulesEslint}` | `${EModulesOxlint}` | undefined
+    >();
   });
 
   it('constrains the stylelint template to the known template strings', () => {
@@ -43,9 +45,9 @@ describe('QoqConfig format field', () => {
     ({ format: { sources: ['.'] } }) satisfies QoqConfig;
   });
 
-  it('rejects the renamed prettier key', () => {
-    // @ts-expect-error `prettier` was renamed to `format`
-    ({ prettier: { sources: ['.'] } }) satisfies QoqConfig;
+  it('rejects the renamed eslint key', () => {
+    // @ts-expect-error `eslint` was renamed to `lint`
+    ({ eslint: [] }) satisfies QoqConfig;
   });
 });
 

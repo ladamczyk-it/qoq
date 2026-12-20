@@ -57,7 +57,7 @@ const baseOptions: IExecutorOptions = {
 
 const configWithEslint = {
   ...dummyModulesConfig,
-  modules: { eslint: [] },
+  modules: { lint: { engine: 'eslint' as const, configs: [] } },
 };
 
 const okResult = {
@@ -93,7 +93,7 @@ describe('EslintExecutor', () => {
 
   describe('getName', () => {
     it('should return the capitalized command name', () => {
-      expect(new EslintExecutor(dummyModulesConfig, true, true).getName()).toBe('Eslint');
+      expect(new EslintExecutor(dummyModulesConfig, true, true).getName()).toBe('Lint');
     });
   });
 
@@ -143,7 +143,7 @@ describe('EslintExecutor', () => {
       await executor.run({ ...baseOptions, json: 'true' });
 
       expect(writeFileSync).toHaveBeenCalledWith(
-        'out/eslint-report.json',
+        'out/lint-report.json',
         expect.stringContaining('"fix":true')
       );
       expect(stdoutWrite).toHaveBeenCalledWith('src/index.ts\n  3:5  error  x is unused\n\n');
@@ -223,7 +223,7 @@ describe('EslintExecutor', () => {
       await executor.run(baseOptions);
 
       expect(getOptions().overrideConfig).toBeTruthy();
-      expect(stdoutWrite).toHaveBeenCalledWith(expect.stringContaining('Eslint done.\n'));
+      expect(stdoutWrite).toHaveBeenCalledWith(expect.stringContaining('Lint done.\n'));
     });
 
     it('should still print progress for cache-hit files the live rule never visited', async () => {
@@ -260,7 +260,10 @@ describe('EslintExecutor', () => {
 const configWithTemplate = {
   ...dummyModulesConfig,
   modules: {
-    eslint: [{ template: EModulesEslint.ESLINT_V9_TS, files: ['src/**/*.ts'], ignores: [] }],
+    lint: {
+      engine: 'eslint' as const,
+      configs: [{ template: EModulesEslint.ESLINT_V9_TS, files: ['src/**/*.ts'], ignores: [] }],
+    },
   },
 };
 
@@ -363,7 +366,12 @@ describe('EslintExecutor generated config', () => {
       const configWithJsTemplate = {
         ...dummyModulesConfig,
         modules: {
-          eslint: [{ template: EModulesEslint.ESLINT_V9_JS, files: ['src/**/*.js'], ignores: [] }],
+          lint: {
+            engine: 'eslint' as const,
+            configs: [
+              { template: EModulesEslint.ESLINT_V9_JS, files: ['src/**/*.js'], ignores: [] },
+            ],
+          },
         },
         workspaces: ['packages/*'],
       };
@@ -424,7 +432,10 @@ describe('EslintExecutor generated config', () => {
 
     it('emits a bare config array with no template import for an entry without a template', async () => {
       const executor = new EslintExecutor(
-        { ...dummyModulesConfig, modules: { eslint: [{ files: ['**/*.md'] }] } },
+        {
+          ...dummyModulesConfig,
+          modules: { lint: { engine: 'eslint' as const, configs: [{ files: ['**/*.md'] }] } },
+        },
         true,
         true
       );

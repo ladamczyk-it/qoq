@@ -174,7 +174,7 @@ describe('format engine', () => {
     await qoq('--check', '--skip-format');
 
     expect(process.exitCode).toBeUndefined();
-    expect(toolsRun()).toContain('eslint');
+    expect(toolsRun()).toContain('lint');
     expect(toolsRun()).toContain('knip');
     expect(toolsRun()).not.toContain('format');
   });
@@ -182,10 +182,10 @@ describe('format engine', () => {
   it('should run ESLint without an engine when only eslint is named', async () => {
     withConfig({});
 
-    await qoq('eslint');
+    await qoq('lint');
 
     expect(process.exitCode).toBeUndefined();
-    expect(toolsRun()).toStrictEqual(['eslint']);
+    expect(toolsRun()).toStrictEqual(['lint']);
   });
 });
 

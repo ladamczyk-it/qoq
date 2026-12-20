@@ -1,0 +1,97 @@
+{
+  "package": "@ladamczyk/qoq-oxlint-js",
+  "analyzedOxlintVersion": "1.98.0",
+  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0",
+  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.98.0",
+  "docsUrl": "https://oxc.rs/docs/guide/usage/linter",
+  "eslintEquivalents": [
+    {
+      "name": "@ladamczyk/qoq-eslint-v9-js",
+      "path": "../eslint-v9-js",
+      "npm": "https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-js"
+    }
+  ],
+  "jsPlugins": ["eslint-plugin-sonarjs"],
+  "mapped": [
+    {
+      "eslint": "import-x/default",
+      "oxlint": "import/default"
+    },
+    {
+      "eslint": "import-x/export",
+      "oxlint": "import/export"
+    },
+    {
+      "eslint": "import-x/named",
+      "oxlint": "import/named"
+    },
+    {
+      "eslint": "import-x/namespace",
+      "oxlint": "import/namespace"
+    },
+    {
+      "eslint": "import-x/no-cycle",
+      "oxlint": "import/no-cycle"
+    },
+    {
+      "eslint": "import-x/no-duplicates",
+      "oxlint": "import/no-duplicates"
+    },
+    {
+      "eslint": "import-x/no-empty-named-blocks",
+      "oxlint": "import/no-empty-named-blocks"
+    },
+    {
+      "eslint": "import-x/no-mutable-exports",
+      "oxlint": "import/no-mutable-exports"
+    },
+    {
+      "eslint": "import-x/no-named-as-default",
+      "oxlint": "import/no-named-as-default"
+    },
+    {
+      "eslint": "import-x/no-named-as-default-member",
+      "oxlint": "import/no-named-as-default-member"
+    },
+    {
+      "eslint": "import-x/no-named-default",
+      "oxlint": "import/no-named-default"
+    },
+    {
+      "eslint": "import-x/no-self-import",
+      "oxlint": "import/no-self-import"
+    }
+  ],
+  "omitted": [
+    {
+      "eslint": "consistent-return",
+      "reason": "No non-type-aware native rule in oxlint 1.98.0 (only type-aware typescript/consistent-return).",
+      "alternative": "Enabled in @ladamczyk/qoq-oxlint-ts; otherwise tsc noImplicitReturns."
+    },
+    {
+      "eslint": "no-dupe-args",
+      "reason": "Not implemented in oxlint 1.98.0.",
+      "alternative": "Strict mode / JS & TS parser syntax error."
+    },
+    {
+      "eslint": "no-invalid-this",
+      "reason": "Not implemented in oxlint 1.98.0.",
+      "alternative": "TS noImplicitThis in TS projects."
+    },
+    {
+      "eslint": "no-octal",
+      "reason": "Not implemented in oxlint 1.98.0.",
+      "alternative": "Strict mode / ESM parser syntax error."
+    },
+    {
+      "eslint": "import-x/no-unresolved",
+      "reason": "Intentionally omitted by oxlint (no module-resolution rule).",
+      "alternative": "tsc / bundler resolution."
+    },
+    {
+      "eslint": "import-x/order",
+      "reason": "Not implemented in oxlint 1.98.0.",
+      "alternative": "Optional future @ladamczyk/qoq-oxfmt sortImports."
+    }
+  ]
+}

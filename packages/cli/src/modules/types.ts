@@ -1,10 +1,10 @@
 import { EConfigType, QoqConfig } from '../helpers/types.ts';
 
-import { IModuleEslintConfig } from './eslint/types.ts';
 import { IModuleFormatConfig } from './format/types.ts';
 import { IModuleJscpdConfig } from './jscpd/types.ts';
 import { IModuleJustifyDisableConfig } from './justify-disable/types.ts';
 import { IModuleKnipConfig } from './knip/types.ts';
+import { IModuleLint } from './lint/types.ts';
 import { IModuleSkillslintConfig } from './skillslint/types.ts';
 import { TModuleStructurelintConfig } from './structurelint/types.ts';
 import { TModuleStylelintConfig } from './stylelint/types.ts';
@@ -14,7 +14,7 @@ export interface IModulesConfig {
   configType: EConfigType;
   configPaths: {
     format: string;
-    eslint: string;
+    lint: string;
     stylelint: string;
   };
   workspaces?: string[];
@@ -30,7 +30,7 @@ export interface IModulesConfig {
   modules: {
     periodic?: { every: number; tools: string[] };
     format?: IModuleFormatConfig;
-    eslint?: IModuleEslintConfig[];
+    lint?: IModuleLint;
     jscpd?: IModuleJscpdConfig;
     knip?: IModuleKnipConfig;
     stylelint?: TModuleStylelintConfig;
@@ -51,7 +51,7 @@ export interface IExecuteStagedOptions {
   skipFormat?: boolean;
   skipJscpd?: boolean;
   skipKnip?: boolean;
-  skipEslint?: boolean;
+  skipLint?: boolean;
   skipStylelint?: boolean;
   skipStructurelint?: boolean;
   skipSkillslint?: boolean;

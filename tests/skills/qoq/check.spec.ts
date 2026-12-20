@@ -48,7 +48,7 @@ process.exit(cfg.exit ?? 0);
 
 const CLEAN = { 'prettier-report.json': [] };
 const ESLINT_FINDING = {
-  'eslint-report.json': [
+  'lint-report.json': [
     { filePath: 'src/a.ts', messages: [{ ruleId: 'no-var', severity: 2, line: 1 }] },
   ],
 };
@@ -92,7 +92,7 @@ const calls = (dir: string): string[] =>
 // bump's "no worse than the baseline": the script does the comparison, so the
 // model never diffs two digests in its head.
 const eslintAt = (...findings: TEslintFinding[]) => ({
-  'eslint-report.json': findings.map(([filePath, ruleId, line]) => ({
+  'lint-report.json': findings.map(([filePath, ruleId, line]) => ({
     filePath,
     messages: [{ ruleId, severity: 2, line, message: ruleId }],
   })),
@@ -124,7 +124,7 @@ describe('check', () => {
     const dir = project({ fake: { exit: 1, write: ESLINT_FINDING } });
     const { status, stdout } = check(dir);
     expect(status).toBe(3);
-    expect(stdout).toMatch(/ESLINT/);
+    expect(stdout).toMatch(/LINT/);
   });
 
   it('fresh reports written by the same mode and script are reused', () => {
@@ -159,7 +159,7 @@ describe('check', () => {
     writeFileSync(join(dir, 'src', 'a.ts'), 'export const a = 2;\n');
     const { status, stdout } = check(dir);
     expect(status).toBe(0);
-    expect(stdout).not.toMatch(/ESLINT/);
+    expect(stdout).not.toMatch(/LINT/);
   });
 
   it('ticket header names only knip', () => {
@@ -229,7 +229,7 @@ describe('check', () => {
     const { status, stdout } = check(dir);
     expect(status).toBe(2);
     expect(stdout).toMatch(/qoq CLI crashed \(exit 2\)/);
-    expect(stdout).toMatch(/ESLINT/);
+    expect(stdout).toMatch(/LINT/);
     // Nothing written by a crashed run may be reused.
     writeFileSync(join(dir, 'fake.json'), JSON.stringify({ write: CLEAN }));
     check(dir);
@@ -267,7 +267,7 @@ describe('check', () => {
   it('--baseline-init records the findings, and --baseline then shows only new ones', () => {
     const dir = project({ fake: { exit: 1, write: eslintAt(['src/a.ts', 'no-var', 1]) } });
     expect(check(dir, '--baseline-init', 'base.tsv').status).toBe(3);
-    expect(readFileSync(join(dir, 'base.tsv'), 'utf8')).toBe('eslint\tno-var\tsrc/a.ts\n');
+    expect(readFileSync(join(dir, 'base.tsv'), 'utf8')).toBe('lint\tno-var\tsrc/a.ts\n');
 
     rerunWith(dir, {
       exit: 1,
@@ -276,7 +276,7 @@ describe('check', () => {
     const { status, stdout } = check(dir, '--baseline', 'base.tsv');
     expect(status).toBe(3);
     expect(stdout).toMatch(/^baseline: 1 finding\(s\) hidden/m);
-    expect(stdout).toMatch(/^eslint eqeqeq src\/a\.ts:2 error eqeqeq$/m);
+    expect(stdout).toMatch(/^lint eqeqeq src\/a\.ts:2 error eqeqeq$/m);
     expect(stdout, 'a baseline finding that moved lines is still the baseline').not.toMatch(
       /no-var/
     );

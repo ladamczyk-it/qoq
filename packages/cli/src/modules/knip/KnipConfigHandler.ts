@@ -18,6 +18,7 @@ export class KnipConfigHandler extends AbstractConfigHandler {
     'skills/**',
     'qoq.config.{js,cjs,mjs,ts}',
     'eslint.config.{js,cjs,mjs,ts}',
+    'oxlint.config.{js,cjs,mjs,ts}',
     'release.config.{js,cjs,mjs,ts}',
     'stylelint.config.{js,cjs,mjs,ts}',
     'vitest.config.{js,cjs,mjs,ts}',

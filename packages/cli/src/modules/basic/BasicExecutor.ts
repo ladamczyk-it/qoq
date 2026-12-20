@@ -1,7 +1,7 @@
 import { EExitCode } from '@ladamczyk/qoq-utils';
 
 import { AbstractExecutor } from '../abstract/AbstractExecutor.ts';
-import { EModulesEslint, IModuleEslintConfig } from '../eslint/types.ts';
+import { EModulesEslint, EModulesOxlint, IModuleLintConfig } from '../lint/types.ts';
 import { ISelfcheckWarnings } from '../runner/summary.ts';
 
 import { collectRedundancies, IRedundancyWarning, TRulesRecord } from './checks.ts';
@@ -51,7 +51,7 @@ export class BasicExecutor extends AbstractExecutor {
       return EExitCode.OK;
     }
 
-    const baseRulesByIndex = await this.loadBaseRules(config.eslint ?? []);
+    const baseRulesByIndex = await this.loadBaseRules(config.lint?.configs ?? []);
     const warnings = collectRedundancies(config, baseRulesByIndex);
 
     this.warnings = {
@@ -64,31 +64,40 @@ export class BasicExecutor extends AbstractExecutor {
     return EExitCode.OK;
   }
 
-  // Resolve the base rules for every entry that extends a qoq-eslint-v9-* template
-  // by importing the template at runtime (it is a peer dependency installed in the
-  // consumer project). Missing/uninstalled templates are skipped silently.
+  // Resolve the base rules for every entry that extends a qoq-eslint-v9-* or
+  // qoq-oxlint-* template by importing the template at runtime (it is a peer
+  // dependency installed in the consumer project). Missing/uninstalled templates
+  // are skipped silently.
   private async loadBaseRules(
-    entries: IModuleEslintConfig[]
+    entries: IModuleLintConfig[]
   ): Promise<Record<number, TRulesRecord | undefined>> {
     const baseRulesByIndex: Record<number, TRulesRecord | undefined> = {};
+    const knownTemplates = new Set<string>([
+      ...Object.values(EModulesEslint),
+      ...Object.values(EModulesOxlint),
+    ]);
 
     await Promise.all(
       entries.map(async (entry, index) => {
         const { template } = entry;
 
-        if (!template || !(Object.values(EModulesEslint) as string[]).includes(template)) {
+        if (!template || !knownTemplates.has(template)) {
           return;
         }
 
         try {
-          const { configs } = (await import(`@ladamczyk/${template}`)) as {
+          const mod = (await import(`@ladamczyk/${template}`)) as {
+            rules?: TRulesRecord;
             configs?: { base?: Array<{ rules?: TRulesRecord }> };
           };
 
-          baseRulesByIndex[index] = configs?.base?.reduce<TRulesRecord | undefined>(
-            (merged, layer) => (layer.rules ? { ...merged, ...layer.rules } : merged),
-            undefined
-          );
+          baseRulesByIndex[index] =
+            'rules' in mod && mod.rules
+              ? mod.rules
+              : mod.configs?.base?.reduce<TRulesRecord | undefined>(
+                  (merged, layer) => (layer.rules ? { ...merged, ...layer.rules } : merged),
+                  undefined
+                );
         } catch {
           // Template not installed — nothing to compare against.
         }

@@ -1,0 +1,22 @@
+{
+  "package": "@ladamczyk/qoq-oxlint-jest",
+  "analyzedOxlintVersion": "1.98.0",
+  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0",
+  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.98.0",
+  "docsUrl": "https://oxc.rs/docs/guide/usage/linter",
+  "eslintEquivalents": [
+    {
+      "name": "@ladamczyk/qoq-eslint-v9-js-jest",
+      "path": "../eslint-v9-js-jest",
+      "npm": "https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-js-jest"
+    },
+    {
+      "name": "@ladamczyk/qoq-eslint-v9-ts-jest",
+      "path": "../eslint-v9-ts-jest",
+      "npm": "https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-ts-jest"
+    }
+  ],
+  "jsPlugins": [],
+  "mapped": [],
+  "omitted": []
+}

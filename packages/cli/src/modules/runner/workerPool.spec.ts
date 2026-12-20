@@ -77,7 +77,7 @@ describe('WorkerPool', () => {
     const events: string[] = [];
     const started = [0, 1, 2].map(() => createSignal());
     const runBlockingJob = async (index: number) => {
-      await pool.run(request('eslint'), {
+      await pool.run(request('lint'), {
         ...ignoreCallbacks,
         onOutput: (stream) => {
           if (stream === 'stdout') {
@@ -130,7 +130,7 @@ describe('WorkerPool', () => {
   it('terminates workers on close', async () => {
     const pool = new WorkerPool({ size: 1, workerUrl, env: {} });
     const started = createSignal();
-    const job = pool.run(request('eslint'), { ...ignoreCallbacks, onOutput: started.fire });
+    const job = pool.run(request('lint'), { ...ignoreCallbacks, onOutput: started.fire });
     const exitCodes: number[] = [];
 
     await started.fired;
@@ -187,7 +187,7 @@ describe('WorkerPool', () => {
 
     const outcomes = await Promise.all([
       pool.run(request('format'), ignoreCallbacks),
-      pool.run(request('eslint'), ignoreCallbacks),
+      pool.run(request('lint'), ignoreCallbacks),
     ]);
 
     expect(outcomes.map(({ status, reason }) => [status, reason])).toStrictEqual([
@@ -201,7 +201,7 @@ describe('WorkerPool', () => {
     const pool = new WorkerPool({ size: 1, workerUrl, env: {} });
     const started = createSignal();
 
-    void pool.run(request('eslint'), { ...ignoreCallbacks, onOutput: started.fire });
+    void pool.run(request('lint'), { ...ignoreCallbacks, onOutput: started.fire });
     const waiting = pool.run(request('format'), ignoreCallbacks);
 
     await started.fired;

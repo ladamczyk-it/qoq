@@ -96,9 +96,9 @@ describe('buildToolDag', () => {
     expect(buildToolDag({ fix: false })).toStrictEqual([
       { tool: 'knip', dependsOn: [] },
       { tool: 'format', dependsOn: ['knip'] },
-      { tool: 'eslint', dependsOn: ['format'] },
+      { tool: 'lint', dependsOn: ['format'] },
       { tool: 'stylelint', dependsOn: ['format'] },
-      { tool: 'jscpd', dependsOn: ['eslint', 'stylelint'] },
+      { tool: 'jscpd', dependsOn: ['lint', 'stylelint'] },
       { tool: 'structurelint', dependsOn: [] },
       { tool: 'skillslint', dependsOn: [] },
       { tool: 'justify-disable', dependsOn: [] },
@@ -112,12 +112,12 @@ describe('buildToolDag', () => {
     expect(buildToolDag({ fix: true })).toStrictEqual([
       { tool: 'knip', dependsOn: [] },
       { tool: 'format', dependsOn: ['knip'] },
-      { tool: 'eslint', dependsOn: ['format'] },
+      { tool: 'lint', dependsOn: ['format'] },
       { tool: 'stylelint', dependsOn: ['format'] },
-      { tool: 'jscpd', dependsOn: ['eslint', 'stylelint'] },
+      { tool: 'jscpd', dependsOn: ['lint', 'stylelint'] },
       { tool: 'structurelint', dependsOn: [] },
       { tool: 'skillslint', dependsOn: ['format'] },
-      { tool: 'justify-disable', dependsOn: ['eslint', 'stylelint'] },
+      { tool: 'justify-disable', dependsOn: ['lint', 'stylelint'] },
       { tool: 'outdated', dependsOn: [] },
       { tool: 'check-engine', dependsOn: ['format'] },
       { tool: 'check-target', dependsOn: ['format'] },
@@ -183,9 +183,9 @@ describe('runDag dependencies', () => {
     harness.settle('format');
     await flushMicrotasks();
 
-    expect(harness.calls.slice(8)).toStrictEqual(['eslint', 'stylelint']);
+    expect(harness.calls.slice(8)).toStrictEqual(['lint', 'stylelint']);
 
-    harness.settle('eslint');
+    harness.settle('lint');
     await flushMicrotasks();
 
     expect(harness.calls).not.toContain('jscpd');
@@ -202,7 +202,7 @@ describe('runDag dependencies', () => {
   it('treats a dependency outside the graph as satisfied', async () => {
     const harness = createHarness();
     const nodes = buildToolDag({ fix: false }).filter(({ tool }) =>
-      ['eslint', 'jscpd'].includes(tool)
+      ['lint', 'jscpd'].includes(tool)
     );
 
     const done = runDag({
@@ -215,12 +215,12 @@ describe('runDag dependencies', () => {
     });
     await flushMicrotasks();
 
-    expect(harness.calls).toStrictEqual(['eslint']);
+    expect(harness.calls).toStrictEqual(['lint']);
 
-    harness.settle('eslint');
+    harness.settle('lint');
     await flushMicrotasks();
 
-    expect(harness.calls).toStrictEqual(['eslint', 'jscpd']);
+    expect(harness.calls).toStrictEqual(['lint', 'jscpd']);
 
     harness.settle('jscpd');
     await done;
@@ -265,7 +265,7 @@ describe('runDag outcomes', () => {
     };
 
     expect(results.format).toStrictEqual(upstreamCrashed);
-    expect(results.eslint).toStrictEqual(upstreamCrashed);
+    expect(results.lint).toStrictEqual(upstreamCrashed);
     expect(results.stylelint).toStrictEqual(upstreamCrashed);
     expect(results.jscpd).toStrictEqual(upstreamCrashed);
     expect(results.structurelint?.status).toBe('done');
@@ -289,7 +289,7 @@ describe('runDag outcomes', () => {
     await flushMicrotasks();
     harness.settle('format');
     await flushMicrotasks();
-    harness.settle('eslint', 'findings');
+    harness.settle('lint', 'findings');
     harness.settle('stylelint');
     await flushMicrotasks();
 
@@ -312,12 +312,12 @@ describe('runDag outcomes', () => {
     });
     await flushMicrotasks();
 
-    expect(harness.calls).not.toContain('eslint');
+    expect(harness.calls).not.toContain('lint');
 
     harness.settle('knip');
     await flushMicrotasks();
 
-    expect(harness.calls.slice(7)).toStrictEqual(['eslint', 'stylelint']);
+    expect(harness.calls.slice(7)).toStrictEqual(['lint', 'stylelint']);
     expect(harness.calls).not.toContain('format');
     expect(harness.started).not.toContain('format');
     expect(harness.finished).toContainEqual([
@@ -390,11 +390,11 @@ describe('runDag reporting and requests', () => {
     expect(harness.finished.map(([tool]) => tool).sort()).toStrictEqual([
       'check-engine',
       'check-target',
-      'eslint',
       'format',
       'jscpd',
       'justify-disable',
       'knip',
+      'lint',
       'outdated',
       'skillslint',
       'structurelint',
@@ -445,7 +445,7 @@ describe('runDag reporting and requests', () => {
     expect(harness.calls).toStrictEqual([
       'knip',
       'format',
-      'eslint',
+      'lint',
       'stylelint',
       'jscpd',
       'structurelint',
