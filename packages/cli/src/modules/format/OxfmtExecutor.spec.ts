@@ -1,4 +1,4 @@
-import { spawnSync, type SpawnSyncReturns } from 'child_process';
+import { execFileSync, spawnSync, type SpawnSyncReturns } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -57,6 +57,13 @@ const hasReport = (): boolean => existsSync(join(workdir, 'format-report.json'))
 
 const printed = (): string =>
   stripVTControlCharacters(stderr.mock.calls.map(([chunk]) => String(chunk)).join(''));
+
+// A git hook's GIT_DIR would point these commands at the real repository.
+const git = (...args: string[]): void => {
+  execFileSync('git', args, {
+    env: Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
+  });
+};
 
 const endListRun = (result: Partial<SpawnSyncReturns<string>>): void => {
   vi.mocked(spawnSync).mockReturnValueOnce(result as SpawnSyncReturns<string>);
@@ -218,6 +225,40 @@ describe('OxfmtExecutor', () => {
     expect(read('outside.ts')).toBe(UNFORMATTED);
     expect(read('src/a.ts')).toBe(UNFORMATTED);
     expect(read('src/unstaged.ts')).toBe(UNFORMATTED);
+  });
+
+  it('neither checks nor writes a staged file ignored by git', async () => {
+    write('.gitignore', 'generated.ts\n');
+    write('a.ts', UNFORMATTED);
+    write('generated.ts', UNFORMATTED);
+    git('init');
+    git('add', '--force', 'a.ts', 'generated.ts');
+    const files = ['a.ts', 'generated.ts'];
+
+    await run({ json: 'true' }, { files });
+
+    expect(report()).toStrictEqual({ issues: ['a.ts'] });
+
+    await run({ fix: true }, { files });
+
+    expect(read('a.ts')).toBe(FORMATTED);
+    expect(read('generated.ts')).toBe(UNFORMATTED);
+  });
+
+  it('skips without running oxfmt when every staged file is ignored by git', async () => {
+    write('.gitignore', 'generated.ts\n');
+    write('generated.ts', UNFORMATTED);
+    git('init');
+    vi.mocked(spawnSync).mockClear();
+
+    const outcome = await run({ fix: true }, { files: ['generated.ts'] });
+
+    expect(outcome).toMatchObject({ status: 'skipped', reason: 'no matching files' });
+    expect(spawnSync).not.toHaveBeenCalledWith(
+      process.execPath,
+      expect.anything(),
+      expect.anything()
+    );
   });
 
   it('does not crash on a staged .png under sources "."', async () => {

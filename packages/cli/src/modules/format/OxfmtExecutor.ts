@@ -11,7 +11,7 @@ import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
 import { metricOf } from './metric.ts';
-import { narrowStaged, resolvePaths } from './targets.ts';
+import { dropGitIgnored, narrowStaged, resolvePaths } from './targets.ts';
 
 const NO_TARGET = 'Expected at least one target file';
 
@@ -33,7 +33,9 @@ export class OxfmtExecutor extends AbstractApiExecutor<string[]> {
     const { srcPath, modules } = this.modulesConfig;
     const sources = modules.format?.sources ?? [srcPath];
     const paths =
-      files.length === 0 ? await resolvePaths(sources) : await narrowStaged(sources, files);
+      files.length === 0
+        ? await resolvePaths(sources)
+        : dropGitIgnored(await narrowStaged(sources, files));
 
     // oxfmt given no path formats the whole working directory.
     if (paths.length === 0) {

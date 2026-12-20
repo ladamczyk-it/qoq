@@ -1,3 +1,4 @@
+import { spawnSync } from 'child_process';
 import { lstatSync } from 'fs';
 import { relative, resolve } from 'path';
 
@@ -64,6 +65,25 @@ export const narrowStaged = async (sources: string[], files: string[]): Promise<
   const scope = new Set((await expandPatterns(sources)).map(normalize));
 
   return files.filter((file) => scope.has(normalize(file)));
+};
+
+// oxfmt applies .gitignore only to the directories it walks, never to files it is named.
+// `--no-index`, or a file already staged would not count as ignored.
+export const dropGitIgnored = (files: string[]): string[] => {
+  const { status, stdout } = spawnSync('git', ['check-ignore', '--no-index', '--stdin', '-z'], {
+    input: files.join('\0'),
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+
+  // 1 is nothing ignored, anything else no repository or no git: nothing to drop.
+  if (status !== 0) {
+    return files;
+  }
+
+  const ignored = new Set(stdout.split('\0'));
+
+  return files.filter((file) => !ignored.has(file));
 };
 
 const normalize = (path: string): string => toPosix(relative(process.cwd(), resolve(path)));
