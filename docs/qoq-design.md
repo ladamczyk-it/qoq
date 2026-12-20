@@ -1920,8 +1920,9 @@ follow-up, a path still failing is listed `unverified:` for the main thread to
 read: one file, against a whole native `Explore` run (87 s in the benchmark).
 The script merges the two replies, so no model copies an item between them.
 
-**Why `explore` is pinned to Hydrogen.** It took 33 s on the benchmark repo, and
-unpinned it runs on whatever model the user's `agy` settings name.
+**Why `explore` is pinned to Helium.** It took 33 s on the benchmark repo on
+Hydrogen, the model it was measured on; Helium was not benchmarked. Unpinned, it
+runs on whatever model the user's `agy` settings name.
 
 **Why no `IPC_IDLE_TTL_MS` on the call.** A command that starts with an
 environment assignment doesn't match the skill's `Bash(node:*)` permission, so
