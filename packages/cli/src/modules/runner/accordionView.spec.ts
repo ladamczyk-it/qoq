@@ -12,6 +12,9 @@ import { TOOL_NAMES } from './toolRegistry.ts';
 import type { IAccordionState } from './accordionState.ts';
 import type { IToolOutcome, TToolName } from './types.ts';
 
+const withRowTail = (rows: IAccordionState['rows'], tool: TToolName, tail: string[]) =>
+  rows.map((row) => (row.tool === tool ? { ...row, tail } : row));
+
 const names = Object.fromEntries(
   TOOL_NAMES.map((tool) => [tool, tool[0]?.toUpperCase() + tool.slice(1)])
 ) as Record<TToolName, string>;
@@ -65,7 +68,7 @@ describe('createAccordionElement', () => {
     expect(lines.slice(0, 11)).toStrictEqual([
       '›[1] · Knip',
       ' [2] · Format',
-      ' [3] · Eslint',
+      ' [3] · Lint',
       ' [4] · Stylelint',
       ' [5] · Jscpd',
       ' [6] · Structurelint',
@@ -80,11 +83,11 @@ describe('createAccordionElement', () => {
   it("should render a finished row's metric and duration", () => {
     const state = reduceAccordion(fresh(), {
       type: 'finish',
-      tool: 'eslint',
+      tool: 'lint',
       outcome: outcome('findings', { metric: '2 errors, 0 warnings' }),
     });
 
-    expect(renderFrame(state)).toContain(' [3] ✖ Eslint  2 errors, 0 warnings (1.2s)');
+    expect(renderFrame(state)).toContain(' [3] ✖ Lint  2 errors, 0 warnings (1.2s)');
   });
 
   it('should render a running row with its progress', () => {
@@ -103,8 +106,8 @@ describe('createAccordionElement', () => {
     const collapsed = renderFrame(fresh());
     const state = {
       ...fresh(),
-      expanded: ['eslint' as const],
-      rows: fresh().rows.map((row) => (row.tool === 'eslint' ? { ...row, tail: ['x', 'y'] } : row)),
+      expanded: ['lint' as const],
+      rows: withRowTail(fresh().rows, 'lint', ['x', 'y']),
     };
     const lines = renderFrame(state);
 
@@ -122,7 +125,7 @@ describe('createAccordionElement', () => {
     const withTail = renderFrame({
       ...finished,
       expanded: ['knip'],
-      rows: finished.rows.map((row) => (row.tool === 'knip' ? { ...row, tail: ['x'] } : row)),
+      rows: withRowTail(finished.rows, 'knip', ['x']),
     });
 
     expect(lines.slice(0, 2)).toStrictEqual(['›[1] ✔ Knip  0 issues (1.2s)', '    no output']);
@@ -178,16 +181,14 @@ describe('createAccordionElement', () => {
     const lines = renderFrame(state);
 
     expect(lines[1]).toBe(' [2] 💥 Format  crashed: TypeError: YAML Error:');
-    expect(lines[3]).toBe(' [3] · Eslint');
+    expect(lines[3]).toBe(' [3] · Lint');
   });
 
   it('should cut a long tail line instead of wrapping it', () => {
     const state = {
       ...fresh(),
       expanded: ['knip' as const],
-      rows: fresh().rows.map((row) =>
-        row.tool === 'knip' ? { ...row, tail: ['z'.repeat(250)] } : row
-      ),
+      rows: withRowTail(fresh().rows, 'knip', ['z'.repeat(250)]),
     };
     const lines = renderFrame(state);
 
@@ -208,7 +209,7 @@ describe('createAccordionElement', () => {
   it('should mark the focused row and leave the first row unmarked', () => {
     const lines = renderFrame({ ...fresh(), focus: 2 });
 
-    expect(lines.slice(0, 3)).toStrictEqual([' [1] · Knip', ' [2] · Format', '›[3] · Eslint']);
+    expect(lines.slice(0, 3)).toStrictEqual([' [1] · Knip', ' [2] · Format', '›[3] · Lint']);
   });
 
   it('should render a skipped row with its reason', () => {
@@ -224,7 +225,7 @@ describe('createAccordionElement', () => {
   it('should hide the tail of a row that is not expanded', () => {
     const state = {
       ...fresh(),
-      rows: fresh().rows.map((row) => (row.tool === 'eslint' ? { ...row, tail: ['x', 'y'] } : row)),
+      rows: withRowTail(fresh().rows, 'lint', ['x', 'y']),
     };
 
     expect(renderFrame(state).slice(0, 11)).toStrictEqual(renderFrame(fresh()).slice(0, 11));

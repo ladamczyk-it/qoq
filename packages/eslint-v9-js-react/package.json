@@ -48,7 +48,7 @@
     "@ladamczyk/qoq-eslint-v9-js": "^7.8.1",
     "@ladamczyk/qoq-utils": "^7.8.1",
     "@stylistic/eslint-plugin": "6.1.0",
-    "browserslist": "4.29.6",
+    "browserslist": "4.30.0",
     "eslint-plugin-compat": "7.0.2",
     "eslint-plugin-react-refresh": "0.5.8",
     "globals": "17.15.0"

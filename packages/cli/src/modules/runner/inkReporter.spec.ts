@@ -10,7 +10,7 @@ import type { IToolOutcome, TToolName } from './types.ts';
 const names = {
   knip: 'Knip',
   format: 'Format',
-  eslint: 'ESLint',
+  lint: 'ESLint',
   jscpd: 'JSCPD',
   stylelint: 'Stylelint',
   structurelint: 'Structurelint',
@@ -240,9 +240,9 @@ describe('createInkReporter', () => {
   it('should fit the open rows into the terminal height', async () => {
     const { reporter, frame } = await mount({
       rows: 24,
-      tools: ['format', 'knip', 'eslint', 'jscpd', 'stylelint', 'structurelint', 'skillslint'],
+      tools: ['format', 'knip', 'lint', 'jscpd', 'stylelint', 'structurelint', 'skillslint'],
     });
-    for (const tool of ['knip', 'eslint', 'jscpd'] as const) {
+    for (const tool of ['knip', 'lint', 'jscpd'] as const) {
       const lines = Array.from({ length: 25 }, (_, index) => `${tool} ${index + 1}`);
       reporter.onToolOutput(tool, 'stdout', `${lines.join('\n')}\n`);
       reporter.onToolFinish(tool, findings);
@@ -299,12 +299,12 @@ describe('createInkReporter last view', () => {
   });
 
   it('should open every row in the last view', async () => {
-    const { reporter, writes, frame } = await mount({ tools: ['format', 'knip', 'eslint'] });
+    const { reporter, writes, frame } = await mount({ tools: ['format', 'knip', 'lint'] });
     reporter.onToolOutput('format', 'stdout', 'p1\n');
     reporter.onToolFinish('format', done);
     reporter.onToolOutput('knip', 'stdout', 'k1\n');
     reporter.onToolFinish('knip', done);
-    reporter.onToolFinish('eslint', done);
+    reporter.onToolFinish('lint', done);
     await vi.waitFor(() => expect(frame().join('\n')).toContain('✔ ESLint'));
 
     await reporter.finish(
@@ -335,14 +335,14 @@ describe('createInkReporter last view', () => {
   it('should not fit the last view into the terminal height', async () => {
     const { reporter, writes, frame, stdoutRows } = await mount({
       rows: 24,
-      tools: ['format', 'knip', 'eslint'],
+      tools: ['format', 'knip', 'lint'],
     });
-    for (const tool of ['format', 'knip', 'eslint'] as const) {
+    for (const tool of ['format', 'knip', 'lint'] as const) {
       const lines = Array.from({ length: 20 }, (_, index) => `${tool} ${index + 1}`);
       reporter.onToolOutput(tool, 'stdout', `${lines.join('\n')}\n`);
       reporter.onToolFinish(tool, findings);
     }
-    await vi.waitFor(() => expect(frame().join('\n')).toContain('eslint 20'));
+    await vi.waitFor(() => expect(frame().join('\n')).toContain('lint 20'));
     expect(frame().slice(0, -1).length).toBeLessThanOrEqual(23);
 
     await reporter.finish(
@@ -357,7 +357,7 @@ describe('createInkReporter last view', () => {
     expect(stdoutRows()).toBe(24);
     const summaryAt = writes.findIndex(({ text }) => text.startsWith('✖ Format —'));
     const last = writes.slice(0, summaryAt).findLast(({ text }) => text.trim() !== '')?.text;
-    for (const tool of ['format', 'knip', 'eslint']) {
+    for (const tool of ['format', 'knip', 'lint']) {
       for (let line = 1; line <= 20; line += 1) {
         expect(last).toContain(`    ${tool} ${line}\n`);
       }

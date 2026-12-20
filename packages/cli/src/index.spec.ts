@@ -99,10 +99,10 @@ describe('cli', () => {
     });
 
     it('should forward positional tool names to execute', async () => {
-      await run('eslint', 'format');
+      await run('lint', 'format');
 
       expect(execute).toHaveBeenCalledWith(dummyConfig, expect.anything(), undefined, [
-        'eslint',
+        'lint',
         'format',
       ]);
     });
@@ -121,7 +121,7 @@ describe('cli', () => {
     it('should forward skip flags to execute', async () => {
       await run(
         '--skip-outdated',
-        '--skip-eslint',
+        '--skip-lint',
         '--skip-stylelint',
         '--skip-skillslint',
         '--skip-justify-disable'
@@ -131,7 +131,7 @@ describe('cli', () => {
         dummyConfig,
         expect.objectContaining({
           skipOutdated: true,
-          skipEslint: true,
+          skipLint: true,
           skipStylelint: true,
           skipSkillslint: true,
           skipJustifyDisable: true,
@@ -579,9 +579,9 @@ describe('logs command', () => {
   it("should print a tool's log", async () => {
     vi.mocked(readToolLog).mockReturnValue('out\n');
 
-    await run('logs', 'eslint');
+    await run('logs', 'lint');
 
-    expect(readToolLog).toHaveBeenCalledExactlyOnceWith('eslint');
+    expect(readToolLog).toHaveBeenCalledExactlyOnceWith('lint');
     expect(stdout).toHaveBeenCalledExactlyOnceWith('out\n');
     expect(stderr).not.toHaveBeenCalled();
     expect(process.exitCode).toBeUndefined();
@@ -594,7 +594,7 @@ describe('logs command', () => {
 
     expect(readToolLog).toHaveBeenCalledExactlyOnceWith('../../package.json');
     expect(stderr).toHaveBeenCalledExactlyOnceWith(
-      'No log for "../../package.json". Known tools: knip, format, eslint, stylelint, jscpd, structurelint, skillslint, justify-disable, outdated, check-engine, check-target.\n'
+      'No log for "../../package.json". Known tools: knip, format, lint, stylelint, jscpd, structurelint, skillslint, justify-disable, outdated, check-engine, check-target.\n'
     );
     expect(stdout).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
@@ -608,7 +608,7 @@ describe('logs command', () => {
       sumToolDurationMs: 3100,
       tools: [
         {
-          tool: 'eslint',
+          tool: 'lint',
           displayName: 'ESLint',
           status: 'done',
           durationMs: 1200,
@@ -689,7 +689,7 @@ describe('logs command', () => {
       wallDurationMs: 1,
       sumToolDurationMs: 1,
       tools: [
-        { tool: 'eslint', displayName: 'ESLint', status: 'done', durationMs: 1, hasLog: false },
+        { tool: 'lint', displayName: 'ESLint', status: 'done', durationMs: 1, hasLog: false },
       ],
     });
 
@@ -714,7 +714,7 @@ describe('logs command', () => {
     vi.mocked(readToolLog).mockReturnValue('out\n');
 
     await run('logs');
-    await run('logs', 'eslint');
+    await run('logs', 'lint');
 
     expect(cli.commands.map((command) => command.name)).toContain('logs');
     expect(getConfig).not.toHaveBeenCalled();

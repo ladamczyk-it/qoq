@@ -208,19 +208,19 @@ describe('summarize', () => {
   });
 
   it('still caps a group in the default digest, so the drill-down is what lists the rest', () => {
-    const out = digestOf({ 'eslint-report.json': eslintReport });
+    const out = digestOf({ 'lint-report.json': eslintReport });
     expect(out).toMatch(/\(\+2 more\)/);
     expect(out).not.toMatch(/src\/a\.ts:8/);
   });
 
   it('lists every finding of a rule uncapped with --only <tool>:<rule>', () => {
     const { stdout, status } = drillOf(
-      { 'eslint-report.json': eslintReport },
+      { 'lint-report.json': eslintReport },
       '--only',
-      'eslint:no-unused-vars'
+      'lint:no-unused-vars'
     );
     expect(status).toBe(1);
-    expect(stdout).toMatch(/^eslint no-unused-vars src\/a\.ts:8 error v7 unused$/m);
+    expect(stdout).toMatch(/^lint no-unused-vars src\/a\.ts:8 error v7 unused$/m);
     expect(stdout).not.toMatch(/eqeqeq/);
     expect(stdout).toMatch(/^8 finding\(s\)$/m);
   });
@@ -228,19 +228,19 @@ describe('summarize', () => {
   it('keeps only the findings in a file across tools with --file', () => {
     const { stdout } = drillOf(
       {
-        'eslint-report.json': eslintReport,
+        'lint-report.json': eslintReport,
         'prettier-report.json': { issues: ['src/b.ts', 'src/c.ts'] },
       },
       '--file',
       'src/b.ts'
     );
-    expect(stdout).toMatch(/^eslint eqeqeq src\/b\.ts:3 warn use ===$/m);
+    expect(stdout).toMatch(/^lint eqeqeq src\/b\.ts:3 warn use ===$/m);
     expect(stdout).toMatch(/^format format src\/b\.ts$/m);
     expect(stdout).not.toMatch(/src\/a\.ts|src\/c\.ts/);
   });
 
   it('exits 0 with a zero count when a filter matches nothing', () => {
-    const { stdout, status } = drillOf({ 'eslint-report.json': eslintReport }, '--only', 'knip');
+    const { stdout, status } = drillOf({ 'lint-report.json': eslintReport }, '--only', 'knip');
     expect(status).toBe(0);
     expect(stdout).toMatch(/^0 finding\(s\)$/m);
   });
@@ -459,7 +459,7 @@ describe('summarize advisory and corrupt reports', () => {
   it.each([
     'format',
     'prettier',
-    'eslint',
+    'lint',
     'knip',
     'jscpd',
     'outdated',
@@ -483,9 +483,9 @@ describe('summarize advisory and corrupt reports', () => {
   });
 
   it('treats an empty report file as corrupt, not clean', () => {
-    const { status, stdout } = corruptRunOf({ 'eslint-report.json': '' });
+    const { status, stdout } = corruptRunOf({ 'lint-report.json': '' });
     expect(status).toBe(2);
-    expect(stdout).toMatch(/^ESLINT {2}⚠ could not parse report: /m);
+    expect(stdout).toMatch(/^LINT {2}⚠ could not parse report: /m);
   });
 
   it.each([[['--flat']], [['--only', 'stylelint']]])(

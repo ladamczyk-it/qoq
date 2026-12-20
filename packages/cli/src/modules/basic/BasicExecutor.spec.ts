@@ -146,13 +146,15 @@ describe('BasicExecutor', () => {
     it('should name the template that already sets a rule', async () => {
       configs.base = [{ rules: { 'no-console': 'off' } }];
       const executor = withRawConfig({
-        eslint: [{ template: 'qoq-eslint-v9-ts', rules: { 'no-console': 0 } }],
+        lint: { configs: [{ template: 'qoq-eslint-v9-ts', rules: { 'no-console': 0 } }] },
       });
 
       await executor.run(baseOptions);
 
       expect(executor.getWarnings()).toStrictEqual({
-        lines: ['eslint[0].rules.no-console = 0 — already set in qoq-eslint-v9-ts base config'],
+        lines: [
+          'lint.configs[0].rules.no-console = 0 — already set in qoq-eslint-v9-ts base config',
+        ],
         hasRemovedEntries: false,
       });
     });
@@ -160,20 +162,20 @@ describe('BasicExecutor', () => {
     it('should detect redundancy when a later base config layer overrides an earlier one', async () => {
       configs.base = [{ rules: { rule1: 2, rule2: 1 } }, { rules: { rule2: 2 } }];
       const executor = withRawConfig({
-        eslint: [{ template: 'qoq-eslint-v9-ts', rules: { rule2: 2 } }],
+        lint: { configs: [{ template: 'qoq-eslint-v9-ts', rules: { rule2: 2 } }] },
       });
 
       await executor.run(baseOptions);
 
       expect(executor.getWarnings()).toStrictEqual({
-        lines: ['eslint[0].rules.rule2 = 2 — already set in qoq-eslint-v9-ts base config'],
+        lines: ['lint.configs[0].rules.rule2 = 2 — already set in qoq-eslint-v9-ts base config'],
         hasRemovedEntries: false,
       });
     });
 
     it('should ignore eslint templates that cannot be resolved', async () => {
       const executor = withRawConfig({
-        eslint: [{ template: 'qoq-eslint-v9-js-react', rules: { 'no-console': 'off' } }],
+        lint: { configs: [{ template: 'qoq-eslint-v9-js-react', rules: { 'no-console': 'off' } }] },
       });
 
       const result = await executor.run(baseOptions);

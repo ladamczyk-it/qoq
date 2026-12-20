@@ -200,9 +200,11 @@ describe('JscpdExecutor', () => {
 
       await executor.run({ ...baseOptions, json: 'true' });
 
-      const [path, payload] = vi.mocked(writeFileSync).mock.calls[0] ?? [];
+      const [call] = vi.mocked(writeFileSync).mock.calls;
+      expect(call).toBeDefined();
+      const [path, payload] = call as [string, string];
       expect(path).toBe('out/jscpd-report.json');
-      expect(JSON.parse(payload as string)).toStrictEqual({
+      expect(JSON.parse(payload)).toStrictEqual({
         percentage: 1,
         clones: [
           {

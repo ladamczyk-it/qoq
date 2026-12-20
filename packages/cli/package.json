@@ -86,6 +86,12 @@
     "@ladamczyk/qoq-jscpd": "^7",
     "@ladamczyk/qoq-knip": "^7",
     "@ladamczyk/qoq-oxfmt": "^7",
+    "@ladamczyk/qoq-oxlint-jest": "^7",
+    "@ladamczyk/qoq-oxlint-js": "^7",
+    "@ladamczyk/qoq-oxlint-react": "^7",
+    "@ladamczyk/qoq-oxlint-rtl": "^7",
+    "@ladamczyk/qoq-oxlint-ts": "^7",
+    "@ladamczyk/qoq-oxlint-vitest": "^7",
     "@ladamczyk/qoq-prettier": "^7",
     "@ladamczyk/qoq-prettier-with-json-sort": "^7",
     "@ladamczyk/qoq-stylelint-css": "^7",
@@ -140,6 +146,24 @@
       "optional": true
     },
     "@ladamczyk/qoq-oxfmt": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-jest": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-js": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-react": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-rtl": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-ts": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-vitest": {
       "optional": true
     },
     "@ladamczyk/qoq-prettier": {

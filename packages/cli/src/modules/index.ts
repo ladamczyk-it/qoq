@@ -20,13 +20,14 @@ import { QoqConfig } from '../helpers/types.ts';
 import { AbstractConfigHandler } from './abstract/AbstractConfigHandler.ts';
 import { BasicConfigHandler } from './basic/BasicConfigHandler.ts';
 import { BasicExecutor } from './basic/BasicExecutor.ts';
-import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
 import { findFormatError, findRenamedKeyError } from './format/findFormatError.ts';
 import { FormatConfigHandler } from './format/FormatConfigHandler.ts';
 import { EModulesPrettier } from './format/types.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
 import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableConfigHandler.ts';
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
+import { findLintError, findRenamedLintKeyError } from './lint/findLintError.ts';
+import { LintConfigHandler } from './lint/LintConfigHandler.ts';
 import { PeriodicConfigHandler } from './periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
 import { resolvePoolSize } from './runner/concurrency.ts';
@@ -68,7 +69,7 @@ const getHandlersBySequence = (
   new PeriodicConfigHandler(modulesConfig, config),
   new KnipConfigHandler(modulesConfig, config),
   new FormatConfigHandler(modulesConfig, config),
-  new EslintConfigHandler(modulesConfig, config),
+  new LintConfigHandler(modulesConfig, config),
   new JscpdConfigHandler(modulesConfig, config),
   new StylelintConfigHandler(modulesConfig, config),
   new StructurelintConfigHandler(modulesConfig, config),
@@ -227,6 +228,7 @@ export const getConfig = async (
 const UNKNOWN_TOOL_HINTS: Partial<Record<string, string>> = {
   npm: "\n`npm` was removed: run `qoq outdated`, or add 'outdated' to `periodic.tools`.",
   prettier: '\n`prettier` was renamed to `format`.',
+  eslint: '\n`eslint` was renamed to `lint`.',
 };
 
 // `staged` never gets here: a hook must not fail on a config problem a full run reports.
@@ -489,7 +491,8 @@ export const execute = async (
 
   const configError =
     (files ? undefined : findPeriodicRunError(modulesConfig, tools)) ??
-    findFormatError(modulesConfig, options);
+    findFormatError(modulesConfig, options) ??
+    findLintError(modulesConfig, options);
 
   if (configError) {
     stopRun(configError);
@@ -612,7 +615,8 @@ export const scan = async (
     void sendStats(getUsedOptions());
   }
 
-  const renamedKeyError = findRenamedKeyError(modulesConfig);
+  const renamedKeyError =
+    findRenamedKeyError(modulesConfig) ?? findRenamedLintKeyError(modulesConfig);
 
   if (renamedKeyError) {
     stopRun(renamedKeyError);

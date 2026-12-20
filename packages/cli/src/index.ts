@@ -4,7 +4,7 @@ import { mkdirSync } from 'fs';
 import { relative } from 'path';
 
 import { readPackage } from '@npmcli/package-json/lib/read-package';
-import cac from 'cac';
+import { cac } from 'cac';
 
 import { formatExecutionTime } from './helpers/common.ts';
 import { PACKAGE_JSON_PATH } from './helpers/constants.ts';
@@ -42,7 +42,7 @@ const withCommonOptions = (command: Command): Command =>
     .option('--skip-prettier', 'Removed: use --skip-format')
     .option('--skip-jscpd', 'Skip JSCPD copy-paste detection')
     .option('--skip-knip', 'Skip Knip unused-exports/dead-code checks')
-    .option('--skip-eslint', 'Skip ESLint linting')
+    .option('--skip-lint', 'Skip linting')
     .option('--skip-stylelint', 'Skip Stylelint CSS/SCSS linting')
     .option('--skip-structurelint', 'Skip Structurelint file/folder structure linting')
     .option('--skip-skillslint', 'Skip Skillslint skill-doc linting')

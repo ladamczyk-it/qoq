@@ -5,8 +5,16 @@ How the qoq CLI's tools are grouped by how often they run.
 ## Language
 
 **Per-run tool**:
-A tool that runs on every full qoq run and in `staged`: format, eslint, jscpd, knip, stylelint, structurelint, skillslint, justify-disable.
+A tool that runs on every full qoq run and in `staged`: format, lint, jscpd, knip, stylelint, structurelint, skillslint, justify-disable.
 _Avoid_: core tool, always-on tool
+
+**Lint step**:
+The per-run tool named `lint` that checks or fixes JS/TS code. Replaces the tool named `eslint`.
+_Avoid_: eslint step, linter tool
+
+**Lint engine**:
+The program the lint step runs, set by `lint.engine`: `eslint` (default) or `oxlint`.
+_Avoid_: linter backend, provider
 
 **Format step**:
 The per-run tool named `format` that checks or writes formatting. Replaces the tool named `prettier`.

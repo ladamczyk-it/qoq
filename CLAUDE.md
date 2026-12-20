@@ -21,16 +21,17 @@ Structurelint, Skillslint and Justify-disable are the separate
 
 ## Commands
 
-| Command              | Notes                                                   |
-| -------------------- | ------------------------------------------------------- |
-| `npm install`        |                                                         |
-| `npm run build`      | all packages, via Lerna                                 |
-| `npm test`           | config-inspector first, then vitest across all packages |
-| `npm test Name`      | to run specific test                                    |
-| `npm run test:skill` | the skill's own scripts (`tests/skills/`, Vitest)       |
-| `npm run test:site`  | site/repo script tests (`tests/site/`, Vitest)          |
-| `npm run qoq:check`  | full quality check — this is what CI and pre-push run   |
-| `npm run qoq:fix`    | auto-fix                                                |
+| Command                 | Notes                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `npm install`           |                                                                                  |
+| `npm run build`         | all packages, via Lerna                                                          |
+| `npm test`              | config-inspector first, then vitest across all packages                          |
+| `npm test Name`         | to run specific test                                                             |
+| `npm run test:skill`    | the skill's own scripts (`tests/skills/`, Vitest)                                |
+| `npm run test:site`     | site/repo script tests (`tests/site/`, Vitest)                                   |
+| `npm run oxlint:parity` | checks `packages/oxlint-*` parity and version pin against `packages/eslint-v9-*` |
+| `npm run qoq:check`     | full quality check — this is what CI and pre-push run                            |
+| `npm run qoq:fix`       | auto-fix                                                                         |
 
 <!-- qoq:discovery -->
 
@@ -59,6 +60,7 @@ second stale trigger blurb in every session's context.
 - `packages/eslint-v9-*` — ESLint flat config templates (JS/TS × framework × test runner). Each package exports its own delta layer plus `configs.*` `defineConfig` arrays composed from its ancestry, so ESLint's own per-file cascade does the merging instead of a pre-merge step
 - `packages/prettier[-with-json-sort]` — Prettier config templates
 - `packages/oxfmt` — oxfmt config template
+- `packages/oxlint-{js,ts,react,jest,vitest,rtl}` — Oxlint layer templates analyzed against a pinned `oxlint` version (with ESLint-equivalent links, mapped/omitted tables, and `parity.json` checked by `npm run oxlint:parity`)
 - `packages/knip` — Knip config template
 - `packages/jscpd` — JSCPD config template
 - `packages/stylelint-{css,scss}` — Stylelint config templates
@@ -89,6 +91,20 @@ inline `-- reason`; justify-disable rejects the latter:
 // @todo one module holds the page-frame, section and hero parts
 /* eslint-disable @eslint-react/no-multi-comp */
 ```
+
+## TypeScript naming conventions
+
+Oxlint does not enforce `@typescript-eslint/naming-convention` (it requires TS type info that
+neither native rules nor `jsPlugins` provide). Follow these conventions manually on all TS code:
+
+- Interfaces: `I` + `PascalCase` (e.g. `IExecutorOptions`)
+- Type aliases: `T` + `PascalCase` (e.g. `TToolName`)
+- Enums: `E` + `PascalCase` (e.g. `EExitCode`), members in `UPPER_CASE`
+- Classes: `PascalCase`
+- Functions, methods, class properties: `camelCase` (`static` class properties: `UPPER_CASE`)
+- Parameters: `camelCase` (leading `_` allowed for unused)
+- Variables: `camelCase`, `PascalCase`, or `UPPER_CASE`
+- Existing published exceptions without prefixes: `QoqConfig`, `EslintConfig`, `EslintLayer`, `EslintConfigPlugin`, `StylelintConfig`.
 
 ## The `qoq` skill and its diagrams
 

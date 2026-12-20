@@ -273,7 +273,7 @@ describe('agy-bridge', () => {
     send('echo-payload', { prompt: 'x', addDirs: [tmp] }, { env: { MOCK_ECHO_FILE: file } });
     const [line] = fs.readFileSync(file, 'utf8').trim().split('\n');
     expect(line).toBeDefined();
-    const echoed = JSON.parse(line ?? '') as { cwd: string; addDirs: string[] };
+    const echoed = JSON.parse(line as string) as { cwd: string; addDirs: string[] };
     expect(echoed.cwd).toBe(fs.realpathSync(tmp));
     expect(echoed.addDirs).toStrictEqual([tmp]);
   });

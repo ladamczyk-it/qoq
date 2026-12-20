@@ -22,6 +22,7 @@ const answers = vi.hoisted((): Record<string, unknown> => ({
   knipIgnoreUnresolved: [],
   formatEngine: 'prettier',
   otherSources: false,
+  lintEngine: 'eslint',
   eslintPackages: ['eslint-v9-js'],
   files: [],
   ignores: [],

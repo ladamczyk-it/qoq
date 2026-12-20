@@ -54,10 +54,11 @@ describe('package', () => {
       encoding: 'utf8',
       stdio: 'pipe',
     });
-    const packed = (
-      Object.values(JSON.parse(output) as Record<string, { files: { path: string }[] }>)[0]
-        ?.files ?? []
-    ).map(({ path }) => path);
+    const [entry] = Object.values(
+      JSON.parse(output) as Record<string, { files: { path: string }[] }>
+    );
+    expect(entry).toBeDefined();
+    const packed = (entry as { files: { path: string }[] }).files.map(({ path }) => path);
 
     expect(packed).toContain('lib/index.mjs');
     expect(packed).toContain('lib/index.cjs');

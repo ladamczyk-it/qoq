@@ -2,9 +2,9 @@ import isEqual from 'react-fast-compare';
 
 import { DEFAULT_SRC } from '../../helpers/constants.ts';
 import { QoqConfig } from '../../helpers/types.ts';
-import { EslintConfigHandler } from '../eslint/EslintConfigHandler.ts';
 import { DEFAULT_FORMAT_ENGINE, getFormatConfigPath } from '../format/types.ts';
 import { JscpdConfigHandler } from '../jscpd/JscpdConfigHandler.ts';
+import { DEFAULT_LINT_ENGINE, getLintConfigPath } from '../lint/types.ts';
 import { PeriodicConfigHandler } from '../periodic/PeriodicConfigHandler.ts';
 import { StylelintConfigHandler } from '../stylelint/StylelintConfigHandler.ts';
 
@@ -24,8 +24,8 @@ export interface IRedundancyWarning {
   path: string;
   value: string;
   reason: TRedundancyReason;
-  // Only set for `base-config` warnings — the qoq-eslint-v9-* template the rule
-  // is already declared in.
+  // Only set for `base-config` warnings — the qoq-eslint-v9-* or qoq-oxlint-* template
+  // the rule is already declared in.
   template?: string;
 }
 
@@ -73,8 +73,8 @@ const collectConfigPathRedundancies = (config: QoqConfig): IRedundancyWarning[] 
     return warnings;
   }
 
-  if (configPaths.eslint === EslintConfigHandler.CONFIG_FILE_PATH) {
-    warnings.push(defaultWarning('eslint', 'configPaths.eslint', configPaths.eslint));
+  if (configPaths.lint === getLintConfigPath(config.lint?.engine)) {
+    warnings.push(defaultWarning('lint', 'configPaths.lint', configPaths.lint));
   }
 
   if (configPaths.format === getFormatConfigPath(config.format?.engine)) {
@@ -97,6 +97,10 @@ const collectDefaultRedundancies = (config: QoqConfig): IRedundancyWarning[] => 
 
   if (config.hints === DEFAULT_HINTS) {
     warnings.push(defaultWarning('basic', 'hints', config.hints));
+  }
+
+  if (config.lint?.engine === DEFAULT_LINT_ENGINE) {
+    warnings.push(defaultWarning('lint', 'lint.engine', config.lint.engine));
   }
 
   if (config.format?.engine === DEFAULT_FORMAT_ENGINE) {
@@ -134,8 +138,8 @@ const collectDefaultRedundancies = (config: QoqConfig): IRedundancyWarning[] => 
 };
 
 // Compare each user-authored tool block against the defaults applied in the
-// matching getModulesFromConfig, plus each ESLint rule against the base rules of
-// the qoq-eslint-v9-* template that entry declares.
+// matching getModulesFromConfig, plus each lint rule against the base rules of
+// the qoq-eslint-v9-* or qoq-oxlint-* template that entry declares.
 export const collectRedundancies = (
   config: QoqConfig,
   baseRulesByIndex: Record<number, TRulesRecord | undefined> = {}
@@ -161,7 +165,7 @@ export const collectRedundancies = (
   // optional tool's activation key. `periodic.tools` is one too: it is what turns the
   // periodic tools on, so it is never flagged either.
 
-  (config.eslint ?? []).forEach((entry, index) => {
+  (config.lint?.configs ?? []).forEach((entry, index) => {
     const baseRules = baseRulesByIndex[index];
     const rules = entry.rules as TRulesRecord | undefined;
     const { template } = entry;
@@ -178,8 +182,8 @@ export const collectRedundancies = (
         areRulesEqual(rules[ruleName], baseRules[ruleName])
       ) {
         warnings.push({
-          tool: 'eslint',
-          path: `eslint[${index}].rules.${ruleName}`,
+          tool: 'lint',
+          path: `lint.configs[${index}].rules.${ruleName}`,
           value: formatValue(rules[ruleName]),
           reason: 'base-config',
           template,

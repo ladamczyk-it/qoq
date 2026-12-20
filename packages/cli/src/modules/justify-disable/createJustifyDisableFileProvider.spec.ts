@@ -32,17 +32,22 @@ const run = async (
 
 describe('createJustifyDisableFileProvider', () => {
   it('returns only files matching the eslint entry', async () => {
-    const { result } = await run({ eslint: [{ files: ['src/**/*.ts'] }] }, [
-      'src/a.ts',
-      'lib/b.ts',
-    ]);
+    const { result } = await run(
+      { lint: { engine: 'eslint', configs: [{ files: ['src/**/*.ts'] }] } },
+      ['src/a.ts', 'lib/b.ts']
+    );
 
     expect(result).toStrictEqual([{ path: 'src/a.ts', tools: ['eslint'] }]);
   });
 
   it('drops files matched by ignores', async () => {
     const { result } = await run(
-      { eslint: [{ files: ['src/**/*.ts'], ignores: ['**/*.spec.ts'] }] },
+      {
+        lint: {
+          engine: 'eslint',
+          configs: [{ files: ['src/**/*.ts'], ignores: ['**/*.spec.ts'] }],
+        },
+      },
       ['src/a.spec.ts', 'src/a.ts']
     );
 
@@ -51,7 +56,12 @@ describe('createJustifyDisableFileProvider', () => {
 
   it('un-ignores a path with a later negated pattern', async () => {
     const { result } = await run(
-      { eslint: [{ files: ['src/**/*.ts'], ignores: ['**/*.spec.ts', '!src/keep.spec.ts'] }] },
+      {
+        lint: {
+          engine: 'eslint',
+          configs: [{ files: ['src/**/*.ts'], ignores: ['**/*.spec.ts', '!src/keep.spec.ts'] }],
+        },
+      },
       ['src/keep.spec.ts', 'src/other.spec.ts']
     );
 
@@ -59,16 +69,19 @@ describe('createJustifyDisableFileProvider', () => {
   });
 
   it('requires every pattern of a nested files array to match', async () => {
-    const { result } = await run({ eslint: [{ files: [['src/**', '**/*.ts']] }] }, [
-      'src/a.ts',
-      'src/a.js',
-    ]);
+    const { result } = await run(
+      { lint: { engine: 'eslint', configs: [{ files: [['src/**', '**/*.ts']] }] } },
+      ['src/a.ts', 'src/a.js']
+    );
 
     expect(result.map((f) => f.path)).toStrictEqual(['src/a.ts']);
   });
 
   it('uses ESLint default files when the entry has none', async () => {
-    const { result } = await run({ eslint: [{}] }, ['x/y.mjs', 'x/y.ts']);
+    const { result } = await run({ lint: { engine: 'eslint', configs: [{}] } }, [
+      'x/y.mjs',
+      'x/y.ts',
+    ]);
 
     expect(result.map((f) => f.path)).toStrictEqual(['x/y.mjs']);
   });
@@ -80,7 +93,7 @@ describe('createJustifyDisableFileProvider', () => {
   });
 
   it('skips files whose extension has no eslint tool', async () => {
-    const { result } = await run({ eslint: [{ files: ['src/**'] }] }, [
+    const { result } = await run({ lint: { engine: 'eslint', configs: [{ files: ['src/**'] }] } }, [
       'src/readme.md',
       'src/a.ts',
     ]);
@@ -99,7 +112,10 @@ describe('createJustifyDisableFileProvider', () => {
 
   it('gives a file matching both tools both', async () => {
     const { result } = await run(
-      { eslint: [{ files: ['**/*.vue'] }], stylelint: { pattern: '**/*.vue' } },
+      {
+        lint: { engine: 'eslint', configs: [{ files: ['**/*.vue'] }] },
+        stylelint: { pattern: '**/*.vue' },
+      },
       ['src/a.vue']
     );
 
@@ -108,7 +124,7 @@ describe('createJustifyDisableFileProvider', () => {
 
   it('uses ctx.paths directly without listing the repository', async () => {
     const { result, listRepositoryFiles } = await run(
-      { eslint: [{ files: ['src/**/*.ts'] }] },
+      { lint: { engine: 'eslint', configs: [{ files: ['src/**/*.ts'] }] } },
       [],
       ['src/a.ts', 'b.css']
     );

@@ -16,11 +16,11 @@ import {
 } from '../abstract/AbstractApiWithProgressExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
-import { EModulesEslint, IModuleEslintConfig } from './types.ts';
+import { EModulesEslint, IModuleLintConfig } from './types.ts';
 
 import type { ESLint, Linter, Rule } from 'eslint';
 
-interface IEslintReportMessage {
+interface ILintReportMessage {
   ruleId: string | null;
   severity: number;
   message: string;
@@ -29,7 +29,7 @@ interface IEslintReportMessage {
   fix: boolean;
 }
 
-type TEslintReport = { filePath: string; messages: IEslintReportMessage[] }[];
+export type TLintReport = { filePath: string; messages: ILintReportMessage[] }[];
 
 // What prepare() resolves for execute(): eslint runs through its JS API rather
 // than a spawned binary, so there are no CLI args to carry this.
@@ -42,7 +42,7 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
   static readonly CACHE_PATH = resolveCliRelativePath('/bin/.eslintcache');
 
   protected getCommandName(): string {
-    return 'eslint';
+    return 'lint';
   }
 
   protected getCachePath(): string {
@@ -138,7 +138,7 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
     try {
       const {
         configType,
-        configPaths: { eslint: configPath },
+        configPaths: { lint: configPath },
       } = this.modulesConfig;
       const configFilePath = resolveCliPackagePath(
         `/bin/eslint.config.${configType === EConfigType.ESM ? 'm' : 'c'}js`
@@ -197,58 +197,57 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
         [...consumerWorkspaces.map((workspace) => `${workspace}/tsconfig.json`), 'tsconfig.json']
       )}, noWarnOnMultipleProjects: true }), createNodeResolver()] } }`;
 
-    const content = (modules?.eslint ?? []).reduce(
-      (acc: string[], current: IModuleEslintConfig, index) => {
-        const { template, ...rest } = current;
+    const lintConfigs = modules?.lint?.configs ?? [];
 
-        if (!Object.values(EModulesEslint).includes(template as EModulesEslint)) {
-          acc.push(`const config${index} = [${JSON.stringify(rest)}]`);
+    const content = lintConfigs.reduce((acc: string[], current: IModuleLintConfig, index) => {
+      const { template, ...rest } = current;
 
-          return acc;
-        }
-
-        imports[buildTemplateImportKey(configType, 'configs', `configs${index}`)] =
-          `@ladamczyk/${template}`;
-
-        const usesResolverOverride =
-          Boolean(workspaces?.length) && (template?.startsWith('qoq-eslint-v9-ts') ?? false);
-
-        if (usesResolverOverride) {
-          // Through the TS base config, which every qoq-eslint-v9-ts* template inherits
-          // from and which declares the resolvers. Importing them directly would make the
-          // generated config depend on packages the consumer never declares, so it breaks
-          // as soon as npm nests them instead of hoisting.
-          imports['{ createTypeScriptImportResolver, createNodeResolver }'] =
-            `@ladamczyk/${EModulesEslint.ESLINT_V9_TS}`;
-        }
-
-        // The template's `configs.base` is a flat-config array, so it's extended rather
-        // than pre-merged: defineConfig expands the `extends` list in order, scopes every
-        // extended entry to the user block's `files`/`ignores`, and appends the user block
-        // itself last — precedence is base < no-cycle override < resolver override <
-        // user's qoq.config.js block.
-        const extendsArgs = [
-          `configs${index}.base`,
-          ...(workspaces?.length ? [monorepoNoCycleOverride] : []),
-          ...(usesResolverOverride ? [monorepoResolverOverride(workspaces as string[])] : []),
-        ];
-
-        acc.push(
-          `const config${index} = defineConfig({ extends: [${extendsArgs.join(
-            ', '
-          )}], ...${JSON.stringify(rest)} })`
-        );
+      if (!Object.values(EModulesEslint).includes(template as EModulesEslint)) {
+        acc.push(`const config${index} = [${JSON.stringify(rest)}]`);
 
         return acc;
-      },
-      []
-    );
+      }
+
+      imports[buildTemplateImportKey(configType, 'configs', `configs${index}`)] =
+        `@ladamczyk/${template}`;
+
+      const usesResolverOverride =
+        Boolean(workspaces?.length) && (template?.startsWith('qoq-eslint-v9-ts') ?? false);
+
+      if (usesResolverOverride) {
+        // Through the TS base config, which every qoq-eslint-v9-ts* template inherits
+        // from and which declares the resolvers. Importing them directly would make the
+        // generated config depend on packages the consumer never declares, so it breaks
+        // as soon as npm nests them instead of hoisting.
+        imports['{ createTypeScriptImportResolver, createNodeResolver }'] =
+          `@ladamczyk/${EModulesEslint.ESLINT_V9_TS}`;
+      }
+
+      // The template's `configs.base` is a flat-config array, so it's extended rather
+      // than pre-merged: defineConfig expands the `extends` list in order, scopes every
+      // extended entry to the user block's `files`/`ignores`, and appends the user block
+      // itself last — precedence is base < no-cycle override < resolver override <
+      // user's qoq.config.js block.
+      const extendsArgs = [
+        `configs${index}.base`,
+        ...(workspaces?.length ? [monorepoNoCycleOverride] : []),
+        ...(usesResolverOverride ? [monorepoResolverOverride(workspaces as string[])] : []),
+      ];
+
+      acc.push(
+        `const config${index} = defineConfig({ extends: [${extendsArgs.join(
+          ', '
+        )}], ...${JSON.stringify(rest)} })`
+      );
+
+      return acc;
+    }, []);
 
     const mergeConfigsInitialArray = existsSync(GITIGNORE_FILE_PATH)
       ? `[includeIgnoreFile('${GITIGNORE_FILE_PATH.replaceAll('\\', '\\\\')}')]`
       : '[]';
 
-    const exports = `${mergeConfigsInitialArray}${(modules?.eslint ?? [])
+    const exports = `${mergeConfigsInitialArray}${lintConfigs
       .map((_, index) => `.concat(config${index})`)
       .join('')}`;
 
@@ -313,7 +312,7 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
   // file blobs (eslint's reports can be tens of thousands of lines) and keep
   // only what summarize.mjs needs — per-file messages with rule, severity,
   // location and a `fix` flag derived from eslint's fix object.
-  private buildReport(results: ESLint.LintResult[]): TEslintReport {
+  private buildReport(results: ESLint.LintResult[]): TLintReport {
     return results.map((result) => ({
       filePath: result.filePath,
       messages: result.messages.map((message) => ({

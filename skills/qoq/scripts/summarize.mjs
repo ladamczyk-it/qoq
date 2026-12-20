@@ -158,19 +158,20 @@ if (format) {
   }
 }
 
-// ---------- ESLint ----------
-// Report is written by EslintExecutor's JS-API path: a lean array of
+// ---------- Lint ----------
+// Report is written by EslintExecutor or OxlintExecutor: a lean array of
 // { filePath, messages:[{ ruleId, severity, message, line, column, fix }] } —
 // eslint's heavy per-file `source`/`output` blobs are dropped at the source and
 // `fix` is flattened to a boolean (truthy when the message is auto-fixable).
-const eslint = read('eslint-report.json');
-if (Array.isArray(eslint)) {
+// Falls back to legacy `eslint-report.json` when reading older report dirs.
+const lintReport = read('lint-report.json') ?? read('eslint-report.json');
+if (Array.isArray(lintReport)) {
   const byRule = new Map(); // ruleId -> { count, errors, fixable, locs:[] }
   let errors = 0;
   let warnings = 0;
   let fixable = 0;
   const files = new Set();
-  for (const file of eslint) {
+  for (const file of lintReport) {
     const fp = rel(file.filePath);
     for (const m of file.messages ?? []) {
       files.add(fp);
@@ -196,7 +197,7 @@ if (Array.isArray(eslint)) {
       g.locs.push(`${fp}:${m.line ?? '?'}`);
       byRule.set(rule, g);
       add(
-        'eslint',
+        'lint',
         rule,
         `${fp}:${m.line ?? '?'}`,
         `${isErr ? 'error' : 'warn'}${canFix ? ' fixable' : ''} ${m.message ?? ''}`.trim()
@@ -216,7 +217,7 @@ if (Array.isArray(eslint)) {
         )} ${cap(g.locs)}`;
       });
     sections.push(
-      `ESLINT  ${total} problem(s) across ${files.size} file(s) / ${byRule.size} rule(s)  ` +
+      `LINT  ${total} problem(s) across ${files.size} file(s) / ${byRule.size} rule(s)  ` +
         `(${errors} error, ${warnings} warn, ${fixable} auto-fixable)\n${lines.join('\n')}`
     );
   }

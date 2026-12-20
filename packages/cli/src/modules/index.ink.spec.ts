@@ -144,14 +144,14 @@ describe('execute — interactive run', () => {
     expect(tools).toStrictEqual([
       'knip',
       'format',
-      'eslint',
+      'lint',
       'jscpd',
       'structurelint',
       'skillslint',
       'justify-disable',
       'outdated',
     ]);
-    expect(names.eslint).toBe('Eslint');
+    expect(names.lint).toBe('Lint');
     expect(stdout).toBe(process.stdout);
     expect(stdin).toBe(process.stdin);
     expect(ink.reporter.finish).toHaveBeenCalledOnce();
@@ -261,7 +261,7 @@ describe('execute — interactive run', () => {
 
       expect(process.exitCode).toBe(130);
       expect(pool.close.mock.invocationCallOrder[0]).toBeLessThan(
-        pool.run.mock.invocationCallOrder[0] ?? Infinity
+        pool.run.mock.invocationCallOrder[0] as number
       );
     });
   });

@@ -32,8 +32,8 @@ const fixture = ({ reportAt, sourceAt }: IFixtureOptions): { reports: string; sr
   mkdirSync(join(src, 'nested'), { recursive: true });
 
   if (reportAt !== undefined) {
-    writeFileSync(join(reports, 'eslint-report.json'), '{}');
-    at(join(reports, 'eslint-report.json'), reportAt);
+    writeFileSync(join(reports, 'lint-report.json'), '{}');
+    at(join(reports, 'lint-report.json'), reportAt);
   }
   writeFileSync(join(src, 'nested', 'a.ts'), '');
   at(join(src, 'nested', 'a.ts'), sourceAt);

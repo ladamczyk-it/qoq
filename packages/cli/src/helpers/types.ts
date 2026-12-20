@@ -1,6 +1,6 @@
-import { IModuleEslintConfig } from '../modules/eslint/types.ts';
 import { TJscpdFormat } from '../modules/jscpd/types.ts';
 import { IModuleJustifyDisableConfig } from '../modules/justify-disable/types.ts';
+import { IModuleLint } from '../modules/lint/types.ts';
 import { PERIODIC_TOOL_PACKAGES } from '../modules/periodic/types.ts';
 import { IScanConfig } from '../modules/scan/types.ts';
 import { IModuleSkillslintConfig } from '../modules/skillslint/types.ts';
@@ -9,15 +9,12 @@ import { TModuleStylelintConfig } from '../modules/stylelint/types.ts';
 
 export type TPeriodicToolName = keyof typeof PERIODIC_TOOL_PACKAGES;
 
-export type TPartialBy<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
-
 export enum EConfigType {
   CJS = 'CJS',
   ESM = 'ESM',
 }
 
-// @todo QoqConfig is a published type name, kept without the `I` prefix interfaces otherwise need
-// eslint-disable-next-line @typescript-eslint/naming-convention
+// QoqConfig is a published type name, kept without the `I` prefix interfaces otherwise need
 export interface QoqConfig {
   srcPath?: string;
   // Overrides the CJS/ESM format auto-detected from the consumer's package.json
@@ -68,7 +65,7 @@ export interface QoqConfig {
   };
   scan?: IScanConfig;
   format?: { engine?: 'prettier' | 'oxfmt'; sources?: string[] };
-  eslint?: IModuleEslintConfig[];
+  lint?: Partial<IModuleLint>;
   jscpd?: {
     format?: TJscpdFormat[];
     threshold?: number;
@@ -93,7 +90,7 @@ export interface QoqConfig {
   };
   configPaths?: {
     format?: string;
-    eslint?: string;
+    lint?: string;
     stylelint?: string;
   };
 }

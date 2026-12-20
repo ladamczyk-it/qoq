@@ -35,6 +35,23 @@ const stubOsv = (opts: {
   return mock;
 };
 
+const makeFailSecondBatchFetch = () => {
+  let call = 0;
+  return vi.fn((url: string, init?: RequestInit) => {
+    if (url === BATCH) {
+      call++;
+      if (call === 2) {
+        return Promise.resolve(json({}, 500));
+      }
+      const body = JSON.parse(init?.body as string) as IBatchBody;
+      return Promise.resolve(
+        json({ results: body.queries.map(() => ({ vulns: [{ id: 'A', modified: 'm' }] })) })
+      );
+    }
+    return Promise.resolve(json({ id: 'A' }));
+  });
+};
+
 const scan = (deps: IScanDependency[], signal = new AbortController().signal) =>
   osvAdapter.scan(deps, { signal });
 
@@ -174,20 +191,7 @@ describe('osvAdapter', () => {
   });
 
   it('resolves complete:false with the first chunk findings when a later querybatch returns 500', async () => {
-    let call = 0;
-    const mock = vi.fn((url: string, init?: RequestInit) => {
-      if (url === BATCH) {
-        call++;
-        if (call === 2) {
-          return Promise.resolve(json({}, 500));
-        }
-        const body = JSON.parse(init?.body as string) as IBatchBody;
-        return Promise.resolve(
-          json({ results: body.queries.map(() => ({ vulns: [{ id: 'A', modified: 'm' }] })) })
-        );
-      }
-      return Promise.resolve(json({ id: 'A' }));
-    });
+    const mock = makeFailSecondBatchFetch();
     vi.stubGlobal('fetch', mock);
     const deps = Array.from({ length: 1001 }, (_, i) => dep(`p${i}`));
 

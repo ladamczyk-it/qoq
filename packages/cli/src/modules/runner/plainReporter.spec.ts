@@ -8,7 +8,7 @@ import { selectRunMode } from './types.ts';
 import type { IToolOutcome, TToolName } from './types.ts';
 
 const names = {
-  eslint: 'Eslint',
+  lint: 'Lint',
   stylelint: 'Stylelint',
   format: 'Format',
   'check-target': 'Check-target',
@@ -42,34 +42,34 @@ describe('plain reporter', () => {
     const { writes, write } = collect();
     const reporter = createPlainReporter(write, names);
 
-    reporter.onToolStart('eslint');
-    reporter.onToolOutput('eslint', 'stdout', 'src/a.ts\n  1:1 error');
-    reporter.onToolProgress('eslint', 'src/a.ts');
+    reporter.onToolStart('lint');
+    reporter.onToolOutput('lint', 'stdout', 'src/a.ts\n  1:1 error');
+    reporter.onToolProgress('lint', 'src/a.ts');
     reporter.onToolOutput('stylelint', 'stderr', 'warn');
-    reporter.onToolOutput('eslint', 'stdout', ' no-var\n');
+    reporter.onToolOutput('lint', 'stdout', ' no-var\n');
     expect(writes).toStrictEqual([]);
 
-    reporter.onToolFinish('eslint', findings);
+    reporter.onToolFinish('lint', findings);
 
     expect(writes.map(stripVTControlCharacters)).toStrictEqual([
-      '✖ Eslint — 2 errors, 0 warnings (7.5s)\n',
+      '✖ Lint — 2 errors, 0 warnings (7.5s)\n',
     ]);
   });
 
   it('prints failing output then the summary', async () => {
     const { writes, write } = collect();
     const reporter = createPlainReporter(write, names);
-    reporter.onToolOutput('eslint', 'stdout', 'first ');
+    reporter.onToolOutput('lint', 'stdout', 'first ');
     reporter.onToolOutput('format', 'stdout', 'format noise\n');
-    reporter.onToolOutput('eslint', 'stderr', 'second');
-    reporter.onToolFinish('eslint', findings);
+    reporter.onToolOutput('lint', 'stderr', 'second');
+    reporter.onToolFinish('lint', findings);
     reporter.onToolFinish('format', done);
     writes.length = 0;
 
     await reporter.finish(
       {
         entries: [
-          { name: 'Eslint', outcome: findings },
+          { name: 'Lint', outcome: findings },
           { name: 'Format', outcome: done },
         ],
         selfcheckWarnings: { lines: [], hasRemovedEntries: false },
@@ -78,8 +78,8 @@ describe('plain reporter', () => {
     );
 
     expect(stripVTControlCharacters(writes.join(''))).toBe(
-      '\n── Eslint ──\nfirst second\n' +
-        '✖ Eslint — 2 errors, 0 warnings (7.5s)\n✔ Format — done (2.0s)\n' +
+      '\n── Lint ──\nfirst second\n' +
+        '✖ Lint — 2 errors, 0 warnings (7.5s)\n✔ Format — done (2.0s)\n' +
         '\n-------------------------\n\nTotal execution time: 4.0s · sum of tools 9.5s · saved 5.5s\n'
     );
   });
@@ -87,16 +87,16 @@ describe('plain reporter', () => {
   it('prints failing sections in finish order and rows in entry order', async () => {
     const { writes, write } = collect();
     const reporter = createPlainReporter(write, names);
-    reporter.onToolOutput('eslint', 'stdout', 'eslint out\n');
+    reporter.onToolOutput('lint', 'stdout', 'eslint out\n');
     reporter.onToolOutput('stylelint', 'stdout', 'stylelint out\n');
     reporter.onToolFinish('stylelint', findings);
-    reporter.onToolFinish('eslint', findings);
+    reporter.onToolFinish('lint', findings);
     writes.length = 0;
 
     await reporter.finish(
       {
         entries: [
-          { name: 'Eslint', outcome: findings },
+          { name: 'Lint', outcome: findings },
           { name: 'Stylelint', outcome: findings },
         ],
         selfcheckWarnings: { lines: [], hasRemovedEntries: false },
@@ -105,8 +105,8 @@ describe('plain reporter', () => {
     );
 
     const text = stripVTControlCharacters(writes.join(''));
-    expect(text.indexOf('── Stylelint ──')).toBeLessThan(text.indexOf('── Eslint ──'));
-    expect(text.indexOf('✖ Eslint')).toBeLessThan(text.indexOf('✖ Stylelint'));
+    expect(text.indexOf('── Stylelint ──')).toBeLessThan(text.indexOf('── Lint ──'));
+    expect(text.indexOf('✖ Lint')).toBeLessThan(text.indexOf('✖ Stylelint'));
   });
 
   it('writes only crash reasons when silent', async () => {
@@ -117,9 +117,9 @@ describe('plain reporter', () => {
     reporter.onToolStart('check-target');
     reporter.onToolOutput('check-target', 'stdout', 'noise');
     reporter.onToolProgress('check-target', 'x');
-    reporter.onToolFinish('eslint', done);
-    reporter.onToolFinish('eslint', findings);
-    reporter.onToolFinish('eslint', {
+    reporter.onToolFinish('lint', done);
+    reporter.onToolFinish('lint', findings);
+    reporter.onToolFinish('lint', {
       status: 'skipped',
       durationMs: 0,
       reason: 'r',

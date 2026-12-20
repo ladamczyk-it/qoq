@@ -202,10 +202,17 @@ describe('KnipExecutor', () => {
   });
 });
 
+const lastCreateArgs = (): Record<string, unknown> => {
+  const [firstCall] = vi.mocked(createOptions).mock.calls;
+  if (!firstCall) {
+    throw new Error('createOptions was not called');
+  }
+  return (firstCall[0] as { args: Record<string, unknown> }).args;
+};
+
 describe('KnipExecutor knip run', () => {
   describe('knip arguments', () => {
-    const lastArgs = (): Record<string, unknown> =>
-      (vi.mocked(createOptions).mock.calls[0]?.[0] as { args: Record<string, unknown> }).args;
+    const lastArgs = lastCreateArgs;
 
     it('passes the generated config and cache to createOptions', async () => {
       await new KnipExecutor(configWithKnip, true, true).run({
@@ -283,9 +290,11 @@ describe('KnipExecutor knip run', () => {
 
       await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, json: 'true' });
 
-      const [path, report] = vi.mocked(writeFileSync).mock.calls.at(-1) ?? [];
+      const call = vi.mocked(writeFileSync).mock.calls.at(-1);
+      expect(call).toBeDefined();
+      const [path, report] = call as [string, string];
       expect(path).toBe('out/knip-report.json');
-      expect(JSON.parse(report as string)).toStrictEqual({
+      expect(JSON.parse(report)).toStrictEqual({
         issues: [{ file: 'a.ts', exports: [{ name: 'foo', line: 1, col: 2 }] }],
         suppressed: [],
       });
@@ -303,10 +312,7 @@ describe('KnipExecutor knip run', () => {
       ],
     };
     const hintOptions = { ...knipOptions, isDisableConfigHints: false };
-    const hintsArg = (): unknown =>
-      (vi.mocked(createOptions).mock.calls[0]?.[0] as { args: Record<string, unknown> }).args[
-        'no-config-hints'
-      ];
+    const hintsArg = (): unknown => lastCreateArgs()['no-config-hints'];
 
     it('shows config hints with --config-hints', async () => {
       await new KnipExecutor(configWithKnip, true, true).run({ ...baseOptions, configHints: true });

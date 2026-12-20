@@ -38,6 +38,8 @@ const stubRunTool = (runTool: (reporter: IExecutorReporter) => Promise<IToolOutc
     runTool: (_o: unknown, _f: unknown, reporter: IExecutorReporter) => runTool(reporter),
   } as unknown as ReturnType<typeof createExecutor>);
 
+const nextTimeFrom = (times: number[]) => (): number => times.shift() ?? 0;
+
 describe('runJob', () => {
   const originalOut: unknown = Reflect.get(process.stdout, 'write');
   const originalErr: unknown = Reflect.get(process.stderr, 'write');
@@ -91,12 +93,7 @@ describe('runJob', () => {
     const times = [0, 20, 60];
     const posted: TWorkerToMainMessage[] = [];
 
-    await runJob(
-      message(),
-      dummyModulesConfig,
-      (m) => posted.push(m),
-      () => times.shift() ?? 0
-    );
+    await runJob(message(), dummyModulesConfig, (m) => posted.push(m), nextTimeFrom(times));
 
     expect(posted.filter((m) => m.type === 'progress')).toStrictEqual([
       { type: 'progress', jobId: 7, detail: 'first' },

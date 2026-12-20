@@ -1,0 +1,269 @@
+{
+  "package": "@ladamczyk/qoq-oxlint-ts",
+  "analyzedOxlintVersion": "1.98.0",
+  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0",
+  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.98.0",
+  "docsUrl": "https://oxc.rs/docs/guide/usage/linter",
+  "eslintEquivalents": [
+    {
+      "name": "@ladamczyk/qoq-eslint-v9-ts",
+      "path": "../eslint-v9-ts",
+      "npm": "https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-ts"
+    }
+  ],
+  "jsPlugins": [],
+  "mapped": [
+    {
+      "eslint": "@typescript-eslint/await-thenable",
+      "oxlint": "typescript/await-thenable"
+    },
+    {
+      "eslint": "@typescript-eslint/ban-ts-comment",
+      "oxlint": "typescript/ban-ts-comment"
+    },
+    {
+      "eslint": "@typescript-eslint/consistent-return",
+      "oxlint": "typescript/consistent-return"
+    },
+    {
+      "eslint": "@typescript-eslint/no-non-null-assertion",
+      "oxlint": "typescript/no-non-null-assertion"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unnecessary-condition",
+      "oxlint": "typescript/no-unnecessary-condition"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-reduce-type-parameter",
+      "oxlint": "typescript/prefer-reduce-type-parameter"
+    },
+    {
+      "eslint": "@typescript-eslint/use-unknown-in-catch-callback-variable",
+      "oxlint": "typescript/use-unknown-in-catch-callback-variable"
+    },
+    {
+      "eslint": "@typescript-eslint/default-param-last",
+      "oxlint": "eslint/default-param-last"
+    },
+    {
+      "eslint": "@typescript-eslint/explicit-module-boundary-types",
+      "oxlint": "typescript/explicit-module-boundary-types"
+    },
+    {
+      "eslint": "@typescript-eslint/no-array-constructor",
+      "oxlint": "eslint/no-array-constructor"
+    },
+    {
+      "eslint": "@typescript-eslint/no-array-delete",
+      "oxlint": "typescript/no-array-delete"
+    },
+    {
+      "eslint": "@typescript-eslint/no-base-to-string",
+      "oxlint": "typescript/no-base-to-string"
+    },
+    {
+      "eslint": "@typescript-eslint/no-deprecated",
+      "oxlint": "typescript/no-deprecated"
+    },
+    {
+      "eslint": "@typescript-eslint/no-duplicate-enum-values",
+      "oxlint": "typescript/no-duplicate-enum-values"
+    },
+    {
+      "eslint": "@typescript-eslint/no-duplicate-type-constituents",
+      "oxlint": "typescript/no-duplicate-type-constituents"
+    },
+    {
+      "eslint": "@typescript-eslint/no-empty-function",
+      "oxlint": "eslint/no-empty-function"
+    },
+    {
+      "eslint": "@typescript-eslint/no-empty-object-type",
+      "oxlint": "typescript/no-empty-object-type"
+    },
+    {
+      "eslint": "@typescript-eslint/no-explicit-any",
+      "oxlint": "typescript/no-explicit-any"
+    },
+    {
+      "eslint": "@typescript-eslint/no-extra-non-null-assertion",
+      "oxlint": "typescript/no-extra-non-null-assertion"
+    },
+    {
+      "eslint": "@typescript-eslint/no-floating-promises",
+      "oxlint": "typescript/no-floating-promises"
+    },
+    {
+      "eslint": "@typescript-eslint/no-for-in-array",
+      "oxlint": "typescript/no-for-in-array"
+    },
+    {
+      "eslint": "@typescript-eslint/no-implied-eval",
+      "oxlint": "typescript/no-implied-eval"
+    },
+    {
+      "eslint": "@typescript-eslint/no-import-type-side-effects",
+      "oxlint": "typescript/no-import-type-side-effects"
+    },
+    {
+      "eslint": "@typescript-eslint/no-misused-new",
+      "oxlint": "typescript/no-misused-new"
+    },
+    {
+      "eslint": "@typescript-eslint/no-misused-promises",
+      "oxlint": "typescript/no-misused-promises"
+    },
+    {
+      "eslint": "@typescript-eslint/no-namespace",
+      "oxlint": "typescript/no-namespace"
+    },
+    {
+      "eslint": "@typescript-eslint/no-non-null-asserted-optional-chain",
+      "oxlint": "typescript/no-non-null-asserted-optional-chain"
+    },
+    {
+      "eslint": "@typescript-eslint/no-redundant-type-constituents",
+      "oxlint": "typescript/no-redundant-type-constituents"
+    },
+    {
+      "eslint": "@typescript-eslint/no-require-imports",
+      "oxlint": "typescript/no-require-imports"
+    },
+    {
+      "eslint": "@typescript-eslint/no-shadow",
+      "oxlint": "eslint/no-shadow"
+    },
+    {
+      "eslint": "@typescript-eslint/no-this-alias",
+      "oxlint": "typescript/no-this-alias"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unnecessary-type-assertion",
+      "oxlint": "typescript/no-unnecessary-type-assertion"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unnecessary-type-constraint",
+      "oxlint": "typescript/no-unnecessary-type-constraint"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unsafe-argument",
+      "oxlint": "typescript/no-unsafe-argument"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unsafe-call",
+      "oxlint": "typescript/no-unsafe-call"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unsafe-declaration-merging",
+      "oxlint": "typescript/no-unsafe-declaration-merging"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unsafe-enum-comparison",
+      "oxlint": "typescript/no-unsafe-enum-comparison"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unsafe-function-type",
+      "oxlint": "typescript/no-unsafe-function-type"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unsafe-member-access",
+      "oxlint": "typescript/no-unsafe-member-access"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unsafe-return",
+      "oxlint": "typescript/no-unsafe-return"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unsafe-unary-minus",
+      "oxlint": "typescript/no-unsafe-unary-minus"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unused-expressions",
+      "oxlint": "eslint/no-unused-expressions"
+    },
+    {
+      "eslint": "@typescript-eslint/no-unused-vars",
+      "oxlint": "eslint/no-unused-vars"
+    },
+    {
+      "eslint": "@typescript-eslint/no-wrapper-object-types",
+      "oxlint": "typescript/no-wrapper-object-types"
+    },
+    {
+      "eslint": "@typescript-eslint/only-throw-error",
+      "oxlint": "typescript/only-throw-error"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-as-const",
+      "oxlint": "typescript/prefer-as-const"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-destructuring",
+      "oxlint": "eslint/prefer-destructuring"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-for-of",
+      "oxlint": "typescript/prefer-for-of"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-includes",
+      "oxlint": "typescript/prefer-includes"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-namespace-keyword",
+      "oxlint": "typescript/prefer-namespace-keyword"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-nullish-coalescing",
+      "oxlint": "typescript/prefer-nullish-coalescing"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-optional-chain",
+      "oxlint": "typescript/prefer-optional-chain"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-promise-reject-errors",
+      "oxlint": "typescript/prefer-promise-reject-errors"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-readonly",
+      "oxlint": "typescript/prefer-readonly"
+    },
+    {
+      "eslint": "@typescript-eslint/prefer-string-starts-ends-with",
+      "oxlint": "typescript/prefer-string-starts-ends-with"
+    },
+    {
+      "eslint": "@typescript-eslint/require-await",
+      "oxlint": "typescript/require-await"
+    },
+    {
+      "eslint": "@typescript-eslint/restrict-plus-operands",
+      "oxlint": "typescript/restrict-plus-operands"
+    },
+    {
+      "eslint": "@typescript-eslint/restrict-template-expressions",
+      "oxlint": "typescript/restrict-template-expressions"
+    },
+    {
+      "eslint": "@typescript-eslint/triple-slash-reference",
+      "oxlint": "typescript/triple-slash-reference"
+    },
+    {
+      "eslint": "@typescript-eslint/unbound-method",
+      "oxlint": "typescript/unbound-method"
+    }
+  ],
+  "omitted": [
+    {
+      "eslint": "@typescript-eslint/naming-convention",
+      "reason": "No native rule in oxlint 1.98.0; loading @typescript-eslint via jsPlugins defeats Rust speed.",
+      "alternative": "Use lint.engine: \"eslint\" if QoQ I/T/E prefix conventions are required."
+    },
+    {
+      "eslint": "@typescript-eslint/member-ordering",
+      "reason": "No native rule in oxlint 1.98.0.",
+      "alternative": "Use lint.engine: \"eslint\" if field/constructor/method ordering is required."
+    }
+  ]
+}

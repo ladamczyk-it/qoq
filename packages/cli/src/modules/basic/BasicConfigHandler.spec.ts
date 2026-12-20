@@ -4,8 +4,8 @@ import { describe, it, expect } from 'vitest';
 import { dummyModulesConfig } from '__tests__/common.ts';
 
 import { EConfigType } from '../../helpers/types.ts';
-import { EslintConfigHandler } from '../eslint/EslintConfigHandler.ts';
 import { FORMAT_ENGINES } from '../format/types.ts';
+import { LintConfigHandler } from '../lint/LintConfigHandler.ts';
 import { StylelintConfigHandler } from '../stylelint/StylelintConfigHandler.ts';
 
 import { BasicConfigHandler } from './BasicConfigHandler.ts';
@@ -17,7 +17,7 @@ describe('BasicConfigHandler', () => {
     it('should return the config for modules', () => {
       expect(configHandler.getConfigFromModules()).toStrictEqual({
         configPaths: {
-          eslint: './eslint.config.js',
+          lint: './eslint.config.js',
           format: './.prettierrc',
           stylelint: './stylelint.config.js',
         },
@@ -30,7 +30,7 @@ describe('BasicConfigHandler', () => {
     it('should return the modules from config', () => {
       expect(configHandler.getModulesFromConfig()).toStrictEqual({
         configPaths: {
-          eslint: './eslint.config.js',
+          lint: './eslint.config.js',
           format: './.prettierrc',
           stylelint: './stylelint.config.js',
         },
@@ -67,7 +67,7 @@ describe('BasicConfigHandler', () => {
 
   describe('minimal config from wizard defaults', () => {
     const canonicalConfigPaths = {
-      eslint: EslintConfigHandler.CONFIG_FILE_PATH,
+      lint: LintConfigHandler.CONFIG_FILE_PATH,
       format: FORMAT_ENGINES.oxfmt.configPath,
       stylelint: StylelintConfigHandler.CONFIG_FILE_PATH,
     };

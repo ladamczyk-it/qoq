@@ -9,6 +9,22 @@ const STAMP = /verified against \*\*`[^`]*` v[0-9.]*/g;
 const COLOUR_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/;
 const COLOUR_LITERAL_ALLOWED = ['website/src/components/QoqAnimation/styles.module.css'];
 
+const sortObjectKeys = (record: Record<string, string>) =>
+  Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b, 'en')));
+
+const readPromptContext = (lines: string[], at: number): string[] => {
+  const above: string[] = [];
+  for (let i = at - 1; i >= 0 && (lines[i] ?? '').trimStart().startsWith('//'); i--) {
+    above.push(lines[i] ?? '');
+  }
+  const promptLine = lines[at] ?? '';
+  const beside = promptLine.includes('//') ? promptLine.slice(promptLine.indexOf('//')) : '';
+  return [...above, beside];
+};
+
+const isCheckedCssModule = (path: string): boolean =>
+  path.endsWith('.module.css') && !COLOUR_LITERAL_ALLOWED.includes(path);
+
 describe('website', () => {
   it('the docs index carries exactly one stamp', () => {
     expect(read('website/docs/index.mdx').match(STAMP)).toHaveLength(1);
@@ -18,9 +34,7 @@ describe('website', () => {
     const raw = read('website/package.json');
     const pkg = JSON.parse(raw) as Record<string, Record<string, string>>;
     for (const block of ['dependencies', 'devDependencies'] as const) {
-      pkg[block] = Object.fromEntries(
-        Object.entries(pkg[block] ?? {}).sort(([a], [b]) => a.localeCompare(b, 'en'))
-      );
+      pkg[block] = sortObjectKeys(pkg[block] as Record<string, string>);
     }
 
     expect(`${JSON.stringify(pkg, null, 2)}\n`).toBe(raw);
@@ -138,14 +152,8 @@ describe('website', () => {
   it('a comment beside or directly above const PROMPT names styles.module.css', () => {
     const lines = read('website/src/components/QoqAnimation/index.tsx').split('\n');
     const at = lines.findIndex((line) => line.startsWith('const PROMPT ='));
-    const above: string[] = [];
-    for (let i = at - 1; i >= 0 && (lines[i] ?? '').trimStart().startsWith('//'); i--) {
-      above.push(lines[i] ?? '');
-    }
-    const promptLine = lines[at] ?? '';
-    const beside = promptLine.includes('//') ? promptLine.slice(promptLine.indexOf('//')) : '';
 
-    expect([...above, beside].join('\n')).toMatch(/styles\.module\.css/);
+    expect(readPromptContext(lines, at).join('\n')).toMatch(/styles\.module\.css/);
   });
 
   it('the colour-literal pattern passes color-mix and fails oklch', () => {
@@ -157,7 +165,7 @@ describe('website', () => {
     const root = fileURLToPath(new URL('../../website/src', import.meta.url));
     const offenders = readdirSync(root, { recursive: true })
       .map((file) => `website/src/${String(file)}`)
-      .filter((path) => path.endsWith('.module.css') && !COLOUR_LITERAL_ALLOWED.includes(path))
+      .filter(isCheckedCssModule)
       .filter((path) => COLOUR_LITERAL.test(read(path)));
 
     expect(offenders).toStrictEqual([]);

@@ -7,7 +7,7 @@ export type TToolName =
   | 'knip'
   | 'format'
   | 'jscpd'
-  | 'eslint'
+  | 'lint'
   | 'stylelint'
   | 'structurelint'
   | 'skillslint'

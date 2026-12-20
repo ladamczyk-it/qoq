@@ -395,7 +395,7 @@ describe('agy-validate architect and explore', () => {
     const output = explore(pack([...item(SERVICE, `${at + 2}-${at + 4}`, verifyLine), ...good]));
     expect(code(output)).toStrictEqual(['use', 'OK']);
     expect(output).toMatch(new RegExp(`range: ${at}-${at + 2}\\n`));
-    expect(output.includes(`      ${file[at + 1] ?? ''}`)).toBe(true);
+    expect(output).toContain(`      ${file[at + 1]}`);
     expect(explore(pack(item('src/index.ts', '1-999', EXPORTS)))).toMatch(/range: 1-2\n/);
     expect(explore(pack(item('src/index.ts', '1-1', `"${EXPORTS}"`)))).toMatch(/verdict: use/);
     expect(explore(pack([]))).toMatch(/verdict: use/);
@@ -428,10 +428,10 @@ describe('agy-validate architect and explore', () => {
     expect(code(first())).toStrictEqual(['followup', 'MALFORMED']);
     const fixed = explore(reply(item(SERVICE, '1-1', verifyLine)), true, keep);
     expect(code(fixed)).toStrictEqual(['use', 'OK']);
-    expect(fixed.includes('path: src/index.ts') && fixed.includes(`path: ${SERVICE}`)).toBe(true);
-    expect(fixed.includes('conventions: failures throw') && !fixed.includes('unverified')).toBe(
-      true
-    );
+    expect(fixed).toContain('path: src/index.ts');
+    expect(fixed).toContain(`path: ${SERVICE}`);
+    expect(fixed).toContain('conventions: failures throw');
+    expect(fixed).not.toContain('unverified');
 
     for (const second of [reply(item(SERVICE, '1-2', 'still made up')), reply([]), done('sorry')]) {
       first();

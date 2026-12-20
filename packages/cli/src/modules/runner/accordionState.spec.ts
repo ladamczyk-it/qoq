@@ -35,13 +35,14 @@ describe('createAccordionState', () => {
 
     expect(state.rows.map((row) => row.tool)).toStrictEqual(TOOL_NAMES);
     expect(state.rows).toHaveLength(11);
-    expect(state.rows.every((row) => row.phase === 'pending' && row.tail.length === 0)).toBe(true);
+    expect(state.rows.every((row) => row.phase === 'pending')).toBe(true);
+    expect(state.rows.every((row) => row.tail.length === 0)).toBe(true);
     expect(state.rows[0]?.name).toBe('KNIP');
     expect(state.focus).toBe(0);
     expect(state.expanded).toStrictEqual([]);
 
-    const small = createAccordionState(['knip', 'eslint'], names);
-    expect(small.rows.map((row) => row.tool)).toStrictEqual(['knip', 'eslint']);
+    const small = createAccordionState(['knip', 'lint'], names);
+    expect(small.rows.map((row) => row.tool)).toStrictEqual(['knip', 'lint']);
     expect(small.rows.every((row) => row.phase === 'pending')).toBe(true);
   });
 });
@@ -50,15 +51,15 @@ describe('tool lifecycle', () => {
   it('should track a tool from start to finish', () => {
     const started = run(
       full(),
-      { type: 'start', tool: 'eslint' },
-      { type: 'progress', tool: 'eslint', detail: '3/9' }
+      { type: 'start', tool: 'lint' },
+      { type: 'progress', tool: 'lint', detail: '3/9' }
     );
-    const eslintRow = (state: IAccordionState) => state.rows.find((row) => row.tool === 'eslint');
+    const eslintRow = (state: IAccordionState) => state.rows.find((row) => row.tool === 'lint');
 
     expect(eslintRow(started)).toMatchObject({ phase: 'running', progress: '3/9' });
 
     const findings = outcome('findings');
-    const finished = run(started, { type: 'finish', tool: 'eslint', outcome: findings });
+    const finished = run(started, { type: 'finish', tool: 'lint', outcome: findings });
 
     expect(eslintRow(finished)).toMatchObject({ phase: 'findings', outcome: findings });
     expect(eslintRow(finished)).not.toHaveProperty('progress');
@@ -95,9 +96,9 @@ describe('focus keys', () => {
     const onThird = run(full(), down, down);
 
     const opened = run(onThird, press('', { return: true }));
-    expect(opened.expanded).toStrictEqual(['eslint']);
+    expect(opened.expanded).toStrictEqual(['lint']);
     expect(run(opened, press('', { return: true })).expanded).toStrictEqual([]);
-    expect(run(onThird, press(' ')).expanded).toStrictEqual(['eslint']);
+    expect(run(onThird, press(' ')).expanded).toStrictEqual(['lint']);
     expect(run(run(onThird, press(' ')), press(' ')).expanded).toStrictEqual([]);
   });
 
@@ -112,19 +113,19 @@ describe('expand all', () => {
   it('should expand every failed tool', () => {
     const state = run(
       full(),
-      { type: 'finish', tool: 'eslint', outcome: outcome('findings') },
+      { type: 'finish', tool: 'lint', outcome: outcome('findings') },
       { type: 'finish', tool: 'structurelint', outcome: outcome('crashed') },
       { type: 'finish', tool: 'outdated', outcome: outcome('done') },
       press('a')
     );
 
-    expect([...state.expanded].sort()).toStrictEqual(['eslint', 'structurelint']);
+    expect([...state.expanded].sort()).toStrictEqual(['lint', 'structurelint']);
   });
 
   it('should keep rows that were already open and add no duplicates', () => {
     const state = run(
       full(),
-      { type: 'finish', tool: 'eslint', outcome: outcome('findings') },
+      { type: 'finish', tool: 'lint', outcome: outcome('findings') },
       { type: 'finish', tool: 'structurelint', outcome: outcome('crashed') },
       { type: 'finish', tool: 'outdated', outcome: outcome('done') },
       press('9'),
@@ -132,7 +133,7 @@ describe('expand all', () => {
       press('a')
     );
 
-    expect([...state.expanded].sort()).toStrictEqual(['eslint', 'outdated', 'structurelint']);
+    expect([...state.expanded].sort()).toStrictEqual(['lint', 'outdated', 'structurelint']);
   });
 });
 
@@ -144,7 +145,7 @@ describe('failed rows', () => {
   });
 
   it('should open a failed row when it finishes', () => {
-    expect(run(full(), finish('eslint', 'findings')).expanded).toStrictEqual(['eslint']);
+    expect(run(full(), finish('lint', 'findings')).expanded).toStrictEqual(['lint']);
     expect(run(full(), finish('knip', 'crashed')).expanded).toStrictEqual(['knip']);
     expect(run(full(), finish('knip', 'done')).expanded).toStrictEqual([]);
     expect(run(full(), finish('knip', 'skipped')).expanded).toStrictEqual([]);
@@ -160,14 +161,14 @@ describe('failed rows', () => {
   it('should leave a failed row closed once the user closes it', () => {
     const state = run(
       full(),
-      finish('eslint', 'findings'),
+      finish('lint', 'findings'),
       press('3'),
       finish('knip', 'findings'),
       finish('outdated', 'done')
     );
 
     expect(state.expanded).toStrictEqual(['knip']);
-    expect(run(state, press('a')).expanded).toStrictEqual(['knip', 'eslint']);
+    expect(run(state, press('a')).expanded).toStrictEqual(['knip', 'lint']);
   });
 });
 

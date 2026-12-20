@@ -69,12 +69,12 @@ directory. A crash prints a partial digest under a `⚠` header,
 and a tool with no section in it didn't run. Stop and report:
 
 ```
-NO VERDICT — qoq CLI crashed (exit 2); eslint, knip have no report
+NO VERDICT — qoq CLI crashed (exit 2); lint, knip have no report
 ```
 
 **Read the digest, never a raw report.** A group capped at "(+N more)", or a
 finding whose line you need, comes from cli.yaml's `drill` form:
-`--only eslint:no-unused-vars` or `--file src/a.ts` lists every match on its own
+`--only lint:no-unused-vars` or `--file src/a.ts` lists every match on its own
 line. A report is one minified line of JSON, so a "slice" of it is all of it.
 Clone code is in no report; read it from the source files at the drill form's
 line ranges.
@@ -122,9 +122,9 @@ deletion makes another export unused. One pass is never the answer.
 **Progress is announced, continuation is asked.** One line per loop:
 
 ```
-loop 1  eslint 12 → 3, format 4 → 0       (13 fixed, 3 left)
-loop 2  eslint 3 → 1, knip 0 → 2          (3 fixed, 3 left)
-loop 3  eslint 1 → 0, knip 2 → 2          (1 fixed, 2 left)
+loop 1  lint 12 → 3, format 4 → 0         (13 fixed, 3 left)
+loop 2  lint 3 → 1, knip 0 → 2            (3 fixed, 3 left)
+loop 3  lint 1 → 0, knip 2 → 2            (1 fixed, 2 left)
 
 3 loops, 2 findings left. Keep going?
 ```
