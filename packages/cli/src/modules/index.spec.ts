@@ -88,9 +88,9 @@ const noWarnings = { lines: [], hasRemovedEntries: false };
 const ALL_TOOLS: TToolName[] = [
   'knip',
   'format',
-  'jscpd',
   'eslint',
   'stylelint',
+  'jscpd',
   'structurelint',
   'skillslint',
   'justify-disable',
@@ -484,13 +484,13 @@ describe('execute — periodic', () => {
       'npm as a tool name',
       { every: 14, tools: [] },
       ['npm'],
-      'Unknown tool "npm". Per-run tools: knip, format, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.\n`npm` was removed: run `qoq outdated`, or add \'outdated\' to `periodic.tools`.',
+      'Unknown tool "npm". Per-run tools: knip, format, eslint, stylelint, jscpd, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.\n`npm` was removed: run `qoq outdated`, or add \'outdated\' to `periodic.tools`.',
     ],
     [
       'an unknown tool name',
       { every: 14, tools: [] },
       ['foo'],
-      'Unknown tool "foo". Per-run tools: knip, format, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.',
+      'Unknown tool "foo". Per-run tools: knip, format, eslint, stylelint, jscpd, structurelint, skillslint, justify-disable. Periodic tools: outdated, check-engine, check-target.',
     ],
   ])('refuses %s', async (_name, periodic, tools, message) => {
     await execute(withPeriodic(periodic), baseOptions, undefined, tools);

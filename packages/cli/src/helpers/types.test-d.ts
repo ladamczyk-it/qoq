@@ -39,6 +39,10 @@ describe('QoqConfig format field', () => {
     ({ format: { engine: 'prettier', sources: ['.'] } }) satisfies QoqConfig;
   });
 
+  it('accepts a format block without an engine (defaults to oxfmt)', () => {
+    ({ format: { sources: ['.'] } }) satisfies QoqConfig;
+  });
+
   it('rejects the renamed prettier key', () => {
     // @ts-expect-error `prettier` was renamed to `format`
     ({ prettier: { sources: ['.'] } }) satisfies QoqConfig;

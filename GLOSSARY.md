@@ -13,7 +13,7 @@ The per-run tool named `format` that checks or writes formatting. Replaces the t
 _Avoid_: prettier step, formatter tool
 
 **Format engine**:
-The program the format step runs, set by `format.engine`: `prettier` or `oxfmt`.
+The program the format step runs, set by `format.engine`: `oxfmt` (default) or `prettier`.
 _Avoid_: formatter backend, provider
 
 **Periodic tool**:

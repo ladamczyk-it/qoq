@@ -23,6 +23,7 @@ export class KnipConfigHandler extends AbstractConfigHandler {
     'stylelint.config.{js,cjs,mjs,ts}',
     'vitest.config.{js,cjs,mjs,ts}',
     'structure.config.{js,cjs,mjs,ts}',
+    'oxfmt.config.{js,cjs,mjs,ts}',
   ];
   static readonly DEFAULT_IGNORE_DEPENDENCIES = ['@ladamczyk/*'];
   static readonly DEFAULT_IGNORE_BINARIES = [];

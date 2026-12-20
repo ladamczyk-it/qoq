@@ -80,7 +80,7 @@ no temp file is written. Erasable syntax only: no `enum`, `namespace` or
 parameter properties. Without `"type": "module"` in the project's
 `package.json`, Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning.
 
-All fields are optional except `format.engine`, which is required whenever `format` runs. Defaults apply to the rest when omitted. With no config file (CI, `staged`, or a declined wizard), a run where `format` would run exits 2. See `docs/CONFIG.md#format` for the stop messages and the upgrade from the `prettier` key.
+All fields are optional; defaults apply when omitted (`format.engine` defaults to `'oxfmt'`). See `docs/CONFIG.md#format` for the stop messages and the upgrade from the `prettier` key.
 
 ```js
 export default {
@@ -143,7 +143,7 @@ export default {
   },
 
   format: {
-    engine: 'prettier', // required; 'prettier' or 'oxfmt'
+    engine: 'oxfmt', // optional; 'oxfmt' (default) or 'prettier'
     sources: ['./src'], // paths to format, default [srcPath]
   },
 
@@ -217,7 +217,7 @@ QoQ writes tool configs into its own `bin/` at runtime — the consumer project 
 - `eslint.config.js` — re-exports `@ladamczyk/qoq-cli/bin/eslint.config.{m,c}js`
 - `stylelint.config.js` — re-exports `@ladamczyk/qoq-cli/bin/stylelint.config.{m,c}js`
 - `.prettierrc` — points to a `@ladamczyk/qoq-prettier*` template (`@ladamczyk/qoq-prettier-with-json-sort` is deprecated: use `@ladamczyk/qoq-prettier`)
-- `oxfmt.config.ts` — re-exports `@ladamczyk/qoq-oxfmt` (with `format.engine: 'oxfmt'`); `require`/`module.exports` under `"type": "commonjs"`, `import` under `"type": "module"`
+- `oxfmt.config.ts` — re-exports `@ladamczyk/qoq-oxfmt` (default engine); `require`/`module.exports` under `"type": "commonjs"`, `import` under `"type": "module"`
 
 **Runtime-generated inside `node_modules/@ladamczyk/qoq-cli/bin/`** (do not edit):
 

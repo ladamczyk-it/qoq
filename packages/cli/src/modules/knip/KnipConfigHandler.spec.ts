@@ -102,6 +102,7 @@ describe('KnipConfigHandler', () => {
               'stylelint.config.{js,cjs,mjs,ts}',
               'vitest.config.{js,cjs,mjs,ts}',
               'structure.config.{js,cjs,mjs,ts}',
+              'oxfmt.config.{js,cjs,mjs,ts}',
             ],
             ignoreDependencies: ['@ladamczyk/*'],
             ignoreBinaries: [],

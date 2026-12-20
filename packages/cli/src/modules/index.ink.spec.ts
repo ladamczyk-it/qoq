@@ -144,8 +144,8 @@ describe('execute — interactive run', () => {
     expect(tools).toStrictEqual([
       'knip',
       'format',
-      'jscpd',
       'eslint',
+      'jscpd',
       'structurelint',
       'skillslint',
       'justify-disable',

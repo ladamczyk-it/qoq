@@ -95,14 +95,14 @@ describe('focus keys', () => {
     const onThird = run(full(), down, down);
 
     const opened = run(onThird, press('', { return: true }));
-    expect(opened.expanded).toStrictEqual(['jscpd']);
+    expect(opened.expanded).toStrictEqual(['eslint']);
     expect(run(opened, press('', { return: true })).expanded).toStrictEqual([]);
-    expect(run(onThird, press(' ')).expanded).toStrictEqual(['jscpd']);
+    expect(run(onThird, press(' ')).expanded).toStrictEqual(['eslint']);
     expect(run(run(onThird, press(' ')), press(' ')).expanded).toStrictEqual([]);
   });
 
   it('should toggle a row by number', () => {
-    expect(run(full(), press('5')).expanded).toStrictEqual(['stylelint']);
+    expect(run(full(), press('5')).expanded).toStrictEqual(['jscpd']);
     expect(run(full(), press('0')).expanded).toStrictEqual([]);
     expect(run(full(), press('9')).expanded).toStrictEqual(['outdated']);
   });
@@ -128,7 +128,7 @@ describe('expand all', () => {
       { type: 'finish', tool: 'structurelint', outcome: outcome('crashed') },
       { type: 'finish', tool: 'outdated', outcome: outcome('done') },
       press('9'),
-      press('4'),
+      press('3'),
       press('a')
     );
 
@@ -161,7 +161,7 @@ describe('failed rows', () => {
     const state = run(
       full(),
       finish('eslint', 'findings'),
-      press('4'),
+      press('3'),
       finish('knip', 'findings'),
       finish('outdated', 'done')
     );

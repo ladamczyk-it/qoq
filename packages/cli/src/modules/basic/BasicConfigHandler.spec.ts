@@ -68,7 +68,7 @@ describe('BasicConfigHandler', () => {
   describe('minimal config from wizard defaults', () => {
     const canonicalConfigPaths = {
       eslint: EslintConfigHandler.CONFIG_FILE_PATH,
-      format: FORMAT_ENGINES.prettier.configPath,
+      format: FORMAT_ENGINES.oxfmt.configPath,
       stylelint: StylelintConfigHandler.CONFIG_FILE_PATH,
     };
 
@@ -120,10 +120,10 @@ describe('BasicConfigHandler', () => {
   });
 
   describe('getModulesFromConfig format config path', () => {
-    it('should default to the prettierrc path', () => {
+    it('should default to the oxfmt config path', () => {
       const handler = new BasicConfigHandler(structuredClone(dummyModulesConfig), {});
 
-      expect(handler.getModulesFromConfig().configPaths.format).toBe('/.prettierrc');
+      expect(handler.getModulesFromConfig().configPaths.format).toBe('/oxfmt.config.ts');
     });
 
     it('should let a user configPaths.format override the default', () => {

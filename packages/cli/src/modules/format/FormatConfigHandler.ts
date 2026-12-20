@@ -13,7 +13,13 @@ import { EConfigType, QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
 
-import { EModulesPrettier, FORMAT_ENGINES, OXFMT_VERSION, TFormatEngine } from './types.ts';
+import {
+  DEFAULT_FORMAT_ENGINE,
+  EModulesPrettier,
+  FORMAT_ENGINES,
+  OXFMT_VERSION,
+  TFormatEngine,
+} from './types.ts';
 
 export class FormatConfigHandler extends AbstractConfigHandler {
   async getPrompts(): Promise<void> {
@@ -30,10 +36,15 @@ export class FormatConfigHandler extends AbstractConfigHandler {
           type: 'select',
           name: 'formatEngine',
           message: c.reset('What formatter should we use?'),
+          initial: 0,
           choices: [
-            { title: 'Select a formatter', disabled: true },
-            { title: 'Prettier', value: 'prettier' },
             { title: 'Oxfmt', value: 'oxfmt' },
+            {
+              title: 'Prettier',
+              value: 'prettier',
+              description:
+                "At least 10x slower, still valid if you can't use Rust in your environment",
+            },
           ],
         },
         {
@@ -88,8 +99,15 @@ export class FormatConfigHandler extends AbstractConfigHandler {
 
     if (format) {
       const { engine, sources } = format;
+      const customEngine = engine !== DEFAULT_FORMAT_ENGINE;
+      const customSources = !isEqual(sources, [srcPath]);
 
-      this.config.format = { engine, ...(!isEqual(sources, [srcPath]) && { sources }) };
+      if (customEngine || customSources) {
+        this.config.format = {
+          ...(customEngine && { engine }),
+          ...(customSources && { sources }),
+        };
+      }
     }
 
     return super.getConfigFromModules();
@@ -98,7 +116,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
   getModulesFromConfig(): IModulesConfig {
     const { srcPath, modules } = this.modulesConfig;
 
-    const engine = this.config.format?.engine ?? 'prettier';
+    const engine = this.config.format?.engine ?? DEFAULT_FORMAT_ENGINE;
 
     modules.format = {
       engine,
@@ -154,7 +172,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
   }
 
   private getEngine(): TFormatEngine {
-    return this.modulesConfig.modules.format?.engine ?? 'prettier';
+    return this.modulesConfig.modules.format?.engine ?? DEFAULT_FORMAT_ENGINE;
   }
 
   private getConfigFileContent(): string {

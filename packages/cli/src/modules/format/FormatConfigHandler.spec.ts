@@ -81,7 +81,7 @@ describe('FormatConfigHandler', () => {
         configType: 'ESM',
         modules: {
           format: {
-            engine: 'prettier',
+            engine: 'oxfmt',
             sources: [''],
           },
         },
@@ -135,7 +135,27 @@ describe('FormatConfigHandler', () => {
   });
 
   describe('minimal config from wizard defaults', () => {
-    it('writes only the engine when the user keeps the default sources', async () => {
+    it('omits format when the user keeps oxfmt and the default sources', async () => {
+      prompts.inject(['oxfmt', false]);
+      const modulesConfig = structuredClone(dummyModulesConfig);
+      const handler = new FormatConfigHandler(modulesConfig, {});
+
+      await handler.getPrompts();
+
+      expect(handler.getConfigFromModules()).toStrictEqual({});
+    });
+
+    it('writes only sources when the user keeps oxfmt with custom sources', async () => {
+      prompts.inject(['oxfmt', true, ['lib']]);
+      const modulesConfig = structuredClone(dummyModulesConfig);
+      const handler = new FormatConfigHandler(modulesConfig, {});
+
+      await handler.getPrompts();
+
+      expect(handler.getConfigFromModules()).toStrictEqual({ format: { sources: ['lib'] } });
+    });
+
+    it('writes only the engine when the user picks prettier with default sources', async () => {
       prompts.inject(['prettier', false]);
       const modulesConfig = structuredClone(dummyModulesConfig);
       const handler = new FormatConfigHandler(modulesConfig, {});
@@ -150,25 +170,36 @@ describe('FormatConfigHandler', () => {
     const formatterQuestion = async (): Promise<unknown> => {
       const prompt = vi
         .spyOn(prompts, 'prompt')
-        .mockResolvedValue({ formatEngine: 'prettier', otherSources: false });
+        .mockResolvedValue({ formatEngine: 'oxfmt', otherSources: false });
 
       await new FormatConfigHandler(structuredClone(dummyModulesConfig), {}).getPrompts();
 
       return [prompt.mock.calls[0]?.[0]].flat()[0];
     };
 
-    it('should offer no JSON sort choice', async () => {
-      expect(await formatterQuestion()).toHaveProperty('choices', [
-        { title: 'Select a formatter', disabled: true },
-        { title: 'Prettier', value: 'prettier' },
+    it('should pre-select oxfmt first and explain why prettier is slower', async () => {
+      const question = await formatterQuestion();
+
+      expect(question).toHaveProperty('initial', 0);
+      expect(question).toHaveProperty('choices', [
         { title: 'Oxfmt', value: 'oxfmt' },
+        {
+          title: 'Prettier',
+          value: 'prettier',
+          description: "At least 10x slower, still valid if you can't use Rust in your environment",
+        },
       ]);
     });
   });
 
   describe('getPackages', () => {
-    it('should default to the basic prettier package when no config file exists', () => {
-      expect(configHandler.getPackages()).toStrictEqual([
+    it('should default to the basic prettier package when prettier has no config file', () => {
+      const modulesConfig = {
+        ...structuredClone(dummyModulesConfig),
+        modules: { format: { engine: 'prettier' as const, sources: [''] } },
+      };
+
+      expect(new FormatConfigHandler(modulesConfig, {}).getPackages()).toStrictEqual([
         `@ladamczyk/${EModulesPrettier.PRETTIER}`,
       ]);
     });
@@ -184,7 +215,10 @@ describe('FormatConfigHandler', () => {
 
         return '"@ladamczyk/qoq-prettier-with-json-sort"';
       });
-      const modulesConfig = structuredClone(dummyModulesConfig);
+      const modulesConfig = {
+        ...structuredClone(dummyModulesConfig),
+        modules: { format: { engine: 'prettier' as const, sources: [''] } },
+      };
       modulesConfig.configPaths.format = '/config/.prettierrc';
 
       expect(new FormatConfigHandler(modulesConfig, {}).getPackages()).toStrictEqual([

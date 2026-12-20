@@ -48,6 +48,13 @@ export default {
 };
 ```
 
+### Why `.ts` over `.js`
+
+`oxfmt.config.ts` is the preferred default because bare `oxfmt` CLI runs and IDE extensions only
+auto-discover `oxfmt.config.ts` (they ignore `oxfmt.config.js`, `.mjs`, and `.cjs` unless passed
+explicitly with `-c`). A JavaScript config still works with `qoq` and `oxfmt -c` — point
+`configPaths.format` at it in `qoq.config.js` (e.g. `'/oxfmt.config.js'`).
+
 ### Last but not least
 
 _Feel free to join us, please read [General Contributing Guidelines](https://github.com/ladamczyk-it/qoq/blob/master/.github/CONTRIBUTING.md)_

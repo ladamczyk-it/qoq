@@ -45,9 +45,9 @@ describe('toolRegistry', () => {
     expect(TOOL_NAMES).toStrictEqual([
       'knip',
       'format',
-      'jscpd',
       'eslint',
       'stylelint',
+      'jscpd',
       'structurelint',
       'skillslint',
       'justify-disable',
@@ -144,9 +144,9 @@ describe('toolRegistry', () => {
     expect(names).toStrictEqual([
       'Knip',
       'Format',
-      'JSCPD',
       'Eslint',
       'Stylelint',
+      'JSCPD',
       'Structurelint',
       'Skillslint',
       'Justify-disable',

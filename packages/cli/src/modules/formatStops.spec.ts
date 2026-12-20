@@ -51,8 +51,6 @@ vi.mock('../helpers/stats.ts', () => ({
 
 const RENAMED_KEY = "`prettier` was renamed: use `format: { engine: 'prettier', sources }`.";
 const RENAMED_PATH = '`configPaths.prettier` was renamed to `configPaths.format`.';
-const MISSING_ENGINE =
-  'Missing `format.engine` in qoq.config. Run `qoq --init` to pick a formatter, or pass --skip-format.';
 
 const writesTo = (stream: NodeJS.WriteStream): string =>
   (stream.write as unknown as Mock).mock.calls
@@ -143,28 +141,31 @@ describe('format engine', () => {
     );
   });
 
-  it('should default the oxfmt config path to /oxfmt.config.ts', async () => {
-    withConfig({ format: { engine: 'oxfmt' } });
+  it('should default the format config path to /oxfmt.config.ts when engine is omitted', async () => {
+    withConfig({});
 
-    const { configPaths } = await loadModulesConfig();
+    const { configPaths, modules } = await loadModulesConfig();
 
     expect(configPaths.format).toBe('/oxfmt.config.ts');
+    expect(modules.format?.engine).toBe('oxfmt');
   });
 
-  it('should stop without an engine on --check', async () => {
+  it('should default to oxfmt without an engine on --check', async () => {
     withConfig({});
 
     await qoq('--check');
 
-    expect(outcome()).toStrictEqual(stoppedWith(MISSING_ENGINE));
+    expect(process.exitCode).toBeUndefined();
+    expect(toolsRun()).toContain('format');
   });
 
-  it('should stop without an engine on staged', async () => {
+  it('should default to oxfmt without an engine on staged', async () => {
     withConfig({});
 
     await qoq('staged', 'a.ts');
 
-    expect(outcome()).toStrictEqual(stoppedWith(MISSING_ENGINE));
+    expect(process.exitCode).toBeUndefined();
+    expect(toolsRun()).toContain('format');
   });
 
   it('should run the other tools without an engine under --skip-format', async () => {
@@ -267,7 +268,7 @@ describe('scan and config', () => {
 
 describe('logs', () => {
   it('should leave the previous logs alone on a stopped run', async () => {
-    withConfig({});
+    withConfig({ format: { engine: 'x' } });
 
     await qoq('--check');
 

@@ -3,6 +3,7 @@ import { CheckTargetExecutor } from '../check-target/CheckTargetExecutor.ts';
 import { EslintExecutor } from '../eslint/EslintExecutor.ts';
 import { OxfmtExecutor } from '../format/OxfmtExecutor.ts';
 import { PrettierExecutor } from '../format/PrettierExecutor.ts';
+import { DEFAULT_FORMAT_ENGINE } from '../format/types.ts';
 import { JscpdExecutor } from '../jscpd/JscpdExecutor.ts';
 import { JustifyDisableExecutor } from '../justify-disable/JustifyDisableExecutor.ts';
 import { KnipExecutor } from '../knip/KnipExecutor.ts';
@@ -19,9 +20,9 @@ import type { TToolName } from './types.ts';
 export const TOOL_NAMES: TToolName[] = [
   'knip',
   'format',
-  'jscpd',
   'eslint',
   'stylelint',
+  'jscpd',
   'structurelint',
   'skillslint',
   'justify-disable',
@@ -116,9 +117,9 @@ const periodic =
     new executorClass(modulesConfig, silent, false, ignoreLock);
 
 const format: TExecutorFactory = (modulesConfig, executorOptions) => {
-  const engine = modulesConfig.modules.format?.engine;
+  const engine = modulesConfig.modules.format?.engine ?? DEFAULT_FORMAT_ENGINE;
 
-  return perRun(engine === 'oxfmt' ? OxfmtExecutor : PrettierExecutor)(
+  return perRun(engine === 'prettier' ? PrettierExecutor : OxfmtExecutor)(
     modulesConfig,
     executorOptions
   );

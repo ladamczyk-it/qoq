@@ -135,8 +135,8 @@ describe('execute — logs', () => {
     expect(metadata.tools.map(({ tool }) => tool)).toStrictEqual([
       'knip',
       'format',
-      'jscpd',
       'eslint',
+      'jscpd',
       'structurelint',
       'skillslint',
       'justify-disable',
@@ -150,7 +150,7 @@ describe('execute — logs', () => {
       reason: 'disabled',
       hasLog: false,
     });
-    expect(metadata.tools[3]).toStrictEqual({
+    expect(metadata.tools[2]).toStrictEqual({
       tool: 'eslint',
       displayName: 'Eslint',
       status: 'findings',

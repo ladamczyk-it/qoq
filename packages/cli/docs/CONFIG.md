@@ -76,7 +76,7 @@ The `format` tool checks, or with `--fix` rewrites, formatting. Configure the en
 
 where:
 
-- `engine` is required. The allowed values are `'prettier'` and `'oxfmt'`.
+- `engine` is optional. Allowed values are `'oxfmt'` (default) and `'prettier'`.
 - `sources` is `string[]` that holds paths to format. Defaults to `[${srcPath}]`.
 
 `--skip-format` skips it for one run. `--json` writes `format-report.json`. The IDE config path is set through `configPaths.format`, which defaults to `/.prettierrc` for Prettier and `/oxfmt.config.ts` for oxfmt. `qoq --init` asks which formatter to use, then installs `@ladamczyk/qoq-prettier` or, for oxfmt, `@ladamczyk/qoq-oxfmt` and `oxfmt`, and writes `.prettierrc` or `oxfmt.config.ts` to match.
@@ -85,9 +85,15 @@ Both engines respect `.prettierignore`. oxfmt also reads `ignorePatterns` from `
 
 oxfmt config file:
 
-- In a project with `"type": "commonjs"` in `package.json`, `oxfmt.config.ts` must use `require` and `module.exports`. With `import`, oxfmt silently leaves files unformatted.
+- In a project with `"type": "commonjs"` in `package.json`, `oxfmt.config.ts` must use `require` and `module.exports`.
 - In a project with `"type": "module"`, it must use `import`.
-- `sources` and staged files must be inside the working directory. A file outside it crashes the oxfmt run.
+- `sources` and staged files must be inside the working directory.
+
+oxfmt runs through its JS API (`format()`), which differs from oxfmt's CLI in a few ways:
+
+- `.editorconfig` is not read (excluded for now).
+- `.jsonc` configs (comments or trailing commas) are not supported (excluded for now); use `.ts`/`.js`/`.mjs`/`.cjs` or strict `.json`.
+- `associations` is not supported by `format()` in oxfmt `0.83.0` and fails the run if non-empty.
 
 Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.83.0` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
 
@@ -100,11 +106,8 @@ A run stops with exit 2 and one of these messages:
 - "`prettier` was renamed: use `format: { engine: 'prettier', sources }`."
 - "`configPaths.prettier` was renamed to `configPaths.format`."
 - "Invalid `format.engine`: "x". Allowed values: prettier, oxfmt."
-- "Missing `format.engine` in qoq.config. Run `qoq --init` to pick a formatter, or pass --skip-format."
 - "`--skip-prettier` was removed: use `--skip-format`."
 - "`prettier` was renamed to `format`." (for `qoq prettier`)
-
-With no config file (CI, `staged`, or a declined wizard) there is no `format.engine`, so a run where `format` would run exits 2 too.
 
 `@ladamczyk/qoq-prettier-with-json-sort` is deprecated, and a run whose Prettier config names it prints: "`@ladamczyk/qoq-prettier-with-json-sort` is deprecated: use `@ladamczyk/qoq-prettier`."
 

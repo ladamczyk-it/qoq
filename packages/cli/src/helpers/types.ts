@@ -67,7 +67,7 @@ export interface QoqConfig {
     tools?: TPeriodicToolName[];
   };
   scan?: IScanConfig;
-  format?: { engine: 'prettier' | 'oxfmt'; sources?: string[] };
+  format?: { engine?: 'prettier' | 'oxfmt'; sources?: string[] };
   eslint?: IModuleEslintConfig[];
   jscpd?: {
     format?: TJscpdFormat[];

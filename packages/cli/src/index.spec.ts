@@ -594,7 +594,7 @@ describe('logs command', () => {
 
     expect(readToolLog).toHaveBeenCalledExactlyOnceWith('../../package.json');
     expect(stderr).toHaveBeenCalledExactlyOnceWith(
-      'No log for "../../package.json". Known tools: knip, format, jscpd, eslint, stylelint, structurelint, skillslint, justify-disable, outdated, check-engine, check-target.\n'
+      'No log for "../../package.json". Known tools: knip, format, eslint, stylelint, jscpd, structurelint, skillslint, justify-disable, outdated, check-engine, check-target.\n'
     );
     expect(stdout).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);

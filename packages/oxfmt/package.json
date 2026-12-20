@@ -13,19 +13,29 @@
   "license": "MIT",
   "exports": {
     ".": {
-      "types": "./src/config.d.cts",
-      "default": "./src/config.cjs"
+      "types": "./lib/src/index.d.ts",
+      "import": "./lib/index.mjs",
+      "require": "./lib/index.cjs"
     }
   },
-  "main": "./src/config.cjs",
-  "types": "./src/config.d.cts",
+  "main": "./lib/index.cjs",
+  "module": "./lib/index.mjs",
+  "types": "./lib/src/index.d.ts",
   "files": [
-    "src",
-    "!src/**/*.spec.js",
+    "lib",
     "AGENTS.md"
   ],
+  "scripts": {
+    "build": "rimraf ./lib && rolldown -c && tsc --emitDeclarationOnly",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "oxfmt": "0.83.0"
+  },
+  "devDependencies": {
+    "rimraf": "6.1.5",
+    "rolldown": "1.5.1",
+    "typescript": "7.0.2"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",

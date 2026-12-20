@@ -491,7 +491,7 @@ export const execute = async (
 
   const configError =
     (files ? undefined : findPeriodicRunError(modulesConfig, tools)) ??
-    findFormatError(modulesConfig, options, files, tools);
+    findFormatError(modulesConfig, options);
 
   if (configError) {
     stopRun(configError);

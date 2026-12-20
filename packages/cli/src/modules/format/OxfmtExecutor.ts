@@ -1,27 +1,31 @@
-import { spawnSync, SpawnSyncReturns } from 'child_process';
-import { createRequire } from 'module';
-import { dirname, join } from 'path';
-import { stripVTControlCharacters } from 'util';
+import { readFileSync, writeFileSync } from 'fs';
 
 import { EExitCode, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { toPosix } from '../../helpers/paths.ts';
-import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
+import { AbstractApiWithProgressExecutor } from '../abstract/AbstractApiWithProgressExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
 import { logPrefix } from './logPrefix.ts';
 import { metricOf } from './metric.ts';
-import { dropGitIgnored, narrowStaged, resolvePaths } from './targets.ts';
+import {
+  createIgnoreFilter,
+  isSupportedOxfmtFile,
+  loadOxfmtConfig,
+  resolveOxfmtOptions,
+  type ILoadedOxfmtConfig,
+} from './oxfmtConfig.ts';
+import { expandPatterns, narrowStaged } from './targets.ts';
 
-const NO_TARGET = 'Expected at least one target file';
+import type { FormatConfig } from 'oxfmt';
 
-// The `[path:line:column]` frame of a diagnostic, drawn in unicode or ascii, coloured or not.
-const DIAGNOSTIC_PATH = /(?:╭─|,-)\[(.+):\d+:\d+\]/g;
+interface ITarget {
+  display: string;
+  options: FormatConfig;
+}
 
-const toLines = (stdout: string): string[] => stdout.split('\n').filter(Boolean).map(toPosix);
-
-export class OxfmtExecutor extends AbstractApiExecutor<string[]> {
+export class OxfmtExecutor extends AbstractApiWithProgressExecutor<string[]> {
   protected getCommandName(): string {
     return 'format';
   }
@@ -34,11 +38,8 @@ export class OxfmtExecutor extends AbstractApiExecutor<string[]> {
     const { srcPath, modules } = this.modulesConfig;
     const sources = modules.format?.sources ?? [srcPath];
     const paths =
-      files.length === 0
-        ? await resolvePaths(sources)
-        : dropGitIgnored(await narrowStaged(sources, files));
+      files.length === 0 ? await expandPatterns(sources) : await narrowStaged(sources, files);
 
-    // oxfmt given no path formats the whole working directory.
     if (paths.length === 0) {
       throw new TerminateExecutorGracefully('no matching files');
     }
@@ -46,51 +47,49 @@ export class OxfmtExecutor extends AbstractApiExecutor<string[]> {
     return paths;
   }
 
-  protected execute(
+  protected async execute(
     _args: string[],
     options: IExecutorOptions,
     paths: string[]
   ): Promise<EExitCode> {
-    const listed = this.oxfmt('--list-different', paths);
+    const config = await this.readConfig();
+    const targets = this.resolveTargets(config, paths);
 
-    // A signal, a maxBuffer overflow or a failed spawn: the list is missing or cut short.
-    if (listed.error || ![0, 1, 2].includes(listed.status!)) {
-      this.crash(listed);
-    }
-
-    if (listed.status === 2 && listed.stderr.includes(NO_TARGET)) {
+    if (targets.length === 0) {
       throw new TerminateExecutorGracefully('no matching files');
     }
 
-    const unformatted = toLines(listed.stdout);
-    const unparsable = [
-      ...new Set(
-        [...stripVTControlCharacters(listed.stderr).matchAll(DIAGNOSTIC_PATH)].map(([, path]) =>
-          toPosix(path!)
-        )
-      ),
-    ];
-
-    // 0 is clean, 1 lists files, 2 is also how a syntax error ends: without a file name it is a crash.
-    if (listed.status !== 0 && !unformatted.length && !unparsable.length) {
-      this.crash(listed);
-    }
+    // Resolved from the consumer's on-demand install (via @ladamczyk/qoq-oxfmt);
+    // kept external in rolldown.config.js.
+    const { format } = await import('oxfmt');
 
     const fix = options.fix && !options.json;
+    const showProgress = this.showProgress(options);
+    const unformatted: string[] = [];
+    const unparsable: string[] = [];
+    const diagnostics: string[] = [];
 
-    if (fix && unformatted.length) {
-      this.write(unformatted);
-    }
-
-    // oxfmt's own diagnostics, which name the unparsable files.
-    if (unparsable.length) {
-      process.stderr.write(listed.stderr);
-    }
-
-    if (!fix) {
-      for (const file of unformatted) {
-        process.stderr.write(`${logPrefix('warn')} ${file}\n`);
+    for (const target of targets) {
+      if (showProgress) {
+        this.printProgress(target.display);
       }
+
+      const outcome = await this.formatFile(format, target, fix, showProgress);
+
+      if (outcome.status === 'unparsable') {
+        unparsable.push(target.display);
+        diagnostics.push(...outcome.diagnostics);
+      } else if (outcome.status === 'unformatted') {
+        unformatted.push(target.display);
+      }
+    }
+
+    if (showProgress) {
+      this.clearProgress();
+    }
+
+    if (diagnostics.length > 0) {
+      process.stderr.write(diagnostics.join(''));
     }
 
     if (options.json) {
@@ -99,43 +98,86 @@ export class OxfmtExecutor extends AbstractApiExecutor<string[]> {
 
     this.reportMetric(metricOf(unformatted.length, unparsable.length, fix));
 
-    const failed = unparsable.length > 0 || (!fix && unformatted.length > 0);
-
-    return Promise.resolve(failed ? EExitCode.ERROR : EExitCode.OK);
+    return unparsable.length > 0 || (!fix && unformatted.length > 0)
+      ? EExitCode.ERROR
+      : EExitCode.OK;
   }
 
-  // Given only the listed files, so an unparsable one cannot fail the write.
-  private write(paths: string[]): void {
-    const written = this.oxfmt('--write', paths);
+  private async formatFile(
+    format: typeof import('oxfmt').format,
+    { display, options }: ITarget,
+    fix: boolean,
+    showProgress: boolean
+  ): Promise<{ status: 'ok' | 'unformatted' } | { status: 'unparsable'; diagnostics: string[] }> {
+    const input = readFileSync(display, 'utf8');
+    const result = await format(display, input, options);
 
-    if (written.status !== 0) {
-      this.crash(written);
+    if (result.errors.length > 0) {
+      const configError = result.errors.find((error) =>
+        error.message.startsWith('Failed to parse configuration')
+      );
+
+      if (configError) {
+        this.failWithCrash(configError.message);
+      }
+
+      if (result.errors.every((error) => error.message.startsWith('Unsupported file type:'))) {
+        return { status: 'ok' };
+      }
+
+      return {
+        status: 'unparsable',
+        diagnostics: result.errors.map(
+          (error) => error.codeframe ?? `${display}: ${error.message}\n`
+        ),
+      };
+    }
+
+    if (result.code === input) {
+      return { status: 'ok' };
+    }
+
+    if (fix) {
+      writeFileSync(display, result.code);
+    } else {
+      if (showProgress) {
+        this.clearProgress();
+      }
+
+      process.stderr.write(`${logPrefix('warn')} ${display}\n`);
+    }
+
+    return { status: 'unformatted' };
+  }
+
+  private async readConfig(): Promise<ILoadedOxfmtConfig> {
+    try {
+      return await loadOxfmtConfig(resolveCwdRelativePath(this.modulesConfig.configPaths.format));
+    } catch (error) {
+      return this.failWithCrash(error instanceof Error ? error.message : String(error));
     }
   }
 
-  private crash({ error, stderr, status, signal }: SpawnSyncReturns<string>): never {
-    return this.failWithCrash(
-      error?.message ?? (stderr.trim() || `oxfmt ended: ${signal ?? status}`)
-    );
-  }
+  private resolveTargets(config: ILoadedOxfmtConfig, paths: string[]): ITarget[] {
+    const isIgnored = createIgnoreFilter(config.configDir, config.ignorePatterns);
+    const targets: ITarget[] = [];
 
-  private oxfmt(mode: '--list-different' | '--write', paths: string[]): SpawnSyncReturns<string> {
-    // Resolved from the consumer's on-demand install (via the @ladamczyk/qoq-oxfmt template).
-    const require = createRequire(import.meta.url);
-    const bin = join(dirname(require.resolve('oxfmt/package.json')), 'bin', 'oxfmt');
+    for (const file of paths) {
+      if (!isSupportedOxfmtFile(file) || isIgnored(file)) {
+        continue;
+      }
 
-    return spawnSync(
-      process.execPath,
-      [
-        bin,
-        '-c',
-        resolveCwdRelativePath(this.modulesConfig.configPaths.format),
-        '--disable-nested-config',
-        mode,
-        ...paths.map((path) => `./${path}`),
-      ],
-      // shortcut: every path goes on one command line (32k characters on Windows), batch if it overflows.
-      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
-    );
+      const display = toPosix(file);
+      const options = resolveOxfmtOptions(config, file);
+
+      // oxfmt skips .svelte files unless the svelte plugin is enabled for that file.
+      if (display.endsWith('.svelte') && !options.svelte) {
+        continue;
+      }
+
+      targets.push({ display, options });
+    }
+
+    return targets;
   }
 }

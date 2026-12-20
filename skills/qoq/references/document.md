@@ -69,7 +69,7 @@ here stops the run.
 2. **`status: question`** → don't ask now. Write `docs skipped: <question>` into
    the milestone's **Docs advisories**, deliver, carry on.
    **`status: migrate`** → same, as `docs skipped: docs/ not qoq-managed — run
-/qoq document to migrate`. Migration needs the user on every doc; nobody is
+   /qoq document to migrate`. Migration needs the user on every doc; nobody is
    here, so every later milestone will skip too — say that once, not per
    milestone. The question goes to
    the user at the end of the run, and the answer becomes the plan header's

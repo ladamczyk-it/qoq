@@ -96,9 +96,9 @@ describe('buildToolDag', () => {
     expect(buildToolDag({ fix: false })).toStrictEqual([
       { tool: 'knip', dependsOn: [] },
       { tool: 'format', dependsOn: ['knip'] },
-      { tool: 'jscpd', dependsOn: ['eslint', 'stylelint'] },
       { tool: 'eslint', dependsOn: ['format'] },
       { tool: 'stylelint', dependsOn: ['format'] },
+      { tool: 'jscpd', dependsOn: ['eslint', 'stylelint'] },
       { tool: 'structurelint', dependsOn: [] },
       { tool: 'skillslint', dependsOn: [] },
       { tool: 'justify-disable', dependsOn: [] },
@@ -112,9 +112,9 @@ describe('buildToolDag', () => {
     expect(buildToolDag({ fix: true })).toStrictEqual([
       { tool: 'knip', dependsOn: [] },
       { tool: 'format', dependsOn: ['knip'] },
-      { tool: 'jscpd', dependsOn: ['eslint', 'stylelint'] },
       { tool: 'eslint', dependsOn: ['format'] },
       { tool: 'stylelint', dependsOn: ['format'] },
+      { tool: 'jscpd', dependsOn: ['eslint', 'stylelint'] },
       { tool: 'structurelint', dependsOn: [] },
       { tool: 'skillslint', dependsOn: ['format'] },
       { tool: 'justify-disable', dependsOn: ['eslint', 'stylelint'] },

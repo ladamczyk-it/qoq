@@ -1,46 +1,43 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, test } from 'vitest';
 
-import config from './config.cjs';
+import config from './index.ts';
 
-const oxfmtBin = join(
-  dirname(createRequire(import.meta.url).resolve('oxfmt/package.json')),
-  'bin',
-  'oxfmt'
-);
+const oxfmtBin = join(dirname(require.resolve('oxfmt/package.json')), 'bin', 'oxfmt');
 
-const packageDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+const packageDir = join(__dirname, '..');
 
-let projectDir;
+let projectDir: string | undefined;
 
 const esmConfigFile = "import config from '@ladamczyk/qoq-oxfmt';\n\nexport default config;\n";
 
 // A temp project that has this package installed and an oxfmt config importing it.
-const createProject = (packageJson = '{ "type": "module" }', configFile = esmConfigFile) => {
-  const projectDir = mkdtempSync(join(tmpdir(), 'qoq-oxfmt-'));
+const createProject = (
+  packageJson = '{ "type": "module" }',
+  configFile = esmConfigFile
+): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'qoq-oxfmt-'));
 
-  mkdirSync(join(projectDir, 'node_modules', '@ladamczyk'), { recursive: true });
-  symlinkSync(packageDir, join(projectDir, 'node_modules', '@ladamczyk', 'qoq-oxfmt'), 'dir');
-  writeFileSync(join(projectDir, 'package.json'), packageJson);
-  writeFileSync(join(projectDir, 'oxfmt.config.ts'), configFile);
+  mkdirSync(join(dir, 'node_modules', '@ladamczyk'), { recursive: true });
+  symlinkSync(packageDir, join(dir, 'node_modules', '@ladamczyk', 'qoq-oxfmt'), 'dir');
+  writeFileSync(join(dir, 'package.json'), packageJson);
+  writeFileSync(join(dir, 'oxfmt.config.ts'), configFile);
 
-  return projectDir;
+  return dir;
 };
 
 // Node refuses `import` syntax in a .ts file of an explicitly CommonJS package.
 const commonJsConfigFile =
   "const config = require('@ladamczyk/qoq-oxfmt');\n\nmodule.exports = config;\n";
 
-const write = (file) => {
+const write = (file: string): string => {
   execFileSync(process.execPath, [oxfmtBin, '--write', file], { cwd: projectDir, stdio: 'pipe' });
 
-  return readFileSync(join(projectDir, file), 'utf8');
+  return readFileSync(join(projectDir!, file), 'utf8');
 };
 
 afterEach(() => {
@@ -51,16 +48,21 @@ afterEach(() => {
 });
 
 describe('package', () => {
-  test('publishes no specs', () => {
+  test('publishes built lib files and no specs', () => {
     const output = execFileSync('npm', ['pack', '--dry-run', '--json'], {
       cwd: packageDir,
       encoding: 'utf8',
       stdio: 'pipe',
     });
-    const packed = Object.values(JSON.parse(output))[0].files.map(({ path }) => path);
+    const packed = (
+      Object.values(JSON.parse(output) as Record<string, { files: { path: string }[] }>)[0]
+        ?.files ?? []
+    ).map(({ path }) => path);
 
-    expect(packed).toContain('src/config.cjs');
-    expect(packed.filter((path) => /\.spec\.js$/.test(path))).toStrictEqual([]);
+    expect(packed).toContain('lib/index.mjs');
+    expect(packed).toContain('lib/index.cjs');
+    expect(packed).toContain('lib/src/index.d.ts');
+    expect(packed.filter((path) => /\.spec\.[jt]s$/.test(path))).toStrictEqual([]);
   });
 });
 

@@ -124,6 +124,19 @@ describe('initConfig in an empty directory', () => {
     expect(modules.format).toStrictEqual({ engine: 'prettier', sources: ['./src'] });
   });
 
+  it('omits format from qoq.config.js when oxfmt is picked with default sources', async () => {
+    answers.formatEngine = 'oxfmt';
+
+    const { modules } = await initConfig(undefined);
+
+    answers.formatEngine = 'prettier';
+    const written = readFileSync(join(projectDir, 'qoq.config.js'), 'utf-8');
+
+    expect(written).not.toContain('"format":{');
+    expect(written).not.toContain('"oxfmt"');
+    expect(modules.format).toStrictEqual({ engine: 'oxfmt', sources: ['./src'] });
+  });
+
   it('hands execute() a config the first run resolves on', async () => {
     const modulesConfig = await initConfig(undefined, true);
 

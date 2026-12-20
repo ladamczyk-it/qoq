@@ -1,9 +1,10 @@
-import { execFileSync, spawnSync, type SpawnSyncReturns } from 'child_process';
+import { execFileSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { stripVTControlCharacters } from 'util';
 
+import { format } from 'oxfmt';
 import { afterEach, beforeEach, describe, it, expect, vi, type MockInstance } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
@@ -15,10 +16,10 @@ import { OxfmtExecutor } from './OxfmtExecutor.ts';
 import { PrettierExecutor } from './PrettierExecutor.ts';
 import { TFormatEngine } from './types.ts';
 
-vi.mock('child_process', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('child_process')>();
+vi.mock('oxfmt', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('oxfmt')>();
 
-  return { ...actual, spawnSync: vi.fn(actual.spawnSync) };
+  return { ...actual, format: vi.fn(actual.format) };
 });
 
 const UNFORMATTED = 'const a=1\n';
@@ -35,17 +36,21 @@ let workdir: string;
 let cwd: string;
 let stderr: MockInstance<typeof process.stderr.write>;
 
-const configFor = (sources: string[]): IModulesConfig => ({
+const configFor = (sources: string[], configPath = '/oxfmt.config.ts'): IModulesConfig => ({
   ...dummyModulesConfig,
-  configPaths: { ...dummyModulesConfig.configPaths, format: '/oxfmt.config.ts' },
+  configPaths: { ...dummyModulesConfig.configPaths, format: configPath },
   modules: { format: { engine: 'oxfmt', sources } },
 });
 
 const run = (
   extra: Partial<IExecutorOptions> = {},
-  { sources = ['.'], files }: { sources?: string[]; files?: string[] } = {}
+  {
+    sources = ['.'],
+    files,
+    configPath = '/oxfmt.config.ts',
+  }: { sources?: string[]; files?: string[]; configPath?: string } = {}
 ): ReturnType<OxfmtExecutor['runTool']> =>
-  new OxfmtExecutor(configFor(sources), true, true).runTool(
+  new OxfmtExecutor(configFor(sources, configPath), true, true).runTool(
     { ...options, output: workdir, ...extra },
     files
   );
@@ -66,29 +71,29 @@ const git = (...args: string[]): void => {
   });
 };
 
-const endListRun = (result: Partial<SpawnSyncReturns<string>>): void => {
-  vi.mocked(spawnSync).mockReturnValueOnce(result as SpawnSyncReturns<string>);
+const setup = (): void => {
+  workdir = mkdtempSync(join(tmpdir(), 'qoq-oxfmt-'));
+  write('package.json', '{ "type": "module" }\n');
+  write(
+    'oxfmt.config.ts',
+    "export default { ignorePatterns: ['ignored.ts', 'package.json', 'oxfmt.config.ts'] };\n"
+  );
+  cwd = process.cwd();
+  process.chdir(workdir);
+  vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+};
+
+const teardown = (): void => {
+  process.chdir(cwd);
+  rmSync(workdir, { recursive: true, force: true });
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
 };
 
 describe('OxfmtExecutor', () => {
-  beforeEach(() => {
-    workdir = mkdtempSync(join(tmpdir(), 'qoq-oxfmt-'));
-    write('package.json', '{ "type": "module" }\n');
-    write(
-      'oxfmt.config.ts',
-      "export default { ignorePatterns: ['ignored.ts', 'package.json', 'oxfmt.config.ts'] };\n"
-    );
-    cwd = process.cwd();
-    process.chdir(workdir);
-    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-    stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-  });
-
-  afterEach(() => {
-    process.chdir(cwd);
-    rmSync(workdir, { recursive: true, force: true });
-    vi.restoreAllMocks();
-  });
+  beforeEach(setup);
+  afterEach(teardown);
 
   it('gives findings with the unformatted file in issues', async () => {
     write('a.ts', UNFORMATTED);
@@ -161,40 +166,175 @@ describe('OxfmtExecutor', () => {
     expect(hasReport()).toBe(false);
   });
 
-  it.each([
-    ['ends by signal', { status: null, signal: 'SIGKILL' as const, stderr: '' }],
-    ['overflows maxBuffer', { status: null, error: new Error('spawnSync ENOBUFS'), stderr: '' }],
-    [
-      'has an error beside exit 1',
-      { status: 1, error: new Error('spawnSync ENOBUFS'), stderr: '' },
-    ],
-  ])('crashes and writes nothing when a list run with files %s', async (_case, result) => {
+  it('crashes with oxfmt message on an invalid config option', async () => {
+    write(
+      'oxfmt.config.ts',
+      "export default { printWidth: 'bad', ignorePatterns: ['package.json', 'oxfmt.config.ts'] };\n"
+    );
     write('a.ts', UNFORMATTED);
-    endListRun({ stdout: 'a.ts\n', ...result });
 
     const outcome = await run({ fix: true });
 
-    expect(outcome).toMatchObject({ status: 'crashed' });
+    expect(outcome).toMatchObject({
+      status: 'crashed',
+      reason: expect.stringContaining('Failed to parse configuration'),
+    });
     expect(read('a.ts')).toBe(UNFORMATTED);
   });
 
-  it('crashes with the message of a spawn failure that has no stderr', async () => {
+  it('crashes when ignorePatterns contains parent traversal', async () => {
+    write('oxfmt.config.ts', "export default { ignorePatterns: ['../outside.ts'] };\n");
     write('a.ts', UNFORMATTED);
-    endListRun({ status: null, error: new Error('spawnSync E2BIG') });
 
     const outcome = await run();
 
-    expect(outcome).toMatchObject({ status: 'crashed', reason: 'spawnSync E2BIG' });
+    expect(outcome).toMatchObject({
+      status: 'crashed',
+      reason: expect.stringContaining('Failed to parse configuration'),
+    });
   });
 
-  it('crashes on a status other than 0, 1 or 2 with files listed', async () => {
+  it('crashes when associations is set because format() does not support it', async () => {
+    write(
+      'oxfmt.config.ts',
+      "export default { associations: [{ files: ['*.wxml'], language: 'html' }] };\n"
+    );
     write('a.ts', UNFORMATTED);
-    endListRun({ status: 3, stdout: 'a.ts\n', stderr: '' });
+
+    const outcome = await run();
+
+    expect(outcome).toMatchObject({
+      status: 'crashed',
+      reason: expect.stringContaining('associations'),
+    });
+  });
+});
+
+describe('OxfmtExecutor config and targets', () => {
+  beforeEach(setup);
+  afterEach(teardown);
+
+  it.each([
+    [
+      'ESM',
+      'module',
+      '/oxfmt.config.ts',
+      "export default { singleQuote: true, ignorePatterns: ['package.json', 'oxfmt.config.ts'] };\n",
+    ],
+    [
+      'CJS',
+      'commonjs',
+      '/oxfmt.config.ts',
+      "module.exports = { singleQuote: true, ignorePatterns: ['package.json', 'oxfmt.config.ts'] };\n",
+    ],
+    [
+      'JSON',
+      'module',
+      '/.oxfmtrc.json',
+      JSON.stringify({ singleQuote: true, ignorePatterns: ['package.json', 'oxfmt.config.ts'] }),
+    ],
+  ])('loads %s config from configPaths.format', async (_label, type, configPath, content) => {
+    write('package.json', JSON.stringify({ type }));
+    write(configPath.slice(1), content);
+    write('a.ts', 'const a = "hi";\n');
+
+    await run({ fix: true }, { configPath });
+
+    expect(read('a.ts')).toBe("const a = 'hi';\n");
+  });
+
+  it('applies overrides per file with excludeFiles and deep-merged nested options', async () => {
+    write(
+      'oxfmt.config.ts',
+      `export default {
+        semi: true,
+        singleQuote: true,
+        sortImports: { order: 'desc', newlinesBetween: false },
+        ignorePatterns: ['package.json', 'oxfmt.config.ts'],
+        overrides: [
+          { files: ['*.ts'], options: { semi: false } },
+          { files: ['special.ts'], options: { sortImports: { newlinesBetween: true } } },
+          { files: ['*.ts'], excludeFiles: ['special.ts'], options: { singleQuote: false } },
+        ],
+      };\n`
+    );
+    const source =
+      'import fs from "fs";\nimport a from "a";\nimport b from "b";\nconst x = "hi";\n';
+    write('normal.ts', source);
+    write('special.ts', source);
 
     const outcome = await run({ fix: true });
 
-    expect(outcome).toMatchObject({ status: 'crashed' });
-    expect(read('a.ts')).toBe(UNFORMATTED);
+    expect(outcome).toMatchObject({ status: 'done' });
+    expect(read('normal.ts')).toBe(
+      'import fs from "fs"\nimport b from "b"\nimport a from "a"\nconst x = "hi"\n'
+    );
+    expect(read('special.ts')).toBe(
+      "import fs from 'fs'\n\nimport b from 'b'\nimport a from 'a'\nconst x = 'hi'\n"
+    );
+  });
+
+  it('skips files matched by .gitignore (incl. nested negation), .prettierignore and ignorePatterns', async () => {
+    mkdirSync(join(workdir, 'sub'));
+    write('.gitignore', '*.gen.ts\nneg.ts\n');
+    write('sub/.gitignore', '!keep.gen.ts\n');
+    write('.prettierignore', 'pret.ts\n!neg.ts\n');
+    write('sub/.prettierignore', 'sub-pret.ts\n');
+    write(
+      'oxfmt.config.ts',
+      "export default { ignorePatterns: ['cfg.ts', 'package.json', 'oxfmt.config.ts'] };\n"
+    );
+    for (const file of [
+      'ok.ts',
+      'a.gen.ts',
+      'sub/b.gen.ts',
+      'sub/keep.gen.ts',
+      'neg.ts',
+      'pret.ts',
+      'sub/sub-pret.ts',
+      'cfg.ts',
+    ]) {
+      write(file, UNFORMATTED);
+    }
+
+    const outcome = await run({ json: 'true' });
+
+    expect(outcome).toMatchObject({ status: 'findings' });
+    expect(report().issues.toSorted()).toStrictEqual([
+      'ok.ts',
+      'sub/keep.gen.ts',
+      'sub/sub-pret.ts',
+    ]);
+  });
+
+  it('expands directory sources only to file types oxfmt formats and never touches node_modules', async () => {
+    mkdirSync(join(workdir, 'node_modules', 'pkg'), { recursive: true });
+    write('a.ts', UNFORMATTED);
+    write('image.png', 'PNG');
+    write('notes.txt', 'a   b\n');
+    write('package-lock.json', '{"a":1}');
+    write('comp.svelte', '<script>let a=1</script><div>   {a}   </div>\n');
+    write('node_modules/pkg/index.ts', UNFORMATTED);
+
+    const outcome = await run({ fix: true, json: 'true' });
+
+    expect(outcome).toMatchObject({ status: 'findings', metric: '1 unformatted' });
+    expect(report()).toStrictEqual({ issues: ['a.ts'] });
+    expect(read('node_modules/pkg/index.ts')).toBe(UNFORMATTED);
+  });
+
+  it('ignores nested oxfmt config files', async () => {
+    mkdirSync(join(workdir, 'sub'));
+    write(
+      'oxfmt.config.ts',
+      "export default { singleQuote: true, ignorePatterns: ['package.json', 'oxfmt.config.ts'] };\n"
+    );
+    write('sub/.oxfmtrc.json', '{ "singleQuote": false }\n');
+    write('sub/a.ts', 'const a = "hi";\n');
+
+    await run({ fix: true });
+
+    expect(read('sub/a.ts')).toBe("const a = 'hi';\n");
   });
 
   it('never gives oxfmt a staged file outside sources', async () => {
@@ -250,16 +390,12 @@ describe('OxfmtExecutor', () => {
     write('.gitignore', 'generated.ts\n');
     write('generated.ts', UNFORMATTED);
     git('init');
-    vi.mocked(spawnSync).mockClear();
+    vi.mocked(format).mockClear();
 
     const outcome = await run({ fix: true }, { files: ['generated.ts'] });
 
     expect(outcome).toMatchObject({ status: 'skipped', reason: 'no matching files' });
-    expect(spawnSync).not.toHaveBeenCalledWith(
-      process.execPath,
-      expect.anything(),
-      expect.anything()
-    );
+    expect(format).not.toHaveBeenCalled();
   });
 
   it('does not crash on a staged .png under sources "."', async () => {
@@ -282,7 +418,7 @@ describe('OxfmtExecutor', () => {
   it.each([
     ['oxfmt', OxfmtExecutor],
     ['prettier', PrettierExecutor],
-    [undefined, PrettierExecutor],
+    [undefined, OxfmtExecutor],
   ])('is picked by the factory for format.engine %s', (engine, executorClass) => {
     const config = configFor(['.']);
     config.modules.format!.engine = engine as TFormatEngine;
