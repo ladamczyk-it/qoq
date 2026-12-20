@@ -4,19 +4,6 @@ Shared utility library used internally across all `@ladamczyk/qoq-*` packages. C
 
 ## Exports
 
-### `objectMergeRight(first, ...args)` — deprecated
-
-**Deprecated: to reduce unnecessary complexity this will be removed in next major version.** No
-consumer left in this monorepo.
-
-Deep-merges objects with right-side precedence. Setting a key to `undefined` in a right-side object removes that key from the result. Does not mutate inputs — uses `structuredClone` where possible.
-
-```ts
-import { objectMergeRight } from '@ladamczyk/qoq-utils';
-
-const result = objectMergeRight(base, override, furtherOverride);
-```
-
 ### `executeCommand(command, args?, stdio?, captureOutput?)`
 
 Promisified `child_process.spawn`. Returns `EExitCode` (0/1/2) by default, or the captured stdout string when `captureOutput` is `true`.
