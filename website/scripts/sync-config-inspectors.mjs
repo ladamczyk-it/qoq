@@ -12,11 +12,15 @@
 //     left at the root, every chunk import 404s and the app never mounts
 //   - the `/favicon.svg` icon
 //   - `app.baseURL` itself
+//   - `<meta name="robots" content="noindex, nofollow">` before `</head>` so
+//     the embedded inspector pages stay out of search indexes
 // `buildAssetsDir` is deliberately left as `/_nuxt/`: at runtime Nuxt joins it
 // onto `baseURL`, so rewriting it too would double the prefix.
 //
-// Missing packages or stats are not an error: the docs CI and the template
-// propagate build run without `config-inspector` having built them.
+// Missing packages or stats are not an error by default: the docs CI and the
+// template propagate build run without `config-inspector` having built them.
+// Set `REQUIRE_CONFIG_INSPECTORS=1` (used by deploy CI) to fail instead of
+// shipping broken preset iframes.
 //
 // Usage:
 //   node scripts/sync-config-inspectors.mjs
@@ -56,11 +60,17 @@ async function findInspectorPackages(packagesDir) {
 }
 
 function rebaseHtml(html, base) {
-  return html
+  const rebased = html
     .replaceAll('="/_nuxt/', `="${base}_nuxt/`)
     .replaceAll('":"/_nuxt/', `":"${base}_nuxt/`)
     .replaceAll('="/favicon.svg"', `="${base}favicon.svg"`)
     .replaceAll('baseURL:"/"', `baseURL:"${base}"`);
+
+  if (/name=["']robots["']/i.test(rebased)) {
+    return rebased;
+  }
+
+  return rebased.replace('</head>', '<meta name="robots" content="noindex, nofollow"></head>');
 }
 
 async function rebaseHtmlFiles(destination, base) {
@@ -76,20 +86,22 @@ async function rebaseHtmlFiles(destination, base) {
   }
 }
 
-export async function syncConfigInspectors({ packagesDir, outputDir, baseUrl }) {
+export async function syncConfigInspectors({ packagesDir, outputDir, baseUrl, required = false }) {
   let packages;
   try {
     packages = await findInspectorPackages(packagesDir);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    console.log(`Packages directory not found at "${packagesDir}"; no config inspectors synced.`);
+    const message = `Packages directory not found at "${packagesDir}"; no config inspectors synced.`;
+    if (required) throw new Error(message);
+    console.log(message);
     return [];
   }
 
   if (packages.length === 0) {
-    console.log(
-      `No "${ESLINT_PACKAGE_PREFIX}*/stats" inspectors in "${packagesDir}"; none synced.`
-    );
+    const message = `No "${ESLINT_PACKAGE_PREFIX}*/stats" inspectors in "${packagesDir}"; none synced.`;
+    if (required) throw new Error(message);
+    console.log(message);
     return [];
   }
 
@@ -112,5 +124,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     packagesDir: resolve(process.env.QOQ_PACKAGES_DIR ?? join(PROJECT_ROOT, '..', 'packages')),
     outputDir: join(PROJECT_ROOT, 'static', 'config-inspector'),
     baseUrl: process.env.SITE_BASE_URL ?? '/',
+    required: process.env.REQUIRE_CONFIG_INSPECTORS === '1',
   });
 }

@@ -14,8 +14,8 @@ const SCRIPT = fileURLToPath(
   new URL('../../website/scripts/sync-config-inspectors.mjs', import.meta.url)
 );
 const SHELL =
-  '<script type="importmap">{"imports":{"#entry":"/_nuxt/x.js"}}</script>' +
-  '<link href="/_nuxt/x.js"><link href="/favicon.svg">{baseURL:"/",buildAssetsDir:"/_nuxt/"}';
+  '<head><script type="importmap">{"imports":{"#entry":"/_nuxt/x.js"}}</script>' +
+  '<link href="/_nuxt/x.js"><link href="/favicon.svg"></head>{baseURL:"/",buildAssetsDir:"/_nuxt/"}';
 
 const exists = (filePath: string): Promise<boolean> =>
   access(filePath).then(
@@ -55,6 +55,33 @@ describe('syncConfigInspectors', () => {
     expect(html).toContain('baseURL:"/config-inspector/eslint-v9-a/"');
     expect(html).toContain('"#entry":"/config-inspector/eslint-v9-a/_nuxt/x.js"');
     expect(html).toContain('buildAssetsDir:"/_nuxt/"');
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow"></head>');
+  });
+
+  it('does not duplicate a robots meta tag that is already present', async () => {
+    const withRobots = '<head><meta name="robots" content="noindex"></head>';
+    await writeFile(join(packagesDir, 'eslint-v9-a', 'stats', 'index.html'), withRobots);
+
+    await syncConfigInspectors({ packagesDir, outputDir, baseUrl: '/' });
+
+    const html = await readFile(join(outputDir, 'eslint-v9-a', 'index.html'), 'utf8');
+    expect(html.match(/name="robots"/g)).toHaveLength(1);
+  });
+
+  it('throws when required is true and packagesDir is missing or has no stats', async () => {
+    await expect(
+      syncConfigInspectors({
+        packagesDir: join(root, 'nope'),
+        outputDir,
+        baseUrl: '/',
+        required: true,
+      })
+    ).rejects.toThrow(/Packages directory not found/);
+
+    await rm(join(packagesDir, 'eslint-v9-a', 'stats'), { recursive: true });
+    await expect(
+      syncConfigInspectors({ packagesDir, outputDir, baseUrl: '/', required: true })
+    ).rejects.toThrow(/No "eslint-v9-\*\/stats" inspectors/);
   });
 
   it('prefixes the site baseUrl', async () => {
