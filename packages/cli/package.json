@@ -56,7 +56,7 @@
     "react-fast-compare": "3.2.4"
   },
   "devDependencies": {
-    "@ladamczyk/check-engine": "^7.9.0",
+    "@ladamczyk/check-engine": "^7.9.1",
     "@ladamczyk/check-target": "^1.0.1",
     "@types/micromatch": "4.0.10",
     "@types/prompts": "2.4.9",
@@ -67,7 +67,7 @@
     "typescript": "7.1.2"
   },
   "peerDependencies": {
-    "@ladamczyk/check-engine": "^7.9.0",
+    "@ladamczyk/check-engine": "^7.9.1",
     "@ladamczyk/check-target": "^1.0.1",
     "@ladamczyk/justify-disable": "^1.0.1",
     "@ladamczyk/outdated": "^2.1.1",
