@@ -391,8 +391,9 @@ per ticket while decomposing:
    its type, URL and text. Every consumer and spec is listed, including specs
    asserting it's absent.
 5. **Each listed spec**: compare its line count with the `max-lines` cap
-   `npx eslint --print-config <spec>` resolves. Cases that would cross it go in
-   a new sibling spec.
+   configured in the project's lint config (e.g. `qoq.config.*` and its active
+   ESLint or Oxlint template). Cases that would cross it go in a new sibling
+   spec.
 
 Hits that push a ticket past five files split it (§ Sizing). They're never
 dropped to fit.

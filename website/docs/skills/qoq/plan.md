@@ -206,7 +206,7 @@ Starting from the architect's **Integration surface**, Phase 3 verifies every ti
 2. **`"No copy remains"` or `"every X"`** searches the symbol and lists every hit, or narrows the criterion to the listed files.
 3. **Behaviour changes** search existing specs for the old output so every affected spec is listed with an update criterion.
 4. **Removing, re-adding, or tightening a link, heading, or shared type** searches its type, URL, and text across every consumer and spec (including specs asserting its absence).
-5. **Each listed spec** is checked against the `max-lines` cap resolved by `npx eslint --print-config <spec>`; new cases that would exceed it go into a new sibling spec.
+5. **Each listed spec** is checked against the `max-lines` cap configured in the project's lint config (its active ESLint or Oxlint template); new cases that would exceed it go into a new sibling spec.
 
 Hits that push a ticket past five files split the ticket — they are never dropped to fit.
 

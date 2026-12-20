@@ -21,8 +21,8 @@
 
 QoQ provides essential tooling to ensure code quality across all your projects:
 
-- **ESLint v9** – Enforce best practices with extendable, opinionated presets.
-- **Format** – Automatically format code for consistency with **Prettier** or **oxfmt**, picked in `--init`.
+- **Lint** – Enforce best practices with extendable, opinionated **ESLint v9** or **Oxlint** presets (`lint.engine`, default `'eslint'`).
+- **Format** – Automatically format code for consistency with **Oxfmt** (default) or **Prettier**, picked in `--init`.
 - **Knip** – Detect and remove unused code effortlessly.
 - **JSCPD** – Identify and eliminate duplicate code.
 - **Stylelint** – Lint CSS/SCSS with opinionated presets.
@@ -58,6 +58,8 @@ This will generate a `qoq.config.js` file with all necessary configurations.
 - `qoq --fix` – Fixes issues where possible, typically triggered manually after hooks or a CI failure to quickly correct problems.
 
 `qoq scan [--json] [--output <path>] [--timeout <ms>] [--production] [--silent]` – On-demand vulnerability scan of `package-lock.json`. Not part of the checks above; see [scan docs](./packages/cli/docs/CONFIG.md#scan).
+
+`qoq logs [tool]` – Print a tool's full output from the last run, or list the saved logs.
 
 ## 🤖 The qoq skill — a guarded delivery loop on top of the CLI
 
@@ -146,7 +148,7 @@ A skill marked **Used** that isn't installed is handled by each command: it eith
 
 In an interactive terminal, the CLI mentions the skill at the end of a run, including `qoq scan`, if it isn't installed yet. When the run found something the skill handles, the hint names the command for it:
 
-- ESLint or Stylelint findings `--fix` can't resolve, or Knip, Structurelint or Justify-disable findings → `/qoq fix`
+- Lint (ESLint/Oxlint) or Stylelint findings `--fix` can't resolve, or Knip, Structurelint or Justify-disable findings → `/qoq fix`
 - duplicated code (JSCPD) → `/qoq refactor`
 - outdated or deprecated dependencies, or `qoq scan` vulnerabilities → `/qoq bump`
 

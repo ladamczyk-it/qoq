@@ -135,10 +135,12 @@ describe('OxlintExecutor (real oxlint binary)', () => {
     process.chdir(dir);
     try {
       const checkCode = await executor.run(
-        { fix: false, disableCache: false, concurrency: 'off', json: '1', output: outDir },
+        { fix: true, disableCache: false, concurrency: 'off', json: '1', output: outDir },
         [targetFile]
       );
       expect(checkCode).toBe(EExitCode.ERROR);
+      // --json must never mutate files even if --fix is also passed.
+      expect(readFileSync(targetFile, 'utf8')).toContain('var y = x');
 
       const report = JSON.parse(readFileSync(join(outDir, 'lint-report.json'), 'utf8')) as Array<{
         messages: Array<{ ruleId: string }>;

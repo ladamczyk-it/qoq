@@ -47,7 +47,7 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@ladamczyk/check-engine": "7.9.1",
-    "@ladamczyk/justify-disable": "1.0.1",
+    "@ladamczyk/justify-disable": "1.1.0",
     "@ladamczyk/qoq-cli": "latest",
     "@ladamczyk/qoq-oxlint-js": "latest",
     "@ladamczyk/qoq-oxlint-ts": "latest",

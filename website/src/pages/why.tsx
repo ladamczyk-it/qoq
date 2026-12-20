@@ -13,7 +13,7 @@ import styles from './why.module.css';
 const TITLE = 'A gate, a loop and a record on top of Claude Code';
 
 const DESCRIPTION =
-  'qoq adds an AI quality gate and guardrails for AI coding agents, compared with Claude Code out of the box and a hand-wired ESLint, Prettier and Knip toolchain.';
+  'qoq adds an AI quality gate and guardrails for AI coding agents, compared with Claude Code out of the box and a hand-wired ESLint/Oxlint, Oxfmt/Prettier and Knip toolchain.';
 
 const KEYWORDS = [
   'AI quality gate',
@@ -136,7 +136,7 @@ const FAQ = [
   {
     question: 'Does qoq replace ESLint?',
     answer:
-      'No. It runs ESLint, Prettier, Knip, JSCPD, Stylelint and more behind one CLI with curated presets; the tools stay.',
+      'No. It runs ESLint or Oxlint, Oxfmt or Prettier, Knip, JSCPD, Stylelint and more behind one CLI with curated presets; the tools stay.',
   },
   {
     question: 'Do I need Claude Code for the CLI?',
@@ -146,7 +146,7 @@ const FAQ = [
   {
     question: 'What does the gate check?',
     answer:
-      'Prettier, ESLint, Knip, JSCPD, Stylelint and whatever else your config enables, ending on one PASS or FAIL verdict.',
+      'Oxfmt or Prettier, ESLint or Oxlint, Knip, JSCPD, Stylelint and whatever else your config enables, ending on one PASS or FAIL verdict.',
   },
   {
     question: 'Can it work across several repos?',
@@ -160,7 +160,7 @@ const FAQ = [
   {
     question: 'Which projects does it support?',
     answer:
-      'Any JavaScript/TypeScript project on Node 22.15 or newer, with ESLint presets for React, Jest and Vitest.',
+      'Any JavaScript/TypeScript project on Node ^22.22.2 || ^24.15.0 || >=26.0.0, with ESLint and Oxlint presets for React, Jest, Vitest and RTL.',
   },
 ];
 

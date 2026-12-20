@@ -168,7 +168,7 @@ export class OxlintExecutor extends AbstractApiWithProgressExecutor<IOxlintConte
       configFile,
       '--format',
       'json',
-      ...(options.fix ? ['--fix'] : []),
+      ...(options.fix && !options.json ? ['--fix'] : []),
       ...targets,
     ];
 

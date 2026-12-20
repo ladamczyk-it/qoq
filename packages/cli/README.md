@@ -31,7 +31,7 @@ The same CLI is the gate behind the `qoq` Claude Code skill, a guarded delivery 
 
 **Default checks** run on every command and need no configuration. Each can be skipped for a single run with its `--skip-*` flag:
 
-- **Formatting** with Prettier or oxfmt (`--skip-format`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **ESLint** linting (`--skip-eslint`).
+- **Formatting** with Oxfmt (default) or Prettier (`--skip-format`), **JSCPD** copy-paste detection (`--skip-jscpd`), **Knip** unused-exports/dead-code (`--skip-knip`), and **linting** with ESLint (default) or Oxlint (`--skip-lint`).
 
 **Periodic tools** are opt-in and advisory. They run on full runs at most once every `periodic.every` days (default 14), set through `periodic.tools`:
 
@@ -65,12 +65,12 @@ flowchart TD
     end
 
     KNIP --> FORMAT["format"]
-    FORMAT --> ESLINT["eslint"]
+    FORMAT --> LINT["lint"]
     FORMAT --> STYLE["stylelint<br/>*only when configured*"]
-    ESLINT --> JSCPD["jscpd"]
+    LINT --> JSCPD["jscpd"]
     STYLE --> JSCPD
 
-    ESLINT -. "--fix" .-> JD
+    LINT -. "--fix" .-> JD
     STYLE -. "--fix" .-> JD
     FORMAT -. "--fix" .-> SKILLS
     FORMAT -. "--fix" .-> CE
@@ -89,7 +89,7 @@ flowchart TD
 - A tool that crashes skips only the tools that depend on it, directly or through a chain (`upstream crashed`). Unrelated tools keep running.
 - Findings never block anything: a tool with findings still lets the tools after it run.
 - `--fix` never drops a tool. Every tool runs and reports; it only adds the dotted waits, which order the tools that rewrite the same files. Findings that no tool could fix still exit 1.
-- Without a `stylelint` block Stylelint isn't part of the run, and JSCPD waits on ESLint alone.
+- Without a `stylelint` block Stylelint isn't part of the run, and JSCPD waits on `lint` alone.
 - `--concurrency` (default `auto`) caps how many tools run at once.
 
 ## Install
@@ -108,16 +108,17 @@ First of all, if not configured via npx we need to run wizard manually, You can 
 
 But if no config file found, it will ask to create one every time You'll run check or fix. It supports monorepo without adding anything, based on `package.json` entry `workspaces`.
 
-## Formatter
+## Formatter and Linter
 
-The `format` check defaults to `oxfmt`; pass `format: { engine: 'prettier' }` in `qoq.config.js` to use Prettier instead. See [formatter docs](./docs/CONFIG.md#format).
+- `format` defaults to `oxfmt`; pass `format: { engine: 'prettier' }` in `qoq.config.js` to use Prettier instead. See [format docs](./docs/CONFIG.md#format).
+- `lint` defaults to `eslint`; pass `lint: { engine: 'oxlint', configs: [...] }` in `qoq.config.js` to use Oxlint instead. See [lint docs](./docs/CONFIG.md#lint).
 
 ## Automatic configuration
 
 Simply answer all the questions, and the wizard will generate initial configuration values for you. Once complete, it will install all necessary packages from the [@ladamczyk/qoq-\*](https://www.npmjs.com/search?q=%40ladamczyk%2Fqoq-) workspace and create the following files in your project's root directory:
 
 - `oxfmt.config.ts` – Supports IDE formatting with a pre-configured template (or `.prettierrc` when Prettier is picked).
-- `eslint.config.js` – Connects the CLI-generated ESLint config with your IDE.
+- `eslint.config.js` – Connects the CLI-generated ESLint config with your IDE (or `oxlint.config.ts` when Oxlint is picked).
 - `stylelint.config.js` – Connects the CLI-generated Stylelint config with your IDE (only when you enable the Stylelint check).
 - `qoq.config.js` – Provides configuration for the CLI.
 
@@ -125,10 +126,10 @@ With this setup, you’ll be up and running quickly with minimal manual configur
 
 ## Manual configuration
 
-When setting things up by yourself all three files needs to be created manually,
+When setting things up by yourself create these files manually:
 
-1. `.prettierrc` with custom config or QoQ templeate eg `"@ladamczyk/qoq-prettier"`
-2. `eslint.config.js` with custom config or re-export of QoQ settings in CommonJs
+1. `oxfmt.config.ts` (for default `oxfmt`) re-exporting `@ladamczyk/qoq-oxfmt`, or `.prettierrc` with `"@ladamczyk/qoq-prettier"` (when using `format: { engine: 'prettier' }`)
+2. `eslint.config.js` (for default `eslint`) with custom config or re-export of QoQ settings in CommonJS
 
    ```js
    const config = require('@ladamczyk/qoq-cli/bin/eslint.config.cjs');
@@ -143,6 +144,8 @@ When setting things up by yourself all three files needs to be created manually,
 
    export default config;
    ```
+
+   (For `lint: { engine: 'oxlint' }`, create `oxlint.config.ts` re-exporting `@ladamczyk/qoq-cli/bin/oxlint.config.mjs` or `.cjs`.)
 
 3. `stylelint.config.js` (only if you use the Stylelint check) with custom config or re-export of QoQ settings in CommonJs
 

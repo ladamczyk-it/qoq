@@ -43,6 +43,7 @@ const withCommonOptions = (command: Command): Command =>
     .option('--skip-jscpd', 'Skip JSCPD copy-paste detection')
     .option('--skip-knip', 'Skip Knip unused-exports/dead-code checks')
     .option('--skip-lint', 'Skip linting')
+    .option('--skip-eslint', 'Removed: use --skip-lint')
     .option('--skip-stylelint', 'Skip Stylelint CSS/SCSS linting')
     .option('--skip-structurelint', 'Skip Structurelint file/folder structure linting')
     .option('--skip-skillslint', 'Skip Skillslint skill-doc linting')
@@ -64,7 +65,7 @@ const parseConcurrencyOrFail = (raw: unknown): TConcurrencyOption | undefined =>
   }
 };
 
-type TRemovedFlags = { skipNpm?: boolean; skipPrettier?: boolean };
+type TRemovedFlags = { skipNpm?: boolean; skipPrettier?: boolean; skipEslint?: boolean };
 
 const refuseRemovedFlags = (options: TRemovedFlags): boolean => {
   let message: string | undefined;
@@ -73,6 +74,8 @@ const refuseRemovedFlags = (options: TRemovedFlags): boolean => {
     message = '`--skip-npm` was removed: use `--skip-outdated`.';
   } else if (options.skipPrettier) {
     message = '`--skip-prettier` was removed: use `--skip-format`.';
+  } else if (options.skipEslint) {
+    message = '`--skip-eslint` was removed: use `--skip-lint`.';
   }
 
   if (!message) {

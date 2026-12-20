@@ -105,7 +105,7 @@ const moreLine = (total, noun = '') => {
   return `\n  (+${total - MAX} more${label})`;
 };
 
-// Severity tag for an eslint rule group: all-error, mixed, or all-warning.
+// Severity tag for a lint rule group: all-error, mixed, or all-warning.
 const severityTag = ({ count, errors }) => {
   if (errors === count) {
     return 'err';
@@ -116,7 +116,7 @@ const severityTag = ({ count, errors }) => {
   return 'warn';
 };
 
-// Auto-fix label for an eslint rule group: all fixable, some, or none.
+// Auto-fix label for a lint rule group: all fixable, some, or none.
 const fixableLabel = ({ count, fixable }) => {
   if (fixable === count) {
     return 'auto-fixable';
@@ -139,12 +139,16 @@ const flat = [];
 const add = (tool, rule, loc, msg = '') =>
   flat.push({ tool, rule: String(rule), loc: String(loc), msg });
 
+const hasReport = (name) => existsSync(join(reportDir, name));
+
 // ---------- Format ----------
 // Report is written by the format executor's JS-API path: { issues: string[] } —
 // the list of files that are not formatted (relative paths). CLI 8 names it
 // format-report.json; CLI 7 wrote prettier-report.json, which is still read so a
 // digest from an older qoq-cli is not silently dropped.
-const format = read('format-report.json') ?? read('prettier-report.json');
+const format = read(
+  hasReport('format-report.json') ? 'format-report.json' : 'prettier-report.json'
+);
 if (format) {
   const files = (format.issues ?? []).map(rel);
   files.forEach((f) => add('format', 'format', f));
@@ -161,10 +165,10 @@ if (format) {
 // ---------- Lint ----------
 // Report is written by EslintExecutor or OxlintExecutor: a lean array of
 // { filePath, messages:[{ ruleId, severity, message, line, column, fix }] } —
-// eslint's heavy per-file `source`/`output` blobs are dropped at the source and
+// ESLint's heavy per-file `source`/`output` blobs are dropped at the source and
 // `fix` is flattened to a boolean (truthy when the message is auto-fixable).
 // Falls back to legacy `eslint-report.json` when reading older report dirs.
-const lintReport = read('lint-report.json') ?? read('eslint-report.json');
+const lintReport = read(hasReport('lint-report.json') ? 'lint-report.json' : 'eslint-report.json');
 if (Array.isArray(lintReport)) {
   const byRule = new Map(); // ruleId -> { count, errors, fixable, locs:[] }
   let errors = 0;

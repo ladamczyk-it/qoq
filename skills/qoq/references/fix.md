@@ -1,6 +1,6 @@
 # `qoq fix` — the check/fix loop
 
-Tool findings only: Prettier or oxfmt, ESLint, Knip, JSCPD, and whatever else the project
+Tool findings only: format (Oxfmt or Prettier), lint (ESLint or Oxlint), Knip, JSCPD, and whatever else the project
 has enabled. Judgement calls are `refactor`'s. This is the command every other
 one leans on, and it's the only one that invokes no other command.
 
@@ -89,10 +89,10 @@ Auto-fixes go through the `fix` form, which is the project's `qoq:fix` run verba
 
 Two checks, answering different questions.
 
-1. **The owning tool.** An ESLint finding is verified by re-running ESLint, a
+1. **The owning tool.** A `lint` finding is verified by re-running `lint`, a
    `format` finding by `format`. Not the whole suite — the full re-check is the
    _next_ check at the top of the loop, and that's what catches
-   cross-tool damage: a Prettier rewrite reopening an ESLint rule, a deleted
+   cross-tool damage: a formatter rewrite reopening a lint rule, a deleted
    export turning up in Knip.
 
 2. **The scoped check.** The owning tool says the finding is gone; it says
@@ -116,7 +116,7 @@ test, and burns the budget on a known dead end.
 
 ## Why it loops
 
-Fixes cascade — a Prettier rewrite reopens an ESLint rule, a Knip-driven
+Fixes cascade — a formatter rewrite reopens a lint rule, a Knip-driven
 deletion makes another export unused. One pass is never the answer.
 
 **Progress is announced, continuation is asked.** One line per loop:

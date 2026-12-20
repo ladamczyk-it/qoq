@@ -178,7 +178,7 @@ flowchart TD
     ANY -->|none| OUT(["**done**<br/>summarise every loop's fixes"])
     ANY -->|yes| FIX["fix the findings<br/>*auto-fixes: `npm run qoq:fix`*"]
 
-    FIX --> VERT["verify **against the owning tool only**<br/>eslint finding → re-run eslint,<br/>not the whole suite"]
+    FIX --> VERT["verify **against the owning tool only**<br/>lint finding → re-run lint,<br/>not the whole suite"]
     VERT --> VT["then the **scoped** check —<br/>`test:one` on the touched files<br/>*(the ones that have tests)* + `build`"]
     VT -->|fails| VREV["revert that fix,<br/>carry it as unfixable"]
     VT -->|passes| PROG

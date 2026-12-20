@@ -488,6 +488,21 @@ describe('summarize advisory and corrupt reports', () => {
     expect(stdout).toMatch(/^LINT {2}⚠ could not parse report: /m);
   });
 
+  it('does not fall back to legacy reports when the new report exists and is corrupt', () => {
+    const { status, stdout } = corruptRunOf({
+      'format-report.json': '{not json',
+      'prettier-report.json': JSON.stringify({ issues: ['src/legacy.ts'] }),
+      'lint-report.json': '{not json',
+      'eslint-report.json': JSON.stringify([
+        { filePath: 'src/legacy.ts', messages: [{ ruleId: 'no-var', severity: 2, line: 1 }] },
+      ]),
+    });
+    expect(status).toBe(2);
+    expect(stdout).toMatch(/^FORMAT {2}⚠ could not parse report: /m);
+    expect(stdout).toMatch(/^LINT {2}⚠ could not parse report: /m);
+    expect(stdout).not.toContain('src/legacy.ts');
+  });
+
   it.each([[['--flat']], [['--only', 'stylelint']]])(
     'exits 2 and names a corrupt report during drill-down (%j)',
     (flags) => {

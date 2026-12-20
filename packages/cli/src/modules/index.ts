@@ -269,6 +269,22 @@ const findPeriodicRunError = (
   return undefined;
 };
 
+const findRemovedNpmKeyError = ({ rawConfig }: IModulesConfig): string | undefined =>
+  rawConfig && 'npm' in rawConfig
+    ? "`npm` was removed: use `periodic: { tools: ['outdated'], every }`."
+    : undefined;
+
+const findExecuteConfigError = (
+  modulesConfig: IModulesConfig,
+  options: IExecutorOptions,
+  files?: string[],
+  tools?: string[]
+): string | undefined =>
+  (files ? undefined : findPeriodicRunError(modulesConfig, tools)) ??
+  findFormatError(modulesConfig, options) ??
+  findLintError(modulesConfig, options) ??
+  (options.warmup ? undefined : findRemovedNpmKeyError(modulesConfig));
+
 const stopRun = (message: string): void => {
   process.stderr.write(c.red(`${message}\n`));
   process.exitCode = EExitCode.EXCEPTION;
@@ -489,10 +505,7 @@ export const execute = async (
     void sendStats(getUsedOptions());
   }
 
-  const configError =
-    (files ? undefined : findPeriodicRunError(modulesConfig, tools)) ??
-    findFormatError(modulesConfig, options) ??
-    findLintError(modulesConfig, options);
+  const configError = findExecuteConfigError(modulesConfig, options, files, tools);
 
   if (configError) {
     stopRun(configError);
@@ -616,7 +629,9 @@ export const scan = async (
   }
 
   const renamedKeyError =
-    findRenamedKeyError(modulesConfig) ?? findRenamedLintKeyError(modulesConfig);
+    findRenamedKeyError(modulesConfig) ??
+    findRenamedLintKeyError(modulesConfig) ??
+    findRemovedNpmKeyError(modulesConfig);
 
   if (renamedKeyError) {
     stopRun(renamedKeyError);

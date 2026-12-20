@@ -6,6 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -20,6 +21,7 @@ const getInstalledOxlint = () => {
   const pkg = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
   const binPath = join(dirname(pkgJsonPath), pkg.bin.oxlint);
   const raw = execFileSync(process.execPath, [binPath, '--rules', '--format', 'json'], {
+    cwd: tmpdir(),
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   });

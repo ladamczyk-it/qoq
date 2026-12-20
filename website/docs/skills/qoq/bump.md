@@ -23,7 +23,7 @@ Update npm dependencies without losing the ability to say **which one** broke so
 flowchart TD
     CLEAN{"worktree<br/>clean?"}
     CLEAN -->|no| BSTOP(["<b>stop</b> — commit or<br/>stash first"])
-    CLEAN -->|yes| PLAN["<b>impact analysis</b> — what's outdated<br/><i>(`npx qoq npm --json` via `summarize.mjs --only npm`;<br/>with `--scan`, `npx qoq scan --json` via `--only scan`)</i>,<br/>minor/patch grouped,<br/><b>one major step per package</b><br/><i>(nothing written, no patches yet)</i>"]
+    CLEAN -->|yes| PLAN["<b>impact analysis</b> — what's outdated<br/><i>(`npx qoq outdated --json` via `summarize.mjs --only outdated`;<br/>with `--scan`, `npx qoq scan --json` via `--only scan`)</i>,<br/>minor/patch grouped,<br/><b>one major step per package</b><br/><i>(nothing written, no patches yet)</i>"]
     PLAN --> MAJ{"majors, or queued<br/>failures, among them?"}
     MAJ -->|yes| BUMPER["dispatch <b>qoq-bumper</b><br/>(Sonnet, one per package,<br/><b>all in one message</b>;<br/>a failed one → <i>analysis failed</i>)<br/><i>(name, current version)</i>"]
     MAJ -->|no| BAPPR
@@ -82,14 +82,14 @@ The planning phase **writes nothing** — not the tree, not a patch file. It wor
 
 > `qoq-bumper` reads the changelog, release notes and migration guide for _current → target_, then greps **this codebase** for the APIs that actually changed. It returns the breaking changes that land here, the migration steps, and a risk read — and edits nothing.
 
-It runs `npx qoq npm --json` and reads the [Outdated](https://outdated.adamczyk.ovh/docs/qoq) [report](https://outdated.adamczyk.ovh/docs/json-output) through `scripts/summarize.mjs --only npm` — one plain-text line per package that isn't `ok`, with every version field, never opening `npm-report.json` directly. `majorBump` separates the majors. `latestInMajor` is the minor/patch target: above `current` it's a bump even when an exact pin leaves `wanted` equal to `current`, and it joins the minor/patch group even when the package also has a major pending, which is planned separately. `deprecated` and `stale` packages are worth raising even with no bump pending, and `blocked` means the newest release needs a newer Node than this one — not a bump to attempt.
+It runs `npx qoq outdated --json` and reads the [Outdated](https://outdated.adamczyk.ovh/docs/qoq) [report](https://outdated.adamczyk.ovh/docs/json-output) through `scripts/summarize.mjs --only outdated` — one plain-text line per package that isn't `ok`, with every version field, never opening `outdated-report.json` directly. `majorBump` separates the majors. `latestInMajor` is the minor/patch target: above `current` it's a bump even when an exact pin leaves `wanted` equal to `current`, and it joins the minor/patch group even when the package also has a major pending, which is planned separately. `deprecated` and `stale` packages are worth raising even with no bump pending, and `blocked` means the newest release needs a newer Node than this one — not a bump to attempt.
 
 ```bash
-node <skill>/scripts/summarize.mjs node_modules/@ladamczyk/qoq-cli/bin/report --only npm
+node <skill>/scripts/summarize.mjs node_modules/@ladamczyk/qoq-cli/bin/report --only outdated
 ```
 
 ```text
-npm outdated react majorBump current=18.2.0 wanted=18.2.0 latestInMajor=18.3.1 latest=19.1.0 repository=https://github.com/facebook/react
+outdated outdated react majorBump current=18.2.0 wanted=18.2.0 latestInMajor=18.3.1 latest=19.1.0 repository=https://github.com/facebook/react
 1 finding(s)
 ```
 
@@ -139,7 +139,7 @@ node <skill>/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report \
 ```text
 gate: qoq:check → qoq --check
 baseline: 1 finding(s) hidden, already there before the first patch
-eslint eqeqeq src/a.ts:2 error eqeqeq
+lint eqeqeq src/a.ts:2 error eqeqeq
 1 new finding(s)
 ```
 

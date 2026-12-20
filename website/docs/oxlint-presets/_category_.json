@@ -1,0 +1,9 @@
+{
+  "label": "Oxlint Presets",
+  "position": 7,
+  "link": {
+    "type": "generated-index",
+    "title": "Oxlint Presets",
+    "description": "Browse every @ladamczyk/qoq-oxlint-* layer preset with its ESLint compatibility baseline, mapped rules, omitted rules, and setup snippet."
+  }
+}

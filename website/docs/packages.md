@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Packages
-description: Each @ladamczyk/qoq-* package — the CLI, ESLint presets, formatters, and analyzers.
+description: Each @ladamczyk/qoq-* package — the CLI, ESLint v9 and Oxlint presets, Oxfmt, Prettier, and analyzers.
 ---
 
 # Packages
@@ -50,17 +50,34 @@ export default defineConfig({
 
 `extends` keeps the preset's entries as separate config objects, so ESLint's own cascade merges them per file and your block always wins last — the pre-merged `baseConfig` spread of earlier versions silently dropped rule options along the way. Upgrading from v5: replace `...baseConfig` with `extends: [configs.base]`.
 
+## `qoq-oxfmt`
+
+Default formatter preset (since v8.0.0) backed by `oxfmt@0.83.0`. Re-export it from `oxfmt.config.ts`.
+
+## `qoq-oxlint-*`
+
+Opt-in [Oxlint](https://oxc.rs/docs/guide/usage/linter) layer packages added in v8.0.0, pinned to `oxlint@1.98.0` and tracked against QoQ's ESLint presets via `npm run oxlint:parity` (427/466 rules, **91.6%** compatible). Browse all layers under [**Oxlint Presets**](/docs/category/oxlint-presets):
+
+| Package                        | Layer                                                                          | ESLint parity   |
+| ------------------------------ | ------------------------------------------------------------------------------ | --------------- |
+| `@ladamczyk/qoq-oxlint-js`     | [JavaScript base + import + sonarjs](./oxlint-presets/oxlint-js.md)            | 97.5% (231/237) |
+| `@ladamczyk/qoq-oxlint-ts`     | [TypeScript (type-aware via `oxlint-tsgolint`)](./oxlint-presets/oxlint-ts.md) | 96.8% (60/62)   |
+| `@ladamczyk/qoq-oxlint-react`  | [React + compat](./oxlint-presets/oxlint-react.md)                             | 61.3% (49/80)   |
+| `@ladamczyk/qoq-oxlint-jest`   | [Jest](./oxlint-presets/oxlint-jest.md)                                        | 100.0% (40/40)  |
+| `@ladamczyk/qoq-oxlint-vitest` | [Vitest](./oxlint-presets/oxlint-vitest.md)                                    | 100.0% (40/40)  |
+| `@ladamczyk/qoq-oxlint-rtl`    | [Testing Library / RTL](./oxlint-presets/oxlint-rtl.md)                        | 100.0% (19/19)  |
+
 ## `qoq-prettier`
 
 Base Prettier preset. Reference it directly in `.prettierrc` (`"@ladamczyk/qoq-prettier"`) or import `@ladamczyk/qoq-prettier/config` and spread it into your own config.
 
-## `qoq-prettier-with-json-sort`
+## `qoq-prettier-with-json-sort` _(deprecated)_
 
-The same base preset plus automatic JSON key sorting. Used the same way — drop `"@ladamczyk/qoq-prettier-with-json-sort"` into `.prettierrc` or extend `@ladamczyk/qoq-prettier-with-json-sort/config`.
+Deprecated in v8.0.0. Use `@ladamczyk/qoq-prettier` instead; runs using this package print a deprecation warning.
 
 ## `qoq-knip`
 
-Opinionated Knip configuration for detecting unused files, exports, and dependencies. Exports `jsConfig`, `jsReactConfig`, `tsConfig`, and `tsReactConfig` in both CommonJS and ESM for use in your Knip config file.
+Opinionated Knip configuration for detecting unused files, exports, and dependencies. Exports `jsConfig`, `jsReactConfig`, `tsConfig`, and `tsReactConfig` in both CommonJS and ESM, plus the `./api` subpath used by `qoq-cli` v8 to run Knip in-process.
 
 ## `qoq-jscpd`
 
@@ -72,11 +89,11 @@ jscpd -c ./node_modules/@ladamczyk/qoq-jscpd/index.json
 
 ## `qoq-stylelint-css`
 
-Stylelint config template for CSS.
+Stylelint config template for CSS. Since v8.0.0, `stylelint-prettier` is no longer bundled.
 
 ## `qoq-stylelint-scss`
 
-Stylelint config template for SCSS.
+Stylelint config template for SCSS. Since v8.0.0, `stylelint-prettier` is no longer bundled.
 
 ## `structurelint`
 
@@ -92,7 +109,7 @@ A standalone [lint-disable justification checker](https://justify-disable.adamcz
 
 ## `qoq-utils`
 
-Shared internal helpers used across the QoQ packages.
+Shared internal helpers used across the QoQ packages. In v8.0.0, the previously deprecated `objectMergeRight` and `TObjectType` exports were removed.
 
 ## `check-engine`
 

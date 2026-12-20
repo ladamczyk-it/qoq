@@ -69,7 +69,7 @@
   "peerDependencies": {
     "@ladamczyk/check-engine": "^7.9.1",
     "@ladamczyk/check-target": "^1.0.1",
-    "@ladamczyk/justify-disable": "^1.0.1",
+    "@ladamczyk/justify-disable": "^1.1.0",
     "@ladamczyk/outdated": "^2.1.1",
     "@ladamczyk/qoq-eslint-v9-js": "^7",
     "@ladamczyk/qoq-eslint-v9-js-jest": "^7",

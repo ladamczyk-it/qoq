@@ -23,7 +23,7 @@ import styles from './index.module.css';
 const TITLE = 'qoq: an AI quality gate for Claude Code and JS/TS';
 
 const DESCRIPTION =
-  'qoq is an AI quality gate for Claude Code: one CLI runs Prettier, ESLint, Knip, JSCPD and Stylelint, and a skill turns it into a guarded delivery loop.';
+  'qoq is an AI quality gate for Claude Code: one CLI runs Oxfmt/Prettier, ESLint/Oxlint, Knip, JSCPD and Stylelint, and a skill turns it into a guarded delivery loop.';
 
 const KEYWORDS = [
   'AI quality gate',
@@ -37,14 +37,13 @@ const FEATURES = [
     eyebrow: 'CLI',
     title: 'One gate, every tool',
     to: '/docs/',
-    text: 'Prettier, ESLint, Knip, JSCPD and Stylelint behind one config, the same in CI and pre-push.',
+    text: 'Oxfmt/Prettier, ESLint/Oxlint, Knip, JSCPD and Stylelint behind one config, the same in CI and pre-push.',
     label: 'Terminal output of qoq --check on this repository',
-    // Real lines of `npm run qoq:check` run on this repo on 2026-11-29.
     lines: [
-      ['t', 'Running Eslint:'],
-      ['ok', '✔ Eslint done.'],
-      ['ok', '✔ Structure is valid (packages).'],
-      ['w', '30 warning(s).'],
+      ['ok', '✔ Format — 0 unformatted (1.0s)'],
+      ['ok', '✔ Lint — 0 errors, 0 warnings (9.1s)'],
+      ['ok', '✔ Structurelint — 0 violations (0.1s)'],
+      ['ok', '✔ Justify-disable — 0 unjustified (0.3s)'],
     ],
   },
   {
@@ -92,8 +91,8 @@ const FEATURES = [
 ];
 
 const TOOLS = [
-  ['Prettier', 'prettier'],
-  ['ESLint', 'eslint'],
+  ['Oxfmt / Prettier', 'format'],
+  ['ESLint / Oxlint', 'lint'],
   ['Knip', 'knip'],
   ['JSCPD', 'jscpd'],
   ['Stylelint', 'stylelint'],

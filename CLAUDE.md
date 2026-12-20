@@ -3,9 +3,9 @@
 ## Project Overview
 
 **QoQ (Quality over Quantity)** — a monorepo of npm packages published as
-`@ladamczyk/qoq-*`, orchestrating Prettier, ESLint, Knip, JSCPD, Stylelint,
+`@ladamczyk/qoq-*`, orchestrating Oxfmt/Prettier, ESLint/Oxlint, Knip, JSCPD, Stylelint,
 Structurelint, Skillslint, Justify-disable and the opt-in periodic tools behind one CLI.
-Node >=22.15.0. The `qoq` skill (`skills/qoq/`) is a guarded delivery loop
+Node `^22.22.2 || ^24.15.0 || >=26.0.0`. The `qoq` skill (`skills/qoq/`) is a guarded delivery loop
 (plan, execute, fix) that uses that CLI as its gate, so describe it that way
 and not as a lint helper. A second skill, `qoq-fullstack`
 (`skills/qoq-fullstack/`), is a separate plugin that depends on `qoq`. It's the
@@ -59,7 +59,7 @@ second stale trigger blurb in every session's context.
 - `packages/utils` — shared utilities
 - `packages/eslint-v9-*` — ESLint flat config templates (JS/TS × framework × test runner). Each package exports its own delta layer plus `configs.*` `defineConfig` arrays composed from its ancestry, so ESLint's own per-file cascade does the merging instead of a pre-merge step
 - `packages/prettier[-with-json-sort]` — Prettier config templates
-- `packages/oxfmt` — oxfmt config template
+- `packages/oxfmt` — Oxfmt config template
 - `packages/oxlint-{js,ts,react,jest,vitest,rtl}` — Oxlint layer templates analyzed against a pinned `oxlint` version (with ESLint-equivalent links, mapped/omitted tables, and `parity.json` checked by `npm run oxlint:parity`)
 - `packages/knip` — Knip config template
 - `packages/jscpd` — JSCPD config template

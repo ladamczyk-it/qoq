@@ -22,7 +22,7 @@ Ungated: typing it is the opt-in. The positional argument is a description, not 
 - **`--to <path>`** writes it to that file, created if absent.
 - **`--to <path>#<slug>`** puts it at the end of that heading's section, by GitHub's anchor slug. A slug the file doesn't have is a one-line stop that lists the ones it does — never a guess, never a new heading.
 
-A question from the artist comes back to you, and the answer goes back verbatim. A written file gets `npx qoq prettier --fix`; then the result is shown — where, which chart type, why, `unvalidated` if it is — and nothing is committed.
+A question from the artist comes back to you, and the answer goes back verbatim. A written file gets `npx qoq format --fix`; then the result is shown — where, which chart type, why, `unvalidated` if it is — and nothing is committed.
 
 A rerun with the same `--to path#slug` replaces that section's chart. Without a slug it matches only a chart with the same id — the description's kebab — so a different description appends a second one.
 

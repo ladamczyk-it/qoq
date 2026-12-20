@@ -128,6 +128,36 @@ describe('renamed keys', () => {
 
     expect(outcome()).toStrictEqual(stoppedWith(RENAMED_KEY, RENAMED_PATH));
   });
+
+  it('should stop on a removed npm key', async () => {
+    withConfig({ npm: { checkOutdatedEvery: 1 } });
+
+    await qoq('--check');
+
+    expect(outcome()).toStrictEqual(
+      stoppedWith("`npm` was removed: use `periodic: { tools: ['outdated'], every }`.")
+    );
+  });
+
+  it('should stop scan on a removed npm key', async () => {
+    withConfig({ npm: { checkOutdatedEvery: 1 } });
+
+    await qoq('scan');
+
+    expect(outcome()).toStrictEqual(
+      stoppedWith("`npm` was removed: use `periodic: { tools: ['outdated'], every }`.")
+    );
+    expect(scanRun).not.toHaveBeenCalled();
+  });
+
+  it('should not stop warmup on a removed npm key', async () => {
+    withConfig({ npm: { checkOutdatedEvery: 1 } });
+
+    await qoq('--warmup');
+
+    expect(process.exitCode).toBeUndefined();
+    expect(toolsRun()).not.toHaveLength(0);
+  });
 });
 
 describe('format engine', () => {

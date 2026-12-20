@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { dummyModulesConfig } from '__tests__/common.ts';
 
+import { WizardCancelledError } from '../../helpers/exceptions/WizardCancelledError.ts';
+
 import { LintConfigHandler } from './LintConfigHandler.ts';
 import { EModulesEslint, EModulesOxlint, OXLINT_VERSION } from './types.ts';
 
@@ -147,6 +149,14 @@ describe('LintConfigHandler', () => {
           },
         ],
       });
+    });
+
+    it('should abort cleanly when cancelled during follow-up prompts', async () => {
+      prompts.inject(['oxlint', new Error('cancelled')]);
+      const handler = new LintConfigHandler(structuredClone(dummyModulesConfig), {});
+
+      await expect(handler.getPrompts()).rejects.toThrow(WizardCancelledError);
+      expect(writeFileSync).not.toHaveBeenCalled();
     });
   });
 

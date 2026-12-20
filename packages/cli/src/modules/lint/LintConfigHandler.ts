@@ -204,73 +204,89 @@ export class LintConfigHandler extends AbstractConfigHandler {
     const isReactInstalled = isPackageInstalled('react');
     const isJestInstalled = isPackageInstalled('jest');
     const isVitestInstalled = isPackageInstalled('vitest');
+    let isCancelled = false;
 
-    const { eslintPackages }: { eslintPackages: EModulesEslint[] } = await prompts([
+    const { eslintPackages }: { eslintPackages?: EModulesEslint[] } = await prompts(
+      [
+        {
+          type: 'toggle',
+          name: 'eslint',
+          message: c.reset(`Do You use ${c.green('TypeScript')} in Your project?`),
+          initial: isTypeScriptInstalled,
+          active: c.green('yes'),
+          inactive: c.red('no'),
+        },
+        {
+          type: (prev: boolean) => (prev ? 'multiselect' : null),
+          name: 'eslintPackages',
+          message: 'What options should we use?',
+          choices: [
+            {
+              title: 'Basic TypeScript only',
+              value: EModulesEslint.ESLINT_V9_TS,
+              selected: isTypeScriptInstalled && !isReactInstalled,
+            },
+            {
+              title: 'TypeScript + React',
+              value: EModulesEslint.ESLINT_V9_TS_REACT,
+              selected: isTypeScriptInstalled && isReactInstalled,
+            },
+            {
+              title: 'TypeScript + Jest',
+              value: EModulesEslint.ESLINT_V9_TS_JEST,
+              selected: isTypeScriptInstalled && isJestInstalled,
+            },
+            {
+              title: 'TypeScript + Vitest',
+              value: EModulesEslint.ESLINT_V9_TS_VITEST,
+              selected: isTypeScriptInstalled && isVitestInstalled,
+            },
+          ],
+          min: 1,
+        },
+        {
+          type: (prev: boolean) => (!prev ? 'multiselect' : null),
+          name: 'eslintPackages',
+          message: 'What options should we use?',
+          choices: [
+            {
+              title: 'Basic JavaScript only',
+              value: EModulesEslint.ESLINT_V9_JS,
+              selected: !isTypeScriptInstalled && !isReactInstalled,
+            },
+            {
+              title: 'JavaScript + React',
+              value: EModulesEslint.ESLINT_V9_JS_REACT,
+              selected: !isTypeScriptInstalled && isReactInstalled,
+            },
+            {
+              title: 'JavaScript + Jest',
+              value: EModulesEslint.ESLINT_V9_JS_JEST,
+              selected: !isTypeScriptInstalled && isJestInstalled,
+            },
+            {
+              title: 'JavaScript + Vitest',
+              value: EModulesEslint.ESLINT_V9_JS_VITEST,
+              selected: !isTypeScriptInstalled && isVitestInstalled,
+            },
+          ],
+          min: 1,
+        },
+      ],
       {
-        type: 'toggle',
-        name: 'eslint',
-        message: c.reset(`Do You use ${c.green('TypeScript')} in Your project?`),
-        initial: isTypeScriptInstalled,
-        active: c.green('yes'),
-        inactive: c.red('no'),
-      },
-      {
-        type: (prev: boolean) => (prev ? 'multiselect' : null),
-        name: 'eslintPackages',
-        message: 'What options should we use?',
-        choices: [
-          {
-            title: 'Basic TypeScript only',
-            value: EModulesEslint.ESLINT_V9_TS,
-            selected: isTypeScriptInstalled && !isReactInstalled,
-          },
-          {
-            title: 'TypeScript + React',
-            value: EModulesEslint.ESLINT_V9_TS_REACT,
-            selected: isTypeScriptInstalled && isReactInstalled,
-          },
-          {
-            title: 'TypeScript + Jest',
-            value: EModulesEslint.ESLINT_V9_TS_JEST,
-            selected: isTypeScriptInstalled && isJestInstalled,
-          },
-          {
-            title: 'TypeScript + Vitest',
-            value: EModulesEslint.ESLINT_V9_TS_VITEST,
-            selected: isTypeScriptInstalled && isVitestInstalled,
-          },
-        ],
-        min: 1,
-      },
-      {
-        type: (prev: boolean) => (!prev ? 'multiselect' : null),
-        name: 'eslintPackages',
-        message: 'What options should we use?',
-        choices: [
-          {
-            title: 'Basic JavaScript only',
-            value: EModulesEslint.ESLINT_V9_JS,
-            selected: !isTypeScriptInstalled && !isReactInstalled,
-          },
-          {
-            title: 'JavaScript + React',
-            value: EModulesEslint.ESLINT_V9_JS_REACT,
-            selected: !isTypeScriptInstalled && isReactInstalled,
-          },
-          {
-            title: 'JavaScript + Jest',
-            value: EModulesEslint.ESLINT_V9_JS_JEST,
-            selected: !isTypeScriptInstalled && isJestInstalled,
-          },
-          {
-            title: 'JavaScript + Vitest',
-            value: EModulesEslint.ESLINT_V9_JS_VITEST,
-            selected: !isTypeScriptInstalled && isVitestInstalled,
-          },
-        ],
-        min: 1,
-      },
-    ]);
+        onCancel: () => {
+          isCancelled = true;
+        },
+      }
+    );
+
+    if (isCancelled) {
+      throw new WizardCancelledError('Setup cancelled, no config written.');
+    }
+
+    if (!eslintPackages?.length) {
+      throw new Error('No ESLint config selected, setup aborted.');
+    }
 
     const { srcPath } = this.modulesConfig;
     const lintSrcPath = omitStartingDotFromPath(srcPath);
@@ -329,46 +345,62 @@ export class LintConfigHandler extends AbstractConfigHandler {
     const isVitestInstalled = isPackageInstalled('vitest');
     const isRtlInstalled = isPackageInstalled('@testing-library/react');
 
-    const { oxlintPackages }: { oxlintPackages: EModulesOxlint[] } = await prompts([
+    let isCancelled = false;
+    const { oxlintPackages }: { oxlintPackages?: EModulesOxlint[] } = await prompts(
+      [
+        {
+          type: 'multiselect',
+          name: 'oxlintPackages',
+          message: 'What Oxlint layers should we enable?',
+          choices: [
+            {
+              title: 'JavaScript base (core + import + sonarjs)',
+              value: EModulesOxlint.OXLINT_JS,
+              selected: true,
+            },
+            {
+              title: 'TypeScript (native + type-aware via oxlint-tsgolint)',
+              value: EModulesOxlint.OXLINT_TS,
+              selected: isTypeScriptInstalled,
+            },
+            {
+              title: 'React (native + compat)',
+              value: EModulesOxlint.OXLINT_REACT,
+              selected: isReactInstalled,
+            },
+            {
+              title: 'Jest (native)',
+              value: EModulesOxlint.OXLINT_JEST,
+              selected: isJestInstalled,
+            },
+            {
+              title: 'Vitest (native)',
+              value: EModulesOxlint.OXLINT_VITEST,
+              selected: isVitestInstalled,
+            },
+            {
+              title: 'Testing Library / RTL (jsPlugins)',
+              value: EModulesOxlint.OXLINT_RTL,
+              selected: isRtlInstalled,
+            },
+          ],
+          min: 1,
+        },
+      ],
       {
-        type: 'multiselect',
-        name: 'oxlintPackages',
-        message: 'What Oxlint layers should we enable?',
-        choices: [
-          {
-            title: 'JavaScript base (core + import + sonarjs)',
-            value: EModulesOxlint.OXLINT_JS,
-            selected: true,
-          },
-          {
-            title: 'TypeScript (native + type-aware via oxlint-tsgolint)',
-            value: EModulesOxlint.OXLINT_TS,
-            selected: isTypeScriptInstalled,
-          },
-          {
-            title: 'React (native + compat)',
-            value: EModulesOxlint.OXLINT_REACT,
-            selected: isReactInstalled,
-          },
-          {
-            title: 'Jest (native)',
-            value: EModulesOxlint.OXLINT_JEST,
-            selected: isJestInstalled,
-          },
-          {
-            title: 'Vitest (native)',
-            value: EModulesOxlint.OXLINT_VITEST,
-            selected: isVitestInstalled,
-          },
-          {
-            title: 'Testing Library / RTL (jsPlugins)',
-            value: EModulesOxlint.OXLINT_RTL,
-            selected: isRtlInstalled,
-          },
-        ],
-        min: 1,
-      },
-    ]);
+        onCancel: () => {
+          isCancelled = true;
+        },
+      }
+    );
+
+    if (isCancelled) {
+      throw new WizardCancelledError('Setup cancelled, no config written.');
+    }
+
+    if (!oxlintPackages?.length) {
+      throw new Error('No Oxlint layers selected, setup aborted.');
+    }
 
     const { srcPath } = this.modulesConfig;
     const lintSrcPath = omitStartingDotFromPath(srcPath);
@@ -418,27 +450,39 @@ export class LintConfigHandler extends AbstractConfigHandler {
   ): Promise<{ template: TLintTemplate; files: string[]; ignores: string[] }> {
     process.stderr.write(c.green(`\nProvide configuration for ${template} checks:\n`));
 
-    const { files, ignores }: { files: string[]; ignores: string[] } = await prompts([
+    let isCancelled = false;
+    const { files, ignores }: { files?: string[]; ignores?: string[] } = await prompts(
+      [
+        {
+          type: 'list',
+          name: 'files',
+          message: 'Provide files paths (from project root dir), space " " separated',
+          separator: ' ',
+          initial: initial.files || false,
+        },
+        {
+          type: 'list',
+          name: 'ignores',
+          message: 'Provide ignore paths (from project root dir), space " " separated',
+          separator: ' ',
+          initial: initial.ignores || false,
+        },
+      ],
       {
-        type: 'list',
-        name: 'files',
-        message: 'Provide files paths (from project root dir), space " " separated',
-        separator: ' ',
-        initial: initial.files || false,
-      },
-      {
-        type: 'list',
-        name: 'ignores',
-        message: 'Provide files paths (from project root dir), space " " separated',
-        separator: ' ',
-        initial: initial.ignores || false,
-      },
-    ]);
+        onCancel: () => {
+          isCancelled = true;
+        },
+      }
+    );
+
+    if (isCancelled) {
+      throw new WizardCancelledError('Setup cancelled, no config written.');
+    }
 
     return {
       template,
-      files: files.filter((entry) => !!entry),
-      ignores: ignores.filter((entry) => !!entry),
+      files: (files ?? []).filter((entry) => !!entry),
+      ignores: (ignores ?? []).filter((entry) => !!entry),
     };
   }
 }

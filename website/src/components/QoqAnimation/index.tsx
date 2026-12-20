@@ -5,10 +5,9 @@ import { TerminalWindow } from '@internal/docusaurus-theme/TerminalWindow';
 import styles from './styles.module.css';
 
 /**
- * Captured from `npm run qoq:check` in this repo on 2026-11-24 with qoq 7.3.1,
- * ANSI codes stripped; the command exited 0. The run also printed non-blocking
- * findings (outdated rows, two JSCPD clones, justify-disable warnings) that
- * are left out here: only each tool's heading and result line are shown, verbatim.
+ * Captured from `npm run qoq:check -- --skip-outdated` in this repo on 2026-12-20
+ * with qoq v8.0.0-rc (Oxfmt, Oxlint, parallel worker pool), ANSI codes stripped;
+ * the command exited 0. Shows the settled summary rows and wall-clock footer.
  */
 // Its length (17) is hard-coded in styles.module.css: `.prompt`'s width and
 // `@keyframes type` (`width` and `steps()`). Change them with it.
@@ -18,22 +17,20 @@ const PROMPT = '$ npx qoq --check';
 const TYPING_SLOTS = 2;
 
 const LINES = [
-  { text: 'Running Knip:', className: styles.tool },
-  { text: 'Running Format:', className: styles.tool },
-  { text: 'Running JSCPD:', className: styles.tool },
-  { text: 'Found 2 clones.', className: styles.warn },
-  { text: 'Running Eslint:', className: styles.tool },
-  { text: '✔ Eslint done.', className: styles.ok },
-  { text: 'Running Structurelint:', className: styles.tool },
-  { text: '✔ Structure is valid (packages).', className: styles.ok },
-  { text: 'Running Skillslint:', className: styles.tool },
-  { text: 'All good!', className: styles.ok },
-  { text: 'Running Justify-disable:', className: styles.tool },
+  { text: '✔ Knip — 0 issues (1.7s)', className: styles.ok },
+  { text: '✔ Format — 0 unformatted (1.1s)', className: styles.ok },
+  { text: '✔ Lint — 0 errors, 0 warnings (6.4s)', className: styles.ok },
+  { text: '✔ JSCPD — 0.82% dup (0.1s)', className: styles.ok },
+  { text: '✔ Structurelint — 0 violations (<0.1s)', className: styles.ok },
+  { text: '✔ Skillslint — 0 problems (2.7s)', className: styles.ok },
+  { text: '✔ Justify-disable — 0 unjustified (0.3s)', className: styles.ok },
+  { text: '⊘ Check-engine — skipped: not due (<0.1s)', className: styles.muted },
+  { text: '-------------------------', className: styles.tool },
   {
-    text: '✔ No unjustified disable directives (221 files scanned).',
-    className: styles.ok,
+    text: 'Total execution time: 10.0s · sum of tools 12.4s · saved 2.5s',
+    className: styles.tool,
   },
-  { text: '30 warning(s).', className: styles.warn },
+  { text: 'Run "qoq logs <tool>" to inspect full output', className: styles.muted },
 ];
 
 const LABEL = 'Animation: qoq --check runs each tool and reports its result.';

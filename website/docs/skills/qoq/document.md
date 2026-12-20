@@ -26,7 +26,7 @@ Standalone, it needs no switch: typing it is the opt-in.
 
    **Unmanaged `./docs` (`status: migrate`)** comes back to you too, one doc at a time: what it covers, the proposal (`convert`, or `convert` / `keep` / `delete` for a doc that describes no code) and every question. A hand-written index's project description is proposed as `move-to-readme` or `drop`. Nothing is picked for you — a hand-written doc deleted or rewritten on a guess is the one loss this command can cause. Your decisions go back verbatim; the scribe regenerates, and from then on `./docs` is agent-owned.
 
-3. **`npx qoq prettier --fix`** reflows the JSDoc and Markdown. Nothing else in a comments-only change can trip a gate.
+3. **`npx qoq format --fix`** reflows the JSDoc and Markdown. Nothing else in a comments-only change can trip a gate.
 4. **You're walked through the report**: each marker, then a missing README (create one holding only a title and `## Documentation`?), then any deleted docs. A marker you explain is replaced with your explanation, worded as a comment. Unanswered markers stay.
 5. **It stops with the changes uncommitted**, for you to review. When the scribe found something worth a chart, the run ends on an offer to draw it.
 

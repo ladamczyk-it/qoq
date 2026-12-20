@@ -95,6 +95,7 @@ Either way, the agents are installed by the skill itself rather than by the inst
 | `/qoq execute [plans/<plan>/]`                 | omitted → asks, unless exactly one plan is approved    |
 | `/qoq execute --source jira`                   | import a milestone from there, run it — experimental   |
 | `/qoq execute <plan> --session-limit 60`       | stop before spending past 60% of the 5-hour limit      |
+| `/qoq execute <plan> --session-limit-agy 80`   | cap one engine only: `-agy`, or `-cc` for Claude       |
 | `/qoq execute <plan> --docs`                   | also document each milestone — experimental            |
 | `/qoq test <what to cover>`                    | —                                                      |
 | `/qoq compress`                                | every `CLAUDE.md` and `AGENTS.md` git tracks           |

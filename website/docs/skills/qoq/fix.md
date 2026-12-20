@@ -2,7 +2,7 @@
 sidebar_position: 1
 sidebar_label: fix
 title: /qoq fix check loop, --skip-knip, and exit codes
-description: How /qoq fix loops over Prettier, ESLint, Knip, JSCPD, and Stylelint findings via check.mjs to produce a PASS/FAIL gate verdict and exit codes.
+description: How /qoq fix loops over format (Oxfmt/Prettier), lint (ESLint/Oxlint), Knip, JSCPD, and Stylelint findings via check.mjs to produce a PASS/FAIL gate verdict and exit codes.
 keywords:
   - qoq fix
   - AI quality gate
@@ -14,7 +14,7 @@ keywords:
 
 # `fix` — the check/fix loop
 
-Tool findings only: Prettier, ESLint, Knip, JSCPD, Stylelint, and whatever else the project has enabled. Judgement calls are [`refactor`](./refactor.md)'s. This is the command every other one leans on, and the only one that invokes no other.
+Tool findings only: format (Oxfmt or Prettier), lint (ESLint or Oxlint), Knip, JSCPD, Stylelint, and whatever else the project has enabled. Judgement calls are [`refactor`](./refactor.md)'s. This is the command every other one leans on, and the only one that invokes no other.
 
 ```text
 /qoq fix                                  # qoq.config's srcPath
@@ -31,7 +31,7 @@ flowchart TD
     subgraph CHECKER["scripts/check.mjs flow"]
         direction TB
         S{"reports newer than scope<br/>and same mode + script?"}
-        S -->|"no — stale or missing"| RUN["clear old reports, run `npm run qoq:check -- --json`<br/><i>(or `qoq staged --json --skip-knip --skip-npm`<br/>for the ticket form)</i>"]
+        S -->|"no — stale or missing"| RUN["clear old reports, run `npm run qoq:check -- --json`<br/><i>(or `qoq staged --json --skip-knip`<br/>for the ticket form)</i>"]
         S -->|"yes — current"| DIG
         RUN --> DIG["run `summarize.mjs &lt;report dir&gt;`<br/><i>drill capped groups via `--only` / `--file`</i>"]
         DIG --> SUM["print the <b>digest</b><br/>exit 0 clean · exit 3 findings ·<br/>anything else NO VERDICT"]
@@ -42,7 +42,7 @@ flowchart TD
     SUM -->|"exit 1 / 2"| NOV(["<b>NO VERDICT</b><br/>stop and report — never PASS"])
     SUM -->|"exit 3"| FIX["fix the findings"]
 
-    FIX --> VERT["verify <b>against the owning tool only</b><br/>eslint finding → re-run eslint,<br/>not the whole suite"]
+    FIX --> VERT["verify <b>against the owning tool only</b><br/>lint finding → re-run lint,<br/>not the whole suite"]
     VERT --> VT["then the <b>scoped</b> check —<br/>`test:one` on the touched files<br/><i>(the ones that have tests)</i> + `build`"]
     VT -->|fails| VREV["revert that fix,<br/>carry it as unfixable"]
     VT -->|passes| PROG
@@ -72,9 +72,9 @@ So [`execute`](./execute.md) passes `--skip-knip` on its per-ticket gate, and `f
 node <skill>/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report --skip-knip <file>...
 ```
 
-The `ticket` form runs `qoq staged` over those files with your `qoq:check` script's own flags forwarded, and skips npm-outdated as well (its findings are never about a ticket's files, and the milestone gate runs it). Before running, `check.mjs` empties the report directory so a leftover report from an earlier full run never puts a skipped tool's stale findings back into the digest, and reports are **never reused across the `ticket`/`full` boundary** in either direction.
+The `ticket` form runs `qoq staged` over those files with your `qoq:check` script's own flags forwarded; `staged` never runs periodic tools, so Knip is the only skip. Before running, `check.mjs` empties the report directory so a leftover report from an earlier full run never puts a skipped tool's stale findings back into the digest, and reports are **never reused across the `ticket`/`full` boundary** in either direction.
 
-Both skips are **carried into the verdict line** — `PASS — 0 findings across 4 tools (knip, npm skipped)` — because a caller reading a bare `PASS` will believe dead code was checked for. And only a caller who knows the code is mid-flight may ask for it: a bare `/qoq fix` never skips a tool on its own, since with no next ticket coming the finding is just true.
+The skip is **carried into the verdict line** — `PASS — 0 findings across 4 tools (knip skipped)` — because a caller reading a bare `PASS` will believe dead code was checked for. And only a caller who knows the code is mid-flight may ask for it: a bare `/qoq fix` never skips a tool on its own, since with no next ticket coming the finding is just true.
 
 ## How does the check run and why are manual checks refused?
 
@@ -95,18 +95,18 @@ All command forms come from `references/cli.yaml`, where the report directory an
 - **Anything else (`1` or `2`)** — **`NO VERDICT`**, never `PASS`. Exit `2` means the project has no `qoq:check` script, the build failed, the CLI crashed, or (for the `ticket` form) `@ladamczyk/qoq-cli` is older than `6.4.1` and lacks `staged --json`. Exit `1` means Node could not start the script (wrong path or directory). On a crash, `fix` stops and reports:
 
 ```text
-NO VERDICT — qoq CLI crashed (exit 2); eslint, knip have no report
+NO VERDICT — qoq CLI crashed (exit 2); lint, knip have no report
 ```
 
 - **The digest and the drill-down, never raw `*-report.json` files.** Each CLI report is one minified line of JSON, so reading a "slice" of it reads the whole file. When a digest group is capped at `(+N more)` or a finding needs its exact line numbers, `fix` runs `cli.yaml`'s `drill` form (`summarize.mjs` with `--only <tool>[:<rule>]` and/or `--file <path>`), which prints every matching finding on its own `tool rule location message` line without re-running the CLI. Clone code is in no report; it is read from the source files at the drill form's line ranges:
 
 ```bash
-node <skill>/scripts/summarize.mjs node_modules/@ladamczyk/qoq-cli/bin/report --only eslint:no-unused-vars
+node <skill>/scripts/summarize.mjs node_modules/@ladamczyk/qoq-cli/bin/report --only lint:no-unused-vars
 ```
 
 ```text
-eslint no-unused-vars src/a.ts:1 error v0 unused
-eslint no-unused-vars src/a.ts:2 error v1 unused
+lint no-unused-vars src/a.ts:1 error v0 unused
+lint no-unused-vars src/a.ts:2 error v1 unused
 ...
 8 finding(s)
 ```
@@ -125,9 +125,9 @@ A fix that fails the scoped check is reverted and carried as **unfixable**, and 
 Fixes cascade: Prettier reformats a file and ESLint now has an opinion about it; a Knip-driven deletion makes another export unused. One pass is not enough, and pretending it is means handing back a "fixed" tree that fails the next check.
 
 ```text
-loop 1  eslint 12 → 3, prettier 4 → 0     (13 fixed, 3 left)
-loop 2  eslint 3 → 1, knip 0 → 2          (3 fixed, 3 left)
-loop 3  eslint 1 → 0, knip 2 → 2          (1 fixed, 2 left)
+loop 1  lint 12 → 3, format 4 → 0         (13 fixed, 3 left)
+loop 2  lint 3 → 1, knip 0 → 2            (3 fixed, 3 left)
+loop 3  lint 1 → 0, knip 2 → 2            (1 fixed, 2 left)
 
 3 loops, 2 findings left. Keep going?
 ```

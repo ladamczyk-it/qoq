@@ -3,7 +3,7 @@
 General settings:
 
 - `srcPath` (default to `./src`) that is used as a fallback to tools execution.
-- `hints` (default `true`) – set to `false` to hide the `qoq` skill hint that interactive runs, `qoq scan` and `--init` print at the end. After findings it names the matching command: ESLint or Stylelint findings `--fix` can't resolve, or Knip/Structurelint/Justify-disable findings → `/qoq fix`; JSCPD → `/qoq refactor`; outdated or deprecated dependencies, or scan vulnerabilities → `/qoq bump`. The hint is never printed in CI, under `staged`, `--silent` or `--warmup`, when output is piped, inside Claude Code, or once the skill is installed.
+- `hints` (default `true`) – set to `false` to hide the `qoq` skill hint that interactive runs, `qoq scan` and `--init` print at the end. After findings it names the matching command: Lint (ESLint/Oxlint) or Stylelint findings `--fix` can't resolve, or Knip/Structurelint/Justify-disable findings → `/qoq fix`; JSCPD → `/qoq refactor`; outdated or deprecated dependencies, or scan vulnerabilities → `/qoq bump`. The hint is never printed in CI, under `staged`, `--silent` or `--warmup`, when output is piped, inside Claude Code, or once the skill is installed.
 - `future` – opt-ins for experimental features, all off by default. The CLI acts on none of them; the `qoq` skill reads them through `qoq config --json`, which prints the config as every run resolves it, so a commented-out key is off.
   - `unstable_skill_docs` – set to `true` to have `/qoq execute` document every delivered milestone (JSDoc, `./docs`, README `Contents`), as if it were run with `--docs`.
   - `unstable_skill_bump_with_scan` – set to `true` to have `/qoq bump` also plan fixes for known vulnerabilities from `qoq scan`, as if it were run with `--scan`.
@@ -17,16 +17,16 @@ General settings:
 ```js
 {
     configPaths: {
-        eslint: '/eslint.config.js',
-        format: '/.prettierrc',
+        lint: '/eslint.config.js', // or '/oxlint.config.ts' for oxlint
+        format: '/oxfmt.config.ts', // or '/.prettierrc' for prettier
         stylelint: '/stylelint.config.js',
     }
 }
 ```
 
-where every entry has defaults as above, any override needs to start with leading slash `/` that is translated to `${process.cwd()}/`.
+where every entry has defaults matching its active engine above, and any override needs to start with a leading slash `/` that is translated to `${process.cwd()}/`.
 
-Let's say You execute `qoq --check` in project root path and `Eslint` config is in `configs` dir with name `eslint.config.local.js` oveeride should be then `/configs/eslint.config.local.js`.
+Let's say You execute `qoq --check` in project root path and your lint config is in `configs` dir with name `eslint.config.local.js` — override should be then `/configs/eslint.config.local.js`.
 
 # Periodic tools
 
@@ -55,9 +55,9 @@ Periodic tools are advisory: a failed check, such as an offline registry, shows 
 - `--skip-outdated`, `--skip-check-engine` and `--skip-check-target` skip that tool for one run. The default command and `staged` all accept them.
 - `check-engine` and `check-target` are optional peers: install each one you enable with `npm i -D @ladamczyk/check-engine` or `npm i -D @ladamczyk/check-target`. An enabled tool whose package isn't installed shows `crashed` with the install command in its reason (`npm i -D @ladamczyk/check-engine`), whether or not it is due, and the run exits 2 once every other tool has finished.
 - `check-target` needs a browserslist config in the project to say anything.
-- `qoq outdated` runs the tool now, ignoring `every` and leaving the lock untouched. Naming tools on the command line is a strict filter: `qoq eslint` never runs an enabled `outdated`.
+- `qoq outdated` runs the tool now, ignoring `every` and leaving the lock untouched. Naming tools on the command line is a strict filter: `qoq lint` never runs an enabled `outdated`.
 - Each tool's lock is `node_modules/@ladamczyk/qoq-cli/bin/.<tool>-lock` (e.g. `.outdated-lock`), and its mtime decides when the tool is due. A reinstall wipes it, so the next full run runs the tool again.
-- The retired npm skip flag is refused with exit 2 and points to `--skip-outdated`. The old `npm` config block is flagged by the Selfcheck: use `periodic.tools` instead.
+- The retired npm skip flag and the old `npm` config block are both refused with exit 2 (pointing to `--skip-outdated` and `periodic.tools` respectively).
 
 <a id="prettier"></a>
 
@@ -83,21 +83,21 @@ where:
 
 Both engines respect `.prettierignore`. oxfmt also reads `ignorePatterns` from `oxfmt.config.ts`.
 
-oxfmt config file:
+Oxfmt config file:
 
 - In a project with `"type": "commonjs"` in `package.json`, `oxfmt.config.ts` must use `require` and `module.exports`.
 - In a project with `"type": "module"`, it must use `import`.
 - `sources` and staged files must be inside the working directory.
 
-oxfmt runs through its JS API (`format()`), which differs from oxfmt's CLI in a few ways:
+Oxfmt runs through its JS API (`format()`), which differs from Oxfmt's CLI in a few ways:
 
 - `.editorconfig` is not read (excluded for now).
 - `.jsonc` configs (comments or trailing commas) are not supported (excluded for now); use `.ts`/`.js`/`.mjs`/`.cjs` or strict `.json`.
-- `associations` is not supported by `format()` in oxfmt `0.83.0` and fails the run if non-empty.
+- `associations` is not supported by `format()` in Oxfmt `0.83.0` and fails the run if non-empty.
 
 Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.83.0` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
 
-oxfmt has no JSON sorting, so `@ladamczyk/qoq-prettier-with-json-sort` is only an option for Prettier. oxfmt is 0.x, so its options and output can change between minor versions.
+Oxfmt has no JSON sorting, so `@ladamczyk/qoq-prettier-with-json-sort` is only an option for Prettier. Oxfmt is 0.x, so its options and output can change between minor versions.
 
 ## Upgrading from the `prettier` key
 
@@ -159,29 +159,52 @@ where:
 - `ignoreBinaries` described in [source docs](https://knip.dev/reference/configuration#ignorebinaries)
 - `workspaces` – extra Knip [workspaces](https://knip.dev/features/monorepos-and-workspaces), passed to Knip's config verbatim. Use it for a nested package with its own `package.json` that isn't an npm workspace, such as a docs site in `website/`: Knip then checks that directory's dependencies against its own `package.json`, and stops counting its files as the root's. Each value is a Knip workspace config (`entry`, `project`, `ignoreDependencies`, …); `{}` leaves it to Knip's plugins. When it's set and the repo has no npm `workspaces`, `entry` and `project` move under the root workspace `"."`; with npm `workspaces`, these entries are merged over them
 
-# Eslint
+<a id="eslint"></a>
 
-Requires standard [configuration objects](https://eslint.org/docs/latest/use/configure/configuration-files#configuration-objects) but You can extend QoQ templates via `template` prop in each config where value is valid [@ladamczyk/qoq-eslint-v9-\*](https://www.npmjs.com/search?q=%40ladamczyk%2Fqoq-eslint-v9-) package eg:
+# Lint
+
+The `lint` tool checks, or with `--fix` auto-fixes, code with **ESLint** (default) or **Oxlint**. Configure the engine and configs via:
 
 ```js
 {
-    eslint: [
-        {
-            template: 'qoq-eslint-v9-ts',
-            files: ['packages/**/src/**/*.ts'],
-            ignores: ['**/*.spec.ts'],
-            ...
-        },
-        {
-            template: 'qoq-eslint-v9-ts-vitest',
-            files: ['packages/**/src/**/*.spec.ts'],
-            ignores: [],
-            ...
-        }
-        ...
-    ]
+    lint: {
+        engine: 'eslint', // default; or 'oxlint'
+        configs: [
+            {
+                template: 'qoq-eslint-v9-ts', // or 'qoq-oxlint-ts' for oxlint
+                files: ['packages/**/src/**/*.ts'],
+                ignores: ['**/*.spec.ts'],
+            },
+            {
+                template: 'qoq-eslint-v9-ts-vitest', // or 'qoq-oxlint-vitest' for oxlint
+                files: ['packages/**/src/**/*.spec.ts'],
+                ignores: [],
+            },
+        ],
+    }
 }
 ```
+
+where:
+
+- `engine` is optional. Allowed values are `'eslint'` (default) and `'oxlint'`.
+- `configs` holds config entries. For ESLint, each entry is a standard [ESLint flat config object](https://eslint.org/docs/latest/use/configure/configuration-files#configuration-objects) with an optional `template` naming a `@ladamczyk/qoq-eslint-v9-*` package (unscoped). For Oxlint, each entry maps to an override in the generated `oxlint.config.{mjs,cjs}` with an optional `template` naming one of the layer packages: `qoq-oxlint-js`, `qoq-oxlint-ts`, `qoq-oxlint-react`, `qoq-oxlint-jest`, `qoq-oxlint-vitest`, or `qoq-oxlint-rtl` (pinned to `oxlint@1.98.0`).
+
+`--skip-lint` skips it for one run. `--json` writes `lint-report.json`. The IDE config path is set through `configPaths.lint`, which defaults to `/eslint.config.js` for ESLint and `/oxlint.config.ts` for Oxlint.
+
+> **Oxlint caveats:** `OxlintExecutor` spawns the `oxlint` binary without a cache and ignores `--fix` when `--json` is passed. Oxlint covers 427/466 (91.6%) of QoQ's ESLint rules (`oxlint-jest`/`vitest`/`rtl` 100%, `oxlint-js` 97.5%, `oxlint-ts` 96.8%, `oxlint-react` 61.3%); see each `@ladamczyk/qoq-oxlint-*` README for omitted rules.
+
+## Upgrading from the `eslint` key
+
+A run stops with exit 2 and one of these messages:
+
+- "`eslint` was renamed: use `lint: { engine: 'eslint', configs }`."
+- "`configPaths.eslint` was renamed to `configPaths.lint`."
+- "Invalid `lint.engine`: "x". Allowed values: eslint, oxlint."
+- "`--skip-eslint` was removed: use `--skip-lint`."
+- "`eslint` was renamed to `lint`." (for `qoq eslint`)
+
+The report was named `eslint-report.json` before CLI 8. Update the `qoq` skill alongside CLI 8 so both agree on `lint-report.json` and `format-report.json`.
 
 # Stylelint
 
@@ -254,7 +277,8 @@ where:
 where:
 
 - `severity` is `'warn' | 'error' | 'off'`, default `'off'` (no scan). It applies to the package's `missingReason`, `expired` and `invalidCondition` rules; `missingDate` stays off.
-- The scan covers files matched by an `eslint` entry's `files`/`ignores` (ESLint's default `**/*.{js,mjs,cjs}` when an entry has none), or by the stylelint glob, limited to the extensions the package assigns to each tool. `staged` filters the staged paths the same way.
+- The scan covers files matched by a `lint` entry's `files`/`ignores` (ESLint's default `**/*.{js,mjs,cjs}` when an entry has none), or by the stylelint glob, limited to the extensions the package assigns to each tool. `staged` filters the staged paths the same way.
+- When `lint.engine` is `'oxlint'`, `@ladamczyk/justify-disable` (v1.1.0+) checks both `oxlint-disable` and `eslint-disable` comments (because QoQ's generated Oxlint config enables `respectEslintDisableDirectives: true`).
 - Outside a git repository it shows `skipped: needs a git repository`.
 - `--skip-justify-disable` skips it for one run. `--json` writes `justify-disable-report.json`. A failed run suggests `/qoq fix`.
 

@@ -136,7 +136,7 @@ The ticket's **`Log`** is written at each transition — dispatch, each gate ver
 
 ## Spending limits, when you ask for them
 
-`--session-limit <pct>` and `--weekly-limit <pct>` cap how much of the account's 5-hour and 7-day limits a run may consume. Either flag arms the gate; the one not given defaults to `100`, so `--session-limit 60` means "stop at 60% of the session, and only an exhausted week stops the run".
+`--session-limit <pct>` and `--weekly-limit <pct>` cap how much of the 5-hour and 7-day limits a run may consume on Claude and `agy` alike. Add `-cc` or `-agy` (`--session-limit-agy 80`) to cap one engine only. An engine no flag names has no gate; one with a single window gets `100` for the other.
 
 **Neither flag given, no gate** — no check, no number printed, nothing fetched. A plan run left alone finishes; someone who wants a ceiling says so, and only they pay for the per-ticket call.
 

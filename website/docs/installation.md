@@ -21,12 +21,12 @@ npx -y @ladamczyk/qoq-cli --init
 
 The wizard creates three files in your project root, plus a fourth if you opt into Stylelint:
 
-| File                  | Purpose                                                                   |
-| --------------------- | ------------------------------------------------------------------------- |
-| `.prettierrc`         | Enables IDE formatting from a pre-configured template.                    |
-| `eslint.config.js`    | Connects the CLI-generated ESLint config to your IDE.                     |
-| `stylelint.config.js` | Connects the CLI-generated Stylelint config to your IDE (Stylelint only). |
-| `qoq.config.js`       | Configuration consumed by the CLI itself.                                 |
+| File                                       | Purpose                                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------------- |
+| `oxfmt.config.ts` (or `.prettierrc`)       | Enables IDE formatting from a pre-configured template (`oxfmt` by default). |
+| `eslint.config.js` (or `oxlint.config.ts`) | Connects the CLI-generated linter config to your IDE (`eslint` by default). |
+| `stylelint.config.js`                      | Connects the CLI-generated Stylelint config to your IDE (Stylelint only).   |
+| `qoq.config.js`                            | Configuration consumed by the CLI itself.                                   |
 
 If no config file is found, the CLI will offer to create one whenever you run `--check` or `--fix`.
 
@@ -48,8 +48,8 @@ This is intentionally **not** bundled into the package: `postinstall` scripts ar
 
 If you prefer to wire things up yourself, create the three files by hand:
 
-1. **`.prettierrc`** — your own config, or a QoQ template, e.g. `"@ladamczyk/qoq-prettier"`.
-2. **`eslint.config.js`** — re-export the CLI's generated config:
+1. **`oxfmt.config.ts`** (default `oxfmt`) re-exporting `@ladamczyk/qoq-oxfmt`, or **`.prettierrc`** — your own config or `"@ladamczyk/qoq-prettier"` when using `format: { engine: 'prettier' }`.
+2. **`eslint.config.js`** (default `eslint`) — re-export the CLI's generated config (or `oxlint.config.ts` re-exporting `@ladamczyk/qoq-cli/bin/oxlint.config.{mjs,cjs}` when using `lint: { engine: 'oxlint' }`):
 
    ```js
    // CommonJS
@@ -81,12 +81,14 @@ If you prefer to wire things up yourself, create the three files by hand:
 
 Run `qoq -h` (or `qoq --help`) at any time for the full list of CLI options. A few worth knowing about:
 
-- `qoq [...tools]` — restrict a run to specific tools (e.g. `qoq eslint prettier`), on top of the usual `--check`/`--fix`.
-- `--json --output <path>` — write each tool's results as JSON reports instead of (or alongside) console output.
-- `--concurrency auto` — run tools in parallel where possible (default `off`).
-- `--skip-<tool>` (e.g. `--skip-knip`, `--skip-structurelint`) — drop a single tool from an otherwise full run, for both the default command and `qoq staged`.
+- `qoq [...tools]` — restrict a run to specific tools (e.g. `qoq lint format`, or `qoq outdated`), on top of the usual `--check`/`--fix`.
+- `qoq logs [tool]` — print a tool's full output from the last run, or list the saved logs.
+- `qoq config --json` — print `qoq.config.*` as resolved JSON without prompting.
+- `--json --output <path>` — write each tool's results as JSON reports (`format-report.json`, `lint-report.json`, …) instead of (or alongside) console output.
+- `--concurrency <auto|off|n>` — run tools in parallel along their dependency graph (default `auto`).
+- `--skip-<tool>` (e.g. `--skip-knip`, `--skip-format`, `--skip-lint`, `--skip-outdated`, `--skip-structurelint`) — drop a single tool from an otherwise full run, for both the default command and `qoq staged`. Removed flags `--skip-npm`, `--skip-prettier`, and `--skip-eslint` exit `2`.
 - `qoq scan` — separate on-demand vulnerability scan of `package-lock.json`, never part of `--check`, `--fix` or `staged`. See [Scan](./configuration.md#scan).
-- `--disable-cache` — bypass the per-tool caches (ESLint, Stylelint, Prettier) and force a full re-run.
+- `--disable-cache` — bypass the per-tool caches (ESLint, Stylelint) and force a full re-run.
 - `--production` — run tools in production mode (Knip excludes dev-only rules).
 - `--config-hints` — print config suggestions (currently Knip's) alongside check results.
-- `--silent` — suppress all QoQ console output; `CI=true` in the environment is treated the same way, so CI logs stay short unless you pass an explicit flag to override it.
+- `--silent` — suppress all QoQ console output. `CI=true` skips the wizard and tells tools they run in CI, keeping output enabled unless `--silent` is passed.

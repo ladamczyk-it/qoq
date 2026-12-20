@@ -506,6 +506,21 @@ describe('cli periodic flags', () => {
     }
   );
 
+  it.each([[['--skip-eslint']], [['staged', '--skip-eslint', 'a.ts']]])(
+    'should refuse the removed flag in %j and run nothing',
+    async (argv) => {
+      const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+      await run(...argv);
+
+      expect(stderrWrite).toHaveBeenCalledWith('`--skip-eslint` was removed: use `--skip-lint`.\n');
+      expect(process.exitCode).toBe(2);
+      expect(execute).not.toHaveBeenCalled();
+
+      stderrWrite.mockRestore();
+    }
+  );
+
   it('should refuse the prettier tool name with a rename hint', async () => {
     const stderrWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
     const actual = await vi.importActual<typeof import('./modules/index.ts')>('./modules/index.ts');

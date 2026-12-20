@@ -36,7 +36,7 @@ const MARKER = /<!--\s*qoq-artist id:\s*([\w-]+)/;
 
 /**
  * Mermaid blocks in Markdown. `line` is the fence's own, 1-based; `id` comes from
- * a marker on the nearest non-blank line above — prettier puts a blank line
+ * a marker on the nearest non-blank line above — the formatter puts a blank line
  * between an HTML comment and a fence, so "directly above" never survives it.
  */
 export const blocks = (markdown) => {

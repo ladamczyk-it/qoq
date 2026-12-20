@@ -53,7 +53,7 @@ the options and where you found them.
 ## Your charts, and everyone else's
 
 Each chart you write carries a marker as the last non-blank line above its fence —
-prettier puts a blank line between them, so nothing else may go there:
+the formatter puts a blank line between them, so nothing else may go there:
 
 ````markdown
 <!-- qoq-artist id: token-refresh-lifecycle -->

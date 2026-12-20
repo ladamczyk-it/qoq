@@ -368,8 +368,8 @@ test.describe('home layout at 390px', () => {
 const INTRO_TITLE = 'Agents write the code. qoq decides if it ships.';
 const FEATURE = '[data-features] [data-feature]';
 const TOOL_IDS = [
-  'prettier',
-  'eslint',
+  'format',
+  'lint',
   'knip',
   'jscpd',
   'stylelint',
@@ -546,15 +546,13 @@ test.describe('home bands at 1280px', () => {
   test('tool pill border-radius is 99px', async ({ page }) => {
     await page.goto('/');
 
-    expect(await style(page, 'a[href="/docs/configuration#prettier"]', 'border-radius')).toBe(
-      '99px'
-    );
+    expect(await style(page, 'a[href="/docs/configuration#format"]', 'border-radius')).toBe('99px');
   });
 
   test('tool pill padding is 5px 14px', async ({ page }) => {
     await page.goto('/');
 
-    expect(await style(page, 'a[href="/docs/configuration#prettier"]', 'padding')).toBe('5px 14px');
+    expect(await style(page, 'a[href="/docs/configuration#format"]', 'padding')).toBe('5px 14px');
   });
 });
 

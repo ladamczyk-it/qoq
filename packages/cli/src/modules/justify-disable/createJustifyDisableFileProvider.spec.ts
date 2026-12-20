@@ -7,10 +7,10 @@ import { createJustifyDisableFileProvider } from './createJustifyDisableFileProv
 import type { TFileProvider } from '@ladamczyk/justify-disable';
 
 const extensions = {
-  ts: ['eslint'],
-  js: ['eslint'],
-  mjs: ['eslint'],
-  vue: ['eslint', 'stylelint'],
+  ts: ['eslint', 'oxlint'],
+  js: ['eslint', 'oxlint'],
+  mjs: ['eslint', 'oxlint'],
+  vue: ['eslint', 'oxlint', 'stylelint'],
   scss: ['stylelint'],
   md: [],
 };
@@ -137,5 +137,35 @@ describe('createJustifyDisableFileProvider', () => {
     const { listRepositoryFiles } = await run({}, []);
 
     expect(listRepositoryFiles).toHaveBeenCalledExactlyOnceWith({ paths: [] });
+  });
+
+  it('checks both eslint and oxlint directives when lint.engine is oxlint', async () => {
+    const { result } = await run(
+      { lint: { engine: 'oxlint', configs: [{ files: ['src/**/*.ts'] }] } },
+      ['src/a.ts', 'lib/b.ts']
+    );
+
+    expect(result).toStrictEqual([{ path: 'src/a.ts', tools: ['eslint', 'oxlint'] }]);
+  });
+
+  it('uses oxlint default files when an oxlint entry has none', async () => {
+    const { result } = await run({ lint: { engine: 'oxlint', configs: [{}] } }, [
+      'x/y.ts',
+      'x/y.md',
+    ]);
+
+    expect(result).toStrictEqual([{ path: 'x/y.ts', tools: ['eslint', 'oxlint'] }]);
+  });
+
+  it('combines eslint, oxlint, and stylelint on matching files under oxlint', async () => {
+    const { result } = await run(
+      {
+        lint: { engine: 'oxlint', configs: [{ files: ['**/*.vue'] }] },
+        stylelint: { pattern: '**/*.vue' },
+      },
+      ['src/a.vue']
+    );
+
+    expect(result).toStrictEqual([{ path: 'src/a.vue', tools: ['eslint', 'oxlint', 'stylelint'] }]);
   });
 });
