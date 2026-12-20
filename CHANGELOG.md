@@ -1,3 +1,143 @@
+# [8.0.0](https://github.com/ladamczyk-it/qoq/compare/v7.8.1...v8.0.0) (2026-12-20)
+
+
+* feat(cli)!: add --skip-outdated and refuse --skip-npm ([228e2b1](https://github.com/ladamczyk-it/qoq/commit/228e2b137d18bc0aeac4a7aac3252aa3f73b0121))
+* feat(cli)!: rename eslint step to lint and add oxlint engine ([6a8ac1c](https://github.com/ladamczyk-it/qoq/commit/6a8ac1c65826211fb9f913df9f0bb56e70d2d430))
+* feat(cli)!: rename the prettier config key to format ([c8da6e6](https://github.com/ladamczyk-it/qoq/commit/c8da6e6dde4f6927c1c65bdbd004bea6f0e5cb7e))
+* feat(cli)!: rename the prettier tool to format ([f8cdc50](https://github.com/ladamczyk-it/qoq/commit/f8cdc50dd8d79aa59d53f2133cd231c7a61367c1))
+* feat(cli)!: run knip through its JS API instead of spawning the binary ([8d75137](https://github.com/ladamczyk-it/qoq/commit/8d751379268f1803ab95f3f526fbfbc79fad2fce))
+* feat(cli)!: run periodic tools last and remove the npm tool ([1d383b7](https://github.com/ladamczyk-it/qoq/commit/1d383b7befcbc60553050336106f986690f6a2b6))
+* feat(stylelint)!: drop stylelint-prettier from the shared configs ([26f7d84](https://github.com/ladamczyk-it/qoq/commit/26f7d844f1e9c994d4e6d623538d448beb237bf0))
+* feat(utils)!: remove deprecated objectMergeRight export ([cad99d5](https://github.com/ladamczyk-it/qoq/commit/cad99d546955047f857def1a08536527cf1196bb))
+
+
+### Bug Fixes
+
+* bump packages ([16d0608](https://github.com/ladamczyk-it/qoq/commit/16d06084852d55382e166d2a7996cae0021c0277))
+* bump packages ([c72373b](https://github.com/ladamczyk-it/qoq/commit/c72373bc1f3bce4f0b245003fded3fa2f055155b))
+* bump packages ([56e860f](https://github.com/ladamczyk-it/qoq/commit/56e860f924b5cc578004aa1ae3a33fa3d9668a52))
+* **cli:** fail the oxfmt step on an abnormal exit ([1b2446e](https://github.com/ladamczyk-it/qoq/commit/1b2446e724122d462ba35eec32ceeccc92c7d09c))
+* **cli:** fail the run when Selfcheck crashes ([00eecf0](https://github.com/ladamczyk-it/qoq/commit/00eecf05a50989762212ca97491b1b547dfce005))
+* **cli:** keep the accordion inside the terminal's height ([b6ede00](https://github.com/ladamczyk-it/qoq/commit/b6ede0030d36757a47e2587657852b439b419283))
+* **cli:** pin oxfmt in the wizard and abort it cleanly on cancel ([e3cf902](https://github.com/ladamczyk-it/qoq/commit/e3cf9025d26031df94baf25f9eb2e867db3d0be2))
+* **cli:** print plain rows when stdin is not a terminal ([b84fa0b](https://github.com/ladamczyk-it/qoq/commit/b84fa0b512933b6e5c35f2fe1d92fa1b50b6f723))
+* **cli:** print the summary when the run logs can't be written ([867c897](https://github.com/ladamczyk-it/qoq/commit/867c8976dec038b8e6c99e5ed929608620373d8b))
+* **cli:** print why a tool crashed instead of "Unknown error!" ([8138370](https://github.com/ladamczyk-it/qoq/commit/813837055acbb71df6c785b25fa94316c462bec8)), closes [AbstractExecutor#run](https://github.com/AbstractExecutor/issues/run)
+* **cli:** refuse removed v7 flags/keys, harden lint wizard, and align justify-disable ([4e59812](https://github.com/ladamczyk-it/qoq/commit/4e5981264f6eac27fae0bf79c7c67b6f2d86ee4a))
+* **cli:** reject a non-array periodic.tools with a clear error ([cf5445f](https://github.com/ladamczyk-it/qoq/commit/cf5445f162d8670b28f1dfb1e1a124e5e415144a))
+* **cli:** report an unreadable file as a Prettier finding ([1e790c3](https://github.com/ladamczyk-it/qoq/commit/1e790c371bc4d3892450809519d299b9afff440a))
+* **cli:** round the JSCPD metric and drop two unused exports ([c492c2e](https://github.com/ladamczyk-it/qoq/commit/c492c2ee362a37d42cb03ac2a2765e97ef9baa10))
+* **cli:** say when a tool printed nothing ([8bc6386](https://github.com/ladamczyk-it/qoq/commit/8bc6386fc04df290d0eaa4c672897cf1d757d122))
+* **cli:** show a failing tool's output once at the end ([a5b5d5d](https://github.com/ladamczyk-it/qoq/commit/a5b5d5dccba1ee8f4acb4fce53a89395e7903078))
+* **cli:** skip gitignored staged files with oxfmt ([5bdf153](https://github.com/ladamczyk-it/qoq/commit/5bdf15361f7d08bb5f224043a6585cd12a52cd1f))
+* **cli:** stop passing concurrency to ESLint and report lint metrics ([379fb18](https://github.com/ladamczyk-it/qoq/commit/379fb18f903fdaa0b7ec8eb4a443a099fd4ba951))
+* **cli:** write the scoped Prettier config name in the wizard ([14b91b8](https://github.com/ladamczyk-it/qoq/commit/14b91b8b0f4bf5710181e5ec412d585c3e7d12c6))
+* **cli:** write wizard configs into the project directory ([32df618](https://github.com/ladamczyk-it/qoq/commit/32df61802625e8958f0ba31a89737b84763fb8cf))
+* **m1:** review R1 ([fc2a68e](https://github.com/ladamczyk-it/qoq/commit/fc2a68ee0100aae92bf5ca612aca2ecb43bb2a7f))
+* **m1:** review RS2 ([a2613c2](https://github.com/ladamczyk-it/qoq/commit/a2613c2c9ded9a341b51d00ab8911957f47fde90))
+* **oxfmt:** declare test dependencies and keep specs out of the package ([95a17c7](https://github.com/ladamczyk-it/qoq/commit/95a17c71c92ff000a744884cd57b39306cf23752))
+* **oxlint:** fix config generation and switch repo lint to oxlint ([0bd979c](https://github.com/ladamczyk-it/qoq/commit/0bd979cfa5cd8106a65867b0c6932f3d42c1ff22))
+* **skill:** drop the forced --skip-npm from the ticket gate ([2c8228d](https://github.com/ladamczyk-it/qoq/commit/2c8228d8720188a24052b55a1942b7851e75a92f))
+* **skill:** make every failing check-engine workspace drillable ([87d3716](https://github.com/ladamczyk-it/qoq/commit/87d3716819433a0090724f8d2c544bfe7036fc1d))
+* **skill:** never read a corrupt report as clean ([8c745a2](https://github.com/ladamczyk-it/qoq/commit/8c745a2d2c7c62480d0a77cfb0cb1b8b0e860b81))
+* **stylelint-scss:** keep the linters off formatting ([e759632](https://github.com/ladamczyk-it/qoq/commit/e759632f95e54a48cab7bea27c2c394bb1a9805c))
+* **stylelint:** stop reporting missing blank lines ([b2757c4](https://github.com/ladamczyk-it/qoq/commit/b2757c443806a1f5ac40741170e0b99c9776e133))
+* **website:** build config inspectors during deploy and mark them noindex ([a26aa71](https://github.com/ladamczyk-it/qoq/commit/a26aa71b4db687c3b7991b8744c7d43ab2cd7d44))
+
+
+### Features
+
+* **cli:** add AbstractPeriodicExecutor and the periodic tool table ([95e882d](https://github.com/ladamczyk-it/qoq/commit/95e882dfbbfd0ca1b67aafcaaa64beb9f09d044b))
+* **cli:** add CheckEngineExecutor as a periodic tool ([0ce223e](https://github.com/ladamczyk-it/qoq/commit/0ce223e05877dae2f1062e72f58cc4e851bcb4fd))
+* **cli:** add CheckTargetExecutor as a periodic tool ([83365e8](https://github.com/ladamczyk-it/qoq/commit/83365e8123a09157f48c199204cac16360cb9c59))
+* **cli:** add pure knip report helpers for the API executor ([e80d82d](https://github.com/ladamczyk-it/qoq/commit/e80d82d52a18bb69f564bd5f0e469a8c48a24eb7))
+* **cli:** add qoq logs to read the last run's output ([1bc74c0](https://github.com/ladamczyk-it/qoq/commit/1bc74c070c4f294ae48d242662d96f423402dddb))
+* **cli:** add the accordion state for the interactive run view ([29c431a](https://github.com/ladamczyk-it/qoq/commit/29c431a9123bcd1b3e46bb372caf7d528aa67c36))
+* **cli:** add the live ink reporter and the summary excerpts ([7193f4f](https://github.com/ladamczyk-it/qoq/commit/7193f4fd1e2c7d0227b6467859095bcbd1c27527))
+* **cli:** add the log store for each tool's last-run output ([84b5e08](https://github.com/ladamczyk-it/qoq/commit/84b5e085fbcb27dc994c142eaed442b257c9c77f))
+* **cli:** add the oxfmt executor ([eedc8ad](https://github.com/ladamczyk-it/qoq/commit/eedc8adc1a10f914e19cb962e76d3e27d8c364d9))
+* **cli:** add the periodic config key and PeriodicConfigHandler ([992bc05](https://github.com/ladamczyk-it/qoq/commit/992bc053a637cbb0729e8db0d711b7af25f03ad5))
+* **cli:** add the run modes with the plain and silent reporters ([fad9e1c](https://github.com/ladamczyk-it/qoq/commit/fad9e1c6ed2c7270f774bd3d6da1627538345fa5))
+* **cli:** add the tool table and selectTool ([b563373](https://github.com/ladamczyk-it/qoq/commit/b56337379a3b31d4166cc52725fe28edcac0c9cc))
+* **cli:** ask about periodic tools in the init wizard ([4fde2cc](https://github.com/ladamczyk-it/qoq/commit/4fde2cc5916c9acfb7940bba92b20ab23fbd173a))
+* **cli:** ask for the formatter in the wizard, deprecate JSON sort ([4e28055](https://github.com/ladamczyk-it/qoq/commit/4e280550243af84e8ccf11a6acd11404a32b7bb9))
+* **cli:** build any executor by tool name and load the config quietly ([4a1c8e5](https://github.com/ladamczyk-it/qoq/commit/4a1c8e5c788bee1d00861eea27b054a8ee4d29c9))
+* **cli:** crash a missing periodic tool, skip a failed check ([f13d096](https://github.com/ladamczyk-it/qoq/commit/f13d096bc9a5b55bebd807a212ec4b8ac8abd315))
+* **cli:** default --concurrency to auto and stop silencing CI ([3871db4](https://github.com/ladamczyk-it/qoq/commit/3871db48fcd7de7765bd606fe99312b90045dc33))
+* **cli:** finish every run and end it with a summary ([c15f764](https://github.com/ladamczyk-it/qoq/commit/c15f764f588a1bbd3e0cc4919d0d4aece1e733bb))
+* **cli:** flag a leftover npm block and the default period in the Selfcheck ([21f3559](https://github.com/ladamczyk-it/qoq/commit/21f3559aeb4d40e763845fd095da523462a40203))
+* **cli:** flag redundant default config entries ([fa4aa5c](https://github.com/ladamczyk-it/qoq/commit/fa4aa5c6a417faba73968400ca9c2428ee2e84e7))
+* **cli:** format the run summary, footer and exit code ([12b3ab0](https://github.com/ladamczyk-it/qoq/commit/12b3ab06d6ab4249e0f380bd2c1222c095590135))
+* **cli:** give justify-disable and jscpd outcomes, reasons and metrics ([0fa352c](https://github.com/ladamczyk-it/qoq/commit/0fa352cbaa7d684e043f6877fc865ccd9b22694e))
+* **cli:** give structurelint and skillslint outcomes, reasons and metrics ([f18cf2c](https://github.com/ladamczyk-it/qoq/commit/f18cf2c28220bf1958fe89189c9d9893d396989b))
+* **cli:** hand tool progress to the reporter when one is passed ([4f6f8e4](https://github.com/ladamczyk-it/qoq/commit/4f6f8e43eaefb20671c775a637eee774a353b8ef))
+* **cli:** keep every other tool's readable output under --json ([c6685ab](https://github.com/ladamczyk-it/qoq/commit/c6685ab351cc626de3cbb88a4523572a0c61ba7d))
+* **cli:** keep the linters' readable output under --json ([52f3445](https://github.com/ladamczyk-it/qoq/commit/52f3445fd2fad8a38146054328e149e759201dba))
+* **cli:** leave Stylelint out of runs that do not configure it ([93be6c8](https://github.com/ladamczyk-it/qoq/commit/93be6c84beddf1b39172177ce1290337689b0b3c))
+* **cli:** let the format step run oxfmt ([8516f47](https://github.com/ladamczyk-it/qoq/commit/8516f47b40b96a106f6ef662bcf594ba76924d0c))
+* **cli:** open a failed tool's row by itself ([78c5c0a](https://github.com/ladamczyk-it/qoq/commit/78c5c0a51ef871e6c64b39c6cadbe324b1b0b376))
+* **cli:** open every row in the accordion's last view ([d8081a7](https://github.com/ladamczyk-it/qoq/commit/d8081a768f73837d6158857b50fd8890dcc2c668))
+* **cli:** parse the concurrency option and size the pool ([aacb51c](https://github.com/ladamczyk-it/qoq/commit/aacb51c15c9e86aeb451a5f925f2c3384501ecb7))
+* **cli:** render the accordion rows with ink ([f88541a](https://github.com/ladamczyk-it/qoq/commit/f88541a6580a895a20fd9e37b5a278999e93ecab))
+* **cli:** replace NpmExecutor with OutdatedExecutor ([1674759](https://github.com/ladamczyk-it/qoq/commit/1674759a4a9c05e2ff8cc2a4f874e7c9b8f02fa0))
+* **cli:** report knip crashes and its issue count as an outcome ([99e6303](https://github.com/ladamczyk-it/qoq/commit/99e63037a907af9ebdb83de4f6cebe55517947d8))
+* **cli:** report outdated and check-engine metrics ([f82a44f](https://github.com/ladamczyk-it/qoq/commit/f82a44fbf6ead9b1107ad83c8e6149d5982c2fbf))
+* **cli:** report prettier parse errors as findings with a metric ([adb53bf](https://github.com/ladamczyk-it/qoq/commit/adb53bfe33229c48f59694bf7420c858c4557a36))
+* **cli:** return a tool outcome from executors instead of exiting ([5b51a2d](https://github.com/ladamczyk-it/qoq/commit/5b51a2d8a3992c585457e2881e9721649afd1eaa))
+* **cli:** run check-engine and check-target periodically ([1039c94](https://github.com/ladamczyk-it/qoq/commit/1039c94f2f391239cfad7d88c94b78fd75df057a))
+* **cli:** run one tool job inside a worker thread ([a59c54b](https://github.com/ladamczyk-it/qoq/commit/a59c54b8400ad9fa62e5981162e0e089aecde276))
+* **cli:** run oxfmt via JS API and make it the default format engine ([06f068a](https://github.com/ladamczyk-it/qoq/commit/06f068ad7043a916e12fe54445cc4c34e269a661))
+* **cli:** run the tools in parallel along their dependency graph ([7b7f969](https://github.com/ladamczyk-it/qoq/commit/7b7f96996a9350464cb343a6316a4d7169e1e95a))
+* **cli:** run tools in a pool of persistent worker threads ([f759a5e](https://github.com/ladamczyk-it/qoq/commit/f759a5e63680d669d0d2b06e6d40b6298e0b8f46))
+* **cli:** save every run's tool output and point at qoq logs ([6fd0b86](https://github.com/ladamczyk-it/qoq/commit/6fd0b86e6aa5eade5c9b6f1b6771075d3788c3b3))
+* **cli:** say so when Knip and ESLint find nothing ([62d4fe8](https://github.com/ladamczyk-it/qoq/commit/62d4fe855a2854fb154b0253dc72c8e41d348589))
+* **cli:** schedule tools along a dependency graph ([ee40bab](https://github.com/ladamczyk-it/qoq/commit/ee40bab855468adbfadae3d82be98537ff860f2c))
+* **cli:** show knip configuration hints unless --no-config-hints ([eb1fdf7](https://github.com/ladamczyk-it/qoq/commit/eb1fdf7fa7369f1da6983ac4e07c048a4eeab2c2))
+* **cli:** show the live accordion when qoq runs in a terminal ([2a32d49](https://github.com/ladamczyk-it/qoq/commit/2a32d49d1906991d4522551a94db89ff299d34f1))
+* **cli:** stop on the old format keys and a missing engine ([9287aa6](https://github.com/ladamczyk-it/qoq/commit/9287aa681ef6d63c5ea410d669a4dd8ae4f05117))
+* **knip:** expose knip's main and createOptions as the ./api subpath ([ea5f69e](https://github.com/ladamczyk-it/qoq/commit/ea5f69e007c24c8b09abbafbd8ca8775f7158359))
+* **oxfmt:** add the @ladamczyk/qoq-oxfmt config package ([ca8a9ce](https://github.com/ladamczyk-it/qoq/commit/ca8a9ceb5aeec4f9d584a23f1b0dabd6c1d1f024))
+* **qoq:** limit Claude and agy usage separately ([53b32a1](https://github.com/ladamczyk-it/qoq/commit/53b32a1d5c010a628cfc626f1731d1e65b2f4072))
+* **skill:** read both format and prettier reports ([445719b](https://github.com/ladamczyk-it/qoq/commit/445719b4c01dece29144a44a4a3eb51714451f13))
+* **skill:** read outdated-report.json as an advisory digest section ([3e18c21](https://github.com/ladamczyk-it/qoq/commit/3e18c21cb71ba716018c5644e3ec93111704e32f))
+* **skill:** show check-engine and check-target reports as advisory ([0005566](https://github.com/ladamczyk-it/qoq/commit/0005566ff6bd6126f4afdeaefc45ad7684a89c70))
+* **skill:** slice agy explore excerpts from disk ([718d7d4](https://github.com/ladamczyk-it/qoq/commit/718d7d41e6c8e6699dd2e7f8db462a6ec5911534))
+
+
+### BREAKING CHANGES
+
+* renamed eslint step/config/flag to lint (lint: { engine, configs }, configPaths.lint, --skip-lint, lint-report.json). Default engine remains eslint.
+* `objectMergeRight` and `TObjectType` have been removed from `@ladamczyk/qoq-utils`.
+* a consumer config that sets `prettier/prettier` now
+reports an unknown rule.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011r98jScPq6BFVYjvgUMpXm
+* `prettier` and `configPaths.prettier` are now `format`,
+with `format.engine`, and `configPaths.format`.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011r98jScPq6BFVYjvgUMpXm
+* the tool is now `format`, the skip flag `--skip-format`
+and the report `format-report.json`.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011r98jScPq6BFVYjvgUMpXm
+* --skip-npm now exits 2; use --skip-outdated.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011r98jPbKkNrdw468yuXtju
+* the npm tool, its config handler and npm.checkOutdatedEvery
+are removed; qoq npm and unknown tool names now exit 2.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011r98jPbKkNrdw468yuXtju
+* knip always runs qoq-knip's pinned version, never a
+knip found on PATH, and needs a qoq-knip that ships the ./api subpath.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011r98jPbqkevAXN1SVyhBDV
+
 ## [7.8.1](https://github.com/ladamczyk-it/qoq/compare/v7.8.0...v7.8.1) (2026-12-12)
 
 

@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-oxlint-vitest",
-  "version": "7.8.1",
+  "version": "8.0.0",
   "description": "Oxlint Vitest delta layer for QoQ (100% native vitest rules)",
   "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-vitest",
   "bugs": {

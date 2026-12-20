@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-oxlint-jest",
-  "version": "7.8.1",
+  "version": "8.0.0",
   "description": "Oxlint Jest delta layer for QoQ (100% native jest rules)",
   "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-jest",
   "bugs": {

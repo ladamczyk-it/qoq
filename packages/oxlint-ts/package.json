@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-oxlint-ts",
-  "version": "7.8.1",
+  "version": "8.0.0",
   "description": "Oxlint TypeScript delta layer for QoQ (native + type-aware via oxlint-tsgolint)",
   "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-ts",
   "bugs": {
