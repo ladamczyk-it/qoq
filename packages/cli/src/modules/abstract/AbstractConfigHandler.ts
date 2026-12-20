@@ -42,7 +42,7 @@ export abstract class AbstractConfigHandler implements IConfigHandler {
     return this.packages;
   }
 
-  // Shared by every handler that owns a dedicated config file (Eslint, Prettier,
+  // Shared by every handler that owns a dedicated config file (Eslint,
   // Stylelint): the static CONFIG_FILE_PATH they declare, looked up the same way
   // AbstractExecutor.prepare() resolves a subclass's static CACHE_PATH.
   protected getConfigFilePath(): string {

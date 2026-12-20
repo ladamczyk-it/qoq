@@ -7,22 +7,15 @@ import c from 'picocolors';
 import prompts from 'prompts';
 import isEqual from 'react-fast-compare';
 
+import { WizardCancelledError } from '../../helpers/exceptions/WizardCancelledError.ts';
 import { formatCode } from '../../helpers/formatCode.ts';
 import { EConfigType, QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
 
-import {
-  EModulesPrettier,
-  FORMAT_ENGINES,
-  OXFMT_VERSION,
-  TFormatEngine,
-  WizardCancelledError,
-} from './types.ts';
+import { EModulesPrettier, FORMAT_ENGINES, OXFMT_VERSION, TFormatEngine } from './types.ts';
 
 export class FormatConfigHandler extends AbstractConfigHandler {
-  static readonly CONFIG_FILE_PATH = FORMAT_ENGINES.prettier.configPath;
-
   async getPrompts(): Promise<void> {
     let isCancelled = false;
     const {

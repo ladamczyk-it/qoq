@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -170,6 +170,19 @@ describe('initConfig in an empty directory', () => {
     expect(vi.mocked(installPackages).mock.lastCall?.[0]).toStrictEqual(
       expect.arrayContaining(['@ladamczyk/qoq-oxfmt', expect.stringMatching(/^oxfmt@\d/)])
     );
+  });
+
+  it('does not reinstall a package the project already has', async () => {
+    const installedDir = join(projectDir, 'node_modules/@ladamczyk/qoq-knip');
+    mkdirSync(installedDir, { recursive: true });
+    writeFileSync(join(installedDir, 'package.json'), '{"name":"@ladamczyk/qoq-knip"}');
+
+    await initConfig(undefined);
+
+    const installed = vi.mocked(installPackages).mock.lastCall?.[0];
+
+    expect(installed).toContain('@ladamczyk/qoq-cli');
+    expect(installed).not.toContain('@ladamczyk/qoq-knip');
   });
 
   it('writes no config files when the formatter prompt is cancelled', async () => {

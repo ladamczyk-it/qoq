@@ -10,6 +10,7 @@ import { toPosix } from '../../helpers/paths.ts';
 import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
+import { logPrefix } from './logPrefix.ts';
 import { metricOf } from './metric.ts';
 import { dropGitIgnored, narrowStaged, resolvePaths } from './targets.ts';
 
@@ -88,7 +89,7 @@ export class OxfmtExecutor extends AbstractApiExecutor<string[]> {
 
     if (!fix) {
       for (const file of unformatted) {
-        process.stderr.write(`[warn] ${file}\n`);
+        process.stderr.write(`${logPrefix('warn')} ${file}\n`);
       }
     }
 

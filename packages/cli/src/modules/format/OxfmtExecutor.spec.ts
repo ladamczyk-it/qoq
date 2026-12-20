@@ -13,6 +13,7 @@ import { IExecutorOptions, IModulesConfig } from '../types.ts';
 
 import { OxfmtExecutor } from './OxfmtExecutor.ts';
 import { PrettierExecutor } from './PrettierExecutor.ts';
+import { TFormatEngine } from './types.ts';
 
 vi.mock('child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('child_process')>();
@@ -284,8 +285,7 @@ describe('OxfmtExecutor', () => {
     [undefined, PrettierExecutor],
   ])('is picked by the factory for format.engine %s', (engine, executorClass) => {
     const config = configFor(['.']);
-    // The config type learns `oxfmt` with the engine table.
-    config.modules.format!.engine = engine as never;
+    config.modules.format!.engine = engine as TFormatEngine;
 
     expect(createExecutor('format', config, { silent: true, ignoreLock: false })).toBeInstanceOf(
       executorClass

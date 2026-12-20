@@ -5,7 +5,7 @@ import { dummyModulesConfig } from '__tests__/common.ts';
 
 import { EConfigType } from '../../helpers/types.ts';
 import { EslintConfigHandler } from '../eslint/EslintConfigHandler.ts';
-import { FormatConfigHandler } from '../format/FormatConfigHandler.ts';
+import { FORMAT_ENGINES } from '../format/types.ts';
 import { StylelintConfigHandler } from '../stylelint/StylelintConfigHandler.ts';
 
 import { BasicConfigHandler } from './BasicConfigHandler.ts';
@@ -68,7 +68,7 @@ describe('BasicConfigHandler', () => {
   describe('minimal config from wizard defaults', () => {
     const canonicalConfigPaths = {
       eslint: EslintConfigHandler.CONFIG_FILE_PATH,
-      format: FormatConfigHandler.CONFIG_FILE_PATH,
+      format: FORMAT_ENGINES.prettier.configPath,
       stylelint: StylelintConfigHandler.CONFIG_FILE_PATH,
     };
 

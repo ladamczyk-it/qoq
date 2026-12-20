@@ -1,13 +1,13 @@
 import { readFileSync, writeFileSync } from 'fs';
 
 import { EExitCode, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
-import c from 'picocolors';
 
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { toPosix } from '../../helpers/paths.ts';
 import { AbstractApiWithProgressExecutor } from '../abstract/AbstractApiWithProgressExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
+import { logPrefix } from './logPrefix.ts';
 import { metricOf } from './metric.ts';
 import { expandPatterns, narrowStaged } from './targets.ts';
 
@@ -143,7 +143,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     } catch (error) {
       // An unreadable or unparsable file is a finding, not a crash, so downstream tools still run.
       this.reportIssue(fix, showProgress, () =>
-        process.stderr.write(`${prefix('error')} ${display}: ${String(error)}\n`)
+        process.stderr.write(`${logPrefix('error')} ${display}: ${String(error)}\n`)
       );
 
       return 'error';
@@ -151,7 +151,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
 
     if (isDifferent) {
       this.reportIssue(fix, showProgress, () =>
-        process.stderr.write(`${prefix('warn')} ${display}\n`)
+        process.stderr.write(`${logPrefix('warn')} ${display}\n`)
       );
 
       return 'unformatted';
@@ -205,7 +205,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     }
 
     process.stderr.write(
-      `${prefix('warn')} ${
+      `${logPrefix('warn')} ${
         fix
           ? `Code style issues fixed in ${describe(unformatted)}.`
           : `Code style issues found in ${describe(unformatted)}. Run Prettier with --write to fix.`
@@ -251,7 +251,3 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     return targets;
   }
 }
-
-// Prettier's logger prefixes warn/error lines with a coloured `[warn]`/`[error]`.
-const prefix = (level: 'warn' | 'error'): string =>
-  `[${(level === 'warn' ? c.yellow : c.red)(level)}]`;

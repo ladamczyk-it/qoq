@@ -1,10 +1,16 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'fs';
 
-import { EExitCode, executeCommand, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
+import {
+  EExitCode,
+  executeCommand,
+  isPackageInstalled,
+  resolveCwdRelativePath,
+} from '@ladamczyk/qoq-utils';
 import { cosmiconfig } from 'cosmiconfig';
 import c from 'picocolors';
 import prompts from 'prompts';
 
+import { WizardCancelledError } from '../helpers/exceptions/WizardCancelledError.ts';
 import { formatCode } from '../helpers/formatCode.ts';
 import { installPackages } from '../helpers/packages.ts';
 import { printSkillHint, shouldShowSkillHint, suggestSkill } from '../helpers/skillHint.ts';
@@ -17,7 +23,7 @@ import { BasicExecutor } from './basic/BasicExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
 import { findFormatError, findRenamedKeyError } from './format/findFormatError.ts';
 import { FormatConfigHandler } from './format/FormatConfigHandler.ts';
-import { EModulesPrettier, WizardCancelledError } from './format/types.ts';
+import { EModulesPrettier } from './format/types.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
 import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableConfigHandler.ts';
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
@@ -128,7 +134,12 @@ export const initConfig = async (
   // No prompt asks for these, and the run that follows the wizard reads them.
   modulesConfig.configPaths = getModulesFromConfig(config, workspaces).configPaths;
 
-  await installPackages(handlers.flatMap((handler) => handler.getPackages()));
+  // A versioned spec (the oxfmt pin) never matches, so its handler decides about it.
+  await installPackages(
+    handlers
+      .flatMap((handler) => handler.getPackages())
+      .filter((dependency) => !isPackageInstalled(dependency))
+  );
 
   if (!skipWarmup) {
     await executeCommand('qoq', ['--warmup']);
@@ -215,7 +226,7 @@ export const getConfig = async (
   return getModulesFromConfig(config, workspaces);
 };
 
-const RENAMED_TOOL_HINTS: Partial<Record<string, string>> = {
+const UNKNOWN_TOOL_HINTS: Partial<Record<string, string>> = {
   npm: "\n`npm` was removed: run `qoq outdated`, or add 'outdated' to `periodic.tools`.",
   prettier: '\n`prettier` was renamed to `format`.',
 };
@@ -249,7 +260,7 @@ const findPeriodicRunError = (
 
   for (const tool of tools ?? []) {
     if (!perRunNames.includes(tool as TToolName) && !periodicNames.includes(tool)) {
-      const hint = RENAMED_TOOL_HINTS[tool] ?? '';
+      const hint = UNKNOWN_TOOL_HINTS[tool] ?? '';
 
       return `Unknown tool "${tool}". Per-run tools: ${perRunNames.join(', ')}. Periodic tools: ${periodicNames.join(', ')}.${hint}`;
     }
@@ -265,18 +276,19 @@ const stopRun = (message: string): void => {
 
 // ESLint, Stylelint, outdated and scan suggest from inside their executors, where the cause is known;
 // those arrive on the outcome, and the rest are inferred from which tool found something.
-const suggestFromEntries = (entries: IRunSummaryEntry[]): void => {
+const suggestFromEntries = (
+  entries: IRunSummaryEntry[],
+  outcomes: Partial<Record<TToolName, IToolOutcome>>
+): void => {
   entries.forEach(({ outcome }) => outcome.suggestedSkills.forEach((skill) => suggestSkill(skill)));
 
-  const found = entries
-    .filter(({ outcome }) => outcome.status === 'findings')
-    .map(({ name }) => name);
+  const found = TOOL_NAMES.filter((tool) => outcomes[tool]?.status === 'findings');
 
-  if (found.some((name) => ['Knip', 'Structurelint', 'Justify-disable'].includes(name))) {
+  if (found.some((tool) => ['knip', 'structurelint', 'justify-disable'].includes(tool))) {
     suggestSkill('fix');
   }
 
-  if (found.includes('JSCPD')) {
+  if (found.includes('jscpd')) {
     suggestSkill('refactor');
   }
 };
@@ -436,14 +448,16 @@ const printLogsNotice = (hasLogs: boolean, logsError: string | undefined, isSile
 const printFormatDeprecation = (
   modulesConfig: IModulesConfig,
   isSilent: boolean,
-  ...selection: [IExecutorOptions, string[]?, string[]?]
+  options: IExecutorOptions,
+  files?: string[],
+  tools?: string[]
 ): void => {
   const { configPaths, modules } = modulesConfig;
 
   if (
     isSilent ||
     modules.format?.engine !== 'prettier' ||
-    selectTool('format', modulesConfig, ...selection) !== 'run'
+    selectTool('format', modulesConfig, options, files, tools) !== 'run'
   ) {
     return;
   }
@@ -534,7 +548,7 @@ export const execute = async (
       entries.push({ name: 'Selfcheck', outcome: selfcheckOutcome });
     }
 
-    suggestFromEntries(entries);
+    suggestFromEntries(entries, outcomes);
 
     const wallDurationMs = performance.now() - startTime;
     const code = getRunExitCode(entries.map(({ outcome }) => outcome));

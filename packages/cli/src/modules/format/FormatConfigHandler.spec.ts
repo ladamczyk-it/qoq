@@ -7,10 +7,11 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { dummyModulesConfig } from '__tests__/common.ts';
 
 import oxfmtTemplate from '../../../../oxfmt/package.json' with { type: 'json' };
+import { WizardCancelledError } from '../../helpers/exceptions/WizardCancelledError.ts';
 import { IModulesConfig } from '../types.ts';
 
 import { FormatConfigHandler } from './FormatConfigHandler.ts';
-import { EModulesPrettier, WizardCancelledError } from './types.ts';
+import { EModulesPrettier } from './types.ts';
 
 vi.mock('fs', async (importOriginal) => ({
   ...(await importOriginal<typeof import('fs')>()),
