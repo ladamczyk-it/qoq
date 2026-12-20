@@ -1,12 +1,17 @@
 import isEqual from 'react-fast-compare';
 
+import { DEFAULT_SRC } from '../../helpers/constants.ts';
 import { QoqConfig } from '../../helpers/types.ts';
+import { EslintConfigHandler } from '../eslint/EslintConfigHandler.ts';
+import { DEFAULT_FORMAT_ENGINE, getFormatConfigPath } from '../format/types.ts';
 import { JscpdConfigHandler } from '../jscpd/JscpdConfigHandler.ts';
 import { PeriodicConfigHandler } from '../periodic/PeriodicConfigHandler.ts';
+import { StylelintConfigHandler } from '../stylelint/StylelintConfigHandler.ts';
 
-// Stylelint has no dedicated default constant — `strict` simply defaults to false
-// in both StylelintConfigHandler.getModulesFromConfig branches.
+// Stylelint and justify-disable have no standalone default constant in their handlers.
 const STYLELINT_DEFAULT_STRICT = false;
+const JUSTIFY_DISABLE_DEFAULT_SEVERITY = 'off';
+const DEFAULT_HINTS = true;
 
 type TRuleSeverity = 0 | 1 | 2 | 'off' | 'warn' | 'error' | (string & {});
 type TRuleEntry = TRuleSeverity | [TRuleSeverity, ...unknown[]];
@@ -60,6 +65,74 @@ const defaultWarning = (tool: string, path: string, value: unknown): IRedundancy
   reason: 'default',
 });
 
+const collectConfigPathRedundancies = (config: QoqConfig): IRedundancyWarning[] => {
+  const warnings: IRedundancyWarning[] = [];
+  const { configPaths } = config;
+
+  if (!configPaths) {
+    return warnings;
+  }
+
+  if (configPaths.eslint === EslintConfigHandler.CONFIG_FILE_PATH) {
+    warnings.push(defaultWarning('eslint', 'configPaths.eslint', configPaths.eslint));
+  }
+
+  if (configPaths.format === getFormatConfigPath(config.format?.engine)) {
+    warnings.push(defaultWarning('format', 'configPaths.format', configPaths.format));
+  }
+
+  if (configPaths.stylelint === StylelintConfigHandler.CONFIG_FILE_PATH) {
+    warnings.push(defaultWarning('stylelint', 'configPaths.stylelint', configPaths.stylelint));
+  }
+
+  return warnings;
+};
+
+const collectDefaultRedundancies = (config: QoqConfig): IRedundancyWarning[] => {
+  const warnings: IRedundancyWarning[] = [];
+
+  if (config.srcPath === DEFAULT_SRC) {
+    warnings.push(defaultWarning('basic', 'srcPath', config.srcPath));
+  }
+
+  if (config.hints === DEFAULT_HINTS) {
+    warnings.push(defaultWarning('basic', 'hints', config.hints));
+  }
+
+  if (config.format?.engine === DEFAULT_FORMAT_ENGINE) {
+    warnings.push(defaultWarning('format', 'format.engine', config.format.engine));
+  }
+
+  if (isEqual(config.format?.sources, [config.srcPath ?? DEFAULT_SRC])) {
+    warnings.push(defaultWarning('format', 'format.sources', config.format?.sources));
+  }
+
+  if (config.periodic?.every === PeriodicConfigHandler.DEFAULT_PERIOD_IN_DAYS) {
+    warnings.push(defaultWarning('periodic', 'periodic.every', config.periodic.every));
+  }
+
+  if (config.jscpd?.threshold === JscpdConfigHandler.DEFAULT_THRESHOLD) {
+    warnings.push(defaultWarning('jscpd', 'jscpd.threshold', config.jscpd.threshold));
+  }
+
+  // `stylelint` is an optional tool, but `strict` is not what activates it — its
+  // `template`/`pattern` is. So `strict: false` is safely droppable while the block
+  // (and the check) stays alive, which makes it genuinely redundant.
+  if (config.stylelint?.strict === STYLELINT_DEFAULT_STRICT) {
+    warnings.push(defaultWarning('stylelint', 'stylelint.strict', config.stylelint.strict));
+  }
+
+  if (config.justifyDisable?.severity === JUSTIFY_DISABLE_DEFAULT_SEVERITY) {
+    warnings.push(
+      defaultWarning('justifyDisable', 'justifyDisable.severity', config.justifyDisable.severity)
+    );
+  }
+
+  warnings.push(...collectConfigPathRedundancies(config));
+
+  return warnings;
+};
+
 // Compare each user-authored tool block against the defaults applied in the
 // matching getModulesFromConfig, plus each ESLint rule against the base rules of
 // the qoq-eslint-v9-* template that entry declares.
@@ -79,20 +152,7 @@ export const collectRedundancies = (
     });
   }
 
-  if (config.periodic?.every === PeriodicConfigHandler.DEFAULT_PERIOD_IN_DAYS) {
-    warnings.push(defaultWarning('periodic', 'periodic.every', config.periodic.every));
-  }
-
-  if (config.jscpd?.threshold === JscpdConfigHandler.DEFAULT_THRESHOLD) {
-    warnings.push(defaultWarning('jscpd', 'jscpd.threshold', config.jscpd.threshold));
-  }
-
-  // `stylelint` is an optional tool, but `strict` is not what activates it — its
-  // `template`/`pattern` is. So `strict: false` is safely droppable while the block
-  // (and the check) stays alive, which makes it genuinely redundant.
-  if (config.stylelint?.strict === STYLELINT_DEFAULT_STRICT) {
-    warnings.push(defaultWarning('stylelint', 'stylelint.strict', config.stylelint.strict));
-  }
+  warnings.push(...collectDefaultRedundancies(config));
 
   // Deliberately NOT checking `skillslint.path`: skillslint is an optional tool
   // activated solely by its block, and `path` is the required activating key —

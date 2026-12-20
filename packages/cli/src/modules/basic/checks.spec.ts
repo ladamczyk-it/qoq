@@ -43,10 +43,19 @@ describe('areRulesEqual', () => {
 describe('collectRedundancies', () => {
   it('should return nothing for a clean config', () => {
     const config: QoqConfig = {
+      srcPath: 'app',
+      hints: false,
+      format: { engine: 'prettier', sources: ['.'] },
       periodic: { every: 7, tools: ['outdated'] },
       jscpd: { threshold: 5 },
       stylelint: { strict: true, template: 'qoq-stylelint-css' },
+      justifyDisable: { severity: 'error' },
       skillslint: { path: './docs/skills' },
+      configPaths: {
+        eslint: './configs/eslint.js',
+        format: './configs/.prettierrc',
+        stylelint: './configs/stylelint.js',
+      },
     };
 
     expect(collectRedundancies(config)).toStrictEqual([]);
@@ -54,6 +63,89 @@ describe('collectRedundancies', () => {
 
   it('should return nothing for an empty config', () => {
     expect(collectRedundancies({})).toStrictEqual([]);
+  });
+
+  it('flags srcPath and hints when they match defaults', () => {
+    expect(collectRedundancies({ srcPath: './src', hints: true })).toStrictEqual([
+      { tool: 'basic', path: 'srcPath', value: '"./src"', reason: 'default' },
+      { tool: 'basic', path: 'hints', value: 'true', reason: 'default' },
+    ]);
+  });
+
+  it('flags format.engine when it matches the default', () => {
+    const warnings = collectRedundancies({ format: { engine: 'oxfmt', sources: ['.'] } });
+
+    expect(warnings).toStrictEqual([
+      { tool: 'format', path: 'format.engine', value: '"oxfmt"', reason: 'default' },
+    ]);
+  });
+
+  it('flags format.sources when it matches [srcPath]', () => {
+    expect(collectRedundancies({ format: { sources: ['./src'] } })).toStrictEqual([
+      { tool: 'format', path: 'format.sources', value: '["./src"]', reason: 'default' },
+    ]);
+    expect(collectRedundancies({ srcPath: 'app', format: { sources: ['app'] } })).toStrictEqual([
+      { tool: 'format', path: 'format.sources', value: '["app"]', reason: 'default' },
+    ]);
+    expect(collectRedundancies({ srcPath: 'app', format: { sources: ['./src'] } })).toStrictEqual(
+      []
+    );
+  });
+
+  it('flags justifyDisable.severity when it is off', () => {
+    expect(collectRedundancies({ justifyDisable: { severity: 'off' } })).toStrictEqual([
+      {
+        tool: 'justifyDisable',
+        path: 'justifyDisable.severity',
+        value: '"off"',
+        reason: 'default',
+      },
+    ]);
+  });
+
+  it('flags default configPaths according to the selected format engine', () => {
+    expect(
+      collectRedundancies({
+        configPaths: {
+          eslint: '/eslint.config.js',
+          format: '/oxfmt.config.ts',
+          stylelint: '/stylelint.config.js',
+        },
+      })
+    ).toStrictEqual([
+      {
+        tool: 'eslint',
+        path: 'configPaths.eslint',
+        value: '"/eslint.config.js"',
+        reason: 'default',
+      },
+      {
+        tool: 'format',
+        path: 'configPaths.format',
+        value: '"/oxfmt.config.ts"',
+        reason: 'default',
+      },
+      {
+        tool: 'stylelint',
+        path: 'configPaths.stylelint',
+        value: '"/stylelint.config.js"',
+        reason: 'default',
+      },
+    ]);
+    expect(
+      collectRedundancies({
+        format: { engine: 'prettier' },
+        configPaths: { format: '/.prettierrc' },
+      })
+    ).toStrictEqual([
+      { tool: 'format', path: 'configPaths.format', value: '"/.prettierrc"', reason: 'default' },
+    ]);
+    expect(
+      collectRedundancies({
+        format: { engine: 'prettier' },
+        configPaths: { format: '/oxfmt.config.ts' },
+      })
+    ).toStrictEqual([]);
   });
 
   it('flags the default period', () => {
@@ -104,7 +196,9 @@ describe('collectRedundancies', () => {
     // `path` is the required activating key — mandatory, never redundant.
     expect(collectRedundancies({ skillslint: { path: './skills' } })).toStrictEqual([]);
   });
+});
 
+describe('collectRedundancies eslint base rules', () => {
   it('should flag eslint rules already present in the base config (normalised)', () => {
     const config: QoqConfig = {
       eslint: [
@@ -198,6 +292,7 @@ describe('collectRedundancies', () => {
 
   it('should detect redundancy across multiple tools in one pass', () => {
     const config: QoqConfig = {
+      format: { engine: 'oxfmt' },
       periodic: { every: 14, tools: ['outdated'] },
       jscpd: { threshold: 2 },
       stylelint: { strict: false, template: 'qoq-stylelint-css' },
@@ -209,6 +304,7 @@ describe('collectRedundancies', () => {
     const warnings = collectRedundancies(config, { 0: { 'no-console': 'off' } });
 
     expect(warnings.map((warning) => warning.path)).toStrictEqual([
+      'format.engine',
       'periodic.every',
       'jscpd.threshold',
       'stylelint.strict',
