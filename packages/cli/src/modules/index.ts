@@ -17,7 +17,7 @@ import { BasicExecutor } from './basic/BasicExecutor.ts';
 import { EslintConfigHandler } from './eslint/EslintConfigHandler.ts';
 import { findFormatError, findRenamedKeyError } from './format/findFormatError.ts';
 import { FormatConfigHandler } from './format/FormatConfigHandler.ts';
-import { EModulesPrettier } from './format/types.ts';
+import { EModulesPrettier, WizardCancelledError } from './format/types.ts';
 import { JscpdConfigHandler } from './jscpd/JscpdConfigHandler.ts';
 import { JustifyDisableConfigHandler } from './justify-disable/JustifyDisableConfigHandler.ts';
 import { KnipConfigHandler } from './knip/KnipConfigHandler.ts';
@@ -93,8 +93,18 @@ export const initConfig = async (
   const config = {} as QoqConfig;
   const handlers = getHandlersBySequence(modulesConfig, config);
 
-  for (const handler of handlers) {
-    await handler.getPrompts();
+  try {
+    for (const handler of handlers) {
+      await handler.getPrompts();
+    }
+  } catch (error) {
+    if (!(error instanceof WizardCancelledError)) {
+      throw error;
+    }
+
+    process.stderr.write(c.red(`${error.message}\n`));
+    // Both entry points leave this promise unhandled, which would print a stack trace.
+    process.exit(EExitCode.EXCEPTION);
   }
 
   // Last item in the wizard: it's the only question not about a tool, and it

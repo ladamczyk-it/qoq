@@ -1,8 +1,8 @@
 // @todo prompts.prompt is untyped
 /* eslint-disable @typescript-eslint/no-unsafe-call */
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 
-import { getPackageJson, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
+import { getPackageInfo, getPackageJson, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
 import prompts from 'prompts';
 import isEqual from 'react-fast-compare';
@@ -12,46 +12,65 @@ import { EConfigType, QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
 
-import { EModulesPrettier, FORMAT_ENGINES, TFormatEngine } from './types.ts';
+import {
+  EModulesPrettier,
+  FORMAT_ENGINES,
+  OXFMT_VERSION,
+  TFormatEngine,
+  WizardCancelledError,
+} from './types.ts';
 
 export class FormatConfigHandler extends AbstractConfigHandler {
   static readonly CONFIG_FILE_PATH = FORMAT_ENGINES.prettier.configPath;
 
   async getPrompts(): Promise<void> {
+    let isCancelled = false;
     const {
       formatEngine,
       formatSources,
     }: {
       formatEngine?: TFormatEngine;
       formatSources: string[];
-    } = await prompts.prompt([
+    } = await prompts.prompt(
+      [
+        {
+          type: 'select',
+          name: 'formatEngine',
+          message: c.reset('What formatter should we use?'),
+          choices: [
+            { title: 'Select a formatter', disabled: true },
+            { title: 'Prettier', value: 'prettier' },
+            { title: 'Oxfmt', value: 'oxfmt' },
+          ],
+        },
+        {
+          type: 'toggle',
+          name: 'otherSources',
+          message: 'Should we format other paths than sources?',
+          initial: false,
+          active: c.green('yes'),
+          inactive: c.red('no'),
+        },
+        {
+          type: (prev: boolean) => (prev ? 'list' : null),
+          name: 'formatSources',
+          message: 'Provide paths (from project root dir), space " " separated',
+          separator: ' ',
+        },
+      ],
       {
-        type: 'select',
-        name: 'formatEngine',
-        message: c.reset('What formatter should we use?'),
-        choices: [
-          { title: 'Select a formatter', disabled: true },
-          { title: 'Prettier', value: 'prettier' },
-          { title: 'Oxfmt', value: 'oxfmt' },
-        ],
-      },
-      {
-        type: 'toggle',
-        name: 'otherSources',
-        message: 'Should we format other paths than sources?',
-        initial: false,
-        active: c.green('yes'),
-        inactive: c.red('no'),
-      },
-      {
-        type: (prev: boolean) => (prev ? 'list' : null),
-        name: 'formatSources',
-        message: 'Provide paths (from project root dir), space " " separated',
-        separator: ' ',
-      },
-    ]);
+        onCancel: () => {
+          isCancelled = true;
+        },
+      }
+    );
 
     // A cancelled prompt leaves no answer; throwing here comes before any config is written.
+    // Cancelling a follow-up question keeps the earlier answers, so only onCancel can tell.
+    if (isCancelled) {
+      throw new WizardCancelledError('Setup cancelled, no config written.');
+    }
+
     if (!formatEngine) {
       throw new Error('No formatter selected, setup aborted.');
     }
@@ -98,14 +117,19 @@ export class FormatConfigHandler extends AbstractConfigHandler {
 
   getPackages(): string[] {
     if (this.getEngine() === 'oxfmt') {
-      this.packages = [FORMAT_ENGINES.oxfmt.templatePackage, 'oxfmt'];
+      this.packages = [
+        FORMAT_ENGINES.oxfmt.templatePackage,
+        ...(this.isOxfmtPinInstalled() ? [] : [`oxfmt@${OXFMT_VERSION}`]),
+      ];
 
       return super.getPackages();
     }
 
-    if (this.configFileExists()) {
+    const configFilePath = resolveCwdRelativePath(this.modulesConfig.configPaths.format);
+
+    if (existsSync(configFilePath)) {
       try {
-        const configFileContent = readFileSync(this.getConfigFilePath(), 'utf-8');
+        const configFileContent = readFileSync(configFilePath, 'utf-8');
 
         this.packages = [
           `@ladamczyk/${
@@ -126,6 +150,14 @@ export class FormatConfigHandler extends AbstractConfigHandler {
 
   protected getConfigFilePath(): string {
     return resolveCwdRelativePath(FORMAT_ENGINES[this.getEngine()].configPath);
+  }
+
+  private isOxfmtPinInstalled(): boolean {
+    try {
+      return getPackageInfo('oxfmt').version === OXFMT_VERSION;
+    } catch {
+      return false;
+    }
   }
 
   private getEngine(): TFormatEngine {

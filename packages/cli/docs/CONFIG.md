@@ -87,7 +87,7 @@ oxfmt config file:
 - In a project with `"type": "module"`, it must use `import`.
 - `sources` and staged files must be inside the working directory. A file outside it crashes the oxfmt run.
 
-Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
+Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.83.0` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
 
 oxfmt has no JSON sorting, so `@ladamczyk/qoq-prettier-with-json-sort` is only an option for Prettier. oxfmt is 0.x, so its options and output can change between minor versions.
 

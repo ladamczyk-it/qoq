@@ -36,10 +36,19 @@ const answers = vi.hoisted((): Record<string, unknown> => ({
 
 vi.mock('prompts', () => ({
   default: {
-    prompt: vi.fn((questions: { name: string } | { name: string }[]) =>
-      Promise.resolve(
-        Object.fromEntries([questions].flat().map(({ name }) => [name, answers[name]]))
-      )
+    prompt: vi.fn(
+      (questions: { name: string } | { name: string }[], options?: { onCancel: () => void }) => {
+        const asked = [questions].flat();
+
+        // An Error answer is a Ctrl-C, which prompts reports through onCancel.
+        if (asked.some(({ name }) => answers[name] instanceof Error)) {
+          options?.onCancel();
+
+          return Promise.resolve({});
+        }
+
+        return Promise.resolve(Object.fromEntries(asked.map(({ name }) => [name, answers[name]])));
+      }
     ),
   },
 }));
@@ -159,7 +168,7 @@ describe('initConfig in an empty directory', () => {
 
     answers.formatEngine = 'prettier';
     expect(vi.mocked(installPackages).mock.lastCall?.[0]).toStrictEqual(
-      expect.arrayContaining(['@ladamczyk/qoq-oxfmt', 'oxfmt'])
+      expect.arrayContaining(['@ladamczyk/qoq-oxfmt', expect.stringMatching(/^oxfmt@\d/)])
     );
   });
 
@@ -169,6 +178,24 @@ describe('initConfig in an empty directory', () => {
     await expect(initConfig(undefined)).rejects.toThrow('No formatter selected');
 
     answers.formatEngine = 'prettier';
+    expect(existsSync(join(projectDir, 'qoq.config.js'))).toBe(false);
+    expect(existsSync(join(projectDir, '.prettierrc'))).toBe(false);
+  });
+
+  it('exits non-zero with a one-line message and no configs when a question is cancelled', async () => {
+    const exit = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('exit');
+    });
+    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    answers.formatEngine = new Error('Ctrl-C');
+
+    await expect(initConfig(undefined)).rejects.toThrow('exit');
+
+    answers.formatEngine = 'prettier';
+    expect(exit).toHaveBeenCalledWith(2);
+    expect(stderr.mock.calls).toStrictEqual([
+      [expect.stringMatching(/^[^\n]*Setup cancelled[^\n]*\n[^\n]*$/)],
+    ]);
     expect(existsSync(join(projectDir, 'qoq.config.js'))).toBe(false);
     expect(existsSync(join(projectDir, '.prettierrc'))).toBe(false);
   });
