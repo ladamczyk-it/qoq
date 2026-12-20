@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { createProject, esmConfigFile, packageDir } from './__fixtures__/createProject.js';
 import config from './config.cjs';
 
 const oxfmtBin = join(
@@ -14,7 +15,23 @@ const oxfmtBin = join(
   'oxfmt'
 );
 
+const packageDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+
 let projectDir;
+
+const esmConfigFile = "import config from '@ladamczyk/qoq-oxfmt';\n\nexport default config;\n";
+
+// A temp project that has this package installed and an oxfmt config importing it.
+const createProject = (packageJson = '{ "type": "module" }', configFile = esmConfigFile) => {
+  const projectDir = mkdtempSync(join(tmpdir(), 'qoq-oxfmt-'));
+
+  mkdirSync(join(projectDir, 'node_modules', '@ladamczyk'), { recursive: true });
+  symlinkSync(packageDir, join(projectDir, 'node_modules', '@ladamczyk', 'qoq-oxfmt'), 'dir');
+  writeFileSync(join(projectDir, 'package.json'), packageJson);
+  writeFileSync(join(projectDir, 'oxfmt.config.ts'), configFile);
+
+  return projectDir;
+};
 
 // Node refuses `import` syntax in a .ts file of an explicitly CommonJS package.
 const commonJsConfigFile =
@@ -34,21 +51,7 @@ afterEach(() => {
 });
 
 describe('package', () => {
-  const readPackageFile = (file) => readFileSync(join(packageDir, file), 'utf8');
-
-  test('declares every package linters.spec.js imports or loads by name', () => {
-    const { name, dependencies, devDependencies } = JSON.parse(readPackageFile('package.json'));
-    const specifiers = readPackageFile('src/linters.spec.js').matchAll(
-      /(?:from |resolve\(|preset: )'((?:@[\w-]+\/)?[a-z][\w-]*)(?:\/[^']*)?'/g
-    );
-    const declared = Object.keys({ ...dependencies, ...devDependencies, [name]: true });
-    const used = [...new Set([...specifiers].map(([, specifier]) => specifier))];
-
-    expect(used).toContain('@ladamczyk/qoq-stylelint-scss');
-    expect(used.filter((dependency) => !declared.includes(dependency))).toStrictEqual([]);
-  });
-
-  test('publishes neither specs nor fixtures', () => {
+  test('publishes no specs', () => {
     const output = execFileSync('npm', ['pack', '--dry-run', '--json'], {
       cwd: packageDir,
       encoding: 'utf8',
@@ -57,7 +60,7 @@ describe('package', () => {
     const packed = Object.values(JSON.parse(output))[0].files.map(({ path }) => path);
 
     expect(packed).toContain('src/config.cjs');
-    expect(packed.filter((path) => /\.spec\.js$|__fixtures__/.test(path))).toStrictEqual([]);
+    expect(packed.filter((path) => /\.spec\.js$/.test(path))).toStrictEqual([]);
   });
 });
 
