@@ -129,7 +129,7 @@ describe('website', () => {
     );
   });
 
-  it('.templateignore lists the template FILES, package.json, and qoq.website.js, one per line', () => {
+  it('.templateignore lists the template FILES, package.json, qoq.website.js, and .woodpecker/deploy.yml, one per line', () => {
     expect(read('.templateignore')).toBe(
       `${[
         'tsconfig.json',
@@ -145,6 +145,7 @@ describe('website', () => {
         'rolldown.config.js',
         'package.json',
         'qoq.website.js',
+        '.woodpecker/deploy.yml',
       ].join('\n')}\n`
     );
   });

@@ -24,13 +24,16 @@ steps:
       VERDACCIO_CI_TOKEN:
         from_secret: verdaccio_ci_token
     commands:
+      - npm ci --ignore-scripts
       - npm ci --prefix website --ignore-scripts
 
-  # Holds no secret: the Docusaurus build loads the installed packages' code.
+  # Holds no secret: the package build, config-inspector and Docusaurus build run installed code.
   - name: build
     image: node:22
     commands:
-      - npm run build --prefix website
+      - npm run build
+      - npm run config-inspector -- all
+      - REQUIRE_CONFIG_INSPECTORS=1 npm run build --prefix website
 
   # Holds no secret and runs only find and cp: the one step that sees the served root.
   - name: deploy
