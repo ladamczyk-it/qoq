@@ -27,7 +27,7 @@ const LINES = [
   { text: '⊘ Check-engine — skipped: not due (<0.1s)', className: styles.muted },
   { text: '-------------------------', className: styles.tool },
   {
-    text: 'Total execution time: 10.0s · sum of tools 12.4s · saved 2.5s',
+    text: 'Total execution time: 10.0s · sum of tools 12.4s',
     className: styles.tool,
   },
   { text: 'Run "qoq logs <tool>" to inspect full output', className: styles.muted },

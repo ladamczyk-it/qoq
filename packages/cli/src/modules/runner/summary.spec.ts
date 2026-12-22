@@ -1,17 +1,28 @@
 import { stripVTControlCharacters } from 'node:util';
 
 import { EExitCode } from '@ladamczyk/qoq-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
+  colorizeByOutcome,
   formatLogsHint,
   formatRunFooter,
-  formatRunSummary,
+  formatRunSummary as formatColoredRunSummary,
   formatSummaryRow,
   getRunExitCode,
 } from './summary.ts';
 
 import type { IToolOutcome } from './types.ts';
+
+// Colors depend on the TTY and CI, so force them on.
+vi.mock('picocolors', async (importOriginal) => {
+  const { default: colors } = await importOriginal<{ default: typeof import('picocolors') }>();
+
+  return { default: colors.createColors(true) };
+});
+
+const formatRunSummary = (...args: Parameters<typeof formatColoredRunSummary>): string =>
+  stripVTControlCharacters(formatColoredRunSummary(...args));
 
 const emptySelfcheck = { lines: [], hasRemovedEntries: false };
 
@@ -178,11 +189,10 @@ describe('formatRunFooter', () => {
     );
   });
 
-  it('should compare wall clock with the sum of tool times', () => {
-    expect(formatRunFooter(4000, 9500)).toContain(
-      'Total execution time: 4.0s · sum of tools 9.5s · saved 5.5s'
+  it('should end with the sum of tool times', () => {
+    expect(formatRunFooter(4000, 9500)).toBe(
+      '\n-------------------------\n\nTotal execution time: 4.0s · sum of tools 9.5s\n'
     );
-    expect(formatRunFooter(4000, 3000)).toContain('saved <0.1s');
   });
 });
 
@@ -198,10 +208,26 @@ describe('formatSummaryRow', () => {
       },
     };
 
-    expect(formatSummaryRow(entry)).toBe('✖ Eslint — 2 errors, 0 warnings (1.2s)');
+    expect(formatSummaryRow(entry)).toBe(
+      '\u001B[31m✖ Eslint — 2 errors, 0 warnings\u001B[39m \u001B[90m(1.2s)\u001B[39m'
+    );
     expect(formatRunSummary({ entries: [entry], selfcheckWarnings: emptySelfcheck })).toBe(
       '✖ Eslint — 2 errors, 0 warnings (1.2s)\n'
     );
+  });
+});
+
+describe('colorizeByOutcome', () => {
+  it.each([
+    ['done', false, 32],
+    ['done', true, 33],
+    ['findings', false, 31],
+    ['crashed', false, 31],
+    ['skipped', false, 90],
+  ] as const)('should color %s (advisory: %s) with %i', (status, isAdvisory, code) => {
+    const outcome = { status, isAdvisory, durationMs: 0, suggestedSkills: [] };
+
+    expect(colorizeByOutcome(outcome, 'x')).toBe(`\u001B[${code}mx\u001B[39m`);
   });
 });
 
@@ -235,8 +261,14 @@ describe('getRunExitCode', () => {
 
 describe('formatLogsHint', () => {
   it('should format the logs hint', () => {
-    expect(stripVTControlCharacters(formatLogsHint())).toBe(
-      'Run "qoq logs <tool>" to inspect full output\n'
+    expect(formatLogsHint()).toBe(
+      '\n\u001B[90mRun "qoq logs <tool>" to inspect full output\u001B[39m\n'
+    );
+  });
+
+  it('should say how many lines the run showed', () => {
+    expect(stripVTControlCharacters(formatLogsHint(20))).toBe(
+      '\nLogs above show up to 20 lines per tool. Run "qoq logs <tool>" to inspect full output\n'
     );
   });
 });

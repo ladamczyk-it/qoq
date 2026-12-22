@@ -554,7 +554,7 @@ describe('execute — summary', () => {
     expect(toolsRun()).toContain('lint');
     expect(toolsRun()).not.toContain('stylelint');
     expect(stdoutText()).toContain('⊘ Stylelint — skipped: skipped by flag');
-    expect(stdoutText()).toContain('⊘ Structurelint — skipped: not configured');
+    expect(stdoutText()).not.toContain('Structurelint');
 
     await execute(configWithLinters, baseOptions, undefined, ['lint']);
 

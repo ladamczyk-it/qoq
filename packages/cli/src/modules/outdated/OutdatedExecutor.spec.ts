@@ -135,13 +135,15 @@ describe('OutdatedExecutor', () => {
     await expect(makeExecutor(true).runTool(baseOptions)).resolves.toMatchObject({
       status: 'done',
       metric: '2 outdated',
+      isAdvisory: true,
       suggestedSkills: expect.arrayContaining(['bump']),
     });
 
     check.mockResolvedValue({ schemaVersion: 3, packages: [{ name: 'a', flags: ['ok'] }] });
 
-    await expect(makeExecutor(true).runTool(baseOptions)).resolves.toMatchObject({
-      metric: '0 outdated',
-    });
+    const clean = await makeExecutor(true).runTool(baseOptions);
+
+    expect(clean).toMatchObject({ metric: '0 outdated' });
+    expect(clean).not.toHaveProperty('isAdvisory');
   });
 });

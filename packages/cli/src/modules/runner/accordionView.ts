@@ -1,6 +1,4 @@
-import { formatExecutionTime } from '../../helpers/common.ts';
-
-import { STATUS_ICONS } from './summary.ts';
+import { colorizeByOutcome, formatRowDuration, STATUS_ICONS } from './summary.ts';
 
 import type { IAccordionRow, IAccordionState } from './accordionState.ts';
 
@@ -21,7 +19,21 @@ const detailOf = ({ phase, progress, outcome }: IAccordionRow): string => {
   if (phase === 'crashed' || phase === 'skipped') {
     return `${phase}: ${firstLine(outcome?.reason)}`;
   }
-  return `${outcome?.metric ?? phase} (${formatExecutionTime(outcome?.durationMs ?? 0)})`;
+  return outcome?.metric ?? phase;
+};
+
+const labelOf = (row: IAccordionRow): string => {
+  const { phase, name, outcome } = row;
+  const label = `${iconOf(row)} ${name}  ${detailOf(row)}`.trimEnd();
+
+  if (outcome === undefined) {
+    return label;
+  }
+  const colored = colorizeByOutcome(outcome, label);
+
+  return phase === 'done' || phase === 'findings'
+    ? `${colored} ${formatRowDuration(outcome)}`
+    : colored;
 };
 
 const tailOf = ({ phase, tail }: IAccordionRow): string[] => {
@@ -44,7 +56,7 @@ export const createAccordionElement = (
     const marker = index === state.focus ? '›' : ' ';
     const key = index < 9 ? `[${index + 1}]` : '   ';
     return [
-      text(row.tool, `${marker}${key} ${iconOf(row)} ${row.name}  ${detailOf(row)}`.trimEnd()),
+      text(row.tool, `${marker}${key} ${labelOf(row)}`),
       ...(state.expanded.includes(row.tool)
         ? tailOf(row).map((line, tailIndex) => text(`${row.tool}-${tailIndex}`, `    ${line}`))
         : []),

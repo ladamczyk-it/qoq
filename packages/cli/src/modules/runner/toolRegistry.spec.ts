@@ -112,7 +112,6 @@ describe('toolRegistry', () => {
     expect(selectTool('knip', config, opts({ skipKnip: true }), undefined, ['lint'])).toBe(
       'skipped by flag'
     );
-    expect(selectTool('structurelint', config, opts())).toBe('not configured');
     expect(selectTool('lint', config, opts())).toBe('run');
   });
 
@@ -124,6 +123,17 @@ describe('toolRegistry', () => {
     expect(selectTool('stylelint', dummyModulesConfig, opts(), undefined, ['lint'])).toBe('no row');
   });
 
+  it.each(['structurelint', 'skillslint', 'justify-disable'] as const)(
+    'should give unconfigured %s a row only when named',
+    (tool) => {
+      expect(selectTool(tool, dummyModulesConfig, opts())).toBe('no row');
+      expect(selectTool(tool, dummyModulesConfig, opts(), undefined, ['lint'])).toBe('no row');
+      expect(selectTool(tool, dummyModulesConfig, opts(), undefined, [tool])).toBe(
+        'not configured'
+      );
+    }
+  );
+
   it('should explain a named stylelint without config', () => {
     const withBlock = { ...dummyModulesConfig, modules: { stylelint: {} } } as IModulesConfig;
 
@@ -131,7 +141,6 @@ describe('toolRegistry', () => {
       'not configured'
     );
     expect(selectTool('stylelint', withBlock, opts(), undefined, ['stylelint'])).toBe('run');
-    expect(selectTool('structurelint', dummyModulesConfig, opts())).toBe('not configured');
   });
 
   it("builds every tool's executor", () => {

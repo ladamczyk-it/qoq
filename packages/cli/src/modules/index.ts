@@ -30,6 +30,7 @@ import { findLintError, findRenamedLintKeyError } from './lint/findLintError.ts'
 import { LintConfigHandler } from './lint/LintConfigHandler.ts';
 import { PeriodicConfigHandler } from './periodic/PeriodicConfigHandler.ts';
 import { PERIODIC_TOOL_PACKAGES } from './periodic/types.ts';
+import { TAIL_LINES } from './runner/accordionState.ts';
 import { resolvePoolSize } from './runner/concurrency.ts';
 import { buildToolDag, runDag } from './runner/dagScheduler.ts';
 import { createLogStore } from './runner/logStore.ts';
@@ -46,7 +47,7 @@ import { IExecutorOptions, IModulesConfig } from './types.ts';
 
 import type { ILastRunLogEntry, ILastRunMetadata, ILogStore } from './runner/logStore.ts';
 import type { IRunSummaryEntry } from './runner/summary.ts';
-import type { IRunReporter, IToolOutcome, TToolName } from './runner/types.ts';
+import type { IRunReporter, IToolOutcome, TRunMode, TToolName } from './runner/types.ts';
 
 const ABORT_EXIT_CODE = 130;
 
@@ -448,15 +449,15 @@ const saveLogs = (logs: ILogStore, metadata: ILastRunMetadata): string | undefin
   }
 };
 
-const printLogsNotice = (hasLogs: boolean, logsError: string | undefined, isSilent: boolean) => {
-  if (isSilent) {
+const printLogsNotice = (hasLogs: boolean, logsError: string | undefined, mode: TRunMode) => {
+  if (mode === 'silent') {
     return;
   }
 
   if (logsError !== undefined) {
     process.stderr.write(`Could not save the run logs: ${logsError}\n`);
   } else if (hasLogs) {
-    process.stdout.write(formatLogsHint());
+    process.stdout.write(formatLogsHint(mode === 'ink' ? TAIL_LINES : undefined));
   }
 };
 
@@ -605,7 +606,7 @@ export const execute = async (
       printSkillHint();
     }
 
-    printLogsNotice(!!logs, logsError, isSilent);
+    printLogsNotice(!!logs, logsError, mode);
 
     printFormatDeprecation(modulesConfig, isSilent, options, files, tools);
 

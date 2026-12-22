@@ -17,10 +17,11 @@ export class CheckTargetExecutor extends AbstractPeriodicExecutor {
     const { analyzeTarget, formatHumanReport } = await import('@ladamczyk/check-target');
     const result = await analyzeTarget({});
 
+    const hasSuggestion = !result.skipped && result.suggestedTarget !== null;
+
     this.reportMetric(
-      !result.skipped && result.suggestedTarget !== null
-        ? `suggests ${result.suggestedTarget}`
-        : 'no suggestion'
+      hasSuggestion ? `suggests ${result.suggestedTarget}` : 'no suggestion',
+      hasSuggestion
     );
 
     if (options.json) {

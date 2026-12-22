@@ -121,7 +121,11 @@ describe('CheckEngineExecutor', () => {
 
     await expect(
       new CheckEngineExecutor(config, true, true).runTool(baseOptions)
-    ).resolves.toMatchObject({ status: 'done', metric: '2 of 3 workspaces fail' });
+    ).resolves.toMatchObject({
+      status: 'done',
+      metric: '2 of 3 workspaces fail',
+      isAdvisory: true,
+    });
 
     check.mockResolvedValue({
       ok: true,
@@ -129,9 +133,10 @@ describe('CheckEngineExecutor', () => {
       workspaces: workspaces.map(() => ({ status: 'pass' })),
     });
 
-    await expect(
-      new CheckEngineExecutor(config, true, true).runTool(baseOptions)
-    ).resolves.toMatchObject({ metric: '0 of 3 workspaces fail' });
+    const clean = await new CheckEngineExecutor(config, true, true).runTool(baseOptions);
+
+    expect(clean).toMatchObject({ metric: '0 of 3 workspaces fail' });
+    expect(clean).not.toHaveProperty('isAdvisory');
   });
 
   it('is in the periodic table', () => {

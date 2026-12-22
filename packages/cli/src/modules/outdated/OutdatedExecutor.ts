@@ -19,7 +19,8 @@ export class OutdatedExecutor extends AbstractPeriodicExecutor {
     const result = await check();
 
     this.reportMetric(
-      `${result.packages.filter(({ flags }) => flags.includes('outdated')).length} outdated`
+      `${result.packages.filter(({ flags }) => flags.includes('outdated')).length} outdated`,
+      result.packages.some(({ flags }) => flags.some((flag) => flag !== 'ok' && flag !== 'blocked'))
     );
 
     if (

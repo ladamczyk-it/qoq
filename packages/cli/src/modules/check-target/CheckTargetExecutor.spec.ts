@@ -111,15 +111,16 @@ describe('CheckTargetExecutor', () => {
   });
 
   it.each([
-    [{ skipped: false, suggestedTarget: 'es2022' }, 'done', 'suggests es2022'],
-    [{ skipped: true }, 'done', 'no suggestion'],
-    [{ skipped: false, suggestedTarget: null }, 'done', 'no suggestion'],
-  ])('reports the suggested target for %j', async (analysis, status, metric) => {
+    [{ skipped: false, suggestedTarget: 'es2022' }, 'done', 'suggests es2022', true],
+    [{ skipped: true }, 'done', 'no suggestion', undefined],
+    [{ skipped: false, suggestedTarget: null }, 'done', 'no suggestion', undefined],
+  ])('reports the suggested target for %j', async (analysis, status, metric, isAdvisory) => {
     analyzeTarget.mockResolvedValue(analysis);
 
     const outcome = await new CheckTargetExecutor(config, true, true).runTool(baseOptions);
 
     expect(outcome).toMatchObject({ status, metric });
+    expect(outcome.isAdvisory).toBe(isAdvisory);
   });
 
   it('is in the periodic table', () => {
