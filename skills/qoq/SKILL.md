@@ -18,7 +18,8 @@ allowed-tools:
   - Bash(npm view:*)
   - Bash(npx qoq:*)
   - Bash(git clone:*)
-  - Bash(node:*)
+  - Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
+  - Bash(node "${CLAUDE_SKILL_DIR}/scripts/*)
   - Bash(git status:*)
   - Bash(git ls-files:*)
   - Bash(git log:*)
@@ -51,7 +52,7 @@ hooks:
 Thirteen commands, one shared discovery record, twelve agents.
 
 **This file routes.** Each command's reference owns its rules — read the one you
-need, not all of them.
+need, not all of them. A run starts at [Entry](#entry).
 
 | Command    | Does                                                         | Reference                                        |
 | ---------- | ------------------------------------------------------------ | ------------------------------------------------ |
@@ -77,64 +78,142 @@ command or agent may run which — is
 [references/cli.yaml](references/cli.yaml). Open either when you need it; this
 file states neither, so there is one copy of each to go stale.
 
-## Usage
+## Standing rules
 
-**Scope is positional, everywhere.** One spelling across all thirteen commands, so
-nobody has to remember which one took a flag. `mermaid`'s is a description,
-not a path.
+These hold in every command. Each command's reference assumes them rather than
+restating them.
 
-| Invocation                                     | Scope                                                  |
-| ---------------------------------------------- | ------------------------------------------------------ |
-| `/qoq fix`                                     | `qoq.config`'s `srcPath`                               |
-| `/qoq fix src/auth/token.ts`                   | those files only                                       |
-| `/qoq refactor`                                | `qoq.config`'s `srcPath`                               |
-| `/qoq refactor src/modules/npm`                | those paths only                                       |
-| `/qoq refactor --decisions auto <paths>`       | unattended: apply the mechanical tier, advise the rest |
-| `/qoq bump`                                    | every outdated dependency                              |
-| `/qoq bump --scan`                             | also vulnerable ones, via `qoq scan` — experimental    |
-| `/qoq plan <requirements file or description>` | —                                                      |
-| `/qoq plan <requirements> --tool jira`         | also raise the tickets there — experimental            |
-| `/qoq plan <requirements> --diagrams`          | also chart the plan before approval — experimental     |
-| `/qoq replan plans/<plan>/`                    | that plan only — refuses on uncommitted changes        |
-| `/qoq execute [plans/<plan>/]`                 | omitted → ask, unless exactly one plan is approved     |
-| `/qoq execute --source jira`                   | import a milestone from there, run it — experimental   |
-| `/qoq execute <plan> --session-limit 60`       | stop before spending past 60% of the 5-hour limit      |
-| `/qoq execute <plan> --session-limit-agy 80`   | cap one engine only: `-agy`, or `-cc` for Claude       |
-| `/qoq execute <plan> --weekly-limit 80`        | same for the 7-day limit; no flag, no limit            |
-| `/qoq execute <plan> --docs`                   | also document each milestone — experimental, opt-in    |
-| `/qoq test <what to cover>`                    | —                                                      |
-| `/qoq compress`                                | every `CLAUDE.md` and `AGENTS.md` git tracks           |
-| `/qoq compress docs/ skills/qoq/references`    | those paths only                                       |
-| `/qoq document`                                | files changed since the merge-base with the default    |
-| `/qoq document src/auth`                       | those paths only                                       |
-| `/qoq mermaid <description>`                   | print the chart                                        |
-| `/qoq mermaid <description> --to docs/a.md`    | write it there — created, or appended                  |
-| `/qoq mermaid <description> --to docs/a.md#x`  | at the end of the section whose anchor is `x`          |
-| `/qoq sheriff`                                 | files changed since the merge-base, as they stand      |
-| `/qoq sheriff src/auth 'src/**/*.ts'`          | a snapshot of those paths — intent not judged          |
-| `/qoq sheriff main..HEAD`                      | that range's diff, no plan — intent not judged         |
-| `/qoq sheriff <PR link>`                       | any repo's PR, security → proposed comments            |
-| `/qoq review <PR link>`                        | any repo's PR vs its description → proposed comments   |
-| `/qoq sheriff\|review <scope> --agy`           | on Antigravity, Claude the fallback — experimental     |
-| `/qoq plan\|replan <…> --agy`                  | agy explores and designs — exp.                        |
-| `/qoq feedback`                                | asks which command or agent it's about                 |
-| `/qoq feedback qoq-developer`                  | about that agent — any command, agent, or `qoq`        |
+**Never assume a default.** Anything unclear is a question for the user, not a
+sensible guess with a note afterwards — a guess that looks plausible is worse
+than a stop, because nobody notices it. Subagents can't ask, so an agent on any
+doubt **writes nothing and returns the question**: a half-written artifact is
+indistinguishable from a stale one on the next run. The caller asks and resumes
+it with the answer.
 
-Each flag belongs to the command in its row, and that command's reference owns
-it. Three things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`,
-`--source` and `--agy` are experimental, each with a `future.unstable_skill_*` twin in
-`qoq.config` (`--agy`'s are `unstable_skill_agy_sheriff` and `…_review`, which
-`execute` follows too, and `…_explore` and `…_architect` for `plan` and `replan`); the trackers need flag and twin both, and the flag alone is
-refused. A twin is read only through `node <skill>/scripts/future-flags.mjs
---project <dir> <key>…`, one `<key>: on|off` line per key: it asks the
-project's CLI for the config as every `qoq --check` resolves it, so a
-commented-out key is off. Never grep the config for one — that is what reads a
-comment as on. A `notice:` line means the CLI is too old: every twin is off;
-print the notice once per run. `execute`'s security sweep and review run at every milestone, with no
-switch. `--decisions auto` is only for the two callers that can't stop to ask:
-`execute`'s milestone gate and `bump`. Neither `--tool` nor `--source` makes a
-tracker authoritative — the plan directory is the state
-([references/export.md](references/export.md)).
+**`npx` is for `qoq` and nothing else.** Every other command is the project's own
+script, verbatim — `npm test`, `npm run build`, `npm run test:execute -- {file}`.
+This skill's `PreToolUse` hook blocks any other `npx`, in agents too, for the
+rest of the session.
+Never compose `npx vitest …` or `npx tsc …` out of a dependency spotted in
+`package.json`: that invocation skips the project's config, flags, and setup
+files, and it is plausible enough that nobody notices it was invented. A project
+with no script for something is a project that has to be asked.
+
+**Nothing that writes runs in parallel.** Not tickets, not test slices, not
+patches, not anything that edits or commits. Every check that matters is an
+attribution question — "did _this_ change break it?" — which a second agent
+writing concurrently makes unanswerable. Read-only agents may run together
+where a reference says so (`review`'s two axes, `bump`'s bumpers); `refactor`'s assessments stay
+sequential for their own reason ([references/refactor.md](references/refactor.md)).
+
+**An agent that reports never fixes.** `qoq-bumper`,
+`qoq-designer`, `qoq-architect`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` return findings and edit
+nothing. An agent permitted to do both will quietly do both, and the finding
+disappears into the diff instead of reaching the user. Where an agent's tools
+are wider than its contract, `scripts/agent-guard.mjs` closes the gap as a
+`PreToolUse` hook in its frontmatter: a shell allowlist for
+`qoq-bumper`, `qoq-sheriff` and `qoq-reviewer`, test files only for
+`qoq-tester`. A hand-back that quotes the guard is a contract question for the
+user, never a reason to re-dispatch as `general-purpose`.
+
+**Never buy green.** No `.skip`, no loosened assertion, no narrowed ticket, no
+weakened gate. If the bar can't be met, that's a report, not something to route
+around.
+
+**The gate is the project's `qoq:check`, the fix its `qoq:fix`**, run verbatim
+through the forms in `references/cli.yaml`. Discovery asks to add a missing one.
+Nothing derives the CLI's flags. Whoever needs it reads `references/cli.yaml` at
+the moment they need it. What stays with `fix` is the
+_verdict_ — it owns the check/fix loop and the one PASS/FAIL line its callers
+read.
+
+## Agents
+
+Twelve, in `agents/`. Each one's model is in its own frontmatter, so pass none
+at dispatch. Only `qoq-developer` has none: it takes the ticket's tier, passed
+at dispatch. Never pin a tier on it.
+
+A dispatch usually runs in the background, and its return arrives as a
+notification in a later turn. Wait for that notification before the step that
+needs the return, and never act on a guess at what it will say.
+
+| Agent               | Job                                                         |
+| ------------------- | ----------------------------------------------------------- |
+| `qoq-bumper`        | read a changelog, find what lands here — one per package    |
+| `qoq-architect`     | contracts · surface · risks · unknowns — one per plan       |
+| `qoq-developer`     | one ticket, red → green per criterion — one per ticket      |
+| `qoq-test-reviewer` | do the specs test the criteria — one per ticket, pre-commit |
+| `qoq-tester`        | write the specs for one slice — one per slice               |
+| `qoq-refactorer`    | green base, assessments 1–3, every apply — one per refactor |
+| `qoq-designer`      | stack → smells → patterns — `refactor`'s assessment 4       |
+| `qoq-scribe`        | the why, as comments and docs — one per run or milestone    |
+| `qoq-artist`        | a validated Mermaid chart, or a reasoned decline            |
+| `qoq-sheriff`       | logic-level security findings — one per sweep or recheck    |
+| `qoq-reviewer`      | spec · standards axes, in parallel — per milestone or plan  |
+| `qoq-retro`         | lessons from retries — per retried milestone, then the plan |
+
+Entry copies them into the project's `.claude/agents/`, because an agent file
+inside a skill is registered by nothing, and Claude Code picks that directory up
+on its own a moment later. It also deletes the copies of agents this skill has
+stopped shipping, so nothing stays dispatchable with a contract that no longer
+exists. Do what `entry.mjs`'s **agents** section says: it decides whether a fresh
+install is a question or an end-of-run line, and on the one run where an agent
+isn't registered yet it prints the `general-purpose` fallback to dispatch
+instead.
+
+**Every dispatch passes this skill's absolute path** — the `<skill>` line under
+Entry. An agent starts cold and cannot derive it, and it's what `<skill>` stands
+for in every path an agent is told to run — `references/cli.yaml` included.
+
+**Retry an agent by resuming it.** When an agent goes back at the same tier with
+a digest, a verdict or an answer, use `SendMessage` to the agent that returned,
+and send only what's new. It still holds the files it read and its own last
+return, so sending either again pays for them twice. **Dispatch unnamed** and
+resume by the id the dispatch returned: a named agent stays an idle teammate
+after its work is done. Use a fresh dispatch with
+the full brief instead, the way every retry worked before resume, when:
+
+- **`SendMessage` isn't available**: it isn't in this session's tools, or the
+  call errors
+- **the agent is gone**: a later session, or an agent that's no longer
+  addressable
+- **the tier changes**: an escalation, because a resumed agent keeps its model
+- **the ticket changed**: a `plan` handoff the user answered is a different
+  ticket, and the old context would mislead
+- **it stopped on `maxTurns`**: a partial return is a hand-back and spends an
+  attempt. It's never resumed
+- **the agent judges**: `qoq-sheriff`, `qoq-reviewer`, `qoq-test-reviewer` and `qoq-retro` are
+  cold every time, because a primed reader shares the blind spots it should catch
+
+Write `resumed` or `fresh` on the Log line wherever a Log records the retry.
+
+An agent reported as `kept (edited here)` is the user's own version and stays
+that way. Dispatch it like any other; it's registered.
+
+**A tier that doesn't resolve is the user's to remap, never yours.** `opus`,
+`sonnet` and `haiku` resolve through Claude Code's
+`ANTHROPIC_DEFAULT_*_MODEL` settings, so a dispatch that comes back with a
+model error (not found, not enabled, unavailable) means that tier has no model on
+this host. Run `node <skill>/scripts/model-tiers.mjs --project <root> --failed
+<tier>` and do what it prints. Don't re-dispatch on another tier to get past it,
+because a dearer fallback is silent spend. Never write a model or tier choice to
+memory, even a confirmed one: the settings file is the one place the user can see
+it and undo it. When Claude Code substitutes a model on its own and says so,
+relay its notice and carry on.
+
+## Test and code conventions
+
+`tdd` is the base for writing specs — what a good test is, seams, mocking, the
+anti-patterns, the red → green loop.
+[references/test-conventions.md](references/test-conventions.md) holds the house
+rules on top of it and wins where they conflict. Whoever writes a test in this
+project reads both rather than reinventing a style.
+[references/code-conventions.md](references/code-conventions.md) is its sibling
+for production code: names say what, comments say why, and a comment that
+predates the change is never removed without a recorded reason. Both are read by
+whoever writes or tidies code. Where either conflicts with the project's own file — named
+on the record's `conventions` field — **the project's file wins**: it's
+human-written and knows things this skill can't infer.
 
 ## Entry
 
@@ -219,135 +298,61 @@ output format is written for a person reading that turn. Inside a qoq run its
 findings are the next step's input, never the turn's final text, so carry on to
 the step that called it.
 
-## Standing rules
+## Usage
 
-These hold in every command. Each command's reference assumes them rather than
-restating them.
+**Scope is positional, everywhere.** One spelling across all thirteen commands, so
+nobody has to remember which one took a flag. `mermaid`'s is a description,
+not a path.
 
-**Never assume a default.** Anything unclear is a question for the user, not a
-sensible guess with a note afterwards — a guess that looks plausible is worse
-than a stop, because nobody notices it. Subagents can't ask, so an agent on any
-doubt **writes nothing and returns the question**: a half-written artifact is
-indistinguishable from a stale one on the next run. The caller asks and resumes
-it with the answer.
+| Invocation                                     | Scope                                                  |
+| ---------------------------------------------- | ------------------------------------------------------ |
+| `/qoq fix`                                     | `qoq.config`'s `srcPath`                               |
+| `/qoq fix src/auth/token.ts`                   | those files only                                       |
+| `/qoq refactor`                                | `qoq.config`'s `srcPath`                               |
+| `/qoq refactor src/modules/npm`                | those paths only                                       |
+| `/qoq refactor --decisions auto <paths>`       | unattended: apply the mechanical tier, advise the rest |
+| `/qoq bump`                                    | every outdated dependency                              |
+| `/qoq bump --scan`                             | also vulnerable ones, via `qoq scan` — experimental    |
+| `/qoq plan <requirements file or description>` | —                                                      |
+| `/qoq plan <requirements> --tool jira`         | also raise the tickets there — experimental            |
+| `/qoq plan <requirements> --diagrams`          | also chart the plan before approval — experimental     |
+| `/qoq replan plans/<plan>/`                    | that plan only — refuses on uncommitted changes        |
+| `/qoq execute [plans/<plan>/]`                 | omitted → ask, unless exactly one plan is approved     |
+| `/qoq execute --source jira`                   | import a milestone from there, run it — experimental   |
+| `/qoq execute <plan> --session-limit 60`       | stop before spending past 60% of the 5-hour limit      |
+| `/qoq execute <plan> --session-limit-agy 80`   | cap one engine only: `-agy`, or `-cc` for Claude       |
+| `/qoq execute <plan> --weekly-limit 80`        | same for the 7-day limit; no flag, no limit            |
+| `/qoq execute <plan> --docs`                   | also document each milestone — experimental, opt-in    |
+| `/qoq test <what to cover>`                    | —                                                      |
+| `/qoq compress`                                | every `CLAUDE.md` and `AGENTS.md` git tracks           |
+| `/qoq compress docs/ skills/qoq/references`    | those paths only                                       |
+| `/qoq document`                                | files changed since the merge-base with the default    |
+| `/qoq document src/auth`                       | those paths only                                       |
+| `/qoq mermaid <description>`                   | print the chart                                        |
+| `/qoq mermaid <description> --to docs/a.md`    | write it there — created, or appended                  |
+| `/qoq mermaid <description> --to docs/a.md#x`  | at the end of the section whose anchor is `x`          |
+| `/qoq sheriff`                                 | files changed since the merge-base, as they stand      |
+| `/qoq sheriff src/auth 'src/**/*.ts'`          | a snapshot of those paths — intent not judged          |
+| `/qoq sheriff main..HEAD`                      | that range's diff, no plan — intent not judged         |
+| `/qoq sheriff <PR link>`                       | any repo's PR, security → proposed comments            |
+| `/qoq review <PR link>`                        | any repo's PR vs its description → proposed comments   |
+| `/qoq sheriff\|review <scope> --agy`           | on Antigravity, Claude the fallback — experimental     |
+| `/qoq plan\|replan <…> --agy`                  | agy explores and designs — exp.                        |
+| `/qoq feedback`                                | asks which command or agent it's about                 |
+| `/qoq feedback qoq-developer`                  | about that agent — any command, agent, or `qoq`        |
 
-**`npx` is for `qoq` and nothing else.** Every other command is the project's own
-script, verbatim — `npm test`, `npm run build`, `npm run test:execute -- {file}`.
-This skill's `PreToolUse` hook blocks any other `npx`, in agents too, for the
-rest of the session.
-Never compose `npx vitest …` or `npx tsc …` out of a dependency spotted in
-`package.json`: that invocation skips the project's config, flags, and setup
-files, and it is plausible enough that nobody notices it was invented. A project
-with no script for something is a project that has to be asked.
-
-**Nothing that writes runs in parallel.** Not tickets, not test slices, not
-patches, not anything that edits or commits. Every check that matters is an
-attribution question — "did _this_ change break it?" — which a second agent
-writing concurrently makes unanswerable. Read-only agents may run together
-where a reference says so (`review`'s two axes, `bump`'s bumpers); `refactor`'s assessments stay
-sequential for their own reason ([references/refactor.md](references/refactor.md)).
-
-**An agent that reports never fixes.** `qoq-bumper`,
-`qoq-designer`, `qoq-architect`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` return findings and edit
-nothing. An agent permitted to do both will quietly do both, and the finding
-disappears into the diff instead of reaching the user. Where an agent's tools
-are wider than its contract, `scripts/agent-guard.mjs` closes the gap as a
-`PreToolUse` hook in its frontmatter: a shell allowlist for
-`qoq-bumper`, `qoq-sheriff` and `qoq-reviewer`, test files only for
-`qoq-tester`. A hand-back that quotes the guard is a contract question for the
-user, never a reason to re-dispatch as `general-purpose`.
-
-**Never buy green.** No `.skip`, no loosened assertion, no narrowed ticket, no
-weakened gate. If the bar can't be met, that's a report, not something to route
-around.
-
-**The gate is the project's `qoq:check`, the fix its `qoq:fix`**, run verbatim
-through the forms in `references/cli.yaml`. Discovery asks to add a missing one.
-Nothing derives the CLI's flags. Whoever needs it reads `references/cli.yaml` at
-the moment they need it. What stays with `fix` is the
-_verdict_ — it owns the check/fix loop and the one PASS/FAIL line its callers
-read.
-
-## Agents
-
-Twelve, in `agents/`. Each one's model is in its own frontmatter, so pass none
-at dispatch. Only `qoq-developer` has none: it takes the ticket's tier, passed
-at dispatch. Never pin a tier on it.
-
-| Agent               | Job                                                         |
-| ------------------- | ----------------------------------------------------------- |
-| `qoq-bumper`        | read a changelog, find what lands here — one per package    |
-| `qoq-architect`     | contracts · surface · risks · unknowns — one per plan       |
-| `qoq-developer`     | one ticket, red → green per criterion — one per ticket      |
-| `qoq-test-reviewer` | do the specs test the criteria — one per ticket, pre-commit |
-| `qoq-tester`        | write the specs for one slice — one per slice               |
-| `qoq-refactorer`    | green base, assessments 1–3, every apply — one per refactor |
-| `qoq-designer`      | stack → smells → patterns — `refactor`'s assessment 4       |
-| `qoq-scribe`        | the why, as comments and docs — one per run or milestone    |
-| `qoq-artist`        | a validated Mermaid chart, or a reasoned decline            |
-| `qoq-sheriff`       | logic-level security findings — one per sweep or recheck    |
-| `qoq-reviewer`      | spec · standards axes, in parallel — per milestone or plan  |
-| `qoq-retro`         | lessons from retries — per retried milestone, then the plan |
-
-Entry copies them into the project's `.claude/agents/`, because an agent file
-inside a skill is registered by nothing, and Claude Code picks that directory up
-on its own a moment later. It also deletes the copies of agents this skill has
-stopped shipping, so nothing stays dispatchable with a contract that no longer
-exists. Do what `entry.mjs`'s **agents** section says: it decides whether a fresh
-install is a question or an end-of-run line, and on the one run where an agent
-isn't registered yet it prints the `general-purpose` fallback to dispatch
-instead.
-
-**Every dispatch passes this skill's absolute path** — the `<skill>` line under
-Entry. An agent starts cold and cannot derive it, and it's what `<skill>` stands
-for in every path an agent is told to run — `references/cli.yaml` included.
-
-**Retry an agent by resuming it.** When an agent goes back at the same tier with
-a digest, a verdict or an answer, use `SendMessage` to the agent that returned,
-and send only what's new. It still holds the files it read and its own last
-return, so sending either again pays for them twice. **Dispatch unnamed** and
-resume by the id the dispatch returned: a named agent stays an idle teammate
-after its work is done. Use a fresh dispatch with
-the full brief instead, the way every retry worked before resume, when:
-
-- **`SendMessage` isn't available**: it isn't in this session's tools, or the
-  call errors
-- **the agent is gone**: a later session, or an agent that's no longer
-  addressable
-- **the tier changes**: an escalation, because a resumed agent keeps its model
-- **the ticket changed**: a `plan` handoff the user answered is a different
-  ticket, and the old context would mislead
-- **it stopped on `maxTurns`**: a partial return is a hand-back and spends an
-  attempt. It's never resumed
-- **the agent judges**: `qoq-sheriff`, `qoq-reviewer`, `qoq-test-reviewer` and `qoq-retro` are
-  cold every time, because a primed reader shares the blind spots it should catch
-
-Write `resumed` or `fresh` on the Log line wherever a Log records the retry.
-
-An agent reported as `kept (edited here)` is the user's own version and stays
-that way. Dispatch it like any other; it's registered.
-
-**A tier that doesn't resolve is the user's to remap, never yours.** `opus`,
-`sonnet` and `haiku` resolve through Claude Code's
-`ANTHROPIC_DEFAULT_*_MODEL` settings, so a dispatch that comes back with a
-model error (not found, not enabled, unavailable) means that tier has no model on
-this host. Run `node <skill>/scripts/model-tiers.mjs --project <root> --failed
-<tier>` and do what it prints. Don't re-dispatch on another tier to get past it,
-because a dearer fallback is silent spend. Never write a model or tier choice to
-memory, even a confirmed one: the settings file is the one place the user can see
-it and undo it. When Claude Code substitutes a model on its own and says so,
-relay its notice and carry on.
-
-## Test and code conventions
-
-`tdd` is the base for writing specs — what a good test is, seams, mocking, the
-anti-patterns, the red → green loop.
-[references/test-conventions.md](references/test-conventions.md) holds the house
-rules on top of it and wins where they conflict. Whoever writes a test in this
-project reads both rather than reinventing a style.
-[references/code-conventions.md](references/code-conventions.md) is its sibling
-for production code: names say what, comments say why, and a comment that
-predates the change is never removed without a recorded reason. Both are read by
-whoever writes or tidies code. Where either conflicts with the project's own file — named
-on the record's `conventions` field — **the project's file wins**: it's
-human-written and knows things this skill can't infer.
+Each flag belongs to the command in its row, and that command's reference owns
+it. Three things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`,
+`--source` and `--agy` are experimental, each with a `future.unstable_skill_*` twin in
+`qoq.config` (`--agy`'s are `unstable_skill_agy_sheriff` and `…_review`, which
+`execute` follows too, and `…_explore` and `…_architect` for `plan` and `replan`); the trackers need flag and twin both, and the flag alone is
+refused. A twin is read only through `node <skill>/scripts/future-flags.mjs
+--project <dir> <key>…`, one `<key>: on|off` line per key: it asks the
+project's CLI for the config as every `qoq --check` resolves it, so a
+commented-out key is off. Never grep the config for one — that is what reads a
+comment as on. A `notice:` line means the CLI is too old: every twin is off;
+print the notice once per run. `execute`'s security sweep and review run at every milestone, with no
+switch. `--decisions auto` is only for the two callers that can't stop to ask:
+`execute`'s milestone gate and `bump`. Neither `--tool` nor `--source` makes a
+tracker authoritative — the plan directory is the state
+([references/export.md](references/export.md)).

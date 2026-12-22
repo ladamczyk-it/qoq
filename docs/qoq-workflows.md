@@ -591,7 +591,7 @@ flowchart TD
     EATT -->|"no — **resume** with the<br/>digest or the verdict **verbatim**<br/>*(fresh, if it's gone: + the last return whole)*"| EDISP
     EATT -->|yes| EESC
     EATT -->|"the ticket's **Attempt cap**<br/>spent — *never up a tier*"| EPLAN
-    EATT -.->|"suite red twice on<br/>the same code"| EBISECT["**bisect before the next dispatch** —<br/>record's `test`, milestone start → HEAD,<br/>in a `git worktree`; first bad commit<br/>into the digest. *`flaky` only once the<br/>same code has also passed*"]
+    EATT -.->|"suite red twice on<br/>the same code"| EBISECT["**bisect before the next dispatch** —<br/>record's `test`, milestone start → HEAD,<br/>in a scratch clone, installed first and<br/>**proved green at the start commit**;<br/>first bad commit into the digest. *`flaky` only once the<br/>same code has also passed*"]
     EBISECT -.-> EDISP
     THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>*a kept Contract → commit as usual*<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
     EPLAN -.-> EDISP

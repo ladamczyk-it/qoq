@@ -81,12 +81,9 @@ Resolve it from your own available-skills list, under whatever name that list
 gives it — a bare `grilling` and a `mattpocock-skills:grilling` do not resolve
 interchangeably, so don't add or strip a prefix to make it look tidier.
 
-Check it **after the one-ticket stop above and before Phase 2** — that stop is
-one cheap read, so nothing is thrown away by taking it first, and there's no
-point asking the user to install an interview for work that turns out not to
-need a plan at all. Everything after it is the opposite: `Explore`, the
-architect, the decomposition and the estimator all read the requirements, so a
-gap still open when they start is a gap each of them reasons from.
+Check it **after the one-ticket stop above and before Phase 2**: everything after
+it reads the requirements, so a gap still open then is a gap each step reasons
+from.
 
 Installed → invoke it with the requirements. Missing → ask once:
 
@@ -174,10 +171,7 @@ requirement.
 **More than about six per milestone means the milestone is too big** — the same
 test the `XL` rule applies, reached from the other direction.
 
-Prose, not Gherkin. The intended consumer is a model and needs no formal grammar,
-while real Gherkin invites someone to point Cucumber at the plan, and then
-it wants step definitions and a framework nobody asked for. The bolded keywords
-keep it greppable without inviting a runner.
+Prose, not Gherkin: no `Feature:` or `Scenario:` blocks, only the bolded keywords.
 
 ## Phase 2 — Design
 
@@ -240,11 +234,6 @@ they should read a `Contracts: none`.
 
 One agent, once per plan, after `Explore` and before any decomposition. It reads
 deep in what `Explore` located and returns the interface the tickets have to hit.
-
-It exists because nothing else in the pipeline reads deeply enough at plan time
-to find what will break, and `execute` already files that failure by name:
-`scope-expansion`, _the developer found work nobody knew was there_. Everything
-the architect returns is bought to move that discovery onto the page.
 
 Its dispatch carries, verbatim:
 

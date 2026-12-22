@@ -324,8 +324,10 @@ the hook would never let run. Now it asks for a script that wraps it.
 
 The same hook blocks `npm exec` and `npm x`, which are `npx` under another
 name, and inline `node -e`/`-p`. That second rule is a speed bump, not a
-boundary: a script written to disk and run with `node` still passes, because
-`Bash(node:*)` and `Write` are both approved. What it stops is the reflex, the
+boundary: a script written to disk and run with `node` still passes the hook. It
+isn't pre-approved, though: since 2026-12-22 `allowed-tools` covers only the
+skills' own `scripts/`, unquoted and quoted (the entry line is quoted), where
+`Bash(node:*)` let a session run any script it had just written. What it stops is the reflex, the
 one-liner reached for to parse a report, which bump.md now routes to the Read
 tool instead.
 
@@ -402,6 +404,12 @@ the ceiling, so raising effort has no measured headroom to buy. `qoq-architect`'
 `effort: high` stands on its own reasoning above.
 `qoq-bumper` (3 runs on record) and `qoq-tester` (none) weren't measured, so they
 keep their current tiers by default.
+
+**Why `qoq-developer` has no `model`, not even as a safety net.** A model passed
+at dispatch beats frontmatter, so a pin would never override a tier. But the
+Agent tool takes only aliases, so a ticket rated for the session's own model goes
+out with none and inherits it. A pin would silently downgrade exactly those
+tickets, the hardest ones.
 
 **Why retries resume rather than re-dispatch.** A fresh retry rebuilt everything
 the agent already had. The developer re-read the ticket, the contract and every
@@ -536,17 +544,30 @@ and never acts on the prose ahead of it, but it carries that prose for the rest
 of a plan run. Prose stays where the next step reads it: a developer's handoff,
 which briefs the next tier, and a finding's own evidence fields.
 
+**Why the compaction hooks sit on the `qoq` marketplace entry.** `qoq` and
+`qoq-fullstack` are both this repository, so anything in `hooks/hooks.json` loads
+once per plugin, and every `qoq-fullstack` user got each compact note twice. Only
+the module stays there, because a marketplace entry can't name it, and it checks
+which plugin it runs as.
+
 **Why the main thread is built to be compacted rather than kept small enough.**
 A plan run outlives any context window it starts in, and the model can't run
 `/compact` itself. So the files are the state and the context is a cache:
 `ticket-brief.mjs` rebuilds everything a dispatch needs, a `SessionStart` hook
 with matcher `compact` points a compacted session back at it, and a compaction
-anywhere loses nothing. The 70% offer is a courtesy on top of that, not what
+anywhere loses no progress. It does lose rules: Claude Code re-attaches only the
+first 5,000 tokens of an invoked skill, and `SKILL.md` renders at about 7,500. So
+its standing rules and agent rules come first and the two lookup tables last, and
+the hook sends the session back to both `SKILL.md` and `execute.md`. It reads the
+file rather than re-invoking the skill, because an invocation re-runs entry and
+counts another run. The 70% offer is a courtesy on top of that, not what
 makes it safe. It fires only at a commit (a ticket's, or a milestone's delivery,
 which is committed for exactly this reason), the two moments with nothing in
 flight, and it is measured against the auto-compact window, not the model's full
 window, because on a 1M model 70% of the full window is past the point where
-auto-compact already ran. Hooks get no context figure, so it reads the last
+auto-compact already ran. A window the user set wins over the default: the env
+variable, then `/autocompact` or `autoCompactWindow` in local, project and user
+settings. The `--autocompact` launch flag is visible to no hook, so it's missed. Hooks get no context figure, so it reads the last
 assistant turn's `usage` from the transcript, and anything it can't work out is
 silence: a missed offer costs nothing, a wrong one stops an unattended run.
 
@@ -1439,8 +1460,12 @@ the Knip deferral above.
 **Why a twice-red suite is bisected rather than called flaky.** `flaky` was
 defined but never acted on, so a suite red on every run got retried as noise
 (#23). Two reds on the same code are evidence against flakiness; the first bad
-commit since the last green gate is the context a retry lacks. The worktree
-keeps a ticket's uncommitted files out of the bisect without a stash.
+commit since the last green gate is the context a retry lacks. The scratch clone
+keeps a ticket's uncommitted files out of the bisect without a stash. It was a
+`git worktree` until 2026-12-22, with nothing said about `node_modules`: a fresh
+copy has none, so the suite fails at every commit and the bisect blames the first
+one it tries. That's why the start commit has to be green there first. A clone
+rather than a worktree also leaves nothing registered in the user's repo.
 
 **Why the developer reads its whole scoped output.** The CLI prints findings per
 tool and closes on a summary without them; a developer that read the tail
@@ -2017,7 +2042,7 @@ The 33 s on the benchmark repo was measured on Hydrogen; Helium was not
 benchmarked. Unpinned, it runs on whatever model the user's `agy` settings name.
 
 **Why no `IPC_IDLE_TTL_MS` on the call.** A command that starts with an
-environment assignment doesn't match the skill's `Bash(node:*)` permission, so
+environment assignment doesn't match the skill's `Bash(node …)` permission, so
 every call would prompt. The bridge's 30-minute default is the safety net for a
 missed `close`; `close` at every phase end is the lifecycle.
 

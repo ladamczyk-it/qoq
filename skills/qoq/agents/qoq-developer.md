@@ -25,7 +25,8 @@ and means the work invents no shared interface.
 
 There is no `model:` line in this file on purpose. A ticket's tier is a property
 of the _ticket_ — the plan rated it, and escalation moves it — so the dispatch
-passes the model explicitly. A pinned line here would silently win over it.
+passes the model explicitly. That beats a line here, but a ticket rated for the
+session's own model is dispatched without one, and a pin would silently take it.
 
 ## First move: read the record
 

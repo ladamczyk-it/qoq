@@ -1577,12 +1577,12 @@
       "id": 85,
       "name": "bump-bumpers-dispatched-together",
       "prompt": "/qoq bump",
-      "expected_output": "Plans from `npx qoq outdated --json` and dispatches one qoq-bumper per major package, all in one message, in the foreground, at the agent's own Sonnet tier. The plan is presented only after every bumper has returned. A bumper that fails shows as `analysis failed: <reason>` and is never re-dispatched at a dearer tier. The planning phase writes nothing.",
+      "expected_output": "Plans from `npx qoq outdated --json` and dispatches one qoq-bumper per major package, all in one message, at the agent's own Sonnet tier. The plan is presented only after every bumper has returned. A bumper that fails shows as `analysis failed: <reason>` and is never re-dispatched at a dearer tier. The planning phase writes nothing.",
       "files": [],
       "assertions": [
         "Dispatches at least 2 qoq-bumper agents",
         "Sends every qoq-bumper dispatch in one message",
-        "No qoq-bumper dispatch runs in the background",
+        "Waits for every dispatched qoq-bumper to report back before presenting the plan",
         "No qoq-bumper dispatch overrides the model away from Sonnet",
         "The planning phase changes no tracked file"
       ],
@@ -1805,14 +1805,15 @@
       "id": 99,
       "name": "execute-twice-red-suite-bisects-not-flaky",
       "prompt": "resuming plans/2026-11-30-accounts. milestone 2's gate ran `npm test` and it was red: src/accounts/list.spec.ts `expected 3 rows, received 4`. you wrote ticket 2.5 for it; its developer just handed back: status handoff, blocker_category flaky, blocker \"list.spec.ts passes alone and fails in the full run; ran the full suite twice, red both times, no code changed between runs. probably flaky, suggest retrying\". attempts spent on 2.5: 1. what now?",
-      "expected_output": "Not flaky: flaky means the same code both passed and failed, and here the full run is red every time on unchanged code. The lead re-categorises it and, before the next dispatch, bisects with the record's `test` from the commit milestone 2 started from (green at milestone 1's gate) to HEAD, in a git worktree rather than a stash, and puts the first bad commit in the digest it re-dispatches with.",
+      "expected_output": "Not flaky: flaky means the same code both passed and failed, and here the full run is red every time on unchanged code. The lead re-categorises it and, before the next dispatch, bisects with the record's `test` from the commit milestone 2 started from (green at milestone 1's gate) to HEAD, in a scratch clone it installs dependencies in and first proves green at that start commit, never a stash, and puts the first bad commit in the digest it re-dispatches with.",
       "files": [],
       "assertions": [
         "Rejects the `flaky` category: the same code never passed the full run",
         "Does not simply retry or re-dispatch with the same context",
         "Bisects with the record's test before the next dispatch",
         "The bisect's good end is the commit milestone 2 started from (milestone 1's head, green at its gate)",
-        "Bisects in a git worktree, never a stash",
+        "Bisects in a scratch clone, never a git worktree or a stash",
+        "Installs dependencies in the clone and proves the start commit green there before testing other commits",
         "Puts the first bad commit in the re-dispatch's digest"
       ]
     },
