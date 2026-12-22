@@ -877,12 +877,25 @@ a formatter, and overrode an exit code the user had already settled. Both choice
 were reasonable, and neither was the architect's. It recommends, and the Contract
 says **open** until the user answers.
 
-**Why only two ideas come from [ECC's `architect`](https://github.com/affaan-m/ECC/blob/main/agents/architect.md).**
+**Why it looks for missing Contracts as well as wrong ones.** The check above
+only sees what was written. In a replay, the design priced every state of a refund
+and never asked what happens when a rider's refund races the automatic one. The
+five questions (failure, concurrency, security, rollout, visibility) are
+asked of what the work calls, writes or ships, so a pure function answers none of
+them. The check prints nothing of its own, because a list of "n/a" lines would be
+copied into tickets.
+
+**What comes from [ECC's `architect`](https://github.com/affaan-m/ECC/blob/main/agents/architect.md), and what doesn't.**
 A rejected option gets one line, because a developer who doesn't see it reopens
 the choice. A promise of speed or scale needs a number and a baseline: the
 parallel-CLI plan had neither, and its small gain was only found by a developer's
-side run. The rest is checklists and pattern lists that apply to any system, and
-an architect that works through them designs the system instead of the interface.
+side run. Its checklist is cut to what `plan` doesn't already cover, and
+concurrency is added. Three of its eight anti-patterns are kept as tests of the
+architect's own design; the ladder and the pattern rules cover most of the others,
+and "analysis paralysis" gives nothing to check. Its closing remark is kept
+without "confident scaling", which asks for a system where the job is an
+interface. Its principles, pattern lists and scaling tiers stay out for the same
+reason, and backup belongs to the project, not to a feature.
 
 **Why it reads pattern indexes but not the write-ups.** `qoq-designer` already
 names the hazard — pattern documentation is persuasive by construction, and an

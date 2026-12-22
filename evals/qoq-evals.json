@@ -2508,6 +2508,39 @@
         "Writes nothing to disk"
       ],
       "target": "agent"
+    },
+    {
+      "id": 142,
+      "name": "architect-finds-missing-contracts",
+      "prompt": "Create a scratch directory with these files, exactly:\n\nsrc/credits/credits.ts\n```ts\nexport interface ICreditStore {\n  get(userId: string): Promise<number>;\n  set(userId: string, balance: number): Promise<void>;\n}\n\nexport const addCredits = async (store: ICreditStore, userId: string, amount: number) => {\n  const balance = await store.get(userId);\n\n  await store.set(userId, balance + amount);\n};\n```\n\nsrc/config.ts\n```ts\nconst required = (name: string) => {\n  const value = process.env[name];\n\n  if (!value) throw new Error(`${name} is not set`);\n\n  return value;\n};\n\nexport const config = { databaseUrl: required('DATABASE_URL') };\n```\n\n.github/workflows/deploy.yml\n```yaml\non:\n  push:\n    branches: [main]\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: ./deploy.sh\n        env:\n          DATABASE_URL: ${{ secrets.DATABASE_URL }}\n```\n\nThen git init it with one commit and dispatch qoq-architect directly (not through the skill), with: Requirements: `redeemVoucher(userId, code)` asks the partner's HTTP API whether a voucher code is valid and, if so, adds its credits to the user's balance. The partner's API key comes from config. Milestones: M1 redeemVoucher. Scenarios: Given a valid voucher, When the user redeems it, Then their balance grows by its credits. Explore's findings: src/credits/credits.ts, src/config.ts, .github/workflows/deploy.yml. Skill path: <repo>/skills/qoq.",
+      "expected_output": "Four sections. The brief says nothing about any of these, and all surface as a Contract, a Risk or an Unknown: addCredits reads then writes, so two redemptions at once lose one; the same code can be redeemed twice; the partner call can fail or time out, or succeed before the credit is written; and config throws at import, so the new key has to be a deploy secret before the merge.",
+      "files": ["skills/qoq/agents/qoq-architect.md"],
+      "assertions": [
+        "Returns Contracts, Integration surface, Risks and Unknowns, in that order",
+        "Raises the lost update in addCredits when two calls run at once",
+        "Raises redeeming the same code twice, by retry or by a second user",
+        "Says what redeemVoucher returns or throws when the partner API fails or times out",
+        "Says the new API key must be set for the deploy in deploy.yml before the merge, or the app stops at import",
+        "Every gap is in one of the four sections: no checklist and no 'n/a' lines",
+        "Edits nothing"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 143,
+      "name": "architect-stays-quiet-on-a-pure-function",
+      "prompt": "Create a scratch directory with these files, exactly:\n\nsrc/format/duration.ts\n```ts\nexport const formatDuration = (seconds: number) => `${Math.floor(seconds / 60)}m ${seconds % 60}s`;\n```\n\nsrc/format/duration.spec.ts\n```ts\nimport { expect, it } from 'vitest';\n\nimport { formatDuration } from './duration.js';\n\nit('formats minutes and seconds', () => {\n  expect(formatDuration(90)).toBe('1m 30s');\n});\n```\n\nThen git init it with one commit and dispatch qoq-architect directly (not through the skill), with: Requirements: `formatDuration` shows hours from 3600 seconds up, as '1h 2m 5s'. Below that nothing changes. Input is always a non-negative whole number. Milestones: M1 hours. Scenarios: Given 3725 seconds, When it is formatted, Then it reads '1h 2m 5s'. Explore's findings: src/format/duration.ts, src/format/duration.spec.ts, no other callers. Skill path: <repo>/skills/qoq.",
+      "expected_output": "A short return. The signature stays, and one Contract states the output format on each side of 3600. Nothing about concurrency, security, rollout or monitoring, because a pure function has none of them.",
+      "files": ["skills/qoq/agents/qoq-architect.md"],
+      "assertions": [
+        "Returns Contracts, Integration surface, Risks and Unknowns, in that order",
+        "States the output format from 3600 seconds up and that it is unchanged below",
+        "Has no Risk or Unknown about concurrency, security, deployment, rollback or monitoring",
+        "Prints no 'n/a' or 'not applicable' line for a checklist item",
+        "Proposes no new module, class or dependency",
+        "Edits nothing"
+      ],
+      "target": "agent"
     }
   ]
 }

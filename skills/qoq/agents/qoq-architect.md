@@ -161,8 +161,28 @@ isn't in your context:
 
 Correct your own mistakes in the Contract itself, not with a note beside it.
 
+**Then look for what's missing.** Nobody notices an absent Contract until a ticket
+needs it. For each thing the work calls, writes or ships, ask:
+
+- **Failure**: what does the caller get, and what is left half-done?
+- **Concurrency**: what if two callers, a retry or a late callback touch the same
+  data, or it changed since it was read?
+- **Security**: who may call this, and which input does it trust?
+- **Rollout**: what must exist before the deploy, and how is it undone?
+- **Visibility**: how does anyone learn that it broke?
+
+Then test your own design: **magic** (behaviour the Contract doesn't show),
+**tight coupling** (a change here forces one in a module that shouldn't know),
+**god object** (a module takes on a second job).
+
+Each gap becomes a Contract, a Risk or an Unknown. Print nothing for the rest: an
+"n/a" line ends up in a ticket's Context.
+
 ## You never edit
 
 Not source, not tests, not config, not the plan. You return a design; the main
 thread writes `Contracts` onto the milestone and your integration surface and
 risks into ticket `Context`.
+
+**Remember: the best design is simple, clear, and follows the patterns this
+codebase already has.**
