@@ -123,9 +123,7 @@ Tickets go out singly, in dependency order then plan order — the first whose
 dependencies are all `done`.
 
 No parallel mode exists, and no flag for one: two subagents committing into one
-index is a failure no gate catches. Because only one ticket is ever in flight,
-there's also no disjoint-**Files** constraint to maintain and no per-ticket
-scratch directory to isolate.
+index is a failure no gate catches.
 
 ## Spending limits, when the user asks for them
 
@@ -177,13 +175,10 @@ requires — the user approved them with the plan, so nothing is asked again her
 
 **Refactoring is not in the ticket.** `tdd` puts it in review, and here review is
 the milestone: `qoq refactor --decisions auto` over every file the milestone's
-tickets touched — the first moment those tickets exist as one piece of code, and
-the only scope where duplication across four tickets, a now-dead export, or three
-tickets that each picked a different shape is visible at all.
+tickets touched.
 
-There is no per-ticket standards pass and no complexity-driven routing table: a
-`trivial` ticket and a `judgment-heavy` one run identical steps at different
-tiers.
+There is no per-ticket standards pass: a `trivial` ticket and a `judgment-heavy`
+one run identical steps at different tiers.
 
 ### Two gates per ticket, in this order
 
@@ -215,12 +210,10 @@ source both. Scoped, because the verdict has to be about this ticket and nothing
 else, and because the `ticket` form runs `qoq staged` over just those files. A
 ticket doesn't pay for a repo-wide run.
 
-**Knip is off here.** Scoping the other tools is exact; Knip can't be scoped, because
-what it answers — is this export reachable — is computed from the whole repo, and
-mid-milestone that repo is missing every ticket after this one. An export ticket 4
-consumes is unreachable while ticket 3 is the newest code on disk, so Knip reports
-it, the gate FAILs, and the fix the developer is sent back to make is deleting the
-thing the plan told it to build. The finding isn't early; it's false.
+**Knip is off here.** It reads the whole repo, and mid-milestone that repo is
+missing every ticket after this one. An export ticket 4 will consume is
+unreachable while ticket 3 is the newest code, so the finding is false, and
+acting on it deletes what the plan told the developer to build.
 
 That's true of the developer's own scoped run too, which is why it uses
 `ticket_scoped`. Everything else — format, ESLint, JSCPD, the rest — is a
@@ -246,17 +239,9 @@ the commit. What it finds and what that costs the ticket is
 **`qoq fix` runs first because it rewrites formatting**, and there's no point
 spending a semantic read on text that's about to change.
 
-**Gate 2 sits before the commit, and that is the whole argument for its cost.** A
-ticket marked `done` whose tests assert nothing isn't a deferred problem — it's a
-false statement this file then propagates: a `success` filed with the estimator,
-downstream tickets built on a behaviour nothing pins, and an Outcome block
-claiming delivery. Catching it a milestone later means unwinding all three. No
-ticket is finished without proof its tests are real.
-
-It's a separate cold agent rather than a read on this thread for two reasons: the
-reading volume is what dispatching exists to keep out of the orchestrating
-context, and this thread is holding the developer's own report, which primes it to
-accept. A cold reader isn't primed.
+**Gate 2 sits before the commit**: no ticket is finished without proof its tests
+are real. Never do its read on this thread instead. You hold the developer's own
+report, which primes you to accept.
 
 **Both gates run here, not inside the developer.** The developer proves its own
 work — the project's `test:one` and `build`, then the CLI's `scoped` form over
@@ -272,23 +257,13 @@ the code, the commit is the only place left that holds it.
 ### The commit passes `--no-verify` — and so does any push
 
 `git commit --no-verify` on every ticket, because the two gates above **are** the
-verification, run over exactly this ticket's files a moment earlier. A project's
-`pre-commit` hook re-runs the same tools over the same diff for the same
-findings, once per ticket, for nothing.
+verification, run over exactly this ticket's files a moment earlier. A
+`pre-commit` hook would re-run them, and one that runs the project's full check
+brings Knip back and blocks the commit on the false finding above.
 
-It's worse than redundant when the hook runs the project's own full check,
-because that check runs Knip — the one tool Gate 1 deliberately drops, for the
-reason above. Mid-milestone the hook asks whether ticket 4's dependency is
-reachable in a tree where ticket 4 doesn't exist yet, answers no, and blocks the
-commit on a finding that isn't true. `--skip-knip` in the gate and a verifying
-commit right after it cancel each other out.
-
-None of this skips the unscoped check; it moves it to the milestone gate, where
-`qoq fix` runs with Knip on over the union of every ticket's files, alongside the
-project's full build and suite. That's the beat where a hook's answer would have
-been true, and it already runs there — which is why a push, if the user asks for
-one after the milestone gate is green, carries `--no-verify` too rather than
-paying for that suite a second time.
+The unscoped check isn't skipped. It runs at the milestone gate, Knip included,
+with the full build and suite. So a push the user asks for once that gate is
+green carries `--no-verify` too.
 
 A `REJECTED` verdict is re-dispatched **verbatim, never summarised.** The
 developer is forbidden from editing a green assertion on its own judgment, and
@@ -302,11 +277,8 @@ it does is stop a whole dispatch-and-gate round being spent on a formatting
 finding.
 
 **The attempt budget is three, shared across both gates.** An attempt is an
-attempt whichever gate consumed it. Three rounds of feedback and still not right
-means the ticket is mis-rated — which is exactly what the escalation ladder acts
-on — and separate counters would allow six rounds before the tier moved, double
-the worst-case spend on a ticket whose first three rounds already said so. The
-estimator also takes one number.
+attempt whichever gate consumed it. Three rounds and still not right means the
+ticket is mis-rated, which is what escalation is for.
 
 ### On `done`: tick the criteria with their evidence
 
@@ -403,8 +375,15 @@ mis-rated.
 without that pass is re-categorised. Red twice on the same code is a
 regression, not a retry: before the next dispatch, bisect with the record's `test`
 from the commit this milestone started from, green at the previous milestone's
-gate, to HEAD — in a `git worktree`, so uncommitted ticket files stay put — and
-put the first bad commit in the digest.
+gate, to HEAD, and put the first bad commit in the digest.
+
+Bisect in a scratch clone, `git clone <project> <os tmpdir>/qoq-bisect/<plan>`, so
+uncommitted ticket files stay put. It has no `node_modules`: install from the
+lockfile first, and again at any commit that changes it, then run `build` if the
+suite needs it. **Prove the start commit green there before testing any other.**
+Red there means the clone can't run this suite (an untracked env file, a
+service), so every commit would look bad: there's no first bad commit to name.
+Say so in the Log, and put both red runs in the digest instead.
 
 At the top rung there's nowhere to escalate to. Mark the ticket `blocked` and
 bring the user the report. Two things it could mean, and the report usually says
@@ -433,14 +412,9 @@ When every ticket in a milestone is `done` or `blocked`:
    that file, and a resumed milestone reuses it. Its `ACCEPTED` lines are
    accepted without asking and listed on **Gate evidence**. A `NEW` line is red.
 
-**This is where Knip runs, in full, and it is the first moment its answer is
-true.** Its green base is a plain `qoq fix` over the union — no `--skip-knip`,
-because every ticket that was going to consume an export now exists. What it
-reports here is real dead code: something a ticket built and nothing consumed, or
-an export left behind by a shape that changed halfway through. Deferring it costs
-one milestone of dead code sitting in the tree, and buys back every ticket that
-would otherwise have been sent round the loop to delete work it was told to
-write.
+**This is where Knip runs, in full.** The green base is a plain `qoq fix` over the
+union, with no `--skip-knip`: every ticket that was going to consume an export now
+exists, so what it reports here is real dead code.
 
 Red → write the failure up as a new ticket: sized, rated, dispatched like any
 other. Don't patch it on this thread; the lead doesn't implement.
@@ -519,9 +493,10 @@ Outcome block is read by people who can no longer see the run.
 
 ## Context on a long run
 
-The plan files are the run's whole state, so a compaction loses nothing the run
-needs. When the plugin's hooks are on, a compacted session is pointed back at the
-plan and at `ticket-brief.mjs`, and a run resumes exactly as a new one would.
+The plan files are the run's whole state, so no progress is lost to a compaction.
+The rules are: this file goes, and only the start of `SKILL.md` is kept. When the
+plugin's hooks are on, a compacted session is told to read both again and to run
+`ticket-brief.mjs`. After a compaction with no such note, do the same yourself.
 
 After a ticket commit or a delivery commit, the plugin's hook may add a note that
 context is at N% of the auto-compact window. Ask the user once then: compact now

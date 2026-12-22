@@ -23,7 +23,31 @@
       ],
       "source": "./",
       "strict": false,
-      "skills": ["./skills/qoq"]
+      "skills": ["./skills/qoq"],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "compact",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/qoq/scripts/compact-hook.mjs\" compact"
+              }
+            ]
+          }
+        ],
+        "PostToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/qoq/scripts/compact-hook.mjs\" commit"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "name": "qoq-fullstack",

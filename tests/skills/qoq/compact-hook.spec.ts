@@ -54,12 +54,18 @@ const commit = (
   tool_input: { command },
 });
 
+// Never the developer's own ~/.claude, whose saved window would change the answers.
+const EMPTY = { CLAUDE_CONFIG_DIR: mkdtempSync(join(tmpdir(), 'compact-config-')) };
+process.env.CLAUDE_CONFIG_DIR = EMPTY.CLAUDE_CONFIG_DIR;
+delete process.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW;
+
 describe('compact-hook', () => {
   it('after a compaction, an in-progress plan gets a pointer back to the plan on disk', () => {
     const out = run('compact', { cwd: project() });
     expect(out).toMatch(/plans\/p\//);
     expect(out).toMatch(/ticket-brief\.mjs/);
     expect(out).toMatch(/references\/execute\.md/);
+    expect(out).toMatch(/\/SKILL\.md/);
   });
 
   it('no plan in progress means nothing, for both hooks', () => {
@@ -95,11 +101,37 @@ describe('compact-hook', () => {
     expect(compactWindow('claude-opus-5-5', { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '150000' })).toBe(
       150_000
     );
-    expect(compactWindow('claude-sonnet-4-6[1m]', {})).toBe(400_000);
-    expect(compactWindow('claude-sonnet-4-6', {})).toBe(200_000);
-    expect(compactWindow('claude-opus-4-7', {})).toBe(400_000);
-    expect(compactWindow('claude-haiku-4-5-20251001', {})).toBe(200_000);
-    expect(compactWindow('claude-fable-5-2', {})).toBe(400_000);
+    expect(compactWindow('claude-sonnet-4-6[1m]', EMPTY, tmpdir())).toBe(400_000);
+    expect(compactWindow('claude-sonnet-4-6', EMPTY, tmpdir())).toBe(200_000);
+    expect(compactWindow('claude-opus-4-7', EMPTY, tmpdir())).toBe(400_000);
+    expect(compactWindow('claude-haiku-4-5-20251001', EMPTY, tmpdir())).toBe(200_000);
+    expect(compactWindow('claude-fable-5-2', EMPTY, tmpdir())).toBe(400_000);
+  });
+
+  it('a window saved in settings wins over the default, nearest file first', () => {
+    const cwd = project();
+    const home = mkdtempSync(join(tmpdir(), 'compact-home-'));
+    const env = { CLAUDE_CONFIG_DIR: home };
+    const save = (dir: string, settings: object) =>
+      writeFileSync(join(dir, 'settings.json'), JSON.stringify(settings));
+
+    save(home, {
+      autoCompactWindow: 150_000,
+      modelSettings: { 'claude-opus-5-5': { autoCompactWindow: 500_000 } },
+    });
+    expect(compactWindow('claude-opus-5-5-20260901', env, cwd)).toBe(500_000);
+    expect(compactWindow('claude-sonnet-5', env, cwd)).toBe(150_000);
+
+    mkdirSync(join(cwd, '.claude'));
+    save(join(cwd, '.claude'), { autoCompactWindow: 300_000 });
+    expect(compactWindow('claude-opus-5-5', env, cwd)).toBe(300_000);
+    expect(compactWindow('claude-sonnet-4-6', env, cwd)).toBe(200_000);
+
+    save(join(cwd, '.claude'), { autoCompactWindow: 'auto' });
+    expect(compactWindow('claude-opus-5-5', env, cwd)).toBe(400_000);
+
+    writeFileSync(join(cwd, '.claude', 'settings.json'), 'not json');
+    expect(compactWindow('claude-sonnet-5', env, cwd)).toBe(150_000);
   });
 
   it('run as a hook, it reads stdin and never fails the session', () => {
