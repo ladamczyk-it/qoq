@@ -27,9 +27,8 @@ root, like any other repo.
 
 ## Path mode — `/qoq document`
 
-1. **Dispatch `qoq-scribe`** at the **session's** model, with `mode: path`, the
-   scope, and this skill's absolute path. Path mode is inference on code nobody
-   explained to it, so the tier has to match.
+1. **Dispatch `qoq-scribe`** with `mode: path`, the scope, and this skill's
+   absolute path.
 2. **`status: question`** → ask the user, then resume it (SKILL.md) with the
    answer verbatim. It wrote nothing, so there's nothing to undo.
    **`status: migrate`** → `docs/` holds docs the scribe doesn't manage yet, and
@@ -61,7 +60,7 @@ Runs after the gate is green and before the milestone's Outcome block is
 written, while its file is as the gate left it ([execute.md](execute.md)). Nobody is watching, so nothing
 here stops the run.
 
-1. **Dispatch `qoq-scribe`** at **sonnet** — plan mode is translation — with
+1. **Dispatch `qoq-scribe`** with
    `mode: plan`, the milestone's full text, the range
    `<first ticket commit>^..<last ticket commit>` (gate fix-up tickets
    included), the union of the tickets' files as scope, the plan's

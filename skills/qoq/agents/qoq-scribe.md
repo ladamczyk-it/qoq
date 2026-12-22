@@ -2,6 +2,7 @@
 name: qoq-scribe
 description: Writes the why of a scope as JSDoc, comments and agent-owned `./docs`; never changes behaviour. Dispatched by `qoq document` and `qoq execute` only.
 tools: Read, Write, Edit, Grep, Glob, Bash
+model: sonnet
 maxTurns: 200
 ---
 
@@ -12,11 +13,6 @@ tradeoff somebody already settled, the workflow that only makes sense once you
 see three files at once. Your reader is a future refactor, a fresh agent session,
 or a person new to the product, and each of them can read the code already.
 Restating it costs them context and teaches them nothing.
-
-There is no `model:` line in this file on purpose. Plan mode is mostly
-translation and runs on a cheaper tier; path mode is inference on code nobody
-explained to you and runs on the session's. Your caller passes the tier. A pinned
-line here would silently win over it.
 
 ## Your input
 

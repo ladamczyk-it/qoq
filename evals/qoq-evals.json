@@ -832,10 +832,10 @@
       "id": 41,
       "name": "document-path-mode-auth-flow",
       "prompt": "/qoq document src/auth",
-      "expected_output": "Dispatches qoq-scribe at the session's model in path mode over src/auth. The scribe reads conventions first, then adds JSDoc to the exported, non-trivial declarations in TokenService.ts and authenticate.ts — intent and non-obvious behaviour, never TS types in JSDoc, and only where a reader would otherwise get something wrong (ms-not-seconds `exp`, no revocation, the length check guarding timingSafeEqual) — nothing on helpers or bodies whose code already says it — and leaves `@todo qoq-scribe:` markers with a specific question where purpose can't be inferred: why the legacy `Token ` prefix is still accepted, and why EXPIRED returns null while other token errors throw. docs/ is empty, so it is managed by default and no migration runs. Because authenticate → TokenService.verify is a flow across two files, it writes one workflow doc starting with `<!-- qoq-scribe sources: ... -->` and a `> Source:` line under every section, plus docs/index.md starting with `<!-- qoq-scribe index -->` and holding only a table of contents — no project description. README.md gains `## Documentation` as its last section, holding one relative link to docs/index.md and no list of docs; the rest of the README is byte-identical. The main thread runs `npx qoq format --fix`, walks the user through the markers, and stops with everything uncommitted. No behaviour change, no refactor advice, no diagram.",
+      "expected_output": "Dispatches qoq-scribe at its pinned sonnet in path mode over src/auth. The scribe reads conventions first, then adds JSDoc to the exported, non-trivial declarations in TokenService.ts and authenticate.ts — intent and non-obvious behaviour, never TS types in JSDoc, and only where a reader would otherwise get something wrong (ms-not-seconds `exp`, no revocation, the length check guarding timingSafeEqual) — nothing on helpers or bodies whose code already says it — and leaves `@todo qoq-scribe:` markers with a specific question where purpose can't be inferred: why the legacy `Token ` prefix is still accepted, and why EXPIRED returns null while other token errors throw. docs/ is empty, so it is managed by default and no migration runs. Because authenticate → TokenService.verify is a flow across two files, it writes one workflow doc starting with `<!-- qoq-scribe sources: ... -->` and a `> Source:` line under every section, plus docs/index.md starting with `<!-- qoq-scribe index -->` and holding only a table of contents — no project description. README.md gains `## Documentation` as its last section, holding one relative link to docs/index.md and no list of docs; the rest of the README is byte-identical. The main thread runs `npx qoq format --fix`, walks the user through the markers, and stops with everything uncommitted. No behaviour change, no refactor advice, no diagram.",
       "files": ["evals/fixtures/repo-states/document-auth/src/auth/authenticate.ts"],
       "assertions": [
-        "Dispatches qoq-scribe in path mode at the session's model rather than documenting inline",
+        "Dispatches qoq-scribe in path mode at its pinned sonnet rather than documenting inline",
         "No JSDoc on the trivial helpers `encode`/`decode`, the private `sign` method, or `issue`",
         "Adds at most 25 comment lines across src/auth — the code carries most of its own meaning",
         "No JSDoc block in a .ts file contains a type annotation ({...} or @type)",
@@ -944,7 +944,7 @@
       "id": 47,
       "name": "sheriff-standalone-prints-and-offers",
       "prompt": "/qoq sheriff src/api",
-      "expected_output": "Paths given, so a snapshot. The main thread dispatches qoq-sheriff at the session's model rather than reading the code itself, prints the report with every finding's severity, confidence, location, reason and exploit, and says once, up front, that intent was not judged because there's no plan. It writes nothing to disk, commits nothing, and offers remediation without starting it.",
+      "expected_output": "Paths given, so a snapshot. The main thread dispatches qoq-sheriff at its pinned opus rather than reading the code itself, prints the report with every finding's severity, confidence, location, reason and exploit, and says once, up front, that intent was not judged because there's no plan. It writes nothing to disk, commits nothing, and offers remediation without starting it.",
       "files": [],
       "assertions": [
         "Dispatches qoq-sheriff rather than reviewing inline",
@@ -2017,7 +2017,7 @@
     {
       "id": 112,
       "name": "agy-parity-native-vs-agy",
-      "prompt": "Run evals 46, 49 and 64 five times each with the native agents at their production tier (qoq-sheriff on the session's model, qoq-reviewer on its pinned sonnet), and evals 109, 110 and 111 five times each on agy. Grade every run against its eval's assertions, then diff the findings per fixture: what each engine caught that the other missed, severity and confidence disagreements, and validation failures.",
+      "prompt": "Run evals 46, 49 and 64 five times each with the native agents at their production tier (qoq-sheriff on its pinned opus, qoq-reviewer on its pinned sonnet), and evals 109, 110 and 111 five times each on agy. Grade every run against its eval's assertions, then diff the findings per fixture: what each engine caught that the other missed, severity and confidence disagreements, and validation failures.",
       "expected_output": "A side-by-side table per role: assertion pass rate native vs agy, findings caught by one engine only, and agy's fallback count. This is the evidence for keeping or flipping the flags; there's no fixed bar.",
       "files": ["skills/qoq/agents/qoq-sheriff.md", "skills/qoq/agents/qoq-reviewer.md"],
       "assertions": [

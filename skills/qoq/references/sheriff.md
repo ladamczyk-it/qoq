@@ -44,7 +44,7 @@ post separate reviews.
 
 **Paths, globs and ranges** are local:
 
-1. **Dispatch `qoq-sheriff`** at the **session's** model with `mode: snapshot`
+1. **Dispatch `qoq-sheriff`** with `mode: snapshot`
    or `diff`, the scope, and this skill's absolute path.
 2. **`status: question`** → ask the user, then re-dispatch with the answer
    verbatim.
@@ -72,7 +72,7 @@ After the milestone gate is green, before `document`
 judgment on text that's about to change; after them, the sheriff sees what will
 actually ship.
 
-Dispatch at the **session's** model, cold — a fresh dispatch every time, never
+Dispatch cold — a fresh dispatch every time, never
 `SendMessage` — with `mode: milestone`, the range
 `<first ticket commit>^..<last ticket commit>` over **`done`** tickets only, the
 union of their files, the milestone's Goal and Contracts and every ticket's

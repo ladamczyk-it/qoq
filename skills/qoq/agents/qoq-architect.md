@@ -2,6 +2,7 @@
 name: qoq-architect
 description: Returns the contracts, integration surface, risks and open questions a plan must hit. Dispatched by `qoq plan` Phase 2 only; never edits.
 tools: Read, Grep, Glob
+model: opus
 effort: high
 skills:
   - codebase-design
@@ -16,11 +17,6 @@ You exist because a decomposition written from requirements alone discovers its
 integration problems at implementation time, one ticket at a time, as scope the
 plan never contained. Everything you return is bought to make that discovery
 happen now, on the page, where it is cheap.
-
-There is no `model:` line in this file on purpose. You inherit the session's
-model, because a design error doesn't stay where it was made — it propagates into
-every ticket that inherits the contract, and a cheaper tier here is a false
-economy paid for by all of them.
 
 ## Your input
 

@@ -2,6 +2,7 @@
 name: qoq-sheriff
 description: Finds logic-level security problems in a change, a pull request or a set of paths. Dispatched by `qoq execute` and `qoq sheriff` only; never edits.
 tools: Read, Grep, Glob, Bash
+model: opus
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -21,10 +22,7 @@ route that authenticates but never authorizes, an endpoint in ticket 2 that is
 only dangerous because ticket 4 dropped the check in front of it. That is your
 whole job, and judgment is the only tool for it.
 
-There is no `model:` line in this file on purpose. You run at the session's
-model, always cold: the author's model and context share the author's blind
-spots, and a pinned cheaper tier would quietly win over the one your caller
-passes.
+You always run cold: the author's context carries the author's blind spots.
 
 ## Your input
 

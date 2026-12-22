@@ -406,7 +406,7 @@ keep their current tiers by default.
 **Why retries resume rather than re-dispatch.** A fresh retry rebuilt everything
 the agent already had. The developer re-read the ticket, the contract and every
 file it had touched, about 35 turns at the median. The architect re-read the
-same files at the session's model and `effort: high` for an answer that usually
+same files at a dear tier and `effort: high` for an answer that usually
 moves one contract. Resuming with `SendMessage` sends only the digest, verdict
 or answer. Resume is the default, and it doesn't break anything: wherever
 `SendMessage` is missing or fails, the retry falls back to the fresh dispatch
@@ -841,11 +841,13 @@ is the opposite of what makes a fan-out cheap. Both agents earn their dispatch
 precisely because they're different jobs: `Explore`'s breadth is what keeps the
 architect's depth targeted.
 
-**Why the architect inherits the session's model.** Every other pinned agent does
+**Why the architect is pinned to `opus`.** Most other agents do
 one bounded job whose blast radius is its own report. A design error doesn't stay
 where it was made: it becomes a contract, and every ticket in the milestone is
 written against it. This is the one place in the pipeline where a cheaper tier is
-a false economy paid for by everything downstream.
+a false economy paid for by everything downstream. It used to inherit the
+session's model, so a plan started on a cheaper session got a cheaper design.
+The pin works both ways: a session on a dearer model designs on `opus` too.
 
 **Why it designs with `codebase-design` preloaded.** A Contract is read by every
 ticket in the milestone, so its words have to mean one thing; `codebase-design`
@@ -1503,12 +1505,17 @@ free to change.
 
 ## `document`
 
-**Why the tier follows the mode.** Plan mode is handed the intent — the
+**Why `sonnet`, pinned, in both modes.** Plan mode is handed the intent — the
 milestone text says why — so its work is translation and sonnet does it. Path
-mode is archaeology on code nobody explained, and an inference error there is a
-confident wrong reason written into the repo, where the next reader has no cause
-to doubt it. Same agent, same contract, different difficulty; the caller knows
-which, so the caller passes it — the `qoq-developer` mechanism, not a pin.
+mode is harder: it infers the why of code nobody explained, and a wrong reason
+written into the repo gives the next reader no cause to doubt it. It used to run
+at the session's model for that. The maintainer chose one pinned tier instead;
+over 4 scribe-only runs on eval 41's fixture, sonnet invented no reason and
+marked both planted unknowns every time (one run also dropped a space from a
+code line, which `format` restores). That fixture is two files, so a large
+scope is still unmeasured. What guards it is the contract, which
+leaves a marker where purpose can't be inferred, and the user, who reviews every
+path-mode change before it's committed.
 
 **Why after the milestone gate and before delivery.** Docs written before the
 gate describe code the gate may still change. After delivery, the milestone
@@ -1639,11 +1646,11 @@ judgment is spent on code the refactor and the fix loop are about to rewrite.
 Later, the scribe documents code a remediation is about to change, and the
 reviewer would read a diff that isn't final.
 
-**Why the session's model, always cold.** Security review is pure judgment, and
-the failure that matters is a miss, which no later gate catches. The author's
-model and context carry the author's blind spots, so the sweep never inherits
-them: a fresh dispatch every time, never `SendMessage`. There's no "raise" field,
-because execute's ladder already stops at the session's model.
+**Why `opus`, always cold.** Security review is pure judgment, and
+the failure that matters is a miss, which no later gate catches. So the tier is
+pinned rather than inherited: a run started on a cheaper session still gets a
+full sweep. The author's context carries the author's blind spots, so the sweep
+never inherits it: a fresh dispatch every time, never `SendMessage`.
 
 **Why ESLint's resolved config is the line, not "what Sonar catches".** qoq has
 no Sonar gate; its mechanical security layer is ESLint with sonarjs, already run
@@ -1718,7 +1725,7 @@ so the recheck still finds its spot. This follows [`diagnosing-bugs`](https://gi
 abuse limits, payment replay and row-level access. SSRF was missing from both.
 But it's a checklist for someone writing code, 20 KB of it, with absolute rules
 ("rate limiting on all API endpoints") that contradict "no speculation". A copy
-would be read at the session's model on every sweep, and a dependency would make
+would be read at `opus` on every sweep, and a dependency would make
 the result turn on what the user has installed. So the checks are one line each,
 in the auditor's direction: what to look for, never how to fix it. Its fix
 snippets stay out because the remediation ticket already turns the exploit into
@@ -1812,7 +1819,7 @@ sheriff's argument, but the blind spot that argument guards against is the
 author's _context_, and a cold dispatch already holds none of it. What's left
 is the tier, and the review now runs on every milestone, twice (one per axis),
 plus once per plan: at Opus that was the dearest recurring gate in a run. The
-sheriff keeps the session's model, because its misses ship and nothing later
+sheriff stays on `opus`, because its misses ship and nothing later
 catches them; a review miss is drift the walkthrough and the sign-off still
 surface.
 
@@ -1986,7 +1993,7 @@ makes that the whole setup, with agy's permissions the only manual step, and a
 plugin update leaves a dangling link that is relinked on the next send. A copy
 would go stale silently.
 
-**Why the sheriff and the reviewer run on Neon.** Pre-warming agy
+**Why the sheriff runs on Neon and the reviewer on Helium.** Pre-warming agy
 was measured first: a cold start is about 3 s of a 99 s sheriff call, and the
 rest is the model thinking (17k of 20k output tokens). So the lever is effort,
 not the process. Over 5 parity runs per role on the seeded fixtures, `medium`
@@ -1997,9 +2004,11 @@ split). Real code changed the sheriff's answer. On `packages/cli/src`, native
 found 4 issues per run, while agy found 1 at `medium` and 1 at its default effort.
 `gemini-4-neon-high` found 4, three of which native also found, plus one native
 missed. It takes about 7 minutes a pass instead of 1.5, a price worth paying for
-the one gate whose miss nobody else reads for. The reviewer followed on PR #16:
-`medium` returned no spec findings and one standards finding, where native
-returned 5 on each axis and Neon 4 and 5, so both axes are on Neon too. A Neon
+the one gate whose miss nobody else reads for. The reviewer was on Neon too, after
+PR #16: `medium` returned no spec findings and one standards finding, where native
+returned 5 on each axis and Neon 4 and 5. Both axes are now pinned to
+`gemini-helium-high` by the maintainer's choice; Helium has not been measured
+against those numbers. A Neon
 pass took 345–438 s, too close to the foreground Bash cap of 600 s for a large
 diff, so the dispatch runs in the background and the bridge's turn timeout is 900 s.
 

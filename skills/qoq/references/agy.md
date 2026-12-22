@@ -110,9 +110,9 @@ node <skill>/scripts/agy-acp.mjs --session qoq-<run id>-<name> send --stdin < <p
 validator reads each excerpt from, and `--keep`, the same on its follow-up: the
 items that passed wait there while `agy` fixes the rest. `skills` is `["code-review"]` for both reviewer axes,
 `["codebase-design"]` for the architect, and `[]` for the sheriff and explore.
-The architect's, the sheriff's and both reviewer axes' payloads also carry
+The architect's and the sheriff's payloads also carry
 `"model": "gemini-4-neon-high"`: on real code the lighter settings missed most of
-what the native agents found. Explore's carries
+what the native sheriff found. Both reviewer axes' and explore's carry
 `"model": "gemini-helium-high"`, Helium's default level: agy's own default
 is whatever the user last set.
 A skill `agy` doesn't have, the client links in from what Claude Code has

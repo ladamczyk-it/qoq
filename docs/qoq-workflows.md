@@ -614,7 +614,7 @@ flowchart TD
     EMSUITE -->|red| ENEW
     EMSUITE -.->|"red twice"| EBISECT["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
     ENEW --> EWAVE
-    EMSUITE -->|green| ESH["**qoq sheriff — milestone sweep**<br/>*always on* · see the sheriff chart<br/>qoq-sheriff at the session's model, cold,<br/>over the done tickets' range ·<br/>confirmed critical/high → remediation ·<br/>ambiguous critical/high → **stop, ask** ·<br/>medium/low → Security advisory"]
+    EMSUITE -->|green| ESH["**qoq sheriff — milestone sweep**<br/>*always on* · see the sheriff chart<br/>qoq-sheriff at opus, cold,<br/>over the done tickets' range ·<br/>confirmed critical/high → remediation ·<br/>ambiguous critical/high → **stop, ask** ·<br/>medium/low → Security advisory"]
     ESH --> ERV
     ERV["**qoq review — milestone review**<br/>*always on* · see the review chart<br/>qoq-reviewer · spec + standards axes,<br/>sonnet, cold, over the final diff, security fixes in ·<br/>confirmed high → remediation ·<br/>judgment high → **stop, ask** ·<br/>medium/low → Review advisory"]
     ERV --> EVISQ{"milestone's **Visual sign-off**<br/>isn't no?"}
@@ -785,9 +785,9 @@ flowchart TD
     DDEF --> DLIST
     DLIST --> DDISP
 
-    DEXEC["execute's milestone gate, green —<br/>**only with --docs or<br/>future.unstable_skill_docs: true**"] --> DDISPP["dispatch at **sonnet** — plan mode<br/>milestone text · ticket-commit range ·<br/>Docs conventions line"]
+    DEXEC["execute's milestone gate, green —<br/>**only with --docs or<br/>future.unstable_skill_docs: true**"] --> DDISPP["dispatch at **sonnet** — plan mode ·<br/>milestone text · ticket-commit range ·<br/>Docs conventions line"]
 
-    DDISP["dispatch at the **session's** model —<br/>path mode. *inference on code<br/>nobody explained*"] --> DSCRIBE
+    DDISP["dispatch at **sonnet** — path mode"] --> DSCRIBE
     DDISPP --> DSCRIBE
 
     DSCRIBE["**qoq-scribe** — docs/ managed? *index.md<br/>starts qoq-scribe index + lists every doc;<br/>docs/adr/ is the user's — read, never touched* ·<br/>conventions ·<br/>JSDoc on exported + non-trivial only,<br/>no types in TS · owned docs carry<br/>**qoq-scribe sources:** · Source line per<br/>section · index.md = **TOC only** ·<br/>README ends **Documentation** → index.md ·<br/>**@todo qoq-scribe:** where purpose is unknown.<br/>*comments only — never behaviour,<br/>never refactor advice, never diagrams*"]
@@ -881,7 +881,7 @@ flowchart TD
     SSNAP --> SDISP
 
     SEXEC["execute's milestone gate, green —<br/>**every milestone, always**"] --> SDISPM["mode **milestone** — done tickets'<br/>range · union · Goal · Contracts ·<br/>criteria · Security context line"]
-    SDISP["dispatch at the **session's** model, cold"] --> SENG
+    SDISP["dispatch at **opus**, cold"] --> SENG
     SDISPM --> SENG
     SENG{"engines map:<br/>sheriff on agy?"} -->|no| SAG
     SENG -->|yes| SAGY["**agy as qoq-sheriff** *(gemini-4-neon-high)* —<br/>reads the agent file · agy-validate.mjs verdict<br/>*(see agy roles)*"]
@@ -954,7 +954,7 @@ flowchart TD
     VBASEQ -.->|proceed| VENG
     VENG{"engines map:<br/>review on agy?"} -->|no| VAG
     VENG -->|no| VAGS
-    VENG -->|yes| VAGY["**agy as qoq-reviewer** — one session<br/>per axis · agy-validate.mjs verdict<br/>*(see agy roles)*"]
+    VENG -->|yes| VAGY["**agy as qoq-reviewer** *(gemini-helium-high)* —<br/>one session<br/>per axis · agy-validate.mjs verdict<br/>*(see agy roles)*"]
     VAGY -->|use| VST
     VAGY -.->|"anything else — that axis only,<br/>cold native dispatch"| VAG
     VAGY -.->|"anything else — that axis only"| VAGS

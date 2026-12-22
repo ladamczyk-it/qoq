@@ -270,11 +270,9 @@ read.
 
 ## Agents
 
-Twelve, in `agents/`. Each one's model is in its own frontmatter. Four have
-none: `qoq-developer` and `qoq-scribe` take the tier passed at dispatch (the
-ticket's rating, the scribe's mode), and `qoq-architect` and `qoq-sheriff`
-inherit the session's model, because a design error propagates into every
-ticket and a missed security finding ships. Never pin a tier on those four.
+Twelve, in `agents/`. Each one's model is in its own frontmatter, so pass none
+at dispatch. Only `qoq-developer` has none: it takes the ticket's tier, passed
+at dispatch. Never pin a tier on it.
 
 | Agent               | Job                                                         |
 | ------------------- | ----------------------------------------------------------- |
