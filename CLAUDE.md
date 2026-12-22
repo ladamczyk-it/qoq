@@ -60,7 +60,7 @@ second stale trigger blurb in every session's context.
 - `packages/eslint-v9-*` — ESLint flat config templates (JS/TS × framework × test runner). Each package exports its own delta layer plus `configs.*` `defineConfig` arrays composed from its ancestry, so ESLint's own per-file cascade does the merging instead of a pre-merge step
 - `packages/prettier[-with-json-sort]` — Prettier config templates
 - `packages/oxfmt` — Oxfmt config template
-- `packages/oxlint-{js,ts,react,jest,vitest,rtl}` — Oxlint layer templates analyzed against a pinned `oxlint` version (with ESLint-equivalent links, mapped/omitted tables, and `parity.json` checked by `npm run oxlint:parity`)
+- `packages/oxlint-*` — Oxlint presets, one per `eslint-v9-*` package and named the same. A package that adds rules exports its own `layer`; every package exports `configs.base`, its ancestry merged with `mergeLayers` from `oxlint-js`, since an Oxlint override can't `extends`. Analyzed against a pinned `oxlint` version; packages that add rules carry ESLint-equivalent links, mapped/omitted tables, and `parity.json`. `npm run oxlint:parity` checks those, and scores every preset on its full scope (inherited rules included) against the number in its README
 - `packages/knip` — Knip config template
 - `packages/jscpd` — JSCPD config template
 - `packages/stylelint-{css,scss}` — Stylelint config templates

@@ -36,7 +36,7 @@ QoQ v8 is a major overhaul of the CLI runner, formatter, linter, and periodic de
 | `@ladamczyk/qoq-prettier-with-json-sort` | Active                                                  | Deprecated (prints a warning; use `@ladamczyk/qoq-prettier`)                                  |
 | `@ladamczyk/qoq-utils`                   | Exported `objectMergeRight`, `TObjectType`              | Removed                                                                                       |
 
-> **Watch the engine defaults:** `format.engine` defaults to **`oxfmt`**, whereas `lint.engine` defaults to **`eslint`** (because `oxlint-react` is at **61.3%** ESLint rule parity). If you upgrade without setting `format: { engine: 'prettier' }`, QoQ switches formatting from Prettier to `oxfmt` immediately.
+> **Watch the engine defaults:** `format.engine` defaults to **`oxfmt`**, whereas `lint.engine` defaults to **`eslint`** (because the Oxlint React presets still omit 37 ESLint rules). If you upgrade without setting `format: { engine: 'prettier' }`, QoQ switches formatting from Prettier to `oxfmt` immediately.
 
 ### Step 1: Update `qoq.config.js` / `qoq.config.ts`
 
@@ -113,7 +113,7 @@ All three removed flags (`--skip-npm`, `--skip-prettier`, `--skip-eslint`) exit 
 #### Switching to `oxfmt` (default)
 
 ```bash
-npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.83.0
+npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.84.0
 ```
 
 Create `oxfmt.config.ts` (matching your `package.json` `"type"`):
@@ -130,13 +130,13 @@ const config = require('@ladamczyk/qoq-oxfmt');
 module.exports = config;
 ```
 
-Then remove `engine: 'prettier'` (or set `engine: 'oxfmt'`) in `qoq.config.*`. Caveats for `oxfmt`'s JS API: `.editorconfig` and `.jsonc` configs are not read, and non-empty `associations` fails in `oxfmt@0.83.0`.
+Then remove `engine: 'prettier'` (or set `engine: 'oxfmt'`) in `qoq.config.*`. Caveats for `oxfmt`'s JS API: `.editorconfig` and `.jsonc` configs are not read, and non-empty `associations` fails in `oxfmt@0.84.0`.
 
 #### Switching to `oxlint`
 
 ```bash
-npm i -D @ladamczyk/qoq-oxlint-js @ladamczyk/qoq-oxlint-ts oxlint@1.98.0
-# Add @ladamczyk/qoq-oxlint-react, -jest, -vitest, -rtl as needed
+npm i -D @ladamczyk/qoq-oxlint-ts @ladamczyk/qoq-oxlint-ts-vitest oxlint@1.99.0
+# Presets are named like the ESLint ones: qoq-eslint-v9-ts-react becomes qoq-oxlint-ts-react
 ```
 
 Update `qoq.config.*`:
@@ -146,9 +146,8 @@ Update `qoq.config.*`:
   lint: {
     engine: 'oxlint',
     configs: [
-      { template: 'qoq-oxlint-js', files: ['src/**/*.{js,ts}'], ignores: ['**/*.spec.*'] },
-      { template: 'qoq-oxlint-ts', files: ['src/**/*.ts'], ignores: ['**/*.spec.*'] },
-      { template: 'qoq-oxlint-vitest', files: ['src/**/*.spec.ts'] },
+      { template: 'qoq-oxlint-ts', files: ['src/**/*.{js,ts}'], ignores: ['**/*.spec.*'] },
+      { template: 'qoq-oxlint-ts-vitest', files: ['src/**/*.spec.ts'] },
     ],
   },
 }
@@ -156,10 +155,23 @@ Update `qoq.config.*`:
 
 Create `oxlint.config.ts` re-exporting `@ladamczyk/qoq-cli/bin/oxlint.config.mjs` (ESM) or `.cjs` (CommonJS).
 
-Oxlint compatibility with QoQ's ESLint presets is tracked by `npm run oxlint:parity` (**427/466 rules, 91.6%** at `oxlint@1.98.0`: `jest`/`vitest`/`rtl` 100%, `js` 97.5%, `ts` 96.8%, `react` 61.3%). Also note:
+Oxlint compatibility with QoQ's ESLint presets is tracked by `npm run oxlint:parity` (**426/466 rules, 91.4%** at `oxlint@1.99.0`; per preset, inherited rules included: `js` 97.5%, `ts` 97.9%, `js-react` 88.3%, `ts-react` 89.8%, test presets 97.8% to 98.0%). Also note:
 
 - `OxlintExecutor` spawns the `oxlint` binary without a cache and skips `--fix` when `--json` is passed.
 - Under `lint.engine: 'oxlint'`, `@ladamczyk/justify-disable` (v1.1.0+) checks both `oxlint-disable` and `eslint-disable` comments (because generated Oxlint configs set `respectEslintDisableDirectives: true`).
+
+#### Upgrading from the v8.0.0 Oxlint layers {#oxlint-layers}
+
+v8.0.0 shipped `qoq-oxlint-react`, `-jest`, `-vitest` and `-rtl` as layers to combine with `qoq-oxlint-js` and `qoq-oxlint-ts`. Presets named like the ESLint ones replace them, and a run that finds an old name exits `2` and lists the replacements:
+
+| Old template        | Use instead                                                      |
+| ------------------- | ---------------------------------------------------------------- |
+| `qoq-oxlint-react`  | `qoq-oxlint-js-react` or `qoq-oxlint-ts-react`                   |
+| `qoq-oxlint-jest`   | `qoq-oxlint-js-jest` or `qoq-oxlint-ts-jest`                     |
+| `qoq-oxlint-vitest` | `qoq-oxlint-js-vitest` or `qoq-oxlint-ts-vitest`                 |
+| `qoq-oxlint-rtl`    | `qoq-oxlint-{js,ts}-jest-rtl` or `qoq-oxlint-{js,ts}-vitest-rtl` |
+
+Install the new package, rename the `template`, and drop the `qoq-oxlint-js` and `qoq-oxlint-ts` entries that covered the same files.
 
 ### Step 4: Update Stylelint, Knip, periodic tools, and utils
 

@@ -108,9 +108,9 @@ Oxfmt runs through its JS API (`format()`), which differs from Oxfmt's CLI in a 
 
 - `.editorconfig` is not read (excluded for now).
 - `.jsonc` configs (comments or trailing commas) are not supported (excluded for now); use `.ts`/`.js`/`.mjs`/`.cjs` or strict `.json`.
-- `associations` is not supported by `format()` in Oxfmt `0.83.0` and fails the run if non-empty.
+- `associations` is not supported by `format()` in Oxfmt `0.84.0` and fails the run if non-empty.
 
-Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.83.0` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
+Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.84.0` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
 
 Oxfmt has no JSON sorting, so `@ladamczyk/qoq-prettier-with-json-sort` is only an option for Prettier. Oxfmt is 0.x, so its options and output can change between minor versions.
 
@@ -192,7 +192,7 @@ The `lint` tool checks, or with `--fix` auto-fixes, code with **ESLint** (defaul
                 ignores: ['**/*.spec.ts'],
             },
             {
-                template: 'qoq-eslint-v9-ts-vitest', // or 'qoq-oxlint-vitest' for oxlint
+                template: 'qoq-eslint-v9-ts-vitest', // or 'qoq-oxlint-ts-vitest' for oxlint
                 files: ['packages/**/src/**/*.spec.ts'],
                 ignores: [],
             },
@@ -204,11 +204,30 @@ The `lint` tool checks, or with `--fix` auto-fixes, code with **ESLint** (defaul
 where:
 
 - `engine` is optional. Allowed values are `'eslint'` (default) and `'oxlint'`.
-- `configs` holds config entries. For ESLint, each entry is a standard [ESLint flat config object](https://eslint.org/docs/latest/use/configure/configuration-files#configuration-objects) with an optional `template` naming a `@ladamczyk/qoq-eslint-v9-*` package (unscoped). For Oxlint, each entry maps to an override in the generated `oxlint.config.{mjs,cjs}` with an optional `template` naming one of the layer packages: `qoq-oxlint-js`, `qoq-oxlint-ts`, `qoq-oxlint-react`, `qoq-oxlint-jest`, `qoq-oxlint-vitest`, or `qoq-oxlint-rtl` (pinned to `oxlint@1.98.0`).
+- `configs` holds config entries. For ESLint, each entry is a standard [ESLint flat config object](https://eslint.org/docs/latest/use/configure/configuration-files#configuration-objects) with an optional `template` naming a `@ladamczyk/qoq-eslint-v9-*` package (unscoped). For Oxlint, each entry becomes one override in the generated `oxlint.config.{mjs,cjs}`, with an optional `template` naming a `@ladamczyk/qoq-oxlint-*` package (unscoped, pinned to `oxlint@1.99.0`).
+
+Both engines have the same presets, so `qoq-eslint-v9-ts-vitest` becomes `qoq-oxlint-ts-vitest`. The name says what a preset includes, and one entry per set of files is enough:
+
+| Files                  | JavaScript                     | TypeScript                     |
+| ---------------------- | ------------------------------ | ------------------------------ |
+| Source                 | `js`                           | `ts`                           |
+| React                  | `js-react`                     | `ts-react`                     |
+| Tests                  | `js-jest`, `js-vitest`         | `ts-jest`, `ts-vitest`         |
+| Tests, Testing Library | `js-jest-rtl`, `js-vitest-rtl` | `ts-jest-rtl`, `ts-vitest-rtl` |
+
+When several entries match a file, the later one wins per rule.
 
 `--skip-lint` skips it for one run. `--json` writes `lint-report.json`. The IDE config path is set through `configPaths.lint`, which defaults to `/eslint.config.js` for ESLint and `/oxlint.config.ts` for Oxlint.
 
-> **Oxlint caveats:** `OxlintExecutor` spawns the `oxlint` binary without a cache and ignores `--fix` when `--json` is passed. Oxlint covers 427/466 (91.6%) of QoQ's ESLint rules (`oxlint-jest`/`vitest`/`rtl` 100%, `oxlint-js` 97.5%, `oxlint-ts` 96.8%, `oxlint-react` 61.3%); see each `@ladamczyk/qoq-oxlint-*` README for omitted rules.
+> **Oxlint caveats:** `OxlintExecutor` spawns the `oxlint` binary without a cache and ignores `--fix` when `--json` is passed. Each preset covers this much of what its ESLint namesake enables, inherited rules included: `js` 97.5%, `ts` 97.9%, `js-react` 88.3%, `ts-react` 89.8%, and the test presets 97.8% to 98.0%. Each `@ladamczyk/qoq-oxlint-*` README lists the omitted rules.
+
+## Upgrading from the first Oxlint layers
+
+`qoq-oxlint-react`, `-jest`, `-vitest` and `-rtl` were replaced by presets named like the ESLint ones. A run that still finds one stops with exit 2 and names the replacement:
+
+- "`qoq-oxlint-vitest` was replaced: use `qoq-oxlint-js-vitest` or `qoq-oxlint-ts-vitest`, which already include the layers they build on."
+
+Install the new package, rename the `template`, and drop the `qoq-oxlint-js` and `qoq-oxlint-ts` entries that covered the same files.
 
 ## Upgrading from the `eslint` key
 

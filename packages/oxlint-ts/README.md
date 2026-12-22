@@ -1,16 +1,30 @@
 # @ladamczyk/qoq-oxlint-ts
 
-Oxlint TypeScript delta layer for QoQ (native + type-aware via oxlint-tsgolint)
+Oxlint TypeScript preset for QoQ (JavaScript base + native and type-aware rules via oxlint-tsgolint)
+
+## Usage
+
+With `@ladamczyk/qoq-cli`, set `template: 'qoq-oxlint-ts'` on a `lint.configs` entry in `qoq.config.js`. One entry per set of files is enough: the preset already holds every layer it builds on.
+
+Without the CLI, extend `configs.base` in `oxlint.config.ts`:
+
+```ts
+import { configs } from '@ladamczyk/qoq-oxlint-ts';
+import { defineConfig } from 'oxlint';
+
+export default defineConfig({ extends: [configs.base] });
+```
 
 ## Parity Baseline
 
-- **Analyzed Oxlint version:** [`oxlint@1.98.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.98.0), [docs](https://oxc.rs/docs/guide/usage/linter))
+- **Analyzed Oxlint version:** [`oxlint@1.99.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.99.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint package(s):** [`@ladamczyk/qoq-eslint-v9-ts`](../eslint-v9-ts) ([npm](https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-ts))
-- **ESLint compatibility:** **96.8%** (60 / 62 delta rules: 60 native, 0 `jsPlugins`, 2 omitted)
+- **ESLint compatibility, everything this preset includes:** **97.9%** (276 / 282 rules: 147 native, 129 `jsPlugins`, 6 omitted)
 - **Re-analyze drift after bumping oxlint:** `npm run oxlint:parity`
 
 ## Notes
 
+- Includes [`@ladamczyk/qoq-oxlint-js`](../oxlint-js).
 - Includes `oxlint-tsgolint@7.1.2000` directly as a dependency (no separate `qoq-oxlint-tsgo` package) and sets `options.typeAware: true` with `typeCheck: false`.
 - In `oxlint.config.ts`, `options` is root-only; `OxlintExecutor` hoists `typeAware: true` automatically.
 
@@ -88,7 +102,9 @@ Oxlint TypeScript delta layer for QoQ (native + type-aware via oxlint-tsgolint)
 
 ## Omitted Rules & Why
 
+Also omitted, from the presets it includes: [`@ladamczyk/qoq-oxlint-js`](../oxlint-js#omitted-rules--why).
+
 | ESLint Rule                            | Why Omitted                                                                                   | Alternative                                                                 |
 | -------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `@typescript-eslint/naming-convention` | No native rule in oxlint 1.98.0; loading @typescript-eslint via jsPlugins defeats Rust speed. | Use lint.engine: "eslint" if QoQ I/T/E prefix conventions are required.     |
-| `@typescript-eslint/member-ordering`   | No native rule in oxlint 1.98.0.                                                              | Use lint.engine: "eslint" if field/constructor/method ordering is required. |
+| `@typescript-eslint/naming-convention` | No native rule in oxlint 1.99.0; loading @typescript-eslint via jsPlugins defeats Rust speed. | Use lint.engine: "eslint" if QoQ I/T/E prefix conventions are required.     |
+| `@typescript-eslint/member-ordering`   | No native rule in oxlint 1.99.0.                                                              | Use lint.engine: "eslint" if field/constructor/method ordering is required. |

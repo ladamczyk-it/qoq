@@ -23,7 +23,7 @@ const answers = vi.hoisted((): Record<string, unknown> => ({
   formatEngine: 'prettier',
   otherSources: false,
   lintEngine: 'eslint',
-  eslintPackages: ['eslint-v9-js'],
+  variants: ['js'],
   files: [],
   ignores: [],
   jscpdThreshold: 2,

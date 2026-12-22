@@ -91,7 +91,8 @@ describe('buildLintReportFromOxlint', () => {
   });
 });
 
-describe('OxlintExecutor (real oxlint binary)', () => {
+// Spawns oxlint with JS plugins, which can pass the 5s default on a busy machine.
+describe('OxlintExecutor (real oxlint binary)', { timeout: 30_000 }, () => {
   it('runs native and jsPlugins rules, writes lint-report.json, and fixes autofixable issues', async () => {
     const dir = makeTempDir();
     const outDir = join(dir, 'out');

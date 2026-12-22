@@ -19,11 +19,17 @@ export enum EModulesEslint {
 
 export enum EModulesOxlint {
   OXLINT_JS = 'qoq-oxlint-js',
+  OXLINT_JS_JEST = 'qoq-oxlint-js-jest',
+  OXLINT_JS_JEST_RTL = 'qoq-oxlint-js-jest-rtl',
+  OXLINT_JS_REACT = 'qoq-oxlint-js-react',
+  OXLINT_JS_VITEST = 'qoq-oxlint-js-vitest',
+  OXLINT_JS_VITEST_RTL = 'qoq-oxlint-js-vitest-rtl',
   OXLINT_TS = 'qoq-oxlint-ts',
-  OXLINT_REACT = 'qoq-oxlint-react',
-  OXLINT_JEST = 'qoq-oxlint-jest',
-  OXLINT_VITEST = 'qoq-oxlint-vitest',
-  OXLINT_RTL = 'qoq-oxlint-rtl',
+  OXLINT_TS_JEST = 'qoq-oxlint-ts-jest',
+  OXLINT_TS_JEST_RTL = 'qoq-oxlint-ts-jest-rtl',
+  OXLINT_TS_REACT = 'qoq-oxlint-ts-react',
+  OXLINT_TS_VITEST = 'qoq-oxlint-ts-vitest',
+  OXLINT_TS_VITEST_RTL = 'qoq-oxlint-ts-vitest-rtl',
 }
 
 export type TLintTemplate = `${EModulesEslint}` | `${EModulesOxlint}`;
@@ -39,7 +45,7 @@ export const DEFAULT_LINT_ENGINE: TLintEngine = 'eslint';
 
 // The wizard's install pin; a spec holds it to the version `@ladamczyk/qoq-oxlint-js`
 // depends on and exports as `OXLINT_ANALYZED_VERSION`.
-export const OXLINT_VERSION = '1.98.0';
+export const OXLINT_VERSION = '1.99.0';
 
 // Read before findLintError has rejected an unknown engine, hence the eslint fallback.
 export const getLintConfigPath = (engine: TLintEngine = DEFAULT_LINT_ENGINE): string =>

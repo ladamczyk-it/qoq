@@ -1,8 +1,8 @@
 {
   "package": "@ladamczyk/qoq-oxlint-ts",
-  "analyzedOxlintVersion": "1.98.0",
-  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0",
-  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.98.0",
+  "analyzedOxlintVersion": "1.99.0",
+  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0",
+  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.99.0",
   "docsUrl": "https://oxc.rs/docs/guide/usage/linter",
   "eslintEquivalents": [
     {
@@ -257,12 +257,12 @@
   "omitted": [
     {
       "eslint": "@typescript-eslint/naming-convention",
-      "reason": "No native rule in oxlint 1.98.0; loading @typescript-eslint via jsPlugins defeats Rust speed.",
+      "reason": "No native rule in oxlint 1.99.0; loading @typescript-eslint via jsPlugins defeats Rust speed.",
       "alternative": "Use lint.engine: \"eslint\" if QoQ I/T/E prefix conventions are required."
     },
     {
       "eslint": "@typescript-eslint/member-ordering",
-      "reason": "No native rule in oxlint 1.98.0.",
+      "reason": "No native rule in oxlint 1.99.0.",
       "alternative": "Use lint.engine: \"eslint\" if field/constructor/method ordering is required."
     }
   ]

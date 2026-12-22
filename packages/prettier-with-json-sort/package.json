@@ -34,7 +34,7 @@
     "prettier-plugin-sort-json": "4.3.0"
   },
   "devDependencies": {
-    "rimraf": "6.1.5"
+    "rimraf": "6.1.6"
   },
   "peerDependencies": {
     "prettier": "^3"

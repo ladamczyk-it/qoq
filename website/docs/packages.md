@@ -52,20 +52,28 @@ export default defineConfig({
 
 ## `qoq-oxfmt`
 
-Default formatter preset (since v8.0.0) backed by `oxfmt@0.83.0`. Re-export it from `oxfmt.config.ts`.
+Default formatter preset (since v8.0.0) backed by `oxfmt@0.84.0`. Re-export it from `oxfmt.config.ts`.
 
 ## `qoq-oxlint-*`
 
-Opt-in [Oxlint](https://oxc.rs/docs/guide/usage/linter) layer packages added in v8.0.0, pinned to `oxlint@1.98.0` and tracked against QoQ's ESLint presets via `npm run oxlint:parity` (427/466 rules, **91.6%** compatible). Browse all layers under [**Oxlint Presets**](/docs/category/oxlint-presets):
+Opt-in [Oxlint](https://oxc.rs/docs/guide/usage/linter) presets, one per `qoq-eslint-v9-*` preset and named the same, pinned to `oxlint@1.99.0`. Each score compares a preset with everything its ESLint counterpart enables, inherited rules included, and `npm run oxlint:parity` checks it. Across all presets, Oxlint covers 426/466 rules (**91.4%**). Browse them under [**Oxlint Presets**](/docs/category/oxlint-presets):
 
-| Package                        | Layer                                                                          | ESLint parity   |
-| ------------------------------ | ------------------------------------------------------------------------------ | --------------- |
-| `@ladamczyk/qoq-oxlint-js`     | [JavaScript base + import + sonarjs](./oxlint-presets/oxlint-js.md)            | 97.5% (231/237) |
-| `@ladamczyk/qoq-oxlint-ts`     | [TypeScript (type-aware via `oxlint-tsgolint`)](./oxlint-presets/oxlint-ts.md) | 96.8% (60/62)   |
-| `@ladamczyk/qoq-oxlint-react`  | [React + compat](./oxlint-presets/oxlint-react.md)                             | 61.3% (49/80)   |
-| `@ladamczyk/qoq-oxlint-jest`   | [Jest](./oxlint-presets/oxlint-jest.md)                                        | 100.0% (40/40)  |
-| `@ladamczyk/qoq-oxlint-vitest` | [Vitest](./oxlint-presets/oxlint-vitest.md)                                    | 100.0% (40/40)  |
-| `@ladamczyk/qoq-oxlint-rtl`    | [Testing Library / RTL](./oxlint-presets/oxlint-rtl.md)                        | 100.0% (19/19)  |
+| Package                               | Stack                                                                             | ESLint parity   |
+| ------------------------------------- | --------------------------------------------------------------------------------- | --------------- |
+| `@ladamczyk/qoq-oxlint-js`            | [JavaScript](./oxlint-presets/oxlint-js.md)                                       | 97.5% (231/237) |
+| `@ladamczyk/qoq-oxlint-js-react`      | [JavaScript + React](./oxlint-presets/oxlint-js-react.md)                         | 88.3% (279/316) |
+| `@ladamczyk/qoq-oxlint-js-jest`       | [JavaScript + Jest](./oxlint-presets/oxlint-js-jest.md)                           | 97.8% (270/276) |
+| `@ladamczyk/qoq-oxlint-js-jest-rtl`   | [JavaScript + Jest + Testing Library](./oxlint-presets/oxlint-js-jest-rtl.md)     | 98.0% (289/295) |
+| `@ladamczyk/qoq-oxlint-js-vitest`     | [JavaScript + Vitest](./oxlint-presets/oxlint-js-vitest.md)                       | 97.8% (270/276) |
+| `@ladamczyk/qoq-oxlint-js-vitest-rtl` | [JavaScript + Vitest + Testing Library](./oxlint-presets/oxlint-js-vitest-rtl.md) | 98.0% (289/295) |
+| `@ladamczyk/qoq-oxlint-ts`            | [TypeScript](./oxlint-presets/oxlint-ts.md)                                       | 97.9% (276/282) |
+| `@ladamczyk/qoq-oxlint-ts-react`      | [TypeScript + React](./oxlint-presets/oxlint-ts-react.md)                         | 89.8% (324/361) |
+| `@ladamczyk/qoq-oxlint-ts-jest`       | [TypeScript + Jest](./oxlint-presets/oxlint-ts-jest.md)                           | 97.8% (313/320) |
+| `@ladamczyk/qoq-oxlint-ts-jest-rtl`   | [TypeScript + Jest + Testing Library](./oxlint-presets/oxlint-ts-jest-rtl.md)     | 97.9% (332/339) |
+| `@ladamczyk/qoq-oxlint-ts-vitest`     | [TypeScript + Vitest](./oxlint-presets/oxlint-ts-vitest.md)                       | 97.8% (313/320) |
+| `@ladamczyk/qoq-oxlint-ts-vitest-rtl` | [TypeScript + Vitest + Testing Library](./oxlint-presets/oxlint-ts-vitest-rtl.md) | 97.9% (332/339) |
+
+v8.0.0 shipped `qoq-oxlint-react`, `-jest`, `-vitest` and `-rtl` as separate layers. These presets replace them: see [Upgrading from the v8.0.0 Oxlint layers](./migration.md#oxlint-layers).
 
 ## `qoq-prettier`
 

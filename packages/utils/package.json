@@ -39,7 +39,7 @@
     "local-pkg": "2.0.0"
   },
   "devDependencies": {
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "rolldown": "1.5.1",
     "typescript": "7.1.2"
   },

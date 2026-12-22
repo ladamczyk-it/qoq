@@ -63,4 +63,21 @@ describe('findLintError', () => {
       'Invalid `lint.engine`: "biome". Allowed values: eslint, oxlint.'
     );
   });
+
+  it('names the replacement of each removed oxlint template once', () => {
+    const configs = ['qoq-oxlint-js', 'qoq-oxlint-vitest', 'qoq-oxlint-vitest', 'qoq-oxlint-react'];
+    const config = {
+      ...dummyModulesConfig,
+      rawConfig: {
+        lint: { engine: 'oxlint', configs: configs.map((template) => ({ template })) },
+      } as never,
+    };
+
+    expect(findLintError(config, baseOptions)).toBe(
+      [
+        '`qoq-oxlint-vitest` was replaced: use `qoq-oxlint-js-vitest` or `qoq-oxlint-ts-vitest`, which already include the layers they build on.',
+        '`qoq-oxlint-react` was replaced: use `qoq-oxlint-js-react` or `qoq-oxlint-ts-react`, which already include the layers they build on.',
+      ].join('\n')
+    );
+  });
 });

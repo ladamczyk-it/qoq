@@ -1,7 +1,9 @@
+import { layer as jsLayer, mergeLayers } from '@ladamczyk/qoq-oxlint-js';
+
 import type { OxlintConfig } from 'oxlint';
 
-export const OXLINT_ANALYZED_VERSION = '1.98.0';
-export const OXLINT_RELEASE_URL = 'https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0';
+export const OXLINT_ANALYZED_VERSION = '1.99.0';
+export const OXLINT_RELEASE_URL = 'https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0';
 
 export const rules = {
   'eslint/default-param-last': 'warn',
@@ -93,6 +95,7 @@ export const strictLayer: OxlintConfig = {
   },
 };
 
-export const configs = {
-  base: layer,
+/** The whole preset: every parent layer, then this one. */
+export const configs: { base: OxlintConfig } = {
+  base: mergeLayers(jsLayer, layer),
 };

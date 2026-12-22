@@ -52,7 +52,8 @@
     "@ladamczyk/qoq-cli": "latest",
     "@ladamczyk/qoq-oxlint-js": "latest",
     "@ladamczyk/qoq-oxlint-ts": "latest",
-    "@ladamczyk/qoq-oxlint-vitest": "latest",
+    "@ladamczyk/qoq-oxlint-ts-react": "latest",
+    "@ladamczyk/qoq-oxlint-ts-vitest": "latest",
     "@ladamczyk/qoq-jscpd": "latest",
     "@ladamczyk/qoq-knip": "latest",
     "@ladamczyk/qoq-oxfmt": "latest",
@@ -64,7 +65,7 @@
     "husky": "9.1.7",
     "lerna": "10.1.3",
     "npm-run-all2": "9.1.0",
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },
