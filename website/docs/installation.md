@@ -1,11 +1,18 @@
 ---
 sidebar_position: 2
-title: Install the QoQ CLI and Run the Config Wizard
+title: qoq CLI installation, Config Wizard, and CLI flags
 sidebar_label: Installation
-description: Install the qoq CLI as a dev dependency, run the Config Wizard to pick presets and generate config files, and add the warmup hook for fresh checkouts.
+description: How to install the qoq CLI as a dev dependency, run the Config Wizard, add the warmup hook, and use CLI flags and run output.
+keywords:
+  - qoq installation
+  - '@ladamczyk/qoq-cli'
+  - qoq Config Wizard
+  - qoq CLI flags
+  - AI quality gate
+  - ESLint Prettier Knip in one CLI
 ---
 
-# Installation
+# Install the QoQ CLI and run the Config Wizard
 
 Install the CLI as a dev dependency:
 
@@ -92,3 +99,27 @@ Run `qoq -h` (or `qoq --help`) at any time for the full list of CLI options. A f
 - `--production` — run tools in production mode (Knip excludes dev-only rules).
 - `--config-hints` — print config suggestions (currently Knip's) alongside check results.
 - `--silent` — suppress all QoQ console output. `CI=true` skips the wizard and tells tools they run in CI, keeping output enabled unless `--silent` is passed.
+
+## How does QoQ display run output and unconfigured tools?
+
+Each check run prints one row per active tool in the interactive accordion (TTY), the final run summary, and CI or piped output:
+
+```bash
+qoq --check
+```
+
+```text
+✔ Format — done (0.4s)
+✖ Lint — 2 errors, 0 warnings (1.2s)
+✔ Outdated — 3 outdated (0.8s)
+
+-------------------------
+
+Total execution time: 1.9s · sum of tools 2.4s
+
+Logs above show up to 20 lines per tool. Run "qoq logs <tool>" to inspect full output
+```
+
+- **Row colors:** green passed cleanly, red has findings or crashed, yellow passed with an advisory report (periodic tools such as `outdated`, `check-engine`, and `check-target` never fail a run), and gray was skipped. Set `NO_COLOR` to turn colors off.
+- **Unconfigured optional tools stay hidden:** `stylelint`, `structurelint`, `skillslint`, and `justify-disable` run only when their config block is present in `qoq.config.*`. Without a block they get no row in a full run; they appear as `skipped: not configured` only when explicitly requested by name (for example, `qoq structurelint`).
+- **Excerpts and full logs:** in an interactive terminal, each open row shows up to 20 lines — the last 20 lines for most tools, and the first 20 lines for `outdated` so its table header and root package stay visible. After the footer (`Total execution time` and `sum of tools`), a muted hint points to `qoq logs <tool>` for full output.

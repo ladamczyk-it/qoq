@@ -1,8 +1,14 @@
 ---
 sidebar_position: 8
 sidebar_label: qoq-oxlint-ts-react
-title: '@ladamczyk/qoq-oxlint-ts-react — Oxlint TypeScript + React Preset'
-description: 'Oxlint TypeScript + React preset for QoQ, covering 89.8% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-ts-react Oxlint TS + React preset
+description: 'How to configure @ladamczyk/qoq-oxlint-ts-react in qoq: Oxlint TypeScript and React preset, 89.8% ESLint parity at oxlint@1.99.0, and omitted rules.'
+keywords:
+  - qoq-oxlint-ts-react
+  - qoq Oxlint preset
+  - Oxlint React TypeScript
+  - ESLint to Oxlint parity
+  - oxlint react rules
 ---
 
 # `@ladamczyk/qoq-oxlint-ts-react`

@@ -1,8 +1,14 @@
 ---
 sidebar_position: 11
 sidebar_label: qoq-oxlint-ts-vitest
-title: '@ladamczyk/qoq-oxlint-ts-vitest — Oxlint TypeScript + Vitest Preset'
-description: 'Oxlint TypeScript + Vitest preset for QoQ, covering 97.8% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-ts-vitest Oxlint TS + Vitest preset
+description: 'How to configure @ladamczyk/qoq-oxlint-ts-vitest in qoq: Oxlint TypeScript and Vitest preset, 97.8% ESLint parity at oxlint@1.99.0, and omitted rules.'
+keywords:
+  - qoq-oxlint-ts-vitest
+  - qoq Oxlint preset
+  - Oxlint Vitest TypeScript
+  - ESLint to Oxlint parity
+  - oxlint vitest rules
 ---
 
 # `@ladamczyk/qoq-oxlint-ts-vitest`

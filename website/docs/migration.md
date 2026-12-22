@@ -1,8 +1,8 @@
 ---
 sidebar_position: 8
 sidebar_label: Migration Guides
-title: Migration Guides (v3 to v8)
-description: Step-by-step migration guides for upgrading QoQ from v7 to v8, plus historical guides for v6 to v7, v5 to v6, v4 to v5, and v3 to v4.
+title: 'qoq migration guides: upgrading from v3 through v8'
+description: How to upgrade qoq from v7 to v8 (Oxfmt, Oxlint presets, periodic tools, renamed flags), plus historical migration guides back to v3.
 keywords:
   - qoq migration
   - qoq v8
@@ -36,7 +36,7 @@ QoQ v8 is a major overhaul of the CLI runner, formatter, linter, and periodic de
 | `@ladamczyk/qoq-prettier-with-json-sort` | Active                                                  | Deprecated (prints a warning; use `@ladamczyk/qoq-prettier`)                                  |
 | `@ladamczyk/qoq-utils`                   | Exported `objectMergeRight`, `TObjectType`              | Removed                                                                                       |
 
-> **Watch the engine defaults:** `format.engine` defaults to **`oxfmt`**, whereas `lint.engine` defaults to **`eslint`** (because the Oxlint React presets still omit 37 ESLint rules: 31 React rules plus 6 base omissions). If you upgrade without setting `format: { engine: 'prettier' }`, QoQ switches formatting from Prettier to `oxfmt` immediately.
+> **Watch the engine defaults:** `format.engine` defaults to **`oxfmt`**, whereas `lint.engine` defaults to **`eslint`** (because the Oxlint React presets still omit 37 ESLint rules). If you upgrade without setting `format: { engine: 'prettier' }`, QoQ switches formatting from Prettier to `oxfmt` immediately.
 
 ### Step 1: Update `qoq.config.js` / `qoq.config.ts`
 
@@ -162,7 +162,7 @@ Oxlint compatibility with QoQ's ESLint presets is tracked by `npm run oxlint:par
 
 #### Upgrading from the v8.0.0 Oxlint layers {#oxlint-layers}
 
-v8.0.0 shipped `qoq-oxlint-react`, `-jest`, `-vitest` and `-rtl` as separate layers to combine with `qoq-oxlint-js` and `qoq-oxlint-ts`; most failed on their own because only `qoq-oxlint-js` loaded the `sonarjs` plugin. Presets named like the ESLint ones replace them in v8.1.0, and a run that finds an old name exits `2` and lists the replacements:
+v8.0.0 shipped `qoq-oxlint-react`, `-jest`, `-vitest` and `-rtl` as layers to combine with `qoq-oxlint-js` and `qoq-oxlint-ts`. Presets named like the ESLint ones replace them, and a run that finds an old name exits `2` and lists the replacements:
 
 | Old template        | Use instead                                                      |
 | ------------------- | ---------------------------------------------------------------- |
@@ -171,11 +171,11 @@ v8.0.0 shipped `qoq-oxlint-react`, `-jest`, `-vitest` and `-rtl` as separate lay
 | `qoq-oxlint-vitest` | `qoq-oxlint-js-vitest` or `qoq-oxlint-ts-vitest`                 |
 | `qoq-oxlint-rtl`    | `qoq-oxlint-{js,ts}-jest-rtl` or `qoq-oxlint-{js,ts}-vitest-rtl` |
 
-Install the new package, rename the `template`, and drop the `qoq-oxlint-js` and `qoq-oxlint-ts` entries that covered the same files. Full-preset parity scores read higher than v8.0.0's isolated React score (`61.3%`, 49/80) because inherited JS/TS rules are now in the denominator; the same 31 React rules remain omitted (37 total with base omissions). Overall parity moved from `427/466` to `426/466` (`91.4%`) because `sonarjs/no-incompatible-assertion-types` requires type information not passed to JS plugins and is now marked omitted in the test presets.
+Install the new package, rename the `template`, and drop the `qoq-oxlint-js` and `qoq-oxlint-ts` entries that covered the same files.
 
 ### Step 4: Update Stylelint, Knip, periodic tools, and utils
 
-- **Stylelint & optional tools:** remove any `prettier/prettier` rule overrides from `stylelint.config.*` or `qoq.config.*`. Stylelint, Structurelint, Skillslint, and Justify-disable are also omitted from runs unless their config block is present in `qoq.config.*` (or named directly).
+- **Stylelint and optional tools:** remove any `prettier/prettier` rule overrides from `stylelint.config.*` or `qoq.config.*`. Stylelint — and, since v8.1.0, `structurelint`, `skillslint`, and `justify-disable` — are omitted from runs that do not define their config block, showing `skipped: not configured` only when explicitly named.
 - **Knip:** ensure `@ladamczyk/qoq-knip` is updated to v8 (exports `./api`). QoQ no longer falls back to a globally or locally resolved `knip` binary on `PATH`.
 - **Periodic tools:** `outdated`, `check-engine`, and `check-target` only run on full runs when listed in `periodic.tools` (default cadence: 14 days). Install optional peers (`@ladamczyk/check-engine`, `@ladamczyk/check-target`) if you enable them.
 - **Parallel runs & logs:** `--concurrency` now defaults to `auto`. Interactive TTY runs show a live accordion UI. Every run saves full per-tool output under `bin/`, readable via `qoq logs [tool]`.
@@ -196,10 +196,6 @@ Install the new package, rename the `template`, and drop the `qoq-oxlint-js` and
 | `` `npm` was removed: use `periodic: { tools: ['outdated'], every }`. ``     | Replace `npm` block with `periodic: { tools: ['outdated'], every }` |
 | `` `--skip-npm` was removed: use `--skip-outdated`. ``                       | Replace flag with `--skip-outdated`                                 |
 | `Unknown tool "npm"`                                                         | Run `qoq outdated` or add `'outdated'` to `periodic.tools`          |
-| `` `qoq-oxlint-react` was replaced: use ... ``                               | Replace with `qoq-oxlint-js-react` or `qoq-oxlint-ts-react`         |
-| `` `qoq-oxlint-jest` was replaced: use ... ``                                | Replace with `qoq-oxlint-js-jest` or `qoq-oxlint-ts-jest`           |
-| `` `qoq-oxlint-vitest` was replaced: use ... ``                              | Replace with `qoq-oxlint-js-vitest` or `qoq-oxlint-ts-vitest`       |
-| `` `qoq-oxlint-rtl` was replaced: use ... ``                                 | Replace with `qoq-oxlint-{js,ts}-{jest,vitest}-rtl`                 |
 
 ---
 

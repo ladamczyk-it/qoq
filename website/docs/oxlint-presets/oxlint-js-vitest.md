@@ -1,8 +1,14 @@
 ---
 sidebar_position: 5
 sidebar_label: qoq-oxlint-js-vitest
-title: '@ladamczyk/qoq-oxlint-js-vitest — Oxlint JavaScript + Vitest Preset'
-description: 'Oxlint JavaScript + Vitest preset for QoQ, covering 97.8% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-js-vitest Oxlint JS + Vitest preset
+description: 'How to configure @ladamczyk/qoq-oxlint-js-vitest in qoq: Oxlint JavaScript and Vitest preset, 97.8% ESLint parity at oxlint@1.99.0, and omitted rules.'
+keywords:
+  - qoq-oxlint-js-vitest
+  - qoq Oxlint preset
+  - Oxlint Vitest JavaScript
+  - ESLint to Oxlint parity
+  - oxlint vitest rules
 ---
 
 # `@ladamczyk/qoq-oxlint-js-vitest`

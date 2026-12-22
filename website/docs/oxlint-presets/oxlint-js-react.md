@@ -1,8 +1,14 @@
 ---
 sidebar_position: 2
 sidebar_label: qoq-oxlint-js-react
-title: '@ladamczyk/qoq-oxlint-js-react — Oxlint JavaScript + React Preset'
-description: 'Oxlint JavaScript + React preset for QoQ, covering 88.3% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-js-react Oxlint JS + React preset
+description: 'How to configure @ladamczyk/qoq-oxlint-js-react in qoq: Oxlint JavaScript and React preset, 88.3% ESLint parity at oxlint@1.99.0, and omitted rules.'
+keywords:
+  - qoq-oxlint-js-react
+  - qoq Oxlint preset
+  - Oxlint React JavaScript
+  - ESLint to Oxlint parity
+  - oxlint react rules
 ---
 
 # `@ladamczyk/qoq-oxlint-js-react`

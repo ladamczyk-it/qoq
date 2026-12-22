@@ -1,8 +1,14 @@
 ---
 sidebar_position: 3
 sidebar_label: qoq-oxlint-js-jest
-title: '@ladamczyk/qoq-oxlint-js-jest — Oxlint JavaScript + Jest Preset'
-description: 'Oxlint JavaScript + Jest preset for QoQ, covering 97.8% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-js-jest Oxlint JS + Jest preset
+description: 'How to configure @ladamczyk/qoq-oxlint-js-jest in qoq: Oxlint JavaScript and Jest test preset, 97.8% ESLint parity at oxlint@1.99.0, and omitted rules.'
+keywords:
+  - qoq-oxlint-js-jest
+  - qoq Oxlint preset
+  - Oxlint Jest JavaScript
+  - ESLint to Oxlint parity
+  - oxlint jest rules
 ---
 
 # `@ladamczyk/qoq-oxlint-js-jest`

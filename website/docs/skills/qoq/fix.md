@@ -2,7 +2,7 @@
 sidebar_position: 1
 sidebar_label: fix
 title: /qoq fix check loop, --skip-knip, and exit codes
-description: How /qoq fix loops over format (Oxfmt/Prettier), lint (ESLint/Oxlint), Knip, JSCPD, and Stylelint findings via check.mjs to produce a PASS/FAIL gate verdict and exit codes.
+description: How /qoq fix loops over format, lint, Knip, JSCPD, and Stylelint findings via check.mjs to return a PASS/FAIL gate verdict and exit codes.
 keywords:
   - qoq fix
   - AI quality gate

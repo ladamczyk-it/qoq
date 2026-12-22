@@ -1,7 +1,14 @@
 ---
 sidebar_position: 8
-title: compress
-description: Strips agent-facing markdown — CLAUDE.md, AGENTS.md, skill and reference docs — down to what an agent actually acts on, checked literal by literal.
+sidebar_label: compress
+title: /qoq compress trimming CLAUDE.md and agent docs
+description: How /qoq compress strips CLAUDE.md, AGENTS.md, and skill docs down to actionable lines while compress-check.mjs verifies every literal.
+keywords:
+  - qoq compress
+  - compress CLAUDE.md
+  - AGENTS.md optimization
+  - writing-for-agents
+  - Claude Code skill
 ---
 
 # `compress` — strip agent docs to what an agent acts on

@@ -1,8 +1,14 @@
 ---
 sidebar_position: 1
 sidebar_label: qoq-oxlint-js
-title: '@ladamczyk/qoq-oxlint-js — Oxlint JavaScript Preset'
-description: 'Oxlint JavaScript preset for QoQ, covering 97.5% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-js Oxlint JavaScript preset and parity
+description: 'How to configure @ladamczyk/qoq-oxlint-js in qoq: Oxlint JavaScript preset rules, 97.5% ESLint parity at oxlint@1.99.0, and omitted rules.'
+keywords:
+  - qoq-oxlint-js
+  - qoq Oxlint preset
+  - Oxlint JavaScript config
+  - ESLint to Oxlint parity
+  - oxlint sonarjs
 ---
 
 # `@ladamczyk/qoq-oxlint-js`

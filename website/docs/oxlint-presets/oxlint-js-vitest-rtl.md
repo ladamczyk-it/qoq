@@ -1,8 +1,14 @@
 ---
 sidebar_position: 6
 sidebar_label: qoq-oxlint-js-vitest-rtl
-title: '@ladamczyk/qoq-oxlint-js-vitest-rtl — Oxlint JavaScript + Vitest + Testing Library Preset'
-description: 'Oxlint JavaScript + Vitest + Testing Library preset for QoQ, covering 98.0% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-js-vitest-rtl Oxlint JS + Vitest + RTL
+description: 'How to configure @ladamczyk/qoq-oxlint-js-vitest-rtl in qoq: Oxlint JS, Vitest, and Testing Library preset with 98.0% ESLint parity at oxlint@1.99.0.'
+keywords:
+  - qoq-oxlint-js-vitest-rtl
+  - qoq Oxlint preset
+  - Oxlint Vitest Testing Library
+  - ESLint to Oxlint parity
+  - oxlint testing-library
 ---
 
 # `@ladamczyk/qoq-oxlint-js-vitest-rtl`

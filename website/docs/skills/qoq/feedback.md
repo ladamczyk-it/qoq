@@ -1,7 +1,13 @@
 ---
 sidebar_position: 14
-title: feedback
-description: Sends what you think of a command or agent to the qoq maintainers — a target, a category and optional text, rewritten to name nothing from your project.
+sidebar_label: feedback
+title: /qoq feedback reporting command and agent issues
+description: How /qoq feedback sends anonymized feedback on any qoq command or agent to maintainers without leaking project paths or identifiers.
+keywords:
+  - qoq feedback
+  - qoq skill feedback
+  - anonymized agent feedback
+  - Claude Code skill
 ---
 
 # `feedback` — what you think, sent to the people who can fix it

@@ -44,7 +44,7 @@ flowchart TD
         PMOCK -->|no| ASKIP
         PREND --> ASKIP{"single module,<br/>no new shape,<br/>no new dependency?<br/><i>every clause, or any doubt</i>"}
         ASKIP -->|"all hold"| ANONE["skip the architect —<br/><b>Contracts: none</b><br/><i>reported at approval</i>"]
-        ASKIP -->|"otherwise"| ARCH["dispatch <b>qoq-architect</b> (or <b>agy</b> with --agy)<br/>(session model, once per plan)<br/>carries: requirements · <b>Scenarios</b> ·<br/>Explore's findings"]
+        ASKIP -->|"otherwise"| ARCH["dispatch <b>qoq-architect</b> (or <b>agy</b> with --agy)<br/>(Opus, once per plan)<br/>carries: requirements · <b>Scenarios</b> ·<br/>Explore's findings"]
         ARCH --> AOUT["returns <b>Contracts · Integration<br/>surface · Risks · Unknowns</b><br/><i>never edits, never guesses a contract</i>"]
         AOUT --> AUNK{"Unknowns or<br/>mockup breaks?"}
         AUNK -->|yes| AASK(["<b>ASK THE USER</b> — here, before<br/>decomposing. an invented contract<br/>reads exactly like a real one"])
@@ -124,7 +124,12 @@ When a milestone's **Visual sign-off** names a mockup, the main thread opens eac
 
 ### Dispatching `qoq-architect`
 
-**`qoq-architect` runs once per plan**, after `Explore` and before any decomposition, and inherits the session's model because a design error propagates into every ticket that inherits the contract. Its dispatch carries the requirements, what the grill settled, the **`Scenarios`** verbatim — journeys are _what_ and contracts are _how_, and that's the order — and `Explore`'s findings. It designs with `codebase-design`'s vocabulary, preloaded by its `skills:` frontmatter; a return opening `codebase-design: not loaded` means the plugin is missing or off, and goes on the approval's skipped list. It cites code strictly as repo-relative `path:line` (never absolute paths, which would break ticket `Context` on other machines), flags any Contract premise it cannot check from the repo as a **Risk** marked **unverified**, and returns four sections without editing anything:
+**`qoq-architect` runs once per plan**, after `Explore` and before any decomposition, pinned to **Opus** (`effort: high`) so a plan started on a cheaper session still gets a full design — a design error propagates into every ticket that inherits the contract. Its dispatch carries the requirements, what the grill settled, the **`Scenarios`** verbatim — journeys are _what_ and contracts are _how_, and that's the order — and `Explore`'s findings. It designs with `codebase-design`'s vocabulary, preloaded by its `skills:` frontmatter; a return opening `codebase-design: not loaded` means the plugin is missing or off, and goes on the approval's skipped list. It cites code strictly as repo-relative `path:line` (never absolute paths, which would break ticket `Context` on other machines), notes a competing choice as `Rejected: <option> — <why>`, pairs any speed, scale, or availability promise with a measurable numeric target and baseline (or raises an Unknown), flags any Contract premise it cannot check from the repo as a **Risk** marked **unverified**, and runs a two-pass self-check before returning without editing anything:
+
+- **Verify every written Contract** against the requirements and Scenarios (down to optional fields and return values), today's types and existing specs (including broken fixtures in the surface), every value of a closed set (union, enum, or status), which milestone first imports each export, and what any delete or overwrite path can match. An uncovered case or a settled decision that cannot work comes back as an **Unknown** with a recommendation, with the Contract marked **open** until you decide. The main thread runs the same check on any Contract it writes or edits itself.
+- **Look for missing Contracts and design flaws** across what the work calls, writes, or ships — **failure** (caller outcome and half-done state), **concurrency** (races, retries, late callbacks), **security** (who may call it and which input it trusts), **rollout** (preconditions and rollback), and **visibility** (how anyone learns it broke) — and test its own design for **magic**, **tight coupling**, and **god objects**. Each gap becomes a Contract, Risk, or Unknown; nothing is printed for the rest.
+
+It returns four sections:
 
 | Returns                 | Lands in                                                                                                 |
 | ----------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -147,7 +152,7 @@ Pass `--agy` on `/qoq plan` (or set `future.unstable_skill_agy_explore: true` an
 /qoq plan docs/spec.md --agy
 ```
 
-- **`explore` on `agy`**: returns a YAML **context pack** (`located` entries with `path`, `range`, `why`, and a verbatim `excerpt`, plus `conventions` and `tests`). `agy-validate.mjs --cwd <repo>` verifies every excerpt verbatim against its file at its range. On `use`, the main thread reads the pack without re-opening any file it names and passes it verbatim to the architect; any other verdict falls back cold to the native `Explore` subagent.
+- **`explore` on `agy`**: runs on `gemini-helium-high` and returns a YAML **context pack** (`located` entries with `path`, `range`, `why`, and a verbatim `excerpt`, plus `conventions` and `tests`). `agy-validate.mjs --cwd <repo>` verifies every excerpt verbatim against its file at its range. On `use`, the main thread reads the pack without re-opening any file it names and passes it verbatim to the architect; any other verdict falls back cold to the native `Explore` subagent.
 - **`architect` on `agy`**: runs `qoq-architect` directly on `agy` (`gemini-4-neon-high`, reading `agents/qoq-architect.md` with `codebase-design` linked if needed). On `use`, its four sections become the plan's design; any other verdict falls back cold to the native `qoq-architect` dispatch.
 
 Both sessions close before the next stage starts. At approval, `plan` reports which engine ran each role (including any fallback) and writes an **`Engines`** header line into `index.md` (for example, `explore agy · architect agy`, `explore agy:ipc · architect agy:ipc` on the IPC bridge opt-out, or `architect Claude (agy failed: MALFORMED)`).

@@ -1,8 +1,14 @@
 ---
 sidebar_position: 7
 sidebar_label: qoq-oxlint-ts
-title: '@ladamczyk/qoq-oxlint-ts — Oxlint TypeScript Preset'
-description: 'Oxlint TypeScript preset for QoQ, covering 97.9% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-ts Oxlint TypeScript preset and parity
+description: 'How to configure @ladamczyk/qoq-oxlint-ts in qoq: Oxlint TypeScript preset rules, 97.9% ESLint parity at oxlint@1.99.0, and omitted rules.'
+keywords:
+  - qoq-oxlint-ts
+  - qoq Oxlint preset
+  - Oxlint TypeScript config
+  - ESLint to Oxlint parity
+  - oxlint typescript rules
 ---
 
 # `@ladamczyk/qoq-oxlint-ts`

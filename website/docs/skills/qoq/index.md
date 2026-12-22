@@ -15,7 +15,7 @@ keywords:
 
 # qoq — the Claude Code delivery-loop skill
 
-A [Claude Code](https://claude.com/claude-code) **Agent Skill** that applies the QoQ — _quality over quantity_ — standard to a JavaScript/TypeScript codebase: a few high-confidence, intention-revealing changes over a long list of nitpicks. It is **one skill with thirteen commands and twelve subagents**, all starting from a single cached project discovery. This page reflects the **`qoq-agent-skills` marketplace v7.8.0** (`.claude-plugin/marketplace.json`) — since v6.1.1 the marketplace version is kept in lockstep with the `@ladamczyk/qoq-*` packages.
+A [Claude Code](https://claude.com/claude-code) **Agent Skill** that applies the QoQ — _quality over quantity_ — standard to a JavaScript/TypeScript codebase: a few high-confidence, intention-revealing changes over a long list of nitpicks. It is **one skill with thirteen commands and twelve subagents**, all starting from a single cached project discovery. This page reflects the **`qoq-agent-skills` marketplace v8.1.0** (`.claude-plugin/marketplace.json`) — since v6.1.1 the marketplace version is kept in lockstep with the `@ladamczyk/qoq-*` packages.
 
 | Command                     | What it does                                                                                                  |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -271,20 +271,20 @@ That block survives a reinstall, a deleted `node_modules`, and a fresh clone on 
 
 ## The agents
 
-Twelve, in `agents/`. Everything is pinned except four: `qoq-developer`, whose tier is a property of the ticket and passed at dispatch, `qoq-scribe`, whose tier follows its mode and is passed at dispatch, and `qoq-architect` and `qoq-sheriff`, which inherit the session's model because a design error propagates into every ticket that inherits the contract and a missed security finding ships. Never pin a tier on those four. `qoq-reviewer` is pinned to Sonnet and always starts cold: what keeps it clear of the author's blind spots is that it holds none of the author's context, so it reads the diff as a stranger would.
+Twelve, in `agents/`. Every agent pins its model in frontmatter except `qoq-developer`: its tier is a property of the ticket (and escalation moves it), so the caller passes the model at dispatch — and tickets rated for the session's own model go out with no model alias, where a pin would silently downgrade them. Never pin a tier on `qoq-developer`. `qoq-architect` and `qoq-sheriff` are pinned to Opus so a run started on a cheaper session still gets a full design and security sweep, `qoq-scribe` is pinned to Sonnet in both plan and path modes, and `qoq-reviewer` is pinned to Sonnet and always starts cold so it reads the diff without the author's context.
 
 | Agent               | Model      | Job                                                                    |
 | ------------------- | ---------- | ---------------------------------------------------------------------- |
 | `qoq-bumper`        | Sonnet     | read a changelog, find what lands here — one per package               |
-| `qoq-architect`     | _session_  | contracts · surface · risks · unknowns — one per plan                  |
+| `qoq-architect`     | Opus       | contracts · surface · risks · unknowns — one per plan                  |
 | `qoq-developer`     | _dispatch_ | one ticket, red → green per criterion — one per ticket                 |
 | `qoq-test-reviewer` | Sonnet     | do the specs test the criteria — one per ticket, pre-commit            |
 | `qoq-tester`        | Sonnet     | write the specs for one slice — one per slice                          |
 | `qoq-refactorer`    | Sonnet     | green base, assessments 1–3, every apply — one per refactor            |
 | `qoq-designer`      | Sonnet     | stack → smells → patterns — [`refactor`](./refactor.md)'s assessment 4 |
-| `qoq-scribe`        | _dispatch_ | the why, as comments and docs — one per run or milestone               |
+| `qoq-scribe`        | Sonnet     | the why, as comments and docs — one per run or milestone               |
 | `qoq-artist`        | Sonnet     | a validated Mermaid chart, or a reasoned decline                       |
-| `qoq-sheriff`       | _session_  | logic-level security findings — one per sweep or recheck               |
+| `qoq-sheriff`       | Opus       | logic-level security findings — one per sweep or recheck               |
 | `qoq-reviewer`      | Sonnet     | spec · standards axes, in parallel — per milestone or plan             |
 | `qoq-retro`         | Sonnet     | lessons from retries — per retried milestone, then the plan            |
 
@@ -304,11 +304,11 @@ With `--agy` on `plan`, `replan`, `sheriff`, or `review` — or the matching `fu
 
 | Role               | Replaces                                | Model on `agy`       | Commands             |
 | ------------------ | --------------------------------------- | -------------------- | -------------------- |
-| `explore`          | `Explore` subagent (verified YAML pack) | `agy` defaults       | `plan`, `replan`     |
+| `explore`          | `Explore` subagent (verified YAML pack) | `gemini-helium-high` | `plan`, `replan`     |
 | `architect`        | `qoq-architect` (four prose sections)   | `gemini-4-neon-high` | `plan`, `replan`     |
 | `sheriff`          | `qoq-sheriff` (YAML findings)           | `gemini-4-neon-high` | `sheriff`, `execute` |
-| `review-spec`      | `qoq-reviewer` Spec axis                | `gemini-4-neon-high` | `review`, `execute`  |
-| `review-standards` | `qoq-reviewer` Standards axis           | `gemini-4-neon-high` | `review`, `execute`  |
+| `review-spec`      | `qoq-reviewer` Spec axis                | `gemini-helium-high` | `review`, `execute`  |
+| `review-standards` | `qoq-reviewer` Standards axis           | `gemini-helium-high` | `review`, `execute`  |
 
 `agy` reads each agent's own `agents/qoq-*.md` file directly (except `explore`, which has no agent file and returns a YAML context pack whose every excerpt is verified verbatim on disk), runs in `plan` mode, and never writes. Any skill `agy` lacks (`code-review`, `codebase-design`) is linked automatically from Claude Code's installed plugins.
 
@@ -340,7 +340,7 @@ When `future.unstable_skill_agy_transport: 'ipc'` is configured (or `agy acp` is
 These hold in every command, and each command's reference assumes them rather than restating them:
 
 - **Never assume a default.** Anything unclear is a question for the user, not a plausible guess with a note afterwards. Subagents can't ask, so an agent in doubt writes nothing and returns the question — a half-written artifact is indistinguishable from a stale one on the next run.
-- **`npx` is for `qoq` and nothing else.** Every other command is the project's own script, verbatim. A composed `npx vitest …` skips the project's config, flags and setup files, and is plausible enough that nobody notices it was invented. A project with no script for something is a project that has to be asked. A `PreToolUse` hook (`scripts/npx-guard.mjs`) in the skill's frontmatter enforces it — any other `npx` (and `npm exec` / `npm x`) is blocked for the rest of the session, inside agents too. The same hook refuses `node -e` and `node -p` (node runs a script file, never inline code) and refuses `npx qoq --check` and `npm run qoq:check` run by hand, pointing at `node <skill>/scripts/check.mjs` so report reuse, stale-report cleanup, and digest output are never bypassed.
+- **`npx` is for `qoq` and nothing else.** Every other command is the project's own script, verbatim. A composed `npx vitest …` skips the project's config, flags and setup files, and is plausible enough that nobody notices it was invented. A project with no script for something is a project that has to be asked. A `PreToolUse` hook (`scripts/npx-guard.mjs`) in the skill's frontmatter enforces it — any other `npx` (and `npm exec` / `npm x`) is blocked for the rest of the session, inside agents too. The same hook refuses `node -e` and `node -p` (node runs a script file, never inline code) and refuses `npx qoq --check` and `npm run qoq:check` run by hand, pointing at `node <skill>/scripts/check.mjs` so report reuse, stale-report cleanup, and digest output are never bypassed. The skill's `allowed-tools` pre-approves `node` only for the skill's own `scripts/` directory, not arbitrary scripts written to disk.
 - **Nothing that writes runs in parallel.** Not tickets, not test slices, not patches, not anything that edits or commits. Everything shares one working tree, and every check that matters is an attribution question — "did _this_ change break it?" — that a second concurrent writer makes unanswerable. Read-only agents may run together where a reference says so: `review`'s two axes and `bump`'s bumpers.
 - **An agent that reports never fixes.** `qoq-bumper`, `qoq-designer`, `qoq-architect`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` return findings and edit nothing; an agent permitted to do both will do both, and the finding disappears into the diff instead of reaching you. Where an agent's tools are wider than its contract, `scripts/agent-guard.mjs` closes the gap as a `PreToolUse` hook in its frontmatter: a shell allowlist for `qoq-bumper`, `qoq-sheriff` and `qoq-reviewer`, and test files only for `qoq-tester`. A hand-back that quotes the guard is a contract question for you, never a reason to re-dispatch as `general-purpose`.
 - **Never buy green.** No `.skip`, no loosened assertion, no narrowed ticket, no weakened gate. A bar that can't be met is a report, not something to route around.
@@ -373,7 +373,7 @@ Seven skills this one doesn't own are used, two ways. **On the main thread**, ea
 What crosses between a script, an agent, and the main thread follows one format per direction so neither agents nor the orchestrating thread burn context on raw JSON or growing logs:
 
 - **Line-oriented script handoffs.** Four scripts replace manual JSON reading and in-head diffing with one plain-text line per finding: `scripts/summarize.mjs --only`/`--file` (drill-down for capped digest groups plus `bump`'s `--only npm` and `--only scan` views — agents never open `*-report.json`), `scripts/stderr-new.mjs` (new Vitest stderr entries against a baseline), `scripts/check.mjs --baseline[-init]` (`bump`'s pre-patch baseline comparison), and `scripts/ticket-brief.mjs` (the next ticket's spec and `Contracts` verbatim without growing Logs, plus `--union` from git commits for the milestone gate).
-- **Compaction hooks (`hooks/hooks.json`).** Installed as a Claude Code plugin, qoq registers `scripts/compact-hook.mjs` on `SessionStart` (`matcher: "compact"`) and `PostToolUse` (`matcher: "Bash"`). Because plan files on disk hold the whole state of an [`execute`](./execute.md#how-does-execute-stay-light-on-context-during-long-runs) run, a compacted session is pointed straight back at `references/execute.md` and `ticket-brief.mjs`, and after a ticket or delivery `git commit` at 70% of the auto-compact window the hook prompts `execute` to offer `/compact` once per milestone. Both hooks print nothing when no plan under `plans/` is `in-progress`.
+- **Compaction hooks (`.claude-plugin/marketplace.json`).** Wired on the `qoq` marketplace entry (rather than `hooks/hooks.json`, so `qoq-fullstack` users don't load them twice), qoq registers `scripts/compact-hook.mjs` on `SessionStart` (`matcher: "compact"`) and `PostToolUse` (`matcher: "Bash"`). Because Claude Code re-attaches only the first 5,000 tokens of an invoked skill after compaction, `SKILL.md` puts its standing and agent rules first, and the `compact` hook sends a compacted [`execute`](./execute.md#how-does-execute-stay-light-on-context-during-long-runs) session back to read both `SKILL.md` (skipping Entry) and `references/execute.md` alongside `ticket-brief.mjs`. After a ticket or delivery `git commit` at 70% of the auto-compact window — respecting `CLAUDE_CODE_AUTO_COMPACT_WINDOW` or a saved `/autocompact` / `autoCompactWindow` setting before falling back to the model default — the hook prompts `execute` to offer `/compact` once per milestone. Both hooks print nothing when no plan under `plans/` is `in-progress`.
 
 ## Test and code conventions
 

@@ -1,7 +1,14 @@
 ---
 sidebar_position: 9
-title: document
-description: Experimental — qoq-scribe writes down the why behind a scope as JSDoc, ./docs behind a table-of-contents index and the README's Documentation link, standalone or after every delivered milestone.
+sidebar_label: document
+title: /qoq document JSDoc and managed ./docs with qoq-scribe
+description: How /qoq document uses qoq-scribe to write JSDoc, managed ./docs indexes, and README links standalone or per delivered execute milestone.
+keywords:
+  - qoq document
+  - qoq-scribe
+  - automated JSDoc
+  - agent-managed docs
+  - Claude Code skill
 ---
 
 # `document` — write down the why
@@ -21,7 +28,7 @@ Scope is positional, like every other command. The default is `git diff --name-o
 
 Standalone, it needs no switch: typing it is the opt-in.
 
-1. **`qoq-scribe` runs at the session's model**, because path mode is inference on code nobody explained to it. Whatever it can't infer, it marks with `@todo qoq-scribe:` rather than guessing.
+1. **`qoq-scribe` runs at its pinned Sonnet model** in both path mode and plan mode. Whatever it can't infer in path mode, it marks with `@todo qoq-scribe:` rather than guessing, and you review every change before committing.
 2. **A question comes back to you**, and the answer goes back to the scribe verbatim. It wrote nothing, so there's nothing to undo.
 
    **Unmanaged `./docs` (`status: migrate`)** comes back to you too, one doc at a time: what it covers, the proposal (`convert`, or `convert` / `keep` / `delete` for a doc that describes no code) and every question. A hand-written index's project description is proposed as `move-to-readme` or `drop`. Nothing is picked for you — a hand-written doc deleted or rewritten on a guess is the one loss this command can cause. Your decisions go back verbatim; the scribe regenerates, and from then on `./docs` is agent-owned.

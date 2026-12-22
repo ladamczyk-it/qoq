@@ -1,7 +1,15 @@
 ---
 sidebar_position: 4
-title: Packages
-description: Each @ladamczyk/qoq-* package — the CLI, ESLint v9 and Oxlint presets, Oxfmt, Prettier, and analyzers.
+sidebar_label: Packages
+title: 'qoq packages: CLI, ESLint, Oxlint, Oxfmt, and analyzers'
+description: 'Which @ladamczyk/qoq-* package to install: qoq CLI, ESLint v9 and Oxlint presets, Oxfmt, Prettier, Knip, JSCPD, Stylelint, and sibling tools.'
+keywords:
+  - qoq packages
+  - '@ladamczyk/qoq-cli'
+  - qoq ESLint v9 presets
+  - qoq Oxlint presets
+  - qoq-oxfmt
+  - ESLint Prettier Knip in one CLI
 ---
 
 # Packages

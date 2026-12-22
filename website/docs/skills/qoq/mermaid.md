@@ -1,7 +1,14 @@
 ---
 sidebar_position: 10
-title: mermaid
-description: qoq-artist turns a flow, lifecycle, data model or architecture into a Mermaid chart validated to parse — printed, written into a doc, or drawn into plans and milestone docs.
+sidebar_label: mermaid
+title: /qoq mermaid parse-validated charts with qoq-artist
+description: How /qoq mermaid uses qoq-artist to generate parse-validated Mermaid charts for stdout, markdown docs, qoq plans, and milestone docs.
+keywords:
+  - qoq mermaid
+  - qoq-artist
+  - Mermaid diagram generator
+  - parse-validated Mermaid
+  - Claude Code skill
 ---
 
 # `mermaid` — the shape, at a glance

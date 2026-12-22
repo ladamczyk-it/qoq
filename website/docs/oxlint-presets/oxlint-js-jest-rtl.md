@@ -1,8 +1,14 @@
 ---
 sidebar_position: 4
 sidebar_label: qoq-oxlint-js-jest-rtl
-title: '@ladamczyk/qoq-oxlint-js-jest-rtl — Oxlint JavaScript + Jest + Testing Library Preset'
-description: 'Oxlint JavaScript + Jest + Testing Library preset for QoQ, covering 98.0% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-js-jest-rtl Oxlint JS + Jest + RTL preset
+description: 'How to configure @ladamczyk/qoq-oxlint-js-jest-rtl in qoq: Oxlint JS, Jest, and Testing Library preset with 98.0% ESLint parity at oxlint@1.99.0.'
+keywords:
+  - qoq-oxlint-js-jest-rtl
+  - qoq Oxlint preset
+  - Oxlint Jest Testing Library
+  - ESLint to Oxlint parity
+  - oxlint testing-library
 ---
 
 # `@ladamczyk/qoq-oxlint-js-jest-rtl`

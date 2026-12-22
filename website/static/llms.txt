@@ -1,60 +1,62 @@
 # qoq
 
-> qoq (Quality over Quantity, @ladamczyk/qoq-cli) is an AI quality gate and guardrails suite for Claude Code and JS/TS projects: one CLI runs Oxfmt or Prettier, ESLint or Oxlint, Knip, JSCPD, Stylelint, and opt-in periodic dependency checks behind one config, and the qoq skill turns them into a guarded delivery loop.
+> qoq (Quality over Quantity, @ladamczyk/qoq-cli) is an AI quality gate and guardrails suite for Claude Code and JS/TS projects: one CLI runs Oxfmt/Prettier, ESLint/Oxlint, Knip, JSCPD, Stylelint, and periodic checks behind one config, and the qoq skill turns them into a guarded delivery loop.
 
 Full docs: https://qoq.adamczyk.ovh/llms-full.txt (each page also as Markdown at <page URL>.md)
 
-Install: `npm i -D @ladamczyk/qoq-cli`, `npx -y @ladamczyk/qoq-cli --init` (writes `oxfmt.config.ts` or `.prettierrc`, `eslint.config.js` or `oxlint.config.ts`, `qoq.config.js`, and optional `stylelint.config.js`). Claude Code plugins: `/plugin marketplace add ladamczyk-it/qoq`, `/plugin install qoq@qoq-agent-skills` or `qoq-fullstack@qoq-agent-skills`. Node `^22.22.2 || ^24.15.0 || >=26.0.0`, npm 10+.
+Install: `npm i -D @ladamczyk/qoq-cli`, `npx -y @ladamczyk/qoq-cli --init` (writes `oxfmt.config.ts`/`.prettierrc`, `eslint.config.js`/`oxlint.config.ts`, `qoq.config.js`, optional `stylelint.config.js`). Plugins: `/plugin marketplace add ladamczyk-it/qoq`, `/plugin install qoq@qoq-agent-skills` or `qoq-fullstack@qoq-agent-skills`. Node `^22.22.2 || ^24.15.0 || >=26.0.0`, npm 10+.
 
-CLI & exit codes: `qoq --check` (0 clean, 1 findings, 2 crash/config error), `qoq --fix`, `qoq <tool...>`, `qoq staged [files...]`, `qoq --warmup` (`postinstall`), `qoq logs [tool]`, `qoq config --json`, `qoq scan` (OSV.dev on `package-lock.json`; exits 1 only on complete scan >= `failOn`, 0 on `skipped`/`inconclusive`). Flags: `--skip-<tool>` (outdated, check-engine, check-target, format, jscpd, knip, lint, stylelint, structurelint, skillslint, justify-disable; legacy removed skip flags for `npm`, `prettier`, and `eslint` exit 2), `--disable-cache`, `--concurrency auto|off|<n>`, `--production`, `--config-hints`, `--json --output <dir>`, `--silent`. Skill scripts: `check.mjs` (0 clean, 3 findings, 1/2 `NO VERDICT`), `stderr-new.mjs` (0 clean, 3 new, 2 error).
+CLI & exit codes: `qoq --check` (0 clean, 1 findings, 2 error), `qoq --fix`, `qoq <tool...>`, `qoq staged [files...]`, `qoq --warmup`, `qoq logs [tool]`, `qoq config --json`, `qoq scan` (OSV.dev on `package-lock.json`; 1 on >= `failOn`, 0 skipped/inconclusive). Flags: `--skip-<tool>` (`--skip-{npm,prettier,eslint}` exit 2), `--disable-cache`, `--concurrency auto|off|<n>`, `--production`, `--config-hints`, `--json --output <dir>`, `--silent`. Scripts: `check.mjs` (0/3, 1-2 NO VERDICT), `stderr-new.mjs` (0/3/2), `estimate.mjs` (0/1/2).
 
-Config: `qoq.config.{js,ts,mjs,cjs}` (`satisfies QoqConfig`, stripped in memory) — `srcPath`, `configType`, `configPaths` (`format`, `lint`, `stylelint`), `hints`, `future`, `stats`, `learning`, `periodic` (`every`, `tools`), `format` (`engine` optional, default `oxfmt`, or `prettier`; `sources`), `lint` (`engine` optional, default `eslint`, or `oxlint`; `configs`), `jscpd`, `knip`, `stylelint`, `structurelint`, `skillslint`, `justifyDisable`, `scan`.
+Config: `qoq.config.{js,ts,mjs,cjs}` (`satisfies QoqConfig`, stripped in memory) — `srcPath`, `configType`, `configPaths`, `hints`, `future`, `stats`, `learning`, `periodic` (`every`, `tools`), `format` (`engine`: `oxfmt`|`prettier`, `sources`), `lint` (`engine`: `eslint`|`oxlint`, `configs`), `jscpd`, `knip`, `stylelint`, `structurelint`, `skillslint`, `justifyDisable`, `scan`.
 
-JS API: `@ladamczyk/qoq-cli` (`QoqConfig`, `IScanAdapter`, `IScanFinding`); `@ladamczyk/qoq-eslint-v9-*` (`configs.base`, `test`/`strict` on `ts`, delta layers `jsLayer`/`tsLayer`/`reactLayer`/...) for `defineConfig({ extends: [configs.base] })`; `@ladamczyk/qoq-oxlint-{js,ts,react,jest,vitest,rtl}` (`layer`, `testLayer`/`strictLayer`, `OXLINT_ANALYZED_VERSION`); `@ladamczyk/qoq-oxfmt`; `@ladamczyk/qoq-knip` (`jsConfig`/`tsConfig`/`jsReactConfig`/`tsReactConfig`, `./api`); `@ladamczyk/qoq-prettier` (`qoq-prettier-with-json-sort` is deprecated).
+JS API: `@ladamczyk/qoq-cli` (`QoqConfig`, `IScanAdapter`, `IScanFinding`); `@ladamczyk/qoq-eslint-v9-*` (`configs.base`, `test`/`strict`, delta layers); `@ladamczyk/qoq-oxlint-*` (12 presets: `configs.base`, `mergeLayers`, `layer`, `OXLINT_ANALYZED_VERSION`); `@ladamczyk/qoq-oxfmt`; `@ladamczyk/qoq-knip` (`{js,ts,jsReact,tsReact}Config`, `./api`); `@ladamczyk/qoq-prettier` (`qoq-prettier-with-json-sort` deprecated).
 
-Gotchas: edit `qoq.config.*`, not generated configs; `template` names are unscoped (`qoq-eslint-v9-ts`, `qoq-oxlint-ts`); `qoq staged` intersects staged files with `format.sources`; `format.engine` defaults to `oxfmt` while `lint.engine` defaults to `eslint`; `justify-disable` (v1.1.0+) checks `eslint-disable`, `oxlint-disable` (under `lint.engine: 'oxlint'`), and `stylelint-disable`; `qoq scan` reads cwd `package-lock.json` v2+ (npmjs only, `inconclusive` behind `HTTPS_PROXY`); trackers require `future.unstable_skill_plan_<tool>: true`; `plan` stages `glossary.md`/`adr/` applied by `execute`; UI specs select by `data-testid` (no copy/exact-version assertions) and `@ladamczyk/vitest-stderr-digest` gates on new stderr via `stderr-new.mjs`; UI visual sign-off auto-passes `obvious` pages and stops on `review`; `agy` uses `agy acp` (`future.unstable_skill_agy_transport: 'ipc'` for IPC) via `--agy` or `future.unstable_skill_agy_*` (`execute` config-only) with Claude fallback; `compact-hook.mjs` recovers compacted `execute` runs via `ticket-brief.mjs` and offers `/compact` at 70%.
+Gotchas: edit `qoq.config.*`, not generated configs; `template` names are unscoped (`qoq-eslint-v9-ts`, `qoq-oxlint-ts`); old Oxlint layers (`qoq-oxlint-{react,jest,vitest,rtl}`) exit 2; unconfigured optional tools are omitted unless named; `qoq staged` intersects staged files with `format.sources`; `qoq scan` reads cwd `package-lock.json` v2+ (npmjs only, inconclusive behind `HTTPS_PROXY`); trackers need `future.unstable_skill_plan_<tool>: true`; `qoq-architect`/`qoq-sheriff` pin Opus (`qoq-scribe` Sonnet); UI specs use `data-testid` and `@ladamczyk/vitest-stderr-digest`, visual sign-off auto-passes `obvious`; `agy` uses `agy acp` (or `unstable_skill_agy_transport: 'ipc'`) via `--agy` or `future.unstable_skill_agy_*` (`execute` config-only; `architect`/`sheriff` `gemini-4-neon-high`, `explore`/`review` `gemini-helium-high`), Claude fallback; `compact-hook.mjs` recovers runs and offers `/compact` at 70%.
 
 ## Product pages
 
-- [qoq: an AI quality gate for Claude Code and JavaScript/TypeScript projects](https://qoq.adamczyk.ovh/): one CLI for JS/TS checks plus the qoq guarded delivery-loop skill.
-- [qoq delivery loop: plan, execute, gate every ticket](https://qoq.adamczyk.ovh/delivery): plans specs into tickets, delivers test-first, and gates each commit with qoq CLI.
-- [qoq-fullstack: parallel, guarded delivery across repos](https://qoq.adamczyk.ovh/fullstack): business-only BRD running each repo's qoq plan and execute in parallel behind its gate.
-- [A gate, a loop and a record on top of Claude Code](https://qoq.adamczyk.ovh/why): adds an AI quality gate and guardrails compared with Claude Code and a hand-wired toolchain.
+- [qoq: an AI quality gate for Claude Code and JS/TS](https://qoq.adamczyk.ovh/): one CLI for JS/TS checks plus the guarded delivery-loop skill.
+- [qoq delivery loop: plan, execute, gate every ticket](https://qoq.adamczyk.ovh/delivery): plans specs into tickets, delivers test-first, gates commits.
+- [qoq-fullstack: parallel, guarded delivery across repos](https://qoq.adamczyk.ovh/fullstack): business-only BRD running each repo's qoq plan in parallel.
+- [A gate, a loop and a record on top of Claude Code](https://qoq.adamczyk.ovh/why): adds an AI quality gate over Claude Code and hand-wired toolchains.
 
 ## Docs
 
-- [Introduction](https://qoq.adamczyk.ovh/docs/): One CLI and config for JS/TS checks plus the Claude Code delivery-loop skill.
-- [Installation](https://qoq.adamczyk.ovh/docs/installation): CLI install, Config Wizard, `qoq --warmup`, and CLI flags.
-- [Configuration](https://qoq.adamczyk.ovh/docs/configuration): `qoq.config.{js,ts}` sections, defaults, `scan`, health check, `future` switches.
-- [Packages](https://qoq.adamczyk.ovh/docs/packages): `@ladamczyk/qoq-*` CLI, ESLint v9 and Oxlint presets, Oxfmt, Prettier, analyzers.
-- [Migration Guides](https://qoq.adamczyk.ovh/docs/migration): Upgrading from v7 to v8, plus historical guides back to v3.
-- [qoq skill](https://qoq.adamczyk.ovh/docs/skills/qoq/): 13 commands, 12 agents, discovery cache, 10 flags, `agy` ACP, compaction hooks.
-- [/qoq fix](https://qoq.adamczyk.ovh/docs/skills/qoq/fix): Check/fix loop via `check.mjs`, `summarize.mjs` drill-down, `--skip-knip`, exit codes.
-- [/qoq refactor](https://qoq.adamczyk.ovh/docs/skills/qoq/refactor): Four judgement passes on a green base via `qoq-refactorer`, `qoq-designer`, `--decisions auto`.
-- [/qoq bump](https://qoq.adamczyk.ovh/docs/skills/qoq/bump): Staged npm upgrades via `qoq-bumper`, `--scan`, `check.mjs --baseline`, split ladders.
-- [/qoq plan](https://qoq.adamczyk.ovh/docs/skills/qoq/plan): Spec to `./plans/` tickets via grilling, staged domain docs, `qoq-architect`, `--agy`.
-- [/qoq replan](https://qoq.adamczyk.ovh/docs/skills/qoq/replan): Reshapes live plans in place with delivered milestones frozen, retro, `--agy`.
-- [/qoq execute](https://qoq.adamczyk.ovh/docs/skills/qoq/execute): TDD plan delivery with `ticket-brief.mjs`, compaction hooks, stderr/pre-commit/milestone gates, retro.
-- [/qoq test](https://qoq.adamczyk.ovh/docs/skills/qoq/test): Vitest/Jest coverage via `qoq-tester`, `data-testid` UI specs, Vitest stderr-digest gating.
-- [/qoq compress](https://qoq.adamczyk.ovh/docs/skills/qoq/compress): Strips `CLAUDE.md`, `AGENTS.md`, and skill docs to actionable lines.
-- [/qoq document](https://qoq.adamczyk.ovh/docs/skills/qoq/document): Experimental: `qoq-scribe` writes JSDoc and indexed `./docs` per run or milestone.
-- [/qoq mermaid](https://qoq.adamczyk.ovh/docs/skills/qoq/mermaid): `qoq-artist` builds parse-validated Mermaid charts for stdout, docs, or plans.
-- [/qoq sheriff](https://qoq.adamczyk.ovh/docs/skills/qoq/sheriff): `qoq-sheriff` logic-level security sweep (always on in `execute`, supports `--agy`).
-- [/qoq review](https://qoq.adamczyk.ovh/docs/skills/qoq/review): `qoq-reviewer` Spec and Standards review for PRs and milestones (supports `--agy`).
-- [/qoq feedback](https://qoq.adamczyk.ovh/docs/skills/qoq/feedback): Sends anonymized feedback on any qoq command or agent to maintainers.
-- [/qoq-fullstack](https://qoq.adamczyk.ovh/docs/skills/qoq-fullstack): Multi-repo chief of staff — business-only BRD, per-repo `qoq plan`, parallel `qoq execute`.
+- [Introduction](https://qoq.adamczyk.ovh/docs/): One CLI and config for JS/TS checks plus the delivery-loop skill.
+- [Installation](https://qoq.adamczyk.ovh/docs/installation): CLI install, Config Wizard, warmup hook, flags, output.
+- [Configuration](https://qoq.adamczyk.ovh/docs/configuration): qoq.config sections, defaults, scan, health check, future.
+- [Packages](https://qoq.adamczyk.ovh/docs/packages): CLI, ESLint v9/Oxlint presets, Oxfmt, Prettier, analyzers.
+- [qoq skill](https://qoq.adamczyk.ovh/docs/skills/qoq/): 13 commands, 12 agents, discovery cache, flags, agy ACP, hooks.
+- [/qoq fix](https://qoq.adamczyk.ovh/docs/skills/qoq/fix): Check/fix loop via check.mjs, summarize.mjs, --skip-knip, exit codes.
+- [/qoq refactor](https://qoq.adamczyk.ovh/docs/skills/qoq/refactor): Four judgement passes via qoq-refactorer, qoq-designer, --decisions auto.
+- [/qoq bump](https://qoq.adamczyk.ovh/docs/skills/qoq/bump): Staged npm upgrades via qoq-bumper, --scan, baselines, split ladders.
+- [/qoq plan](https://qoq.adamczyk.ovh/docs/skills/qoq/plan): Spec to ./plans/ via grilling, domain docs, qoq-architect, --agy.
+- [/qoq replan](https://qoq.adamczyk.ovh/docs/skills/qoq/replan): Reshapes live plans; frozen milestones, retro, --agy.
+- [/qoq execute](https://qoq.adamczyk.ovh/docs/skills/qoq/execute): TDD delivery via ticket-brief.mjs, hooks, gates, visual sign-off, retro.
+- [/qoq test](https://qoq.adamczyk.ovh/docs/skills/qoq/test): Vitest/Jest coverage via qoq-tester, data-testid, stderr digest.
+- [/qoq compress](https://qoq.adamczyk.ovh/docs/skills/qoq/compress): Strips CLAUDE.md, AGENTS.md, skill docs to actionable lines.
+- [/qoq document](https://qoq.adamczyk.ovh/docs/skills/qoq/document): Experimental qoq-scribe JSDoc, managed ./docs, README links.
+- [/qoq mermaid](https://qoq.adamczyk.ovh/docs/skills/qoq/mermaid): qoq-artist parse-validated Mermaid charts for stdout, docs, plans.
+- [/qoq sheriff](https://qoq.adamczyk.ovh/docs/skills/qoq/sheriff): qoq-sheriff logic security sweep with CWE ids (execute, --agy).
+- [/qoq review](https://qoq.adamczyk.ovh/docs/skills/qoq/review): qoq-reviewer Spec/Standards review for PRs and milestones (--agy).
+- [/qoq feedback](https://qoq.adamczyk.ovh/docs/skills/qoq/feedback): Anonymized feedback on any qoq command or agent.
+- [/qoq-fullstack](https://qoq.adamczyk.ovh/docs/skills/qoq-fullstack): Multi-repo chief of staff: BRD, per-repo plan, parallel execute.
+- [Migration Guides](https://qoq.adamczyk.ovh/docs/migration): Upgrading v7 to v8 (Oxfmt, Oxlint, periodic tools) and v3-v7.
 
 ## Included tools
 
-- [Outdated](https://outdated.adamczyk.ovh/): the opt-in advisory dependency check of qoq --check, enabled by periodic.tools, throttled by periodic.every and skipped with --skip-outdated; qoq outdated --json writes its JSON report for the /qoq bump skill. llms.txt: https://outdated.adamczyk.ovh/llms.txt
-- [Structurelint](https://structurelint.adamczyk.ovh/): optional blocking check of file and folder structure, enabled by a structurelint block in qoq.config.js. llms.txt: https://structurelint.adamczyk.ovh/llms.txt
-- [Skillslint](https://skillslint.adamczyk.ovh/): optional linting and 0-100 scoring of Agent Skills (SKILL.md), enabled by a skillslint block. llms.txt: https://skillslint.adamczyk.ovh/llms.txt
-- [Justify-disable](https://justify-disable.adamczyk.ovh/): optional check that every eslint-disable, oxlint-disable and stylelint-disable carries a written @todo reason, enabled by justifyDisable.severity warn or error. llms.txt: https://justify-disable.adamczyk.ovh/llms.txt
+- [Outdated](https://outdated.adamczyk.ovh/): advisory dep check, periodic tool (periodic.tools, every 14d, --skip-outdated); --json feeds /qoq bump. llms.txt: https://outdated.adamczyk.ovh/llms.txt
+- [Check-engine](https://check-engine.adamczyk.ovh/): advisory engines.node check, periodic tool via @ladamczyk/check-engine (--skip-check-engine). llms.txt: https://check-engine.adamczyk.ovh/llms.txt
+- [Check-target](https://check-target.adamczyk.ovh/): advisory TS target from Browserslist, periodic tool via @ladamczyk/check-target (--skip-check-target). llms.txt: https://check-target.adamczyk.ovh/llms.txt
+- [Structurelint](https://structurelint.adamczyk.ovh/): optional blocking folder/file structure check via structurelint block. llms.txt: https://structurelint.adamczyk.ovh/llms.txt
+- [Skillslint](https://skillslint.adamczyk.ovh/): optional Agent Skills (SKILL.md) lint and 0-100 score via skillslint block. llms.txt: https://skillslint.adamczyk.ovh/llms.txt
+- [Justify-disable](https://justify-disable.adamczyk.ovh/): optional @todo check for eslint/oxlint/stylelint-disable (justifyDisable.severity warn/error). llms.txt: https://justify-disable.adamczyk.ovh/llms.txt
 
 ## Optional
 
-- [ESLint presets](https://qoq.adamczyk.ovh/docs/category/eslint-presets): one page per @ladamczyk/qoq-eslint-v9-* preset with its ESLint Config Inspector
-- [Oxlint presets](https://qoq.adamczyk.ovh/docs/category/oxlint-presets): one page per @ladamczyk/qoq-oxlint-* layer with parity baseline, mapped rules, and omitted rules
-- [GitHub repository](https://github.com/ladamczyk-it/qoq): source, issues and changelog
+- [ESLint presets](https://qoq.adamczyk.ovh/docs/category/eslint-presets): @ladamczyk/qoq-eslint-v9-* presets with Config Inspector
+- [Oxlint presets](https://qoq.adamczyk.ovh/docs/category/oxlint-presets): @ladamczyk/qoq-oxlint-* presets with parity and omitted rules
+- [GitHub repository](https://github.com/ladamczyk-it/qoq): source, issues, changelog
 - [npm package](https://www.npmjs.com/package/@ladamczyk/qoq-cli): @ladamczyk/qoq-cli
 - [Author's tools](https://adamczyk.ovh/llms.txt): hub llms.txt listing qoq and its sibling tools

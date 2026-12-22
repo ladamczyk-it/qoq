@@ -1,7 +1,15 @@
 ---
 sidebar_position: 2
-title: qoq-fullstack
-description: A chief of staff for one feature that spans several repos — a business-only BRD, one qoq plan per repo, and every repo's plan delivered in parallel.
+sidebar_label: qoq-fullstack
+title: qoq-fullstack multi-repo Claude Code delivery skill
+description: 'How qoq-fullstack delivers one feature across multiple repos: a business-only BRD, one qoq plan per repo, and parallel guarded execution.'
+keywords:
+  - qoq-fullstack
+  - multi-repo feature delivery
+  - Claude Code skill
+  - AI quality gate
+  - parallel AI agents
+  - qoq-agent-skills
 ---
 
 # qoq-fullstack

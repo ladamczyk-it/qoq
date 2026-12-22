@@ -2,7 +2,7 @@
 sidebar_position: 3
 sidebar_label: Configuration
 title: qoq.config.js configuration reference and defaults
-description: 'How to configure qoq in qoq.config.js or qoq.config.ts: format (Oxfmt/Prettier), lint (ESLint/Oxlint), Knip, JSCPD, Stylelint, periodic tools, scan, and future switches.'
+description: 'How to configure qoq in qoq.config.js or qoq.config.ts: format, lint (ESLint/Oxlint), Knip, JSCPD, Stylelint, periodic tools, scan, and future switches.'
 keywords:
   - qoq configuration
   - qoq.config.js
@@ -44,8 +44,8 @@ A `qoq.config.ts` is type-stripped in memory (Node's `stripTypeScriptTypes`, eng
   - `unstable_skill_bump_with_scan` — `/qoq bump` also plans fixes for known vulnerabilities from `qoq scan`, as if run with `--scan`.
   - `unstable_skill_diagrams` — `qoq-artist` draws validated Mermaid charts into the plan before approval in `/qoq plan` and `/qoq replan`, and into each milestone's docs in `/qoq execute` when docs are on too, as if run with `--diagrams`. Standalone `/qoq mermaid` needs no switch.
   - `unstable_skill_plan_jira`, `unstable_skill_plan_linear`, `unstable_skill_plan_trello` — allow `/qoq plan --tool <tracker>` and `/qoq execute --source <tracker>`. Unlike the others, the flag alone is not enough: without the matching switch the run stops before it starts, because only `local` is tested.
-  - `unstable_skill_agy_sheriff`, `unstable_skill_agy_review` — run `qoq-sheriff` and both axes of `qoq-reviewer` on Antigravity (`agy`, on `gemini-4-neon-high`) instead of Claude, in `/qoq sheriff`, `/qoq review`, and every `/qoq execute` milestone (and per-ticket sweeps / end-of-plan pass), as if run with `--agy` (`execute` takes no `--agy` flag and reads these config keys only). `agy` reads each agent's own file and returns its exact output; any return that doesn't validate falls back cold to Claude Code, so a gate never skips. `agy` is used only when `agy --version` runs and `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` holds read-only commands only.
-  - `unstable_skill_agy_explore`, `unstable_skill_agy_architect` — run `/qoq plan` and `/qoq replan` exploration (`Explore`) on `agy` (returning a verified YAML context pack) and `qoq-architect` on `agy` (on `gemini-4-neon-high`), as if run with `--agy`. Any return that doesn't validate falls back cold to Claude Code.
+  - `unstable_skill_agy_sheriff`, `unstable_skill_agy_review` — run `qoq-sheriff` (on `gemini-4-neon-high`) and both axes of `qoq-reviewer` (on `gemini-helium-high`) on Antigravity (`agy`) instead of Claude, in `/qoq sheriff`, `/qoq review`, and every `/qoq execute` milestone (and per-ticket sweeps / end-of-plan pass), as if run with `--agy` (`execute` takes no `--agy` flag and reads these config keys only). `agy` reads each agent's own file and returns its exact output; any return that doesn't validate falls back cold to Claude Code, so a gate never skips. `agy` is used only when `agy --version` runs and `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` holds read-only commands only.
+  - `unstable_skill_agy_explore`, `unstable_skill_agy_architect` — run `/qoq plan` and `/qoq replan` exploration (`Explore`, on `gemini-helium-high`, returning a verified YAML context pack) and `qoq-architect` (on `gemini-4-neon-high`) on `agy`, as if run with `--agy`. Any return that doesn't validate falls back cold to Claude Code.
   - `unstable_skill_agy_transport` — `'acp'` (default) or `'ipc'`: how the skill drives `agy` for the roles above. `'acp'` runs `agy acp` (Agent Client Protocol, JSON-RPC over stdio), one process per call with no daemon; `'ipc'` runs `agy -p` behind the IPC bridge daemon, with the same validation and fallback, so the two can be compared. If `agy acp --help` fails, the run drops to `'ipc'` with one line.
 - **`stats`** (`true | false`) — consent for [anonymous usage statistics](./index.mdx#usage-statistics). Left out of the config it means "not asked yet", and the CLI asks once — on the first interactive run that has a config file to record the answer in — then writes the key back here. Set it by hand to answer without being asked.
 - **`learning`** (`true | false`) — consent for the [qoq skill](./skills/qoq/index.md) to send its retro's planning and skill lessons (never code) to the learning sink. Separate from `stats`, which promises a count and nothing more. The CLI itself never reads it.
@@ -194,7 +194,7 @@ Use a standard Stylelint [config object](https://stylelint.io/user-guide/configu
 
 ## Structurelint
 
-Validates your project's file/folder structure via [Structurelint](https://structurelint.adamczyk.ovh/docs/qoq). It runs only when a `structurelint` section is present; omit the section to disable it. Unlike the other sections, this one isn't a separate config-file pointer — the block mirrors Structurelint's own config shape (`IStructureConfig`) directly, so you author the rules inline in `qoq.config.*` instead of a standalone `structure.config.{ts,js,mjs}`:
+Validates your project's file/folder structure via [Structurelint](https://structurelint.adamczyk.ovh/docs/qoq). It runs only when a `structurelint` section is present; omit the section to disable it (unconfigured runs omit it from the summary unless you name `qoq structurelint` explicitly). Unlike the other sections, this one isn't a separate config-file pointer — the block mirrors Structurelint's own config shape (`IStructureConfig`) directly, so you author the rules inline in `qoq.config.*` instead of a standalone `structure.config.{ts,js,mjs}`:
 
 ```js
 {
@@ -213,7 +213,7 @@ Validates your project's file/folder structure via [Structurelint](https://struc
 
 ## Skillslint
 
-Lints your [agent skills](https://skillslint.adamczyk.ovh/docs/qoq) (`SKILL.md` files) as part of the pipeline — markdown prose quality plus structured quality scoring. It runs only when a `skillslint` section is present **and** `@ladamczyk/skillslint` is installed; omit the section to disable it. The [Config Wizard](./installation.md) adds the section and installs the package when you opt into agent-skills linting.
+Lints your [agent skills](https://skillslint.adamczyk.ovh/docs/qoq) (`SKILL.md` files) as part of the pipeline — markdown prose quality plus structured quality scoring. It runs only when a `skillslint` section is present **and** `@ladamczyk/skillslint` is installed; omit the section to disable it (unconfigured runs omit it from the summary unless you name `qoq skillslint` explicitly). The [Config Wizard](./installation.md) adds the section and installs the package when you opt into agent-skills linting.
 
 ```js
 {
@@ -234,7 +234,7 @@ Only `path` is required; everything else falls back to Skillslint's own defaults
 
 ## Justify-disable
 
-Checks that lint-disable comments carry a justification, via [Justify-disable](https://justify-disable.adamczyk.ovh/docs/qoq). It runs only when a `justifyDisable` section is present with `severity` set to `warn` or `error`; omit the section, or leave `severity` at `'off'`, to disable it. It is backed by the optional peer `@ladamczyk/justify-disable`, which the [Config Wizard](./installation.md) installs, and writes the section for, only when you choose `warn` or `error`.
+Checks that lint-disable comments carry a justification, via [Justify-disable](https://justify-disable.adamczyk.ovh/docs/qoq). It runs only when a `justifyDisable` section is present with `severity` set to `warn` or `error`; omit the section, or leave `severity` at `'off'`, to disable it (unconfigured runs omit it from the summary unless you name `qoq justify-disable` explicitly). It is backed by the optional peer `@ladamczyk/justify-disable`, which the [Config Wizard](./installation.md) installs, and writes the section for, only when you choose `warn` or `error`.
 
 Each disable directive needs a written `@todo` reason directly above it, which can expire on a date or version; see [how Justify-disable compares with ESLint's and Stylelint's own options](https://justify-disable.adamczyk.ovh/docs/alternatives).
 

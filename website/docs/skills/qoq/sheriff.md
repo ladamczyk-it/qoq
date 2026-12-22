@@ -2,13 +2,14 @@
 sidebar_position: 11
 sidebar_label: sheriff
 title: /qoq sheriff logic-level security sweep and --agy
-description: How /qoq sheriff catches logic-level security flaws across paths, git ranges, PRs, and execute milestones, with remediation and optional --agy.
+description: How /qoq sheriff catches logic-level security flaws with CWE citations across paths, git ranges, PRs, and execute milestones, with --agy.
 keywords:
   - qoq sheriff
   - qoq-sheriff
   - AI security code review
   - logic-level security sweep
   - Claude Code security gate
+  - OWASP Top 10 CWE
   - Antigravity agy sheriff
 ---
 
@@ -28,13 +29,26 @@ Scope is positional. A `https://…/pull/<n>` link is a pull request, an argumen
 
 ## The agent
 
-`qoq-sheriff` has no `model:` line on purpose: it runs at the **session's** model, always cold, because the author's model and context share the author's blind spots and a cheaper pinned tier would quietly win. It reads the project before judging it — framework, where requests enter, how it authenticates and authorizes, which helpers it trusts — plus `docs/adr/` and `GLOSSARY.md` when the project has them. An ADR is a decision a person recorded, and it settles intent the same way a `Security context` line does: a finding it answers isn't `ambiguous` and isn't asked about, and an ADR whose premise the change breaks is itself a finding, with the ADR quoted. The glossary says what the project's own words for ownership and roles mean, which is what an authorization check is measured against. It looks for injection, broken authentication or authorization, unsafe input at a trust boundary, secrets, unsafe deserialization, data exposure and moved trust boundaries. Then it reads the change **as one piece**, listing what each part changed at a trust boundary and looking for pairs: a finding that exists only because two tickets met gets one finding with both locations.
+`qoq-sheriff` is pinned to **Opus** and always runs cold (never resumed via `SendMessage`), so even a run started on a cheaper session still gets a full sweep without carrying the author's context. It reads the project before judging it — framework, where requests enter, how it authenticates and authorizes, which helpers it trusts — plus `docs/adr/` and `GLOSSARY.md` when the project has them. An ADR is a decision a person recorded, and it settles intent the same way a `Security context` line does: a finding it answers isn't `ambiguous` and isn't asked about, and an ADR whose premise the change breaks is itself a finding, with the ADR quoted. The glossary says what the project's own words for ownership and roles mean, which is what an authorization check is measured against.
+
+It checks for:
+
+- **Injection, XSS, and SSRF** — SQL, NoSQL, shell, path traversal, template, header, `eval`/`Function`, prototype pollution, unescaped/unsanitized HTML or script sinks, and server-side fetches to caller-chosen URLs or redirects
+- **Authentication and CSRF** — entry points outside auth middleware, unverified tokens, non-constant-time comparisons, and cookie-authenticated or `GET` state changes
+- **Authorization and row-level access** — missing ownership or role checks, missing row policies on client-queried tables, and policies allowing users to write their own role or owner column
+- **Input at a trust boundary and uploads** — client-only validation, parsing before validation, unenforced bounds, trusting client file names/extensions/MIME types, or serving uploads where a browser executes them
+- **Secrets and cryptography** — hardcoded, logged, returned, or URL-borne credentials; predictable tokens (`Math.random()`, timestamps, counters); fast or unsalted password hashes; and reused IVs or nonces
+- **Failing open** — authn or authz checks that let a request through when a dependency throws, times out, or returns no answer
+- **Deserialization, exposure, and moved trust boundaries** — unsafe parsers, over-broad responses/logs/errors/caches, session tokens stored where page scripts can read them (such as `localStorage`), client-supplied values replacing server-made ones, open redirects, and widened CORS or cookie settings
+- **Replay, race conditions, and abuse** — reusable webhooks, payments, or one-time tokens; client-supplied payment amounts or recipients; read-then-write races across parallel requests; unlimited guesses on login/reset codes; and unbounded calls to costly or resource-exhausting endpoints
+
+A missing protection is a finding only when the code opens the attack it would have stopped and the agent can write that attack down — an absent rate limiter or CSP on its own is not a finding, though weakening an existing one is. Then it reads the change **as one piece**, listing what each part changed at a trust boundary and looking for pairs: a finding that exists only because two tickets met gets one finding with both locations.
 
 What is not its job: anything an **enabled ESLint rule** already flags (it reads the resolved config, never runs ESLint, and lists the pattern in `skipped_covered` with the rule name), vulnerable dependencies, and design or scope questions.
 
 **Every secret is redacted.** The report is copied into a committed plan, a remediation ticket and, in `pr` mode, a comment posted under your name, so a quoted credential would leak again in each. Wherever a secret value would appear — `anchor`, `reason`, `evidence`, `exploit`, prose — the agent writes `<REDACTED>` and keeps the rest of the line, so `const apiKey = '<REDACTED>';` still finds its spot on a recheck. It names the kind of secret and where it is, never the value or a prefix of it.
 
-Every finding carries a severity (`critical` → `low`), a location with a verbatim anchor line, and **a concrete exploit** — "could be vulnerable if" with no path to it is not a finding. **Confidence is about intent, not certainty**: `confirmed` means the code does the thing and nothing it was given says it should; `ambiguous` means it might be intended, and carries a yes/no `question`. The agent never decides intent, and an ambiguous finding stays ambiguous at any severity. When the repo can't answer something a finding turns on, it writes no report and returns `status: question`. It never edits.
+Every finding carries a severity (`critical` → `low`), a location with a verbatim anchor line, a `reason` ending with the matching [CWE](https://cwe.mitre.org) id copied from the agent's checklist (omitted when no checklist entry fits, so ids are never guessed from memory), and **a concrete exploit** — "could be vulnerable if" with no path to it is not a finding. **Confidence is about intent, not certainty**: `confirmed` means the code does the thing and nothing it was given says it should; `ambiguous` means it might be intended, and carries a yes/no `question`. The agent never decides intent, and an ambiguous finding stays ambiguous at any severity. When the repo can't answer something a finding turns on, it writes no report and returns `status: question` — doubt about intent is `ambiguous`, doubt the repo cannot settle is `question`, and neither is ever reported `clean`. It never edits.
 
 A location carrying `qoq-sheriff: accepted — <reason>` was looked at by a person and is skipped — unless the change touches the marked block, or another finding breaks the reason the marker states, in which case it comes back as an `ambiguous` finding asking whether the acceptance still stands.
 

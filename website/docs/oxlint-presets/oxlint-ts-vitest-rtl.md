@@ -1,8 +1,14 @@
 ---
 sidebar_position: 12
 sidebar_label: qoq-oxlint-ts-vitest-rtl
-title: '@ladamczyk/qoq-oxlint-ts-vitest-rtl — Oxlint TypeScript + Vitest + Testing Library Preset'
-description: 'Oxlint TypeScript + Vitest + Testing Library preset for QoQ, covering 97.9% of the rules its ESLint counterpart enables at oxlint@1.99.0.'
+title: qoq-oxlint-ts-vitest-rtl Oxlint TS + Vitest + RTL
+description: 'How to configure @ladamczyk/qoq-oxlint-ts-vitest-rtl in qoq: Oxlint TS, Vitest, and Testing Library preset with 97.9% ESLint parity at oxlint@1.99.0.'
+keywords:
+  - qoq-oxlint-ts-vitest-rtl
+  - qoq Oxlint preset
+  - Oxlint Vitest TypeScript Testing Library
+  - ESLint to Oxlint parity
+  - oxlint testing-library
 ---
 
 # `@ladamczyk/qoq-oxlint-ts-vitest-rtl`
