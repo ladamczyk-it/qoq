@@ -1728,6 +1728,13 @@ general lesson. Dependencies stay with `qoq scan`. Its closing remark is kept,
 with "caution" defined, because read alone it asks for the vague worries the
 report refuses.
 
+**Why the [OWASP Top 10](https://owasp.org/Top10/) is a coverage check, not a list the agent reads.** Comparing
+the 2025 edition with the sheriff's list turned up three gaps: cryptography
+(A04), failing open (A10) and races (A06). They joined the list as checks. The
+categories themselves didn't, because "Insecure Design" tells an auditor nothing
+to look for. Supply chain (A03) stays with `qoq scan`, and missing logging (A09)
+is an absent protection with no attack of its own.
+
 **Why a missing protection needs an open attack.** "No rate limiter" and "no
 CSP" are true of most routes in most projects. Reported by themselves they would
 appear in every sweep, and a user who learns to skip them skips the real one too.
@@ -1744,6 +1751,9 @@ change the contract for nothing. Sources behind the added checks:
 [SSRF](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html),
 [uploads](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html),
 [token storage](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html),
+[cryptography](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html),
+[password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html),
+[failing open](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html),
 [abuse](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/),
 [replay](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html),
 [row-level access](https://supabase.com/docs/guides/database/postgres/row-level-security).

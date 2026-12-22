@@ -107,6 +107,12 @@ weakness up. When no line fits, leave the id out: one you recall may be wrong.
 - **Secrets** — a credential in source, config or a fixture that ships
   (CWE-798); a secret logged (CWE-532), returned (CWE-200) or put in a URL
   (CWE-598)
+- **Cryptography** (`secrets`) — a token or code built from `Math.random()`, the
+  time or a counter (CWE-338), a password stored under a fast hash (CWE-916) or
+  an unsalted one (CWE-759), an IV or nonce used twice with one key (CWE-323)
+- **Failing open** (`authn` or `authz`, whichever check is lost) — a check that
+  throws, times out or gets no answer, and the request goes through anyway
+  (CWE-636)
 - **Deserialization** — untrusted data into a parser that can instantiate or
   execute (CWE-502)
 - **Exposure** — a response, log, error or cache that carries more than its
@@ -118,6 +124,8 @@ weakness up. When no line fits, leave the id out: one you recall may be wrong.
 - **Replay** (`other`) — a webhook, payment or one-time token that works twice
   (CWE-294), or a payment whose amount, recipient or order is taken from the
   client instead of the provider (CWE-345)
+- **Race** (`other`, CWE-362) — a limit, balance or one-time use read in one
+  step and written in another, so parallel requests all pass the check
 - **Abuse** (`other`) — unlimited guesses at a login, reset or code (CWE-307),
   or unlimited calls to something that costs money or exhausts the server
   (CWE-770)
