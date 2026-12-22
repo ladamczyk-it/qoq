@@ -888,7 +888,7 @@ flowchart TD
     SAGY -->|use| SST
     SAGY -.->|"anything else — session closed,<br/>cold native dispatch, fallback named"| SAG
 
-    SAG["**qoq-sheriff** — learn the project's security<br/>model first · injection · authn · authz · input ·<br/>secrets · deserialization · exposure · trust<br/>boundaries · then **pairs across tickets**.<br/>*skips what an enabled ESLint rule flags ·<br/>skips accepted markers — unless the diff touches<br/>one or another finding breaks its reason ·<br/>never decides intent, never edits*"]
+    SAG["**qoq-sheriff** — learn the project's security<br/>model first · injection, XSS, SSRF · authn, CSRF ·<br/>authz, row-level access · input, uploads · secrets ·<br/>deserialization · exposure · trust boundaries ·<br/>replay · abuse · then **pairs across tickets**.<br/>*a missing protection counts only when the code<br/>opens the attack · each finding names its CWE*<br/>*skips what an enabled ESLint rule flags ·<br/>skips accepted markers — unless the diff touches<br/>one or another finding breaks its reason ·<br/>never decides intent, never edits*"]
     SAG --> SST{"status"}
     SST -->|"question — wrote nothing"| SASKQ(["**ASK** — pipeline: the run stops;<br/>answer → plan's **Security context**"])
     SASKQ -.-> SAG
