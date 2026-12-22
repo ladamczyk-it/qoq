@@ -137,9 +137,6 @@ describe('execute — logs', () => {
       'format',
       'lint',
       'jscpd',
-      'structurelint',
-      'skillslint',
-      'justify-disable',
       'outdated',
     ]);
     expect(metadata.tools[0]).toStrictEqual({
@@ -211,7 +208,7 @@ describe('execute — logs', () => {
   it('should point at qoq logs after the summary', async () => {
     await execute(config, baseOptions);
 
-    expect(stdoutText().endsWith(formatLogsHint())).toBe(true);
+    expect(stdoutText().endsWith(stripVTControlCharacters(formatLogsHint()))).toBe(true);
   });
 
   it('should not point at qoq logs under --json', async () => {

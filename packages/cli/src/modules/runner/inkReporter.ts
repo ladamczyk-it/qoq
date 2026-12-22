@@ -1,4 +1,4 @@
-import { createAccordionState, reduceAccordion } from './accordionState.ts';
+import { clipOutput, createAccordionState, reduceAccordion } from './accordionState.ts';
 import { createAccordionElement } from './accordionView.ts';
 import { formatRunFooter, formatRunSummary } from './summary.ts';
 
@@ -34,7 +34,9 @@ const fitToHeight = (state: IAccordionState, height: number | undefined): IAccor
   return {
     ...state,
     rows: state.rows.map((row) =>
-      open.includes(row) && row.tail.length > 0 ? { ...row, tail: row.tail.slice(-cap) } : row
+      open.includes(row) && row.tail.length > 0
+        ? { ...row, tail: clipOutput(row.tool, row.tail, cap) }
+        : row
     ),
   };
 };

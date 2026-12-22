@@ -154,7 +154,7 @@ describe('createInkReporter', () => {
       '💥 Knip — crashed: bad (2.8s)\n' +
         '✔ Format — done (1.2s)\n' +
         '\n-------------------------\n\n' +
-        'Total execution time: 3.0s · sum of tools 4.0s · saved 1.0s\n'
+        'Total execution time: 3.0s · sum of tools 4.0s\n'
     );
   });
 
@@ -261,6 +261,23 @@ describe('createInkReporter', () => {
       '    knip 24',
       '    knip 25',
     ]);
+  });
+
+  it("should cut outdated's output from the end when the terminal is short", async () => {
+    const { reporter, stdin, frame } = await mount({ rows: 8, tools: ['format', 'outdated'] });
+    const lines = Array.from({ length: 10 }, (_, index) => `o${index + 1}`);
+    reporter.onToolOutput('outdated', 'stdout', `${lines.join('\n')}\n`);
+    stdin.write('2');
+
+    // 7 lines allowed: 2 headings and the help leave 4 for the output.
+    await vi.waitFor(() =>
+      expect(frame().filter((line) => line.startsWith('    o'))).toStrictEqual([
+        '    o1',
+        '    o2',
+        '    o3',
+        '    o4',
+      ])
+    );
   });
 
   it("should give a short row's spare lines to the others", async () => {

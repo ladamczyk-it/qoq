@@ -80,7 +80,7 @@ describe('plain reporter', () => {
     expect(stripVTControlCharacters(writes.join(''))).toBe(
       '\n── Lint ──\nfirst second\n' +
         '✖ Lint — 2 errors, 0 warnings (7.5s)\n✔ Format — done (2.0s)\n' +
-        '\n-------------------------\n\nTotal execution time: 4.0s · sum of tools 9.5s · saved 5.5s\n'
+        '\n-------------------------\n\nTotal execution time: 4.0s · sum of tools 9.5s\n'
     );
   });
 

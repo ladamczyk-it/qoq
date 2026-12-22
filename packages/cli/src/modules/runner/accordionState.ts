@@ -17,6 +17,10 @@ export interface IAccordionState {
 
 export const TAIL_LINES = 20;
 
+// Outdated prints its table header and the root package first, so its start says more than its end.
+export const clipOutput = (tool: TToolName, lines: string[], max: number): string[] =>
+  tool === 'outdated' ? lines.slice(0, max) : lines.slice(-max);
+
 export type TAccordionAction =
   | {
       type: 'start' | 'finish' | 'progress' | 'output';
@@ -135,7 +139,7 @@ export const reduceAccordion = (
     case 'output':
       return updateRow(state, action.tool, (row) => ({
         ...row,
-        tail: [...row.tail, ...toLines(action.chunk ?? '')].slice(-TAIL_LINES),
+        tail: clipOutput(row.tool, [...row.tail, ...toLines(action.chunk ?? '')], TAIL_LINES),
       }));
     default:
       return state;

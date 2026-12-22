@@ -29,6 +29,7 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
   protected hideTimer: boolean;
   protected reporter: IExecutorReporter | undefined;
   private metric: string | undefined;
+  private isAdvisory = false;
 
   constructor(modulesConfig: IModulesConfig, silent: boolean = false, hideTimer: boolean = false) {
     this.modulesConfig = modulesConfig;
@@ -62,7 +63,7 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
     const framed = !reporter && !this.silent;
     const outcome = (
       status: IToolOutcome['status'],
-      extra: Pick<IToolOutcome, 'metric' | 'reason'> = {}
+      extra: Pick<IToolOutcome, 'metric' | 'reason' | 'isAdvisory'> = {}
     ): IToolOutcome => ({
       status,
       durationMs: performance.now() - startTime,
@@ -71,6 +72,7 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
     });
 
     this.metric = undefined;
+    this.isAdvisory = false;
     this.reporter = reporter;
     drainSuggestedSkills();
 
@@ -90,9 +92,12 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
       }
 
       const code = await this.execute(args, options, context);
-      const metric = this.metric === undefined ? {} : { metric: this.metric };
+      const extra = {
+        ...(this.metric !== undefined && { metric: this.metric }),
+        ...(this.isAdvisory ? { isAdvisory: true } : {}),
+      };
 
-      return outcome(code === EExitCode.OK ? 'done' : 'findings', metric);
+      return outcome(code === EExitCode.OK ? 'done' : 'findings', extra);
     } catch (error) {
       if (error instanceof TerminateExecutorGracefully) {
         return outcome('skipped', { reason: error.message || 'skipped' });
@@ -118,8 +123,9 @@ export abstract class AbstractExecutor<TContext = void> implements IExecutor {
     }
   }
 
-  protected reportMetric(metric: string): void {
+  protected reportMetric(metric: string, isAdvisory = false): void {
     this.metric = metric;
+    this.isAdvisory = isAdvisory;
   }
 
   protected failWithCrash(message: string): never {

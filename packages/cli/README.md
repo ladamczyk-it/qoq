@@ -89,7 +89,7 @@ flowchart TD
 - A tool that crashes skips only the tools that depend on it, directly or through a chain (`upstream crashed`). Unrelated tools keep running.
 - Findings never block anything: a tool with findings still lets the tools after it run.
 - `--fix` never drops a tool. Every tool runs and reports; it only adds the dotted waits, which order the tools that rewrite the same files. Findings that no tool could fix still exit 1.
-- Without a `stylelint` block Stylelint isn't part of the run, and JSCPD waits on `lint` alone.
+- Stylelint, Structurelint, Skillslint and Justify-disable are part of the run only with their config block; without one they get a row (`skipped: not configured`) only when named. Without a `stylelint` block JSCPD waits on `lint` alone.
 - `--concurrency` (default `auto`) caps how many tools run at once.
 
 ## Install
@@ -206,11 +206,15 @@ A check run shows one row per tool when stdin and stdout are both TTYs and the r
 - `↑`/`↓` move the focus.
 - `Enter` or `Space` opens the focused row. `1`–`9` toggle the row with that number; a row past 9 has no number, so reach it with the arrows.
 - A row with findings or a crash opens by itself when its tool finishes; close it and it stays closed. `a` opens every such row again and keeps the rows already open.
-- An open row shows the tool's last 20 lines, fewer when the terminal is short. A tool that printed nothing shows `no output yet` while it is pending or running and `no output` once it has finished.
-- When every tool has settled, every row opens in full (up to 20 lines each, even taller than the terminal; rows you closed open too), then the view closes by itself and prints the run summary, the footer and the `qoq logs <tool>` hint.
+- An open row shows the tool's last 20 lines (the first 20 for Outdated, whose table starts with its header), fewer when the terminal is short. A tool that printed nothing shows `no output yet` while it is pending or running and `no output` once it has finished.
+- When every tool has settled, every row opens in full (up to 20 lines each, even taller than the terminal; rows you closed open too), then the view closes by itself and prints the run summary, the footer and the `qoq logs <tool>` hint, which says that the logs above are cut to 20 lines per tool.
 - `Ctrl+C` aborts: exit `130`, no summary, and the previous run's logs are kept.
 - When the logs can't be written (a read-only or full disk), the run goes on without them: the summary prints, the exit code stays the tools' own, the `qoq logs <tool>` hint is left out, and `Could not save the run logs: <message>` goes to stderr after the summary. `--json` and `--silent` print nothing about it.
 - `qoq logs <tool>` for a tool that printed nothing in the last run prints its row from the list and `<Name> printed nothing in the last run.`; a tool the last run doesn't list, or no last run, is still `No log for …` with exit `1`.
+
+### Row colors
+
+Green passed, red has findings or crashed, yellow passed but has something to report (the periodic tools never fail a run), gray was skipped. `NO_COLOR` turns colors off.
 
 ## Generated files
 

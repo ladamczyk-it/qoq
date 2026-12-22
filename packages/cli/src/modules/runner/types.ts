@@ -21,6 +21,8 @@ export interface IToolOutcome {
   durationMs: number;
   metric?: string;
   reason?: string;
+  // The tool passed but has something to report, so its row is yellow and not green.
+  isAdvisory?: boolean;
   suggestedSkills: TSkillCommand[];
 }
 

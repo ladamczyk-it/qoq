@@ -187,6 +187,19 @@ describe('output', () => {
     expect(tailOf(state)).toHaveLength(20);
   });
 
+  it("should keep the first lines of outdated's output", () => {
+    const lines = Array.from({ length: 25 }, (_, index) => `line ${index + 1}`);
+    const state = run(
+      full(),
+      { type: 'output', tool: 'outdated', chunk: `${lines.slice(0, 15).join('\n')}\n` },
+      { type: 'output', tool: 'outdated', chunk: `${lines.slice(15).join('\n')}\n` }
+    );
+
+    expect(state.rows.find((row) => row.tool === 'outdated')?.tail).toStrictEqual(
+      lines.slice(0, TAIL_LINES)
+    );
+  });
+
   it('should keep the text after the last carriage return', () => {
     const state = run(full(), { type: 'output', tool: 'knip', chunk: 'a\rb\rc\n' });
 

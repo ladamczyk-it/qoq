@@ -141,16 +141,7 @@ describe('execute — interactive run', () => {
 
     const { tools, names, stdout, stdin } = mountedOptions();
 
-    expect(tools).toStrictEqual([
-      'knip',
-      'format',
-      'lint',
-      'jscpd',
-      'structurelint',
-      'skillslint',
-      'justify-disable',
-      'outdated',
-    ]);
+    expect(tools).toStrictEqual(['knip', 'format', 'lint', 'jscpd', 'outdated']);
     expect(names.lint).toBe('Lint');
     expect(stdout).toBe(process.stdout);
     expect(stdin).toBe(process.stdin);
@@ -282,6 +273,14 @@ describe('execute — interactive run', () => {
     expect(pool.close).toHaveBeenCalled();
     expect(store.write).not.toHaveBeenCalled();
     expect(process.listenerCount(signal)).toBe(before);
+  });
+
+  it('should say the logs above are an excerpt', async () => {
+    await execute(config, baseOptions);
+
+    expect(stdoutWrite.mock.calls.map(([chunk]) => String(chunk)).join('')).toContain(
+      'Logs above show up to 20 lines per tool.'
+    );
   });
 
   it('should unmount on an unexpected throw', async () => {
