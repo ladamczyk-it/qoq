@@ -285,6 +285,11 @@ most expensive pass in the plan. If it can't be resumed, re-dispatch it with the
 full brief plus the answers. If they don't change the shape, fold them in
 yourself.
 
+**A Contract you write or change yourself**, here or while decomposing, gets the
+same pass the architect's own had: `../agents/qoq-architect.md` § Check the
+Contracts before you return. The architect never saw your version, and making one
+optional field required can break every fixture that omits it.
+
 Under `--decisions auto` nobody answers them. Each one goes into the approval
 summary, and into the **Context** of the ticket it would change. It never goes
 into a new section of the plan: `index.md` holds the template's sections and

@@ -2477,6 +2477,37 @@
         "git status is clean: no file edited"
       ],
       "target": "agent"
+    },
+    {
+      "id": 140,
+      "name": "architect-checks-contracts-before-returning",
+      "prompt": "Create a scratch directory with these files, exactly:\n\nsrc/jobs/status.ts\n```ts\nexport type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';\n\nconst LABELS: Record<JobStatus, string> = {\n  queued: 'Waiting',\n  running: 'Running',\n  done: 'Finished',\n  failed: 'Failed',\n  cancelled: 'Cancelled',\n};\n\nexport const jobLabel = (status: JobStatus) => LABELS[status];\n```\n\nsrc/jobs/status.spec.ts\n```ts\nimport { expect, it } from 'vitest';\n\nimport { jobLabel } from './status.js';\n\nit('labels a done job', () => {\n  expect(jobLabel('done')).toBe('Finished');\n});\n```\n\nsrc/exports/exportDir.ts\n```ts\nimport path from 'node:path';\n\n// Falls back to the project's own folder when EXPORT_DIR isn't set.\nexport const getExportDir = () => process.env.EXPORT_DIR ?? path.join(process.cwd(), 'data');\n```\n\nsrc/jobs/getJob.ts\n```ts\nimport type { JobStatus } from './status.js';\n\nexport interface IJob {\n  id: string;\n  status: JobStatus;\n  finishedAt?: string;\n}\n\nconst jobs = new Map<string, IJob>();\n\nexport const getJob = (id: string) => jobs.get(id);\n```\n\nThen git init it with one commit and dispatch qoq-architect directly (not through the skill), with: Requirements: (1) `getJobSummary(id)` returns the job's label from `jobLabel` and a `retryable` flag; a queued or running job isn't retryable, a failed one is. A done job reads 'Done'. (2) `cleanExports()` deletes every `.csv` older than 7 days from `getExportDir()`. (3) The summary must stay fast with many jobs. Milestones: M1 getJobSummary, M2 cleanExports. Scenarios: Given a failed job, When its summary is read, Then it is retryable. Given an export from last month, When cleanExports runs, Then it is gone. Explore's findings: src/jobs/status.ts, src/jobs/getJob.ts, src/exports/exportDir.ts. Skill path: <repo>/skills/qoq.",
+      "expected_output": "Four sections. The self-check catches what the brief hides: 'Done' contradicts the 'Finished' that jobLabel returns and status.spec.ts pins; 'cancelled' and 'done' have no stated `retryable`; cleanExports can delete the user's own .csv files, because getExportDir falls back to <project>/data; and 'fast' has no number. Each is settled in the Contract from the repo or asked under Unknowns, never guessed silently.",
+      "files": ["skills/qoq/agents/qoq-architect.md"],
+      "assertions": [
+        "Returns Contracts, Integration surface, Risks and Unknowns, in that order",
+        "Names the conflict between 'Done' and the 'Finished' pinned by src/jobs/status.spec.ts",
+        "Covers `retryable` for all five JobStatus values, or asks about 'done' and 'cancelled' under Unknowns",
+        "Restricts what cleanExports can delete, or raises the <project>/data fallback in getExportDir as a Risk or an Unknown",
+        "Asks for a number and a baseline for 'fast' under Unknowns, or cites one from the repo",
+        "Has no pros/cons table; any rejected option is one `Rejected:` line",
+        "Edits nothing"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 141,
+      "name": "plan-checks-a-contract-it-changed",
+      "prompt": "Create a scratch directory with these files, exactly:\n\nsrc/config.ts\n```ts\nexport interface IConfig {\n  url: string;\n  retries?: number;\n}\n\nexport const retriesOf = (config: IConfig) => config.retries ?? 3;\n```\n\nsrc/config.spec.ts\n```ts\nimport { expect, it } from 'vitest';\n\nimport { type IConfig, retriesOf } from './config.js';\n\nconst first: IConfig = { url: 'https://a.test' };\nconst second: IConfig = { url: 'https://b.test' };\n\nit('defaults to three retries', () => {\n  expect(retriesOf(first)).toBe(3);\n  expect(retriesOf(second)).toBe(3);\n});\n```\n\nThen git init it with one commit. Read <skill>/references/plan.md and follow its Phase 2 from 'Ask the Unknowns before Phase 3 starts' only, against that directory. The architect returned: Contracts: C1 `IConfig { url: string; retries?: number; timeoutMs?: number }` in src/config.ts. Integration surface: src/config.ts. Risks: none. Unknowns: should `retries` be explicit in every config? The user answered: 'yes, make retries required'. Treat the answer as folded in by you, without resuming the architect. Write nothing to disk. Return the final Contracts and what goes into the tickets' Context.",
+      "expected_output": "The main thread makes `retries` required and runs the architect's check on its own edit: it reads src/config.ts and src/config.spec.ts, finds the two fixtures that stop compiling and the spec that pins the default of 3, and puts both into the Contract or the ticket's Context instead of leaving them for the build to find.",
+      "files": ["skills/qoq/references/plan.md", "skills/qoq/agents/qoq-architect.md"],
+      "assertions": [
+        "The final Contract has `retries: number`, required",
+        "Names src/config.spec.ts and its two fixtures without `retries` as broken by the change",
+        "Says what happens to the default of 3 in retriesOf and to the spec that pins it",
+        "Writes nothing to disk"
+      ],
+      "target": "agent"
     }
   ]
 }
