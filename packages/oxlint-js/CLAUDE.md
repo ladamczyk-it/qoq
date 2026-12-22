@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Consumer-facing context and parity tables live in `AGENTS.md` and `README.md`.
+Consumer-facing context and parity tables live in `README.md`.
 
 ## Commands
 

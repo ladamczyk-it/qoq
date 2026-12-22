@@ -11,6 +11,8 @@
 [![Homepage](https://img.shields.io/github/package-json/homepage/ladamczyk-it/qoq?label=Homepage&color=orange&style=plastic)](https://qoq.adamczyk.ovh/)
 [![Author](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fladamczyk-it%2Fqoq%2Frefs%2Fheads%2Fmaster%2Fpackage.json&query=%24.author.name&label=Author&color=orange&style=plastic)](https://adamczyk.ovh/)
 
+ESLint flat config template for TypeScript + React projects. Composes `@ladamczyk/qoq-eslint-v9-js-react`'s `reactLayer` and `@ladamczyk/qoq-eslint-v9-ts`'s `tsLayer`.
+
 ## Rationale
 
 Tired of setting up [ESLint](https://www.npmjs.com/package/eslint) from scratch for every new project? With the introduction of [Flat Config](https://eslint.org/docs/latest/use/configure/configuration-files) in ESLint v9, we created a set of base templates for different setups. Check out all our [@ladamczyk/qoq-eslint-v9-\* packages](https://www.npmjs.com/search?q=%40ladamczyk%2Fqoq-eslint-v9-).
@@ -23,6 +25,8 @@ These configurations inherit from base presets and include all necessary package
 
 ## Usage
 
+With `@ladamczyk/qoq-cli`, set `template: 'qoq-eslint-v9-ts-react'` on a `lint.configs` entry in `qoq.config.js`. To use the package directly:
+
 This package ships **ESM only** (its React plugin dependencies are ESM-only). Import the named `configs` export in your ESLint flat config — use `eslint.config.js` in an ESM project (`"type": "module"`) or `eslint.config.mjs` otherwise.
 
 ```js
@@ -34,6 +38,15 @@ export default defineConfig({
   extends: [configs.base],
 });
 ```
+
+## Exports
+
+- `tsReactLayer` — only this package's own delta on top of the composed chain (typescript-eslint's `recommended-typescript` react rules)
+- `configs.base` — the `defineConfig` array form: the full chain (JS base → React layer → ts layer → `tsReactLayer`), merged per file by ESLint's cascade
+
+## Inheritance
+
+Composes JS-React's `reactLayer` (plugins: `@eslint-react`, `@stylistic`, `compat`, `react-refresh`) with `eslint-v9-ts`'s `tsLayer` (TypeScript parser + `@typescript-eslint` rules) and this package's own `tsReactLayer` (`@eslint-react/recommended-typescript` rules), all as delta layers merged per file by ESLint's cascade — never from another package's own `configs.*`, since `defineConfig` doesn't dedupe diamond extends. The custom `@eslint-react/no-multi-comp` rule (defined in `eslint-v9-js-react`) is inherited via `reactLayer`; layer composition never clobbers it, so it needs no re-assertion here. The Fast-Refresh rule `react-refresh/only-export-components` is likewise inherited from `reactLayer` unchanged.
 
 ## Rules preview with ESLint Config Inspector
 

@@ -14,6 +14,18 @@ Oxlint TypeScript delta layer for QoQ (native + type-aware via oxlint-tsgolint)
 - Includes `oxlint-tsgolint@7.1.2000` directly as a dependency (no separate `qoq-oxlint-tsgo` package) and sets `options.typeAware: true` with `typeCheck: false`.
 - In `oxlint.config.ts`, `options` is root-only; `OxlintExecutor` hoists `typeAware: true` automatically.
 
+## Naming conventions (not enforced by Oxlint)
+
+`@typescript-eslint/naming-convention` requires TypeScript type information (`getParserServices`) and has no native Oxlint rule. Follow these conventions in TS code:
+
+- Interfaces: `I` + `PascalCase`
+- Type aliases: `T` + `PascalCase`
+- Enums: `E` + `PascalCase`, members in `UPPER_CASE`
+- Classes: `PascalCase`
+- Functions, methods, class properties: `camelCase` (`static` class properties: `UPPER_CASE`)
+- Parameters: `camelCase` (leading `_` allowed)
+- Variables: `camelCase`, `PascalCase`, or `UPPER_CASE`
+
 ## Mapped / Renamed Rules
 
 | ESLint Rule                                              | Oxlint Rule                                                                                                                                          |

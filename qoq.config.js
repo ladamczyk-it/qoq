@@ -127,7 +127,6 @@ export default {
             required: true,
             children: [{ ruleId: 'any_file' }, { ruleId: 'any_folder' }],
           },
-          { name: 'AGENTS.md', required: true },
           { name: 'CLAUDE.md', required: true },
           { name: 'LICENSE', required: true },
           { name: 'README.md', required: true },

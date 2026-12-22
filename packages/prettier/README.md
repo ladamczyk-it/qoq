@@ -43,6 +43,16 @@ export default {
 };
 ```
 
+## Config
+
+```json
+{
+  "trailingComma": "es5",
+  "printWidth": 100,
+  "singleQuote": true
+}
+```
+
 ### Last but not least
 
 _Feel free to join us, please read [General Contributing Guidelines](https://github.com/ladamczyk-it/qoq/blob/master/.github/CONTRIBUTING.md)_

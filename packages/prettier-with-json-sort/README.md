@@ -45,6 +45,20 @@ export default {
 };
 ```
 
+## Config
+
+```json
+{
+  "trailingComma": "es5",
+  "printWidth": 100,
+  "singleQuote": true,
+  "plugins": ["prettier-plugin-sort-json"],
+  "jsonRecursiveSort": true
+}
+```
+
+All JSON files formatted by Prettier will have their keys sorted recursively.
+
 ### Last but not least
 
 _Feel free to join us, please read [General Contributing Guidelines](https://github.com/ladamczyk-it/qoq/blob/master/.github/CONTRIBUTING.md)_

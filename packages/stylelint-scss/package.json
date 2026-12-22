@@ -29,8 +29,7 @@
   "module": "./lib/index.mjs",
   "types": "./lib/src/index.d.ts",
   "files": [
-    "lib",
-    "AGENTS.md"
+    "lib"
   ],
   "scripts": {
     "build": "rimraf ./lib && rolldown -c && tsc --emitDeclarationOnly",

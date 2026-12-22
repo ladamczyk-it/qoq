@@ -55,6 +55,18 @@ auto-discover `oxfmt.config.ts` (they ignore `oxfmt.config.js`, `.mjs`, and `.cj
 explicitly with `-c`). A JavaScript config still works with `qoq` and `oxfmt -c` — point
 `configPaths.format` at it in `qoq.config.js` (e.g. `'/oxfmt.config.js'`).
 
+## Config
+
+```json
+{
+  "trailingComma": "es5",
+  "printWidth": 100,
+  "singleQuote": true,
+  "sortPackageJson": false,
+  "sortImports": false
+}
+```
+
 ### Last but not least
 
 _Feel free to join us, please read [General Contributing Guidelines](https://github.com/ladamczyk-it/qoq/blob/master/.github/CONTRIBUTING.md)_

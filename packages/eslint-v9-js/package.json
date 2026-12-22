@@ -49,8 +49,7 @@
   "files": [
     "bin",
     "lib",
-    "eslint.config.local.js",
-    "AGENTS.md"
+    "eslint.config.local.js"
   ],
   "scripts": {
     "build": "rimraf ./lib ./bin && rolldown -c && tsc --emitDeclarationOnly",

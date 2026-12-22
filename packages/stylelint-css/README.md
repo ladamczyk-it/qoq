@@ -15,11 +15,15 @@ Blank lines are not checked: neither Prettier nor oxfmt adds them, so no rule re
 
 The preset no longer loads the Prettier plugin, so a config that sets `prettier/prettier` now reports an unknown rule. Remove that setting.
 
+Stylelint configuration template for CSS projects. All other `@ladamczyk/qoq-stylelint-*` packages extend this one.
+
 ## Install
 
     npm install @ladamczyk/qoq-stylelint-css
 
 ## Usage
+
+With `@ladamczyk/qoq-cli`, set `template: 'qoq-stylelint-css'` in the `stylelint` block of `qoq.config.js`. To use the package directly:
 
 Package exports both CommonJS and ESM code, just import it in Your Stylelint config file.
 
@@ -38,6 +42,23 @@ import { baseConfig } from '@ladamczyk/qoq-stylelint-css';
 
 export default baseConfig;
 ```
+
+## Exports
+
+- `baseConfig` — Stylelint config object, ready to use or extend
+- `default` — the same object, so `extends: ['@ladamczyk/qoq-stylelint-css']` resolves
+
+## Included rule sets & plugins
+
+| Source                                      | Purpose                                               |
+| ------------------------------------------- | ----------------------------------------------------- |
+| `stylelint-config-standard`                 | Standard CSS rules                                    |
+| `stylelint-config-clean-order`              | Property declaration ordering                         |
+| `stylelint-file-max-lines`                  | Max 600 lines per file                                |
+| `stylelint-high-performance-animation`      | Warns on low-performance animation properties         |
+| `stylelint-no-unsupported-browser-features` | Warns on unsupported CSS features (severity: warning) |
+
+Blank lines are not checked: neither Prettier nor oxfmt adds them, so no rule reports a missing one. Property order is still enforced.
 
 ### Last but not least
 
