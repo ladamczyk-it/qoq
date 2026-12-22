@@ -1713,6 +1713,51 @@ so the recheck still finds its spot. This follows [`diagnosing-bugs`](https://gi
 [`domain-modeling`](https://github.com/mattpocock/skills/tree/main/skills/engineering/domain-modeling). A decision someone already wrote down is the same answer a
 `Security context` line gives, so asking for it again would be noise.
 
+**Why [ECC's `security-review`](https://github.com/affaan-m/ECC/blob/main/skills/security-review/SKILL.md) is rewritten, not copied or depended on.** It
+(MIT) named holes the sheriff's list didn't: XSS, CSRF, uploads, token storage,
+abuse limits, payment replay and row-level access. SSRF was missing from both.
+But it's a checklist for someone writing code, 20 KB of it, with absolute rules
+("rate limiting on all API endpoints") that contradict "no speculation". A copy
+would be read at the session's model on every sweep, and a dependency would make
+the result turn on what the user has installed. So the checks are one line each,
+in the auditor's direction: what to look for, never how to fix it. Its fix
+snippets stay out because the remediation ticket already turns the exploit into
+a failing spec, and a generic snippet could override the project's own helper.
+Its Solana part stays out as one stack's detail; the replay line carries the
+general lesson. Dependencies stay with `qoq scan`. Its closing remark is kept,
+with "caution" defined, because read alone it asks for the vague worries the
+report refuses.
+
+**Why the [OWASP Top 10](https://owasp.org/Top10/) is a coverage check, not a list the agent reads.** Comparing
+the 2025 edition with the sheriff's list turned up three gaps: cryptography
+(A04), failing open (A10) and races (A06). They joined the list as checks. The
+categories themselves didn't, because "Insecure Design" tells an auditor nothing
+to look for. Supply chain (A03) stays with `qoq scan`, and missing logging (A09)
+is an absent protection with no attack of its own.
+
+**Why a missing protection needs an open attack.** "No rate limiter" and "no
+CSP" are true of most routes in most projects. Reported by themselves they would
+appear in every sweep, and a user who learns to skip them skips the real one too.
+
+**Why findings carry a CWE id, copied from the agent's file.** A finding travels
+to a plan and a PR comment, where the reader can look the weakness up. The ids
+are written into the list because a recalled one can be wrong and still look
+authoritative. The id sits in `reason`, so the report's fields and
+`agy-validate.mjs` stay as they were, and the new checks reuse the existing
+categories: severity and confidence do the routing, so a new category would
+change the contract for nothing. Sources behind the added checks:
+[XSS](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html),
+[CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html),
+[SSRF](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html),
+[uploads](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html),
+[token storage](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html),
+[cryptography](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html),
+[password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html),
+[failing open](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html),
+[abuse](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/),
+[replay](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html),
+[row-level access](https://supabase.com/docs/guides/database/postgres/row-level-security).
+
 ## `review`
 
 **Why `review` sits on [`code-review`](https://github.com/mattpocock/skills/tree/main/skills/engineering/code-review).** Splitting a review into Spec and

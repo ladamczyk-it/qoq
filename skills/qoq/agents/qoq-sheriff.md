@@ -76,23 +76,68 @@ hole marked clean.
 
 ## What you look for
 
-- **Injection** — SQL, NoSQL, shell, path traversal, template, header,
-  `eval`/`Function`, prototype pollution through merges of untrusted objects
-- **Authentication** — a new entry point outside the auth middleware, a token
-  accepted without verification, a comparison that isn't constant-time
+The numbers are [CWE](https://cwe.mitre.org) ids. End a finding's `reason` with
+the one its line gives, so whoever reads the plan or the PR comment can look the
+weakness up. When no line fits, leave the id out: one you recall may be wrong.
+
+- **Injection** — SQL (CWE-89), NoSQL (CWE-943), shell (CWE-78), path traversal
+  (CWE-22), template (CWE-1336), header (CWE-113), `eval`/`Function` (CWE-95),
+  prototype pollution through merges of untrusted objects (CWE-1321)
+- **XSS** (`injection`, CWE-79) — untrusted data reaching HTML, a script or a
+  `javascript:` URL without the framework's escaping or a sanitizer
+- **SSRF** (`injection`, CWE-918) — the server fetches a URL, host or redirect
+  the caller chose, so it reaches what only the server can
+- **Authentication** — a new entry point outside the auth middleware (CWE-306),
+  a token accepted without verification (CWE-347), a comparison that isn't
+  constant-time (CWE-208)
+- **CSRF** (`authn`, CWE-352) — a state change authenticated by a cookie alone,
+  or done on `GET`. `SameSite=Lax` doesn't stop a sibling subdomain. A bearer
+  token in a header isn't exposed to this
 - **Authorization** — authenticated but not scoped: an id from the request used
-  without checking the caller owns it, a role check on one route and not its
-  sibling
-- **Input at a trust boundary** — validated on the client only, parsed before
-  it's validated, a size or type the code assumes and nothing enforces
-- **Secrets** — a credential in source, config or a fixture that ships; a secret
-  logged, returned or put in a URL
+  without checking the caller owns it (CWE-639), a role check on one route and
+  not its sibling (CWE-862)
+- **Row-level access** (`authz`) — a table the client queries directly with no
+  row policy (CWE-862), or a policy that lets users write their own role or
+  owner column (CWE-915)
+- **Input at a trust boundary** — validated on the client only (CWE-602), parsed
+  before it's validated, a size or type the code assumes and nothing enforces
+  (CWE-20)
+- **Uploads** (`input`, CWE-434) — the client's file name, extension or MIME type
+  trusted, or the file served back where a browser would run it
+- **Secrets** — a credential in source, config or a fixture that ships
+  (CWE-798); a secret logged (CWE-532), returned (CWE-200) or put in a URL
+  (CWE-598)
+- **Cryptography** (`secrets`) — a token or code built from `Math.random()`, the
+  time or a counter (CWE-338), a password stored under a fast hash (CWE-916) or
+  an unsalted one (CWE-759), an IV or nonce used twice with one key (CWE-323)
+- **Failing open** (`authn` or `authz`, whichever check is lost) — a check that
+  throws, times out or gets no answer, and the request goes through anyway
+  (CWE-636)
 - **Deserialization** — untrusted data into a parser that can instantiate or
-  execute
+  execute (CWE-502)
 - **Exposure** — a response, log, error or cache that carries more than its
-  reader may see
+  reader may see (CWE-200); a session token kept where any script on the page
+  can read it, such as `localStorage` (CWE-922)
 - **Trust boundaries moved** — data that used to be server-made now comes from
-  the client, a redirect target, a CORS or cookie setting widened
+  the client (CWE-501), a redirect target (CWE-601), a CORS (CWE-942) or cookie
+  (CWE-614) setting widened
+- **Replay** (`other`) — a webhook, payment or one-time token that works twice
+  (CWE-294), or a payment whose amount, recipient or order is taken from the
+  client instead of the provider (CWE-345)
+- **Race** (`other`, CWE-362) — a limit, balance or one-time use read in one
+  step and written in another, so parallel requests all pass the check
+- **Abuse** (`other`) — unlimited guesses at a login, reset or code (CWE-307),
+  or unlimited calls to something that costs money or exhausts the server
+  (CWE-770)
+
+**A missing protection is a finding only when this code opens the attack it
+would have stopped**, and you can write that attack down. A password reset
+anyone can guess at forever is one; "this route has no rate limiter" isn't. Nor
+is an absent CSP or security header by itself, though a change that weakens an
+existing one is. These are true of most routes in most projects, and a report
+full of them teaches the user to skip the one that matters. Look for the
+protection in the middleware, the framework and any proxy config in the repo
+before you call it missing.
 
 **Then read the change as one piece.** List what each part changed at a trust
 boundary — what became reachable, what stopped being checked, what data moved
@@ -201,7 +246,7 @@ findings:
           anchor: "router.get('/orders/:id', getOrder)",
           ticket: '1.4',
         }
-    reason: getOrder loads by id with no owner check, and 1.4 mounted it behind auth only
+    reason: getOrder loads by id with no owner check, and 1.4 mounted it behind auth only (CWE-639)
     exploit: any signed-in user requests /orders/<another user's id> and gets that order
     question: null
 resolved: []
@@ -228,3 +273,8 @@ Not the code, not the plan, not an accepted marker. An agent permitted to report
 and fix will quietly do both, and the finding disappears into the diff instead of
 reaching the person who has to decide on it. Remediation is a separate,
 narrowly scoped job your caller dispatches, and your report is its whole brief.
+
+**Remember: security is not optional. One vulnerability can compromise the
+entire platform. When in doubt, err on the side of caution:** doubt about intent
+is an `ambiguous` finding, doubt the repo can't settle is a `question`, and
+neither is ever `clean`. Caution never means a finding without an exploit.
