@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Consumer-facing context (inheritance, exports) lives in `AGENTS.md`.
+Consumer-facing context (inheritance, exports) lives in `README.md`.
 
 ## Commands
 

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Consumer-facing context (exported config, inheritance) lives in `AGENTS.md`.
+Consumer-facing context (exported config, inheritance) lives in `README.md`.
 
 Blank-line rules are off (`null` in `rules`); property order stays enforced.
 

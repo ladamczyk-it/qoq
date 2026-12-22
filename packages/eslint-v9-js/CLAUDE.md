@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Consumer-facing context (exports, plugins, key rules) lives in `AGENTS.md`.
+Consumer-facing context (exports, plugins, key rules) lives in `README.md`.
 
 ## Commands
 

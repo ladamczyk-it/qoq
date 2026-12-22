@@ -15,11 +15,15 @@ Blank lines are not checked: neither Prettier nor oxfmt adds them, so no rule re
 
 The preset no longer loads the Prettier plugin, so a config that sets `prettier/prettier` now reports an unknown rule. Remove that setting.
 
+Stylelint configuration template for SCSS projects. Extends `@ladamczyk/qoq-stylelint-css`.
+
 ## Install
 
     npm install @ladamczyk/qoq-stylelint-scss
 
 ## Usage
+
+With `@ladamczyk/qoq-cli`, set `template: 'qoq-stylelint-scss'` in the `stylelint` block of `qoq.config.js`. To use the package directly:
 
 Package exports both CommonJS and ESM code, just import it in Your Stylelint config file.
 
@@ -38,6 +42,19 @@ import { baseConfig } from '@ladamczyk/qoq-stylelint-scss';
 
 export default baseConfig;
 ```
+
+## Exports
+
+- `baseConfig` — Stylelint config object for SCSS, ready to use or extend
+- `default` — the same object, so `extends: ['@ladamczyk/qoq-stylelint-scss']` resolves
+
+## Added on top of CSS base
+
+- Replaces `stylelint-config-standard` with `stylelint-config-standard-scss`
+- SCSS file override: `css-nesting` browser feature suppressed from unsupported-feature warnings
+- `scss/operator-no-unspaced` is off
+
+Blank lines are not checked: neither Prettier nor oxfmt adds them, so no rule reports a missing one. Property order is still enforced.
 
 ### Last but not least
 

@@ -1,8 +1,23 @@
 # General settings
 
+The config can be `qoq.config.{js,ts,mjs,cjs}`, and every field is optional. In TypeScript, use the exported `QoqConfig` type:
+
+```ts
+import type { QoqConfig } from '@ladamczyk/qoq-cli';
+
+export default {
+  srcPath: './src',
+} satisfies QoqConfig;
+```
+
+Node's type stripping loads `qoq.config.ts` directly, so use erasable syntax only: no `enum`, `namespace` or parameter properties. Without `"type": "module"` in `package.json`, Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning.
+
 General settings:
 
 - `srcPath` (default to `./src`) that is used as a fallback to tools execution.
+- `configType` – `'ESM'` or `'CJS'`. Overrides the format otherwise detected from `package.json`'s `type` field. The wizard doesn't offer it.
+- `stats` – consent for anonymous usage stats. Asked once, at the end of `qoq --init` or on the first interactive run without this key, and written back here. When `true`, each run POSTs `{ tool: 'qoq', options: [...] }` to `https://stats.adamczyk.ovh`, or, when that POST doesn't land, fetches `https://adamczyk.ovh/img/stats/pixel.png` with the same two values in its query string. `options` holds only the value-less flags typed on that run (`--check`, `--fix`, …). Code, file names, paths, config contents, findings, project names and anything identifying you or your machine are never sent.
+- `learning` – consent for the `qoq` skill's retro, separate from `stats`; the CLI never reads it. The skill asks once, the first time an approved retro has a lesson to send. When `true`, each approved planning or skill lesson POSTs `{ source, kind, version, category, text }` to `https://learning.adamczyk.ovh`. Code lessons, code, paths and names are never sent.
 - `hints` (default `true`) – set to `false` to hide the `qoq` skill hint that interactive runs, `qoq scan` and `--init` print at the end. After findings it names the matching command: Lint (ESLint/Oxlint) or Stylelint findings `--fix` can't resolve, or Knip/Structurelint/Justify-disable findings → `/qoq fix`; JSCPD → `/qoq refactor`; outdated or deprecated dependencies, or scan vulnerabilities → `/qoq bump`. The hint is never printed in CI, under `staged`, `--silent` or `--warmup`, when output is piped, inside Claude Code, or once the skill is installed.
 - `future` – opt-ins for experimental features, all off by default. The CLI acts on none of them; the `qoq` skill reads them through `qoq config --json`, which prints the config as every run resolves it, so a commented-out key is off.
   - `unstable_skill_docs` – set to `true` to have `/qoq execute` document every delivered milestone (JSDoc, `./docs`, README `Contents`), as if it were run with `--docs`.
@@ -155,8 +170,9 @@ where:
 - `entry` described in [source docs](https://knip.dev/reference/configuration#entry), defaults to `[${srcPath}/{index,cli,main,root}.{ts,tsx,js,jsx}]` (file extensions are retreived from installed qoq modules)
 - `project` described in [source docs](https://knip.dev/reference/configuration#project-1), defaults to `[${srcPath}/**/*.{ts,tsx,js,jsx}]` (file extensions are retreived from installed qoq modules)
 - `ignore` described in [source docs](https://knip.dev/reference/configuration#ignore)
-- `ignoreDependencies` described in [source docs](https://knip.dev/reference/configuration#ignoredependencies), defaults to `['@ladamczyk/qoq-*']`
+- `ignoreDependencies` described in [source docs](https://knip.dev/reference/configuration#ignoredependencies), defaults to `['@ladamczyk/*']`
 - `ignoreBinaries` described in [source docs](https://knip.dev/reference/configuration#ignorebinaries)
+- `ignoreFiles`, `ignoreMembers` and `ignoreUnresolved` are passed to Knip's [options of the same name](https://knip.dev/reference/configuration), and default to `[]`
 - `workspaces` – extra Knip [workspaces](https://knip.dev/features/monorepos-and-workspaces), passed to Knip's config verbatim. Use it for a nested package with its own `package.json` that isn't an npm workspace, such as a docs site in `website/`: Knip then checks that directory's dependencies against its own `package.json`, and stops counting its files as the root's. Each value is a Knip workspace config (`entry`, `project`, `ignoreDependencies`, …); `{}` leaves it to Knip's plugins. When it's set and the repo has no npm `workspaces`, `entry` and `project` move under the root workspace `"."`; with npm `workspaces`, these entries are merged over them
 
 <a id="eslint"></a>

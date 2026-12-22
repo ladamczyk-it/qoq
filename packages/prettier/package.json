@@ -24,8 +24,7 @@
   "main": "./index.json",
   "files": [
     "src",
-    "index.json",
-    "AGENTS.md"
+    "index.json"
   ],
   "scripts": {
     "build": "rimraf ./index.json && node ./src/bin.js"

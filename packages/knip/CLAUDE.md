@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Consumer-facing context (exports, pre-built configs) lives in `AGENTS.md`.
+Consumer-facing context (exports, pre-built configs) lives in `README.md`.
 
 ## Commands
 

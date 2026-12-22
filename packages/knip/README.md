@@ -41,6 +41,43 @@ import { jsConfig, jsReactConfig, tsConfig, tsReactConfig } from '@ladamczyk/qoq
 export default jsConfig;
 ```
 
+## Exports
+
+### `getKnipConfig(srcPath?, entry?, project?, ignore?, ignoreDependencies?, ignoreBinaries?, ignoreFiles?, ignoreMembers?, ignoreUnresolved?)`
+
+Returns a Knip configuration object. All parameters are optional with sensible defaults.
+
+| Parameter            | Default                  |
+| -------------------- | ------------------------ |
+| `srcPath`            | `'.src'`                 |
+| `entry`              | `['{srcPath}/index.js']` |
+| `project`            | `['{srcPath}/**/*.js']`  |
+| `ignore`             | `['package.json']`       |
+| `ignoreDependencies` | `[]`                     |
+| `ignoreBinaries`     | `[]`                     |
+| `ignoreFiles`        | `[]`                     |
+| `ignoreMembers`      | `[]`                     |
+| `ignoreUnresolved`   | `[]`                     |
+
+### Pre-built configs
+
+```js
+import { jsConfig, jsReactConfig, tsConfig, tsReactConfig } from '@ladamczyk/qoq-knip';
+```
+
+| Export          | Entry            | Project glob                |
+| --------------- | ---------------- | --------------------------- |
+| `jsConfig`      | `.src/index.js`  | `.src/**/*.js`              |
+| `jsReactConfig` | `.src/index.jsx` | `.src/**/*.{js,jsx}`        |
+| `tsConfig`      | `.src/index.ts`  | `.src/**/*.{js,ts}`         |
+| `tsReactConfig` | `.src/index.tsx` | `.src/**/*.{js,jsx,ts,tsx}` |
+
+`tsConfig` and `tsReactConfig` also ignore `tsconfig.json` and `**/*.d.ts`.
+
+### `./api`
+
+`@ladamczyk/qoq-knip/api` — knip's `main`/`createOptions` for `@ladamczyk/qoq-cli`, ESM only.
+
 ### Last but not least
 
 _Feel free to join us, please read [General Contributing Guidelines](https://github.com/ladamczyk-it/qoq/blob/master/.github/CONTRIBUTING.md)_

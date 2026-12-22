@@ -32,7 +32,7 @@
     "bin/qoq.js",
     "bin/tool-worker.js",
     "bin/src",
-    "AGENTS.md"
+    "docs/CONFIG.md"
   ],
   "scripts": {
     "build": "rimraf ./bin && rolldown -c && tsc --emitDeclarationOnly && chmod +x ./bin/qoq.js",

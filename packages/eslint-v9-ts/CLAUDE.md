@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Consumer-facing context (exports, naming conventions, added plugins) lives in `AGENTS.md`.
+Consumer-facing context (exports, naming conventions, added plugins) lives in `README.md`.
 
 ## Commands
 

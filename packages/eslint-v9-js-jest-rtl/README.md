@@ -11,6 +11,8 @@
 [![Homepage](https://img.shields.io/github/package-json/homepage/ladamczyk-it/qoq?label=Homepage&color=orange&style=plastic)](https://qoq.adamczyk.ovh/)
 [![Author](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fladamczyk-it%2Fqoq%2Frefs%2Fheads%2Fmaster%2Fpackage.json&query=%24.author.name&label=Author&color=orange&style=plastic)](https://adamczyk.ovh/)
 
+ESLint flat config template for JavaScript test files using Jest + React Testing Library. Extends `@ladamczyk/qoq-eslint-v9-js-jest`.
+
 ## Rationale
 
 Beign tired of setting up [Eslint](https://www.npmjs.com/package/eslint) all over again for new projects, on top of v9 [flatConfig](https://eslint.org/docs/latest/use/configure/configuration-files) , we created some base template for different setups (check all [@ladamczyk/qoq-eslint-v9-\* packages](https://www.npmjs.com/search?q=%40ladamczyk%2Fqoq-eslint-v9-)). Configs inherit from base ones and includes all necessary packages and settings. Rules are opinionated, configured from years of development experience, can be used as full setup without any tweaks or as base to Your own configs.
@@ -20,6 +22,8 @@ Beign tired of setting up [Eslint](https://www.npmjs.com/package/eslint) all ove
     npm install @ladamczyk/qoq-eslint-v9-js-jest-rtl
 
 ## Usage
+
+With `@ladamczyk/qoq-cli`, set `template: 'qoq-eslint-v9-js-jest-rtl'` on a `lint.configs` entry in `qoq.config.js`. To use the package directly:
 
 Package exports both CommonJS and ESM code just import it in Your eslint config file.
 
@@ -46,6 +50,17 @@ export default defineConfig({
   extends: [configs.base],
 });
 ```
+
+## Exports
+
+- `rtlLayer` — only this package's delta on top of JS-Jest (testing-library `flat/react` plugin/rules + `prefer-user-event`), as a flat-config layer for `defineConfig` composition (shared with `eslint-v9-ts-jest-rtl`)
+- `configs.base` — the `defineConfig` array form: JS base → jest layer → `rtlLayer` → JS-only relaxations, merged per file by ESLint's cascade. Composed from delta layers only — never from `eslint-v9-js-jest`'s own `configs.base`, since `defineConfig` doesn't dedupe diamond extends and that would re-apply the JS base mid-chain and clobber the jest layer's rule restorations
+
+## Added on top of JS-Jest
+
+- **Plugin**: `eslint-plugin-testing-library` (`flat/react` config), plus
+  `prefer-user-event` (not part of `flat/react`)
+- `testing-library/prefer-screen-queries` disabled
 
 ## Rules preview with ESLint Config Inspector
 

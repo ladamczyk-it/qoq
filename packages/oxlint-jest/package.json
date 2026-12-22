@@ -24,8 +24,7 @@
   "types": "./lib/src/index.d.ts",
   "files": [
     "lib",
-    "parity.json",
-    "AGENTS.md"
+    "parity.json"
   ],
   "scripts": {
     "build": "rimraf ./lib && rolldown -c && tsc --emitDeclarationOnly",

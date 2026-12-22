@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Consumer-facing context (commands, `qoq.config.js` schema, generated files) lives in `AGENTS.md`.
+Consumer-facing docs: `README.md` (commands, flags, generated files) and `docs/CONFIG.md` (`qoq.config.js` schema). Both ship in the package.
 
 ## Commands
 

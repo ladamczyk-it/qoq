@@ -11,6 +11,8 @@
 [![Homepage](https://img.shields.io/github/package-json/homepage/ladamczyk-it/qoq?label=Homepage&color=orange&style=plastic)](https://qoq.adamczyk.ovh/)
 [![Author](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fladamczyk-it%2Fqoq%2Frefs%2Fheads%2Fmaster%2Fpackage.json&query=%24.author.name&label=Author&color=orange&style=plastic)](https://adamczyk.ovh/)
 
+ESLint flat config template for TypeScript test files using Jest. Composes `@ladamczyk/qoq-eslint-v9-js-jest`'s `jestLayer` and `@ladamczyk/qoq-eslint-v9-ts`'s `tsLayer`/`testLayer`.
+
 ## Rationale
 
 Tired of setting up [ESLint](https://www.npmjs.com/package/eslint) from scratch for every new project? With the introduction of [Flat Config](https://eslint.org/docs/latest/use/configure/configuration-files) in ESLint v9, we created a set of base templates for different setups. Check out all our [@ladamczyk/qoq-eslint-v9-\* packages](https://www.npmjs.com/search?q=%40ladamczyk%2Fqoq-eslint-v9-).
@@ -22,6 +24,8 @@ These configurations inherit from base presets and include all necessary package
     npm install @ladamczyk/qoq-eslint-v9-ts-jest
 
 ## Usage
+
+With `@ladamczyk/qoq-cli`, set `template: 'qoq-eslint-v9-ts-jest'` on a `lint.configs` entry in `qoq.config.js`. To use the package directly:
 
 Package exports both CommonJS and ESM code just import it in Your eslint config file.
 
@@ -48,6 +52,15 @@ export default defineConfig({
   extends: [configs.base],
 });
 ```
+
+## Exports
+
+- `tsJestLayer` — only this package's own delta on top of the composed chain (empty rules — it just names the config node; layer composition means the jest layer's restorations and the ts layers' relaxations are never re-applied here)
+- `configs.base` — the `defineConfig` array form: the full chain (JS base → jest layer → ts layer → ts test relaxations → `tsJestLayer`), merged per file by ESLint's cascade
+
+## Inheritance
+
+Combines JS-Jest's `jestLayer` (Jest plugin + globals) with `eslint-v9-ts`'s `tsLayer` and `testLayer` (TypeScript parser + relaxed unsafe rules), composed as delta layers by `configs.base`'s linear chain — never from another package's own `configs.*`, since `defineConfig` doesn't dedupe diamond extends. The JS-only `sonarjs/no-incompatible-assertion-types` disable that `eslint-v9-js-jest` appends to its own `configs.base` is deliberately absent here — this package has type information, so that rule stays enabled.
 
 ## Rules preview with ESLint Config Inspector
 

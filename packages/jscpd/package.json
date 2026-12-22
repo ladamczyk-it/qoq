@@ -13,8 +13,7 @@
   "license": "MIT",
   "main": "./src/index.json",
   "files": [
-    "src",
-    "AGENTS.md"
+    "src"
   ],
   "dependencies": {
     "jscpd": "5.4.4"

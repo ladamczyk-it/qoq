@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Consumer-facing context (exported functions and their signatures) lives in `AGENTS.md`.
+Consumer-facing context (exported functions and their signatures) lives in `README.md`.
 
 ## Commands
 
