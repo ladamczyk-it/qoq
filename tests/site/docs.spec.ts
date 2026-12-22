@@ -18,7 +18,6 @@ const VERSION =
 const PRESETS = ['js', 'js-react', 'js-jest', 'js-jest-rtl', 'js-vitest', 'js-vitest-rtl'].flatMap(
   (stack) => [stack, stack.replace('js', 'ts')]
 );
-const OXLINT_PRESETS = ['js', 'ts', 'react', 'jest', 'vitest', 'rtl'];
 const SKILL_PAGES =
   'index fix refactor bump plan replan execute test compress document mermaid sheriff review feedback'.split(
     ' '
@@ -36,7 +35,7 @@ const ALLOWED = new Set([
   'presets/_category_.json',
   ...PRESETS.map((preset) => `presets/eslint-v9-${preset}.mdx`),
   'oxlint-presets/_category_.json',
-  ...OXLINT_PRESETS.map((preset) => `oxlint-presets/oxlint-${preset}.md`),
+  ...PRESETS.map((preset) => `oxlint-presets/oxlint-${preset}.md`),
 ]);
 
 const walk = (dir: string): string[] =>

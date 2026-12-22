@@ -1,0 +1,54 @@
+{
+  "name": "@ladamczyk/qoq-oxlint-ts-jest-rtl",
+  "version": "8.0.0",
+  "description": "Oxlint TypeScript + Jest + Testing Library preset for QoQ",
+  "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-ts-jest-rtl",
+  "bugs": {
+    "url": "https://github.com/ladamczyk-it/qoq/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ladamczyk-it/qoq.git",
+    "directory": "packages/oxlint-ts-jest-rtl"
+  },
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./lib/src/index.d.ts",
+      "import": "./lib/index.mjs",
+      "require": "./lib/index.cjs"
+    }
+  },
+  "main": "./lib/index.cjs",
+  "module": "./lib/index.mjs",
+  "types": "./lib/src/index.d.ts",
+  "files": [
+    "lib"
+  ],
+  "scripts": {
+    "build": "rimraf ./lib && rolldown -c && tsc --emitDeclarationOnly",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ladamczyk/qoq-oxlint-js": "^8.0.0",
+    "@ladamczyk/qoq-oxlint-js-jest": "^8.0.0",
+    "@ladamczyk/qoq-oxlint-js-jest-rtl": "^8.0.0",
+    "@ladamczyk/qoq-oxlint-ts": "^8.0.0"
+  },
+  "devDependencies": {
+    "rimraf": "6.1.6",
+    "rolldown": "1.5.1",
+    "typescript": "7.1.2"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.99.0"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
+    "npm": ">= 10"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module"
+}

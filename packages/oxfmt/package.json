@@ -29,10 +29,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "oxfmt": "0.83.0"
+    "oxfmt": "0.84.0"
   },
   "devDependencies": {
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "rolldown": "1.5.1",
     "typescript": "7.1.2"
   },

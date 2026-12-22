@@ -1,0 +1,52 @@
+{
+  "name": "@ladamczyk/qoq-oxlint-js-jest",
+  "version": "8.0.0",
+  "description": "Oxlint JavaScript + Jest preset for QoQ (native jest rules)",
+  "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-js-jest",
+  "bugs": {
+    "url": "https://github.com/ladamczyk-it/qoq/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ladamczyk-it/qoq.git",
+    "directory": "packages/oxlint-js-jest"
+  },
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./lib/src/index.d.ts",
+      "import": "./lib/index.mjs",
+      "require": "./lib/index.cjs"
+    }
+  },
+  "main": "./lib/index.cjs",
+  "module": "./lib/index.mjs",
+  "types": "./lib/src/index.d.ts",
+  "files": [
+    "lib",
+    "parity.json"
+  ],
+  "scripts": {
+    "build": "rimraf ./lib && rolldown -c && tsc --emitDeclarationOnly",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ladamczyk/qoq-oxlint-js": "^8.0.0"
+  },
+  "devDependencies": {
+    "rimraf": "6.1.6",
+    "rolldown": "1.5.1",
+    "typescript": "7.1.2"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.99.0"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
+    "npm": ">= 10"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module"
+}

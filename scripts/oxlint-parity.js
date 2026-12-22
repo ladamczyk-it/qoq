@@ -1,6 +1,8 @@
 // Compares every enabled rule across packages/eslint-v9-* against the installed
 // oxlint's native rules (`oxlint --rules --format json`) and each
-// packages/oxlint-*/parity.json, flagging drift after any oxlint bump.
+// packages/oxlint-*/parity.json, flagging drift after any oxlint bump. A preset without a
+// parity.json only merges others and adds no rules. Each preset is scored on its full scope:
+// everything its ESLint namesake enables, inherited rules included.
 //
 // Usage: npm run oxlint:parity
 import { execFileSync } from 'node:child_process';
@@ -45,8 +47,8 @@ const collectEslintEnabledRules = async () => {
       throw new Error(`Missing built ${entry}. Run "npm run build" first.`);
     }
     const mod = await import(pathToFileURL(entry).href);
-    const pkgRules = new Set();
     for (const variant of Object.keys(mod.configs)) {
+      const variantRules = new Set();
       const cfg = mod.configs[variant].map((c) => ({ ...c, files: ['**/*.{js,jsx,ts,tsx}'] }));
       const isTs = pkg.includes('-ts');
       const isReact = pkg.includes('-react');
@@ -63,51 +65,21 @@ const collectEslintEnabledRules = async () => {
         const sev = Array.isArray(val) ? val[0] : val;
         if (sev !== 0 && sev !== 'off') {
           enabled.add(name);
-          pkgRules.add(name);
+          variantRules.add(name);
         }
       }
+      if (variant === 'base') {
+        byPkg.set(pkg, variantRules);
+      }
     }
-    byPkg.set(pkg, pkgRules);
   }
 
   return { enabled, byPkg };
 };
 
-const diffSets = (a, b) => new Set([...(a ?? [])].filter((r) => !b?.has(r)));
-
-const unionSets = (...sets) => new Set(sets.flatMap((s) => [...(s ?? [])]));
-
-const getLayerEslintRules = (dir, byPkg) => {
-  switch (dir) {
-    case 'oxlint-js':
-      return byPkg.get('eslint-v9-js') ?? new Set();
-    case 'oxlint-ts':
-      return diffSets(byPkg.get('eslint-v9-ts'), byPkg.get('eslint-v9-js'));
-    case 'oxlint-react':
-      return unionSets(
-        diffSets(byPkg.get('eslint-v9-js-react'), byPkg.get('eslint-v9-js')),
-        diffSets(byPkg.get('eslint-v9-ts-react'), byPkg.get('eslint-v9-ts'))
-      );
-    case 'oxlint-jest':
-      return unionSets(
-        diffSets(byPkg.get('eslint-v9-js-jest'), byPkg.get('eslint-v9-js')),
-        diffSets(byPkg.get('eslint-v9-ts-jest'), byPkg.get('eslint-v9-ts'))
-      );
-    case 'oxlint-vitest':
-      return unionSets(
-        diffSets(byPkg.get('eslint-v9-js-vitest'), byPkg.get('eslint-v9-js')),
-        diffSets(byPkg.get('eslint-v9-ts-vitest'), byPkg.get('eslint-v9-ts'))
-      );
-    case 'oxlint-rtl':
-      return unionSets(
-        diffSets(byPkg.get('eslint-v9-js-jest-rtl'), byPkg.get('eslint-v9-js-jest')),
-        diffSets(byPkg.get('eslint-v9-ts-jest-rtl'), byPkg.get('eslint-v9-ts-jest')),
-        diffSets(byPkg.get('eslint-v9-js-vitest-rtl'), byPkg.get('eslint-v9-js-vitest')),
-        diffSets(byPkg.get('eslint-v9-ts-vitest-rtl'), byPkg.get('eslint-v9-ts-vitest'))
-      );
-    default:
-      return new Set();
-  }
+const isEnabled = (entry) => {
+  const severity = Array.isArray(entry) ? entry[0] : entry;
+  return severity !== undefined && severity !== 'off';
 };
 
 const pct = (part, total) => (total === 0 ? '100.0%' : `${((part / total) * 100).toFixed(1)}%`);
@@ -148,14 +120,19 @@ const loadOxlintPackages = async () => {
   for (const dir of dirs) {
     const parityPath = resolve(PACKAGES_DIR, dir, 'parity.json');
     const entry = resolve(PACKAGES_DIR, dir, 'lib/index.mjs');
-    if (!existsSync(parityPath) || !existsSync(entry)) {
-      throw new Error(`Missing ${parityPath} or ${entry}. Run "npm run build" first.`);
+    if (!existsSync(entry)) {
+      throw new Error(`Missing built ${entry}. Run "npm run build" first.`);
     }
-    const parity = JSON.parse(readFileSync(parityPath, 'utf8'));
     const mod = await import(pathToFileURL(entry).href);
+    if (!existsSync(parityPath) && mod.rules) {
+      throw new Error(`packages/${dir} adds rules, so it needs a parity.json.`);
+    }
+    const parity = existsSync(parityPath) ? JSON.parse(readFileSync(parityPath, 'utf8')) : null;
     items.push({
       dir,
       parity,
+      presetRules: mod.configs.base.rules,
+      readme: readFileSync(resolve(PACKAGES_DIR, dir, 'README.md'), 'utf8'),
       rules: mod.rules ?? {},
       testLayer: mod.testLayer,
       strictLayer: mod.strictLayer,
@@ -176,7 +153,7 @@ const main = async () => {
   const enabledOxRules = new Set();
   const jsPluginPrefixes = new Set();
 
-  for (const { dir, parity } of oxlintPkgs) {
+  for (const { dir, parity } of oxlintPkgs.filter((pkg) => pkg.parity)) {
     if (parity.analyzedOxlintVersion !== version) {
       errors.push(
         `[version-drift] packages/${dir}/parity.json analyzed ${parity.analyzedOxlintVersion}, installed oxlint is ${version}`
@@ -253,6 +230,28 @@ const main = async () => {
     }
   }
 
+  const presets = oxlintPkgs.map(({ dir, presetRules, readme }) => {
+    const eslintPkg = dir.replace('oxlint-', 'eslint-v9-');
+    const rules = byPkg.get(eslintPkg);
+    if (!rules) {
+      throw new Error(`packages/${dir} has no packages/${eslintPkg} to compare with.`);
+    }
+    for (const r of rules) {
+      const name = mappedByEslint.get(r) ?? (r.includes('/') ? r : `eslint/${r}`);
+      if (!omittedByEslint.has(r) && !isEnabled(presetRules[name])) {
+        errors.push(
+          `[not-enabled] packages/${dir}: "${r}" is on in ${eslintPkg}, but "${name}" is off here and not listed as omitted`
+        );
+      }
+    }
+    const s = summarizeCoverage(rules, classify);
+    const score = `**${s.percent}** (${s.covered} / ${s.total} rules: ${s.native} native, ${s.jsPlugin} \`jsPlugins\`, ${s.omitted} omitted)`;
+    if (!readme.includes(score)) {
+      errors.push(`[stale-readme] packages/${dir}/README.md should say: ${score}`);
+    }
+    return { dir, ...s };
+  });
+
   if (errors.length > 0) {
     process.stderr.write(
       `Oxlint parity check found ${errors.length} issue(s) (oxlint@${version}):\n`
@@ -268,10 +267,9 @@ const main = async () => {
   process.stdout.write(
     `Oxlint parity OK (oxlint@${version}): ${overall.covered}/${overall.total} ESLint rules (${overall.percent} compatible: ${overall.native} native, ${overall.jsPlugin} jsPlugin, ${overall.omitted} omitted) across ${oxlintPkgs.length} packages.\n`
   );
-  for (const { dir } of oxlintPkgs) {
-    const s = summarizeCoverage(getLayerEslintRules(dir, byPkg), classify);
+  for (const { dir, ...s } of presets) {
     process.stdout.write(
-      `  ${dir.padEnd(14)} ${s.percent.padStart(6)}  (${s.covered}/${s.total}: ${s.native} native, ${s.jsPlugin} jsPlugin, ${s.omitted} omitted)\n`
+      `  ${dir.padEnd(20)} ${s.percent.padStart(6)}  (${s.covered}/${s.total}: ${s.native} native, ${s.jsPlugin} jsPlugin, ${s.omitted} omitted)\n`
     );
   }
 };

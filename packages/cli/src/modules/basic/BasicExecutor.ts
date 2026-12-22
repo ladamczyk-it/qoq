@@ -86,18 +86,17 @@ export class BasicExecutor extends AbstractExecutor {
         }
 
         try {
-          const mod = (await import(`@ladamczyk/${template}`)) as {
-            rules?: TRulesRecord;
-            configs?: { base?: Array<{ rules?: TRulesRecord }> };
+          // ESLint presets export an array of layers, oxlint ones a single merged config.
+          const { configs } = (await import(`@ladamczyk/${template}`)) as {
+            configs?: { base?: { rules?: TRulesRecord } | Array<{ rules?: TRulesRecord }> };
           };
 
-          baseRulesByIndex[index] =
-            'rules' in mod && mod.rules
-              ? mod.rules
-              : mod.configs?.base?.reduce<TRulesRecord | undefined>(
-                  (merged, layer) => (layer.rules ? { ...merged, ...layer.rules } : merged),
-                  undefined
-                );
+          baseRulesByIndex[index] = [configs?.base ?? []]
+            .flat()
+            .reduce<TRulesRecord | undefined>(
+              (merged, layer) => (layer.rules ? { ...merged, ...layer.rules } : merged),
+              undefined
+            );
         } catch {
           // Template not installed — nothing to compare against.
         }

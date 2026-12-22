@@ -61,8 +61,7 @@
     "@types/micromatch": "4.0.10",
     "@types/prompts": "2.4.9",
     "@types/react": "19.3.4",
-    "oxfmt": "0.83.0",
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "rolldown": "1.5.1",
     "typescript": "7.1.2"
   },
@@ -86,12 +85,18 @@
     "@ladamczyk/qoq-jscpd": "^8",
     "@ladamczyk/qoq-knip": "^8",
     "@ladamczyk/qoq-oxfmt": "^8",
-    "@ladamczyk/qoq-oxlint-jest": "^8",
     "@ladamczyk/qoq-oxlint-js": "^8",
-    "@ladamczyk/qoq-oxlint-react": "^8",
-    "@ladamczyk/qoq-oxlint-rtl": "^8",
+    "@ladamczyk/qoq-oxlint-js-jest": "^8",
+    "@ladamczyk/qoq-oxlint-js-jest-rtl": "^8",
+    "@ladamczyk/qoq-oxlint-js-react": "^8",
+    "@ladamczyk/qoq-oxlint-js-vitest": "^8",
+    "@ladamczyk/qoq-oxlint-js-vitest-rtl": "^8",
     "@ladamczyk/qoq-oxlint-ts": "^8",
-    "@ladamczyk/qoq-oxlint-vitest": "^8",
+    "@ladamczyk/qoq-oxlint-ts-jest": "^8",
+    "@ladamczyk/qoq-oxlint-ts-jest-rtl": "^8",
+    "@ladamczyk/qoq-oxlint-ts-react": "^8",
+    "@ladamczyk/qoq-oxlint-ts-vitest": "^8",
+    "@ladamczyk/qoq-oxlint-ts-vitest-rtl": "^8",
     "@ladamczyk/qoq-prettier": "^8",
     "@ladamczyk/qoq-prettier-with-json-sort": "^8",
     "@ladamczyk/qoq-stylelint-css": "^8",
@@ -148,22 +153,40 @@
     "@ladamczyk/qoq-oxfmt": {
       "optional": true
     },
-    "@ladamczyk/qoq-oxlint-jest": {
-      "optional": true
-    },
     "@ladamczyk/qoq-oxlint-js": {
       "optional": true
     },
-    "@ladamczyk/qoq-oxlint-react": {
+    "@ladamczyk/qoq-oxlint-js-jest": {
       "optional": true
     },
-    "@ladamczyk/qoq-oxlint-rtl": {
+    "@ladamczyk/qoq-oxlint-js-jest-rtl": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-js-react": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-js-vitest": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-js-vitest-rtl": {
       "optional": true
     },
     "@ladamczyk/qoq-oxlint-ts": {
       "optional": true
     },
-    "@ladamczyk/qoq-oxlint-vitest": {
+    "@ladamczyk/qoq-oxlint-ts-jest": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-ts-jest-rtl": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-ts-react": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-ts-vitest": {
+      "optional": true
+    },
+    "@ladamczyk/qoq-oxlint-ts-vitest-rtl": {
       "optional": true
     },
     "@ladamczyk/qoq-prettier": {

@@ -1,8 +1,8 @@
 {
   "package": "@ladamczyk/qoq-oxlint-js",
-  "analyzedOxlintVersion": "1.98.0",
-  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0",
-  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.98.0",
+  "analyzedOxlintVersion": "1.99.0",
+  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0",
+  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.99.0",
   "docsUrl": "https://oxc.rs/docs/guide/usage/linter",
   "eslintEquivalents": [
     {
@@ -65,22 +65,22 @@
   "omitted": [
     {
       "eslint": "consistent-return",
-      "reason": "No non-type-aware native rule in oxlint 1.98.0 (only type-aware typescript/consistent-return).",
+      "reason": "No non-type-aware native rule in oxlint 1.99.0 (only type-aware typescript/consistent-return).",
       "alternative": "Enabled in @ladamczyk/qoq-oxlint-ts; otherwise tsc noImplicitReturns."
     },
     {
       "eslint": "no-dupe-args",
-      "reason": "Not implemented in oxlint 1.98.0.",
+      "reason": "Not implemented in oxlint 1.99.0.",
       "alternative": "Strict mode / JS & TS parser syntax error."
     },
     {
       "eslint": "no-invalid-this",
-      "reason": "Not implemented in oxlint 1.98.0.",
+      "reason": "Not implemented in oxlint 1.99.0.",
       "alternative": "TS noImplicitThis in TS projects."
     },
     {
       "eslint": "no-octal",
-      "reason": "Not implemented in oxlint 1.98.0.",
+      "reason": "Not implemented in oxlint 1.99.0.",
       "alternative": "Strict mode / ESM parser syntax error."
     },
     {
@@ -90,7 +90,7 @@
     },
     {
       "eslint": "import-x/order",
-      "reason": "Not implemented in oxlint 1.98.0.",
+      "reason": "Not implemented in oxlint 1.99.0.",
       "alternative": "Optional future @ladamczyk/qoq-oxfmt sortImports."
     }
   ]

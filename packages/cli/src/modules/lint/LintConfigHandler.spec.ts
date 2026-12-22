@@ -91,13 +91,7 @@ describe('LintConfigHandler', () => {
 
   describe('getPrompts', () => {
     it('should collect an eslint typescript template with its files and ignores', async () => {
-      prompts.inject([
-        'eslint',
-        true,
-        [EModulesEslint.ESLINT_V9_TS],
-        ['src/**/*.ts'],
-        ['**/*.spec.ts'],
-      ]);
+      prompts.inject(['eslint', true, ['ts'], ['src/**/*.ts'], ['**/*.spec.ts']]);
       const modulesConfig = structuredClone(dummyModulesConfig);
       const handler = new LintConfigHandler(modulesConfig, {});
 
@@ -116,15 +110,8 @@ describe('LintConfigHandler', () => {
       });
     });
 
-    it('should collect oxlint layers and write oxlint.config.ts', async () => {
-      prompts.inject([
-        'oxlint',
-        [EModulesOxlint.OXLINT_JS, EModulesOxlint.OXLINT_TS],
-        ['src/**/*.{js,ts}'],
-        ['**/*.spec.{js,ts}'],
-        ['src/**/*.{ts,tsx}'],
-        ['**/*.spec.{ts,tsx}'],
-      ]);
+    it('should offer the same presets for oxlint and write oxlint.config.ts', async () => {
+      prompts.inject(['oxlint', true, ['ts'], ['src/**/*.{js,ts}'], ['**/*.spec.{js,ts}']]);
       const modulesConfig = structuredClone(dummyModulesConfig);
       const handler = new LintConfigHandler(modulesConfig, {});
 
@@ -138,14 +125,9 @@ describe('LintConfigHandler', () => {
         engine: 'oxlint',
         configs: [
           {
-            template: EModulesOxlint.OXLINT_JS,
+            template: EModulesOxlint.OXLINT_TS,
             files: ['src/**/*.{js,ts}'],
             ignores: ['**/*.spec.{js,ts}'],
-          },
-          {
-            template: EModulesOxlint.OXLINT_TS,
-            files: ['src/**/*.{ts,tsx}'],
-            ignores: ['**/*.spec.{ts,tsx}'],
           },
         ],
       });
@@ -186,7 +168,7 @@ describe('LintConfigHandler', () => {
       ]);
     });
 
-    it('should return oxlint layer packages without adding a separate tsgo package', () => {
+    it('should return oxlint layer packages without the JS base they depend on', () => {
       const handler = new LintConfigHandler(
         {
           ...structuredClone(dummyModulesConfig),
@@ -194,7 +176,6 @@ describe('LintConfigHandler', () => {
             lint: {
               engine: 'oxlint',
               configs: [
-                { template: EModulesOxlint.OXLINT_JS, files: ['src/**/*.js'], ignores: [] },
                 { template: EModulesOxlint.OXLINT_TS, files: ['src/**/*.ts'], ignores: [] },
               ],
             },
@@ -204,6 +185,7 @@ describe('LintConfigHandler', () => {
       );
 
       const pkgs = handler.getPackages();
+      expect(pkgs).not.toContain(`@ladamczyk/${EModulesOxlint.OXLINT_JS}`);
       expect(pkgs).toContain(`@ladamczyk/${EModulesOxlint.OXLINT_TS}`);
       expect(pkgs.some((p) => p.includes('tsgo'))).toBe(false);
       // Either oxlint@OXLINT_VERSION is requested (if not installed) or omitted (if pin matches).

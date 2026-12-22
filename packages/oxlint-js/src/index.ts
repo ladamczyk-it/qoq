@@ -50,8 +50,8 @@ export const getNoRestrictedImportsRule = (): [
   },
 ];
 
-export const OXLINT_ANALYZED_VERSION = '1.98.0';
-export const OXLINT_RELEASE_URL = 'https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0';
+export const OXLINT_ANALYZED_VERSION = '1.99.0';
+export const OXLINT_RELEASE_URL = 'https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0';
 
 export const rules = {
   'eslint/constructor-super': 'error',
@@ -296,6 +296,24 @@ export const layer: OxlintConfig = {
   rules,
 };
 
-export const configs = {
-  base: layer,
+const uniqueOf = <T>(lists: (T[] | null | undefined)[]): T[] => [
+  ...new Set(lists.flatMap((list) => list ?? [])),
+];
+
+/**
+ * Flattens layers into one config, a later layer winning per rule. Oxlint overrides have no
+ * `extends`, so a preset has to arrive already merged to be scoped to some `files`.
+ */
+export const mergeLayers = (...layers: OxlintConfig[]): OxlintConfig => ({
+  categories: { correctness: 'off' },
+  plugins: uniqueOf(layers.map(({ plugins }) => plugins)),
+  jsPlugins: uniqueOf(layers.map(({ jsPlugins }) => jsPlugins)),
+  env: Object.assign({}, ...layers.map(({ env }) => env)),
+  settings: Object.assign({}, ...layers.map(({ settings }) => settings)),
+  options: Object.assign({}, ...layers.map(({ options }) => options)),
+  rules: Object.assign({}, ...layers.map(({ rules: layerRules }) => layerRules)),
+});
+
+export const configs: { base: OxlintConfig } = {
+  base: mergeLayers(layer),
 };

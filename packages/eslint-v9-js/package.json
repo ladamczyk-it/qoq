@@ -63,10 +63,10 @@
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-import-x": "4.20.4",
     "eslint-plugin-sonarjs": "4.2.3",
-    "globals": "17.15.0"
+    "globals": "17.15.1"
   },
   "devDependencies": {
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "rolldown": "1.5.1",
     "typescript": "7.1.2"
   },

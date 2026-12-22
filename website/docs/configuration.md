@@ -111,7 +111,7 @@ Run one immediately (ignoring `every` and leaving its lock untouched) with `qoq 
 - `--skip-format` skips it for one run; `--json` writes `format-report.json`.
 - `configPaths.format` defaults to `/oxfmt.config.ts` for `oxfmt` and `/.prettierrc` for `prettier`.
 - Both engines respect `.prettierignore`; `oxfmt` also reads `ignorePatterns` from `oxfmt.config.ts`.
-- `oxfmt` runs through its JS API (`format()`): `.editorconfig` and `.jsonc` configs are not read, and non-empty `associations` fails in `oxfmt@0.83.0`.
+- `oxfmt` runs through its JS API (`format()`): `.editorconfig` and `.jsonc` configs are not read, and non-empty `associations` fails in `oxfmt@0.84.0`.
 - `@ladamczyk/qoq-prettier-with-json-sort` is deprecated — use `@ladamczyk/qoq-prettier`.
 
 When running `qoq staged [files...]`, staged files narrow `format.sources` rather than widening it: staged paths are intersected with the expanded `format.sources` (or `[srcPath]` by default), so a staged file outside `sources` — such as a root `qoq.config.ts` when `sources` is `['./src']` — is skipped rather than failing a pre-commit hook that a full `qoq --check` passes. This matches how `lint`'s `files` and Stylelint's glob already scope staged runs.
@@ -166,7 +166,7 @@ Use `lint` with **`engine: 'eslint'`** (default) or **`engine: 'oxlint'`**. The 
         rules: {}, // additional rules
       },
       {
-        template: 'qoq-eslint-v9-ts-vitest', // or 'qoq-oxlint-vitest' for oxlint
+        template: 'qoq-eslint-v9-ts-vitest', // or 'qoq-oxlint-ts-vitest' for oxlint
         files: ['packages/**/src/**/*.spec.ts'],
       },
     ],
@@ -175,7 +175,7 @@ Use `lint` with **`engine: 'eslint'`** (default) or **`engine: 'oxlint'`**. The 
 ```
 
 - **ESLint** templates: `qoq-eslint-v9-{js,ts,js-react,ts-react,js-jest,ts-jest,js-jest-rtl,ts-jest-rtl,js-vitest,ts-vitest,js-vitest-rtl,ts-vitest-rtl}`. Generated configs compose each entry with `defineConfig({ extends: [configs.base], ...yourBlock })` (v6.0.0+).
-- **Oxlint** templates (pinned to `oxlint@1.98.0`): `qoq-oxlint-js`, `qoq-oxlint-ts`, `qoq-oxlint-react`, `qoq-oxlint-jest`, `qoq-oxlint-vitest`, `qoq-oxlint-rtl`. `lint.engine` stays `'eslint'` by default because `oxlint-react` is at 61.3% ESLint parity. `OxlintExecutor` spawns `oxlint` without a cache and ignores `--fix` when `--json` is passed.
+- **Oxlint** templates (pinned to `oxlint@1.99.0`) have the same names: `qoq-oxlint-{js,ts,js-react,ts-react,js-jest,ts-jest,js-jest-rtl,ts-jest-rtl,js-vitest,ts-vitest,js-vitest-rtl,ts-vitest-rtl}`. Each preset includes the ones it builds on, so one entry per set of files is enough. `lint.engine` stays `'eslint'` by default because the React presets still omit 37 ESLint rules (parity 88.3% and 89.8%). `OxlintExecutor` spawns `oxlint` without a cache and ignores `--fix` when `--json` is passed.
 - `--skip-lint` skips it for one run; `--json` writes `lint-report.json`. `configPaths.lint` defaults to `/eslint.config.js` for ESLint and `/oxlint.config.ts` for Oxlint.
 - See the [v7 → v8 Migration Guide](./migration.md#v7-to-v8) for upgrading from the removed `eslint` key and `--skip-eslint`.
 

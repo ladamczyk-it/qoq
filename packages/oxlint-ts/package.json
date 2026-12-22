@@ -1,7 +1,7 @@
 {
   "name": "@ladamczyk/qoq-oxlint-ts",
   "version": "8.0.0",
-  "description": "Oxlint TypeScript delta layer for QoQ (native + type-aware via oxlint-tsgolint)",
+  "description": "Oxlint TypeScript preset for QoQ (JavaScript base + native and type-aware rules via oxlint-tsgolint)",
   "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-ts",
   "bugs": {
     "url": "https://github.com/ladamczyk-it/qoq/issues"
@@ -31,13 +31,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "oxlint": "1.98.0",
+    "@ladamczyk/qoq-oxlint-js": "^8.0.0",
     "oxlint-tsgolint": "7.1.2000"
   },
   "devDependencies": {
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "rolldown": "1.5.1",
     "typescript": "7.1.2"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.99.0"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",

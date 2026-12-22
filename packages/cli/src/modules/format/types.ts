@@ -19,7 +19,7 @@ export const FORMAT_ENGINES: Record<
 export const DEFAULT_FORMAT_ENGINE: TFormatEngine = 'oxfmt';
 
 // The wizard's install pin; a spec holds it to the version `@ladamczyk/qoq-oxfmt` depends on.
-export const OXFMT_VERSION = '0.83.0';
+export const OXFMT_VERSION = '0.84.0';
 
 // Read before findFormatError has rejected an unknown engine, hence the oxfmt fallback.
 export const getFormatConfigPath = (engine: TFormatEngine = DEFAULT_FORMAT_ENGINE): string =>

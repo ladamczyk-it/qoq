@@ -1,0 +1,17 @@
+{
+  "package": "@ladamczyk/qoq-oxlint-js-vitest-rtl",
+  "analyzedOxlintVersion": "1.99.0",
+  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0",
+  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.99.0",
+  "docsUrl": "https://oxc.rs/docs/guide/usage/linter",
+  "eslintEquivalents": [
+    {
+      "name": "@ladamczyk/qoq-eslint-v9-js-vitest-rtl",
+      "path": "../eslint-v9-js-vitest-rtl",
+      "npm": "https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-js-vitest-rtl"
+    }
+  ],
+  "jsPlugins": ["eslint-plugin-testing-library"],
+  "mapped": [],
+  "omitted": []
+}
