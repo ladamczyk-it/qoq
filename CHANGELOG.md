@@ -1,3 +1,23 @@
+# [8.1.0](https://github.com/ladamczyk-it/qoq/compare/v8.0.0...v8.1.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **oxlint:** mirror the ESLint presets so one entry covers a file set ([bd7578b](https://github.com/ladamczyk-it/qoq/commit/bd7578bc4d62ccb6670e08ee5b74ee31553272bb))
+* **skill:** keep the rules through compaction and prove bisects ([f2e7059](https://github.com/ladamczyk-it/qoq/commit/f2e70592b86c22c19051c937db6f0d956b34f2bc))
+* stop shipping AGENTS.md in the published packages ([d470fb5](https://github.com/ladamczyk-it/qoq/commit/d470fb5422848ea57b7f4560bebc56134bb73f9a))
+* **website:** restore config-inspector deploy build and ignore deploy.yml in template sync ([6f20eaf](https://github.com/ladamczyk-it/qoq/commit/6f20eaf70521fc7b7cf2967560f0c8cd66c47424))
+
+
+### Features
+
+* **cli:** color the run summary and hide unconfigured tools ([b76dde9](https://github.com/ladamczyk-it/qoq/commit/b76dde9156958620bed07608b9146e0f9616b695))
+* **skill:** check qoq-architect's Contracts before it returns ([701b319](https://github.com/ladamczyk-it/qoq/commit/701b3195db83e9a76602ca820ac4c1b2bf0a080a))
+* **skill:** close qoq-sheriff's OWASP Top 10 2025 gaps ([7f16e2e](https://github.com/ladamczyk-it/qoq/commit/7f16e2ea63e184e66bd394b069f422bdcdb7bb4c))
+* **skill:** make qoq-architect look for missing Contracts ([e35853d](https://github.com/ladamczyk-it/qoq/commit/e35853de5e31f738ec4331655194db5dfa794888))
+* **skill:** pin architect and sheriff to opus, scribe to sonnet ([6f09297](https://github.com/ladamczyk-it/qoq/commit/6f09297062e78d877680a89a1c847f93463639a1))
+* **skill:** widen qoq-sheriff's checks and cite CWE ids ([7cfbae6](https://github.com/ladamczyk-it/qoq/commit/7cfbae63f0e750d5cc4e415d2f1df4edb6dea24b))
+
 # [8.0.0](https://github.com/ladamczyk-it/qoq/compare/v7.8.1...v8.0.0) (2026-12-20)
 
 

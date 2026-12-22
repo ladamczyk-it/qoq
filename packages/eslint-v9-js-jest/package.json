@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-eslint-v9-js-jest",
-  "version": "8.0.0",
+  "version": "8.1.0",
   "description": "Eslint flat config template for JS + Jest",
   "keywords": [
     "eslint JavaScript + Jest template",
@@ -43,8 +43,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ladamczyk/qoq-eslint-v9-js": "^8.0.0",
-    "@ladamczyk/qoq-utils": "^8.0.0",
+    "@ladamczyk/qoq-eslint-v9-js": "^8.1.0",
+    "@ladamczyk/qoq-utils": "^8.1.0",
     "eslint-plugin-jest": "29.18.3",
     "globals": "17.15.1"
   },

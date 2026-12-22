@@ -7,7 +7,7 @@
   "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official", "ponytail"],
   "metadata": {
     "description": "QoQ skills",
-    "version": "8.0.0"
+    "version": "8.1.0"
   },
   "plugins": [
     {
