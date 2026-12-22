@@ -401,11 +401,13 @@ flowchart TD
         PARCH --> PIDX["**indexes only while scanning** —<br/>patterns/index.md + the stack index for<br/>the **scope's own files**, never package.json.<br/>*a write-up read before the scan is<br/>persuasive by construction, and at design<br/>time there is no code to falsify it against*"]
         PIDX --> PSMELL["a named pattern needs a **cited file:line<br/>smell in code that already exists**.<br/>otherwise the ponytail ladder stands —<br/>a new dependency is **flagged, never chosen**"]
         PSMELL --> PWRITE["**then** open that one write-up and check<br/>it fits — one per named pattern, never<br/>before. *the citation is already fixed, so<br/>reading can falsify the candidate,<br/>not widen it. say so when it does not fit*"]
-        PWRITE --> PRET["returns: **Contracts** · **Integration surface**<br/>· **Risks** *(a premise it can't check: **unverified**)*<br/>· **Unknowns**. never edits"]
+        PWRITE --> PCHECK["**check every Contract once** — against<br/>the requirements + Scenarios · today's types<br/>+ specs · every value of a closed set ·<br/>who first imports each export · what a<br/>delete can match. *most wrong Contracts<br/>contradict something already read*"]
+        PCHECK --> PGAP["**then what's missing** — for each thing the<br/>work calls, writes or ships: failure ·<br/>concurrency · security ·<br/>rollout · visibility. **then its own design**:<br/>magic · tight coupling · god object.<br/>*a gap → Contract, Risk or Unknown;<br/>nothing printed for the rest*"]
+        PGAP --> PRET["returns: **Contracts** · **Integration surface**<br/>· **Risks** *(a premise it can't check: **unverified**)*<br/>· **Unknowns**. never edits"]
         PRET --> PUNK{"Unknowns<br/>returned?"}
         PUNK -->|yes| PDASK(["**ASK THE USER** — a subagent cannot ask.<br/>the architect never guesses a contract:<br/>an invented one reads exactly like<br/>a real one on the page.<br/>*--decisions auto: approval summary +<br/>the affected ticket's Context — never<br/>a new section in index.md*"])
         PDASK -->|"answers change the shape —<br/>**resume** with the answers only"| PRET
-        PDASK -.->|"shape unchanged —<br/>fold in yourself"| PLAND
+        PDASK -.->|"shape unchanged —<br/>fold in yourself, and **check any<br/>Contract you change** the same way"| PLAND
         PUNK -->|no| PLAND["**Contracts** → the milestone field<br/>**Integration surface + Risks** → ticket Context<br/>*this is the anti-scope-expansion payload*"]
     end
 
