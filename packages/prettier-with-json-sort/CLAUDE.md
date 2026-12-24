@@ -10,4 +10,4 @@ npm test # from the repo root — no per-package test script
 
 ## Internal architecture
 
-Config-only package: `index.json` extends the base prettier config with `prettier-plugin-sort-json`. No build step required.
+Config-only package: `src/config.js` (the `./config` export) extends the base Prettier config with `prettier-plugin-sort-json`; `index.json` spells out the same result in full, so keep them in step. No build step required.

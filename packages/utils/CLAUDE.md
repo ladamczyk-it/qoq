@@ -11,8 +11,9 @@ npm test      # from the repo root — no per-package test script
 
 ## Internal architecture
 
-Three modules exported from `src/index.ts`:
+Four modules exported from `src/index.ts`:
 
 - **`executeCommand`** — wraps `child_process.spawn` in a Promise; overloaded to return `EExitCode` or captured stdout string depending on `captureOutput`
 - **`packages`** — thin wrappers around `local-pkg` (`isPackageExists`, `getPackageInfoSync`, `loadPackageJSONSync`)
 - **`paths`** — three helpers that compose `process.cwd()` with `path.resolve` to produce absolute or relative paths
+- **`stats`** — `sendStats()` with `STATS_URL` and `PIXEL_URL`, the shared usage-stats transport
