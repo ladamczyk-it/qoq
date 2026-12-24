@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-oxlint-ts-jest-rtl",
-  "version": "8.1.0",
+  "version": "8.2.0",
   "description": "Oxlint TypeScript + Jest + Testing Library preset for QoQ",
   "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-ts-jest-rtl",
   "bugs": {
@@ -30,10 +30,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ladamczyk/qoq-oxlint-js": "^8.1.0",
-    "@ladamczyk/qoq-oxlint-js-jest": "^8.1.0",
-    "@ladamczyk/qoq-oxlint-js-jest-rtl": "^8.1.0",
-    "@ladamczyk/qoq-oxlint-ts": "^8.1.0"
+    "@ladamczyk/qoq-oxlint-js": "^8.2.0",
+    "@ladamczyk/qoq-oxlint-js-jest": "^8.2.0",
+    "@ladamczyk/qoq-oxlint-js-jest-rtl": "^8.2.0",
+    "@ladamczyk/qoq-oxlint-ts": "^8.2.0"
   },
   "devDependencies": {
     "rimraf": "6.1.6",

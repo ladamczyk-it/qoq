@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-oxlint-ts",
-  "version": "8.1.0",
+  "version": "8.2.0",
   "description": "Oxlint TypeScript preset for QoQ (JavaScript base + native and type-aware rules via oxlint-tsgolint)",
   "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-ts",
   "bugs": {
@@ -31,7 +31,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ladamczyk/qoq-oxlint-js": "^8.1.0",
+    "@ladamczyk/qoq-oxlint-js": "^8.2.0",
     "oxlint-tsgolint": "7.1.2000"
   },
   "devDependencies": {

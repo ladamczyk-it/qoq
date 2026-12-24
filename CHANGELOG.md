@@ -1,3 +1,10 @@
+# [8.2.0](https://github.com/ladamczyk-it/qoq/compare/v8.1.0...v8.2.0) (2026-12-24)
+
+
+### Features
+
+* **skill:** open stacked pull requests while a plan runs ([4e52b31](https://github.com/ladamczyk-it/qoq/commit/4e52b31b060448254ee7bffc928821a0beb93450)), closes [#stack](https://github.com/ladamczyk-it/qoq/issues/stack)
+
 # [8.1.0](https://github.com/ladamczyk-it/qoq/compare/v8.0.0...v8.1.0) (2026-12-22)
 
 

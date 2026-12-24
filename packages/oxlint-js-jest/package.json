@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-oxlint-js-jest",
-  "version": "8.1.0",
+  "version": "8.2.0",
   "description": "Oxlint JavaScript + Jest preset for QoQ (native jest rules)",
   "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-js-jest",
   "bugs": {
@@ -31,7 +31,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ladamczyk/qoq-oxlint-js": "^8.1.0"
+    "@ladamczyk/qoq-oxlint-js": "^8.2.0"
   },
   "devDependencies": {
     "rimraf": "6.1.6",
