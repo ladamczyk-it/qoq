@@ -2,7 +2,7 @@
 sidebar_position: 2
 sidebar_label: qoq-fullstack
 title: qoq-fullstack multi-repo Claude Code delivery skill
-description: 'How qoq-fullstack delivers one feature across multiple repos: a business-only BRD, one qoq plan per repo, and parallel guarded execution.'
+description: 'How qoq-fullstack delivers one feature across multiple repos: a business-only BRD, per-repo qoq plans, parallel guarded execution, and stacked PRs.'
 keywords:
   - qoq-fullstack
   - multi-repo feature delivery
@@ -10,9 +10,10 @@ keywords:
   - AI quality gate
   - parallel AI agents
   - qoq-agent-skills
+  - stacked pull requests
 ---
 
-# qoq-fullstack
+# qoq-fullstack — one feature delivered across multiple repos
 
 A second Claude Code plugin in the `qoq-agent-skills` marketplace, new in v7.1.0. It coordinates **one feature across several repos** — an API and a UI, two APIs and a front end, any set of [qoq](./qoq/index.md)-based JavaScript/TypeScript repos in one parent folder. Installing it via the **Claude Code plugin marketplace is preferred** because it should install `qoq` along with qoq's own dependencies ([`mattpocock-skills`](https://github.com/mattpocock/skills) from `claude-plugins-official` and [`ponytail`](https://github.com/DietrichGebert/ponytail)) automatically by default — so add the same marketplaces `qoq` needs first:
 
@@ -63,12 +64,34 @@ The repo side of this protocol — the `Feature` header, the **Serves** column, 
 
 ## `execute`
 
-A loop over the status script: wake every repo whose `next.runnable` is true with `/qoq execute <planDir>`, and run each master milestone's integration checks once every repo's working tree is clean. A pass is the only thing that marks the master milestone `delivered` and unblocks the next. A failure goes to you verbatim, and the fix goes back to a repo as a `qoq replan`. When a repo escalates, only the repos waiting on its milestone are stuck. When every master milestone is delivered, the feature is `complete`.
+A loop over the status script: wake every repo whose `next.runnable` is true with `/qoq execute <planDir> --base <branch>` (passing the start branch its `feature/<slug>` was created from, or its default), and run each master milestone's integration checks once every repo's working tree is clean. A pass is the only thing that marks the master milestone `delivered` and unblocks the next. A failure goes to you verbatim, and the fix goes back to a repo as a `qoq replan`. When a repo escalates, only the repos waiting on its milestone are stuck. When every master milestone is delivered, the feature is `complete`, and the chief of staff prints one line per repo with its branch and **Gate evidence**, followed by every repo's pull requests in merge order.
+
+## How do stacked pull requests work across repos?
+
+Each repo's [`/qoq execute`](./qoq/execute.md#how-do-stacked-pull-requests-work-during-execute) opens its own stacked pull requests — the chief of staff opens none, and only coordinates setup and final merge ordering:
+
+- **Early cuts for cross-repo dependencies.** GitHub stacks do not span repositories, so when another repo depends on a `**Releasable:** yes` milestone here, `pr-slice.mjs` cuts a PR for it immediately regardless of `prLines`. That gives the waiting repo's PR a real URL to link (`Blocked by <url> — merge that first`), and `qoq-pr-manager` appends `Unblocks <dependent PR url>` to the blocking PR.
+- **Unblocking happens on delivery, not merge.** A dependent repo wakes as soon as the milestone it waits on is delivered on the provider's branch — review stays asynchronous while implementation continues.
+- **Single `gh` setup prompt.** If a repo's `preflight` needs `gh` ≥ 2.90.0, `gh-stack` ≥ 0.3.0, or `gh auth login`, the chief of staff asks you once for the whole run.
+- **Ordered merge summary at completion.** Once every master milestone is delivered, the chief of staff reads each milestone's `**PR:**` lines and lists the pull requests in the order to merge them (blocking repo before blocked repo):
+
+```text
+/qoq-fullstack execute auth-refresh
+```
+
+```text
+api (feature/auth-refresh) — M1 refactor clean, 148 passed / 0 failed
+web (feature/auth-refresh) — M1 refactor clean, 92 passed / 0 failed
+
+Merge order:
+1. https://github.com/acme/api/pull/41 (blocks web:M1)
+2. https://github.com/acme/web/pull/18 (blocked by acme/api#41)
+```
 
 ## Repo sessions
 
 - One session per repo named `<project>-<repo>`, started with `claude --bg --model <model>` (`feature.json`'s `model`) in the repo's own folder, so it loads that repo's `CLAUDE.md`, `qoq.config` and agents.
 - Every question a repo would ask goes to the chief of staff, and from there to you verbatim. Nothing technical is answered by the chief of staff.
-- Each repo works on `feature/<slug>` in its own checkout — no worktrees, no branch switching.
+- Each repo works on `feature/<slug>` in its own checkout — commits, pushes, and pull requests from that branch are part of the approved plan; no worktrees, and never switching branches except as `qoq execute`'s stacked PRs require.
 
-Setup, once per repo, needs your say-so: `crossSessionInbound: "accept"` and `worktree.bgIsolation: "none"` in the repo's `.claude/settings.local.json`; Claude Code 2.1.236 or later; a trusted workspace; and the repo on `feature/<slug>` with a clean tree.
+Setup, once per repo, needs your say-so: `crossSessionInbound: "accept"` and `worktree.bgIsolation: "none"` in the repo's `.claude/settings.local.json`; Claude Code 2.1.236 or later; a trusted workspace; and each repo on `feature/<slug>` with a clean tree. Unless you already named the start branch, the chief of staff asks once for all repos which branch to create `feature/<slug>` from (suggesting each repo's default, with per-repo exceptions and any uncommitted changes covered in the same question).

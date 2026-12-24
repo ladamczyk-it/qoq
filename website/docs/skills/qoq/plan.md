@@ -2,7 +2,7 @@
 sidebar_position: 4
 sidebar_label: plan
 title: /qoq plan spec decomposition, contracts, and tickets
-description: How /qoq plan turns a spec into milestones and assertable tickets via grilling, staged domain docs, qoq-architect contracts, estimation, and --agy.
+description: How /qoq plan turns a spec into releasable milestones and assertable tickets via grilling, domain docs, qoq-architect contracts, estimation, and --agy.
 keywords:
   - qoq plan
   - Claude Code planning skill
@@ -11,6 +11,7 @@ keywords:
   - AI quality gate
   - Antigravity agy plan
   - staged domain docs
+  - releasable milestones
 ---
 
 # `plan` — requirements in, an approved plan directory out
@@ -200,6 +201,13 @@ These rules come from mattpocock-skills' `to-tickets`, which can't be invoked fr
 - **Prefactor first.** Make the change easy, then make the easy change. When the feature would be simpler if existing code were reshaped first (a function split, a type widened, a duplicate merged), that reshaping is its own ticket with no behaviour change: its criteria assert the existing behaviour still holds, and every feature ticket that relies on it `Depends on` it.
 - **The same change in two places is one helper.** A ticket editing two sibling functions or duplicate blocks alike extracts one shared export. Its **Context** names the helper, its file, and the JSCPD reason (Gate 1 runs JSCPD, so pasting a block twice fails there); blocks that already match get merged by a prefactor ticket.
 - **Markup is never filtered by hand.** A requirement to recognise or strip constructs of a markup language (Markdown, HTML, ANSI…) chooses the prompt (when a model writes the text), an existing parser, or a check on the output — never a hand-written filter. That ticket gets **`Attempt cap: 1`**.
+- **Mark where the plan can ship (`Releasable`).** Every milestone carries a `**Releasable:**` line (`yes` or `no — <why>`) answering whether the default branch can ship with every milestone up to and including this one merged. Get to `yes` by keeping unfinished work additive or unwired (a new path beside the old one, an export nothing public reaches yet, expand before contract) — a feature flag isn't required. Where that costs more than it's worth, write `no — <why>`. The last milestone is always `yes`. [`execute`'s stacked PRs](./execute.md#how-do-stacked-pull-requests-work-during-execute) cut only after a `yes` milestone:
+
+  ```markdown
+  **Goal:** Add the promise-based fetchUser API alongside the existing callback API
+  **Depends on:** none
+  **Releasable:** yes
+  ```
 
 These change how the work is cut, never how a ticket is written: **Files** stay exact paths and criteria stay assertions. `to-tickets` leaves file paths out because they go stale in a tracker; a qoq ticket is executed straight away, and its **Files** is the scope a remediation is checked against.
 

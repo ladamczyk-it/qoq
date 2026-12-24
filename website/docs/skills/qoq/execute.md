@@ -1,8 +1,8 @@
 ---
 sidebar_position: 6
 sidebar_label: execute
-title: /qoq execute TDD delivery loop, gates, and retro
-description: How /qoq execute delivers a qoq plan ticket by ticket under TDD with pre-commit gates, domain docs, sheriff, review, visual sign-off, and retro.
+title: /qoq execute TDD delivery loop, gates, and stacked PRs
+description: How /qoq execute delivers a qoq plan ticket by ticket under TDD with pre-commit gates, sheriff, review, visual sign-off, stacked PRs, and retro.
 keywords:
   - qoq execute
   - qoq delivery loop
@@ -11,6 +11,7 @@ keywords:
   - guardrails for AI coding agents
   - qoq-developer
   - visual sign-off
+  - stacked pull requests
 ---
 
 # `execute` — an approved plan in, delivered milestones out
@@ -29,10 +30,9 @@ flowchart TD
     EDRAFT -->|approved| EPROG{"any ticket<br/>in-progress?"}
     EPROG -->|"yes — a dead run"| ERECON["reconcile against git log:<br/>committed → done,<br/>otherwise re-dispatch"]
     EPROG -->|no| EBRANCH
-    ERECON --> EBRANCH{"on the default<br/>branch?"}
-    EBRANCH -->|yes| EASK(["<b>ASK THE USER</b><br/>branch first? plan/[name]"])
-    EASK -.-> EDOM
-    EBRANCH -->|no| EDOM
+    ERECON --> EBRANCH["<b>base branch</b> — header, else --base,<br/>else <b>ASK</b> once (suggest default) ·<br/>`git switch -c plan/[name] &lt;base&gt;`"]
+    EBRANCH --> EPRE["<b>qoq-pr-manager preflight</b><br/>prLines · gh · gh-stack · auth · merge commits"]
+    EPRE --> EDOM
     EDOM["<b>domain docs</b> — if staged glossary.md / adr/<br/>and no Domain docs header: merge terms,<br/>number ADRs, commit docs:, stamp header"]
     EDOM --> EWAVE
 
@@ -77,18 +77,18 @@ flowchart TD
     EMGATE -->|green| ESH["<b>sheriff → review → visual sign-off</b><br/>security sweep · two-axis review <i>(or agy via config)</i> ·<br/>screenshots at judged widths if Visual sign-off isn't no (stops on review pages)"]
     ESH -->|red| ENEW
     ESH -->|green| EDOCS["<b>document</b> — only with docs on<br/>qoq-scribe in plan mode, then a<br/>docs(m&lt;N&gt;) commit<br/><i>never stops the run</i>"]
-    EDOCS --> EARCH["<b>deliver</b> — retro if retried · Outcome block<br/>on the milestone file · index row delivered ·<br/>later Context updated · commit<br/>`docs(plan): deliver M&lt;N&gt;` (--no-verify)"]
+    EDOCS --> EARCH["<b>deliver</b> — retro if retried · Outcome block<br/>on the milestone file · index row delivered ·<br/>later Context updated · commit<br/>`docs(plan): deliver M&lt;N&gt;` (--no-verify --allow-empty)<br/>+ <b>qoq-pr-manager publish</b>"]
     EARCH -.->|"hook: context ≥ 70% of<br/>auto-compact window"| ECOMPACT(["<b>ASK once</b> — `/compact` now,<br/>then `/qoq execute` resumes from disk,<br/>or carry on <i>(also after a ticket commit)</i>"])
     EARCH --> EMS{"milestones<br/>left?"}
     EMS -->|yes| EWAVE
-    EMS -->|no| EFIN(["<b>done</b> — plan delivered"])
+    EMS -->|no| EFIN(["<b>done</b> — final retro · sign-off ·<br/>publish --final → last PR"])
 
     classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
     classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
 
-    class EDEV,EREV,ESH agent
-    class EASK,EUASK,ECOMPACT user
+    class EDEV,EREV,ESH,EPRE agent
+    class EUASK,ECOMPACT user
     class EBACK,EMGATE,EGATE skill
 ```
 
@@ -113,7 +113,7 @@ Installed as the Claude Code plugin, qoq also shows the run's progress in a band
 - **A plan with a `Feature` header line** is one repo's share of a [cross-repo feature](./plan.md#a-repos-share-of-a-feature). The cross-repo answer comes from `qoq`'s `scripts/feature-status.mjs`, and its `next` entry for this repo is the next milestone. A `<repo>:M<N>` dependency, or a master milestone that hasn't passed integration yet, counts like any other dependency that isn't delivered. When `next.runnable` is false the run stops at that milestone boundary and reports what `waitingOn` lists — a normal pause, not a blocked ticket. Every question the run would ask you goes to the chief of staff named in the launch prompt, with `SendMessage`, after the plan file is written.
 - A ticket sitting at `in-progress` means a previous run died mid-flight. It's reconciled against `git log` — files committed → mark it `done`, otherwise re-dispatch — rather than asking you to remember what happened.
 - `Plan status: draft` goes back to [`plan`](./plan.md). An unapproved plan doesn't get executed.
-- **On the default branch, it asks first.** A plan run produces a commit per ticket, and that's not something to discover on `master` afterwards.
+- **Base branch.** Uses the plan header's **`Base branch`**, else the branch you named (`--base <branch>` or in words), else asks once — suggesting the default branch — and writes it into `index.md`'s header. It is the only question asked about branches and pull requests. Then, unless already on the plan's branch (a cross-repo feature plan's `feature/<slug>`), `execute` runs `git switch -c plan/<name> <base>` and tells you.
 
 ### Domain docs
 
@@ -188,7 +188,7 @@ Every ticket commits with `git commit --no-verify`, because the two gates **are*
 
 **The commit body quotes every `comments_removed` entry** — location, the comment verbatim, the reason. A comment that predates the ticket may be the only record of a decision, and once it leaves the code the commit is the only place left that holds it.
 
-Nothing unscoped is skipped; it moves to the milestone gate, which already runs it. That's also why a push, if you ask for one after the milestone gate is green, carries `--no-verify` too rather than paying for that suite a second time.
+Nothing unscoped is skipped; it moves to the milestone gate, which already runs it. That's also why [`qoq-pr-manager`'s stacked PR pushes](#how-do-stacked-pull-requests-work-during-execute) (and any manual push after a green milestone gate) carry `--no-verify` too rather than paying for that suite a second time.
 
 ### On `done`: tick the criteria with their evidence
 
@@ -248,11 +248,72 @@ Then **deliver**. Nothing moves: the milestone file stays where it is.
 1. Its **Outcome** block is written at the top of the milestone file, above **Scope**. Gate advisories go into it; one that never reaches the Outcome block is as lost as one never looked for.
 2. The milestone's index row is set to `delivered <YYYY-MM-DD>`, with the **Delivered** sentence as its Summary.
 3. Later milestone files' ticket **Context** is updated with anything this milestone established, while it's still in front of you. A later milestone's run reads only its own file, so a decision this one made reaches it here or not at all.
-4. The plan files are committed on their own as `docs(plan): deliver M<N>` (with `--no-verify`, like a ticket commit), putting the delivery in git and marking the second clean boundary where the [compact offer](#how-does-execute-stay-light-on-context-during-long-runs) can fire.
+4. The plan files are committed on their own as `docs(plan): deliver M<N>` (with `--no-verify` like a ticket commit, and `--allow-empty` so the delivery commit still exists when a project git-ignores `plans/`), putting the delivery in git and marking the second clean boundary where the [compact offer](#how-does-execute-stay-light-on-context-during-long-runs) can fire.
+5. [`publish`](#how-do-stacked-pull-requests-work-during-execute) the delivery through `qoq-pr-manager`, writing each returned PR URL onto its milestones' `**PR:**` lines (committed with the next delivery).
 
 The milestone row goes `in-progress` when its first ticket dispatches, and the plan's status goes `complete` with the last row delivered.
 
 **Record what the gates proved, not that they ran.** The Outcome block's **Gate evidence** field takes the refactor's verdict and the suite's result as reported, plus any `ACCEPTED` stderr-digest entries when the reporter is on, the sheriff's and the reviewer's verdicts (naming the engine per verdict when an `agy` role ran, e.g. `sheriff (agy): 0 high · review spec (agy): 2 medium · standards (agy): clean`, or `agy:ipc` on the IPC bridge transport), the visual sign-off auto-passes and verdict when applicable, and the retro's lesson count on the **Retro** line when it ran: "green" is a claim, `refactor clean, 412 passed / 0 failed` is evidence — and an Outcome block is read by people who can no longer see the run.
+
+## How do stacked pull requests work during `execute`?
+
+Stacked pull requests are **on by default**. While a plan runs, `execute` cuts delivered milestones into reviewable pull requests of about **1,000 changed lines** and pushes and opens them ready for review without asking per PR — never waiting for a merge before starting the next milestone. Set [`prLines`](../../configuration.md#general) in `qoq.config.*` to change the target line count, or `prLines: false` to keep everything on one local branch with no pushes.
+
+```text
+/qoq execute plans/auth-refresh/ --base develop
+```
+
+```mermaid
+flowchart TD
+    SPB["base branch: header, else --base,<br/>else <b>ASK</b> · `plan/name` from it"]
+    SPB --> SPPRE["<b>qoq-pr-manager preflight</b><br/>prLines · gh · gh-stack · auth · merge commits"]
+    SPPRE -->|"off — prLines: false"| SPOFF(["one branch, no push"])
+    SPPRE -->|"setup"| SPSET(["<b>ASK</b> to install / authorize<br/><i>no → branches only</i>"])
+    SPSET -.-> SPPRE
+    SPPRE -->|"ready · branches-only"| SPDEL["delivery commit"]
+    SPDEL --> SPPUB["<b>qoq-pr-manager publish</b><br/>pr-slice.mjs cut — over prLines, or another repo waits?<br/><i>only after a Releasable milestone</i>"]
+    SPPUB -->|"wait"| SPNEXT["next milestone, same branch"]
+    SPPUB -->|"cut → plan/name-k, push,<br/>PR on the slice below, stack link,<br/>Blocked by / Unblocks across repos"| SPNEXT
+    SPNEXT --> SPDEL
+    SPNEXT -->|"signed off"| SPFINAL["publish --final → last PR"]
+    SPFIX(["fix to an open slice,<br/>gated and committed there"]) -.-> SPUP["<b>propagate</b> — merge upward,<br/>push all. <i>no rebase, no force</i>"]
+
+    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+
+    class SPPRE,SPPUB,SPUP agent
+    class SPSET,SPFIX user
+```
+
+**Requirements.** Opening and linking stacked PRs requires `gh` ≥ 2.90.0, the `gh-stack` extension ≥ 0.3.0 (`gh extension install github/gh-stack`), an authenticated `gh` session (`gh auth login`), an `origin` remote pointing at a GitHub repository, and **merge commits enabled** on that repository (`mergeCommitAllowed: true`).
+
+**`qoq-pr-manager` owns all remote and slicing work.** Running on Sonnet and guarded by `scripts/agent-guard.mjs`, it writes PR bodies only into the system temp directory and runs only allowlisted git/`gh` commands — it never edits project files, rewrites history, force-pushes, deletes branches, or merges a PR. `execute` dispatches it in three modes:
+
+- **`preflight`** (before ticket 1) — runs `node <skill>/scripts/pr-slice.mjs preflight`:
+  - `off` (`prLines: false`) → no further `qoq-pr-manager` dispatches for this run.
+  - `ready` → pushes and opens stacked PRs automatically after qualifying deliveries.
+  - `branches-only: <why>` (for example, no `origin` remote, an unreadable config that could be hiding `prLines: false`, a non-GitHub remote, or a repo that forbids merge commits) → cuts local `<branch>-<k>` slice branches and pushes nothing.
+  - `setup: <what>` (missing/old `gh`, missing/old `gh-stack`, or unauthenticated `gh`) → asks you once to install, upgrade, or authorize it (on a cross-repo feature plan the question goes to the chief of staff), then runs `preflight` again. Declining switches the run to `branches-only`.
+- **`publish`** (after every `docs(plan): deliver M<N>` commit, and with `--final` after end-of-plan sign-off) — runs `node <skill>/scripts/pr-slice.mjs cut <plan dir>` (plus `--final` at sign-off):
+
+  ```bash
+  node <skill>/scripts/pr-slice.mjs cut plans/auth-refresh/
+  ```
+
+  ```text
+  base develop
+  cut plan/auth-refresh-1 3a1f9c2b M1 620
+  wait 540/1000
+  stack plan/auth-refresh-1
+  ```
+
+  - **Slicing rules.** Line counts come from `git diff --numstat` excluding `plans/`, lockfiles (`package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`), snapshots (`*.snap`, `__snapshots__`), and `linguist-generated` files. Cuts happen **only at whole delivered milestones** marked `**Releasable:** yes` (see [`plan`](./plan.md#how-to-slice)). Once cumulative changed lines pass `prLines`, the script cuts backward at the latest earlier releasable delivery that fits (or the earliest releasable one, tagged `oversized`, when a single slice exceeds `prLines`) — needing no upfront size estimate, at the cost of a PR opening one milestone after it filled. In a [cross-repo feature](../qoq-fullstack.md#how-do-stacked-pull-requests-work-across-repos), a releasable milestone another repo depends on is cut immediately regardless of size so that repo has a PR URL to reference. With `--final`, whatever remains opens as the plan branch itself (`top`).
+  - **Pushing, opening, and linking.** Each cut creates `<branch>-1`, `<branch>-2`, … at its delivery commit. In `ready` mode, `qoq-pr-manager` pushes every branch with an open or missing PR (plus `<base>` if `origin/<base>` does not exist yet) via `git push --no-verify -u origin <branch>…`, opens each missing PR bottom-first targeting the slice below (or `<base>` for the bottom slice or any slice whose parent PR is already merged), links two or more open PRs with `gh stack link --open <branch>…` (adding `--base <base>` when `<base>` isn't the default branch), and adds `Blocked by <where> — merge that first` and `Unblocks <url>` lines for cross-repo dependencies. A rejected push is returned verbatim and never forced.
+  - **Title and body.** Titles follow the repo's commit convention, end with `(<k>/<known so far>)`, and omit backticks. Bodies follow `mattpocock-skills:pr`'s template using only each slice's Outcome blocks and `git diff --stat`: **Summary**, verbatim **Gate evidence**, **Merge Danger**, `Stacked on #<n>`, any `Blocked by` lines, and open advisories. Each returned URL is written onto its milestones' `**PR:**` lines and committed with the next delivery.
+
+- **`propagate`** (after a fix on an open slice) — `execute` switches to that slice branch, fixes and gates the change like a ticket, commits, switches back, and dispatches `qoq-pr-manager` in `propagate` mode. It merges upward one slice at a time (`git merge --no-ff --no-verify <lower>`) up to the plan branch and pushes every updated branch without `--force`. It never rebases or amends, keeping the plan's recorded commit hashes intact; a merge conflict runs `git merge --abort` and returns the conflicting files. A fix to an already-merged slice goes directly on the plan branch.
+
+**Merging stays yours.** Merge the stack bottom-first with merge commits so GitHub retargets each next PR onto `<base>`.
 
 ## How does `execute` stay light on context during long runs?
 
@@ -280,11 +341,11 @@ The milestone row goes `in-progress` when its first ticket dispatches, and the p
 
 **`tdd` comes first — the base every spec in this run is written against.** Is it in the session's available-skills list, under any name? Not there → the run **stops**, even if its files are on disk: a disabled plugin stays in the cache, and the list is the only thing that knows it's off. The developer and test-reviewer list `tdd` in their `skills:` frontmatter, so Claude Code preloads it into them — but an agent whose `skills:` entry doesn't resolve starts without it and says nothing, which is why the check can't be skipped. It isn't invoked on this thread: loaded here, it would pull the lead into writing the specs itself instead of dispatching. The stop has no proceed-without — it normally arrives with qoq as a plugin dependency; install it with `/plugin install mattpocock-skills`, then run `execute` again.
 
-Then two checks before the first dispatch: are `qoq-developer`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` registered under `.claude/agents/`? If one isn't, `general-purpose` is dispatched with that agent file's body pasted in and told to invoke `tdd` with the Skill tool first, since `general-purpose` preloads nothing — for the developer, with the tier passed explicitly, since `general-purpose` otherwise inherits the session's model and quietly overrides the rating the plan made; for the ones that report, with the read-only prohibition restated, since `general-purpose` gets every tool and would arrive holding the ability to fix what it was dispatched to report.
+Then two checks before the first dispatch: are `qoq-developer`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer`, `qoq-retro`, and `qoq-pr-manager` registered under `.claude/agents/`? If one isn't, `general-purpose` is dispatched with that agent file's body pasted in and told to invoke `tdd` with the Skill tool first, since `general-purpose` preloads nothing — for the developer, with the tier passed explicitly, since `general-purpose` otherwise inherits the session's model and quietly overrides the rating the plan made; for the ones that report, with the read-only prohibition restated, since `general-purpose` gets every tool and would arrive holding the ability to fix what it was dispatched to report.
 
 **Docs are experimental and off by default.** They're on only with `--docs`, or when `qoq.config.*` sets `future: { unstable_skill_docs: true }` — decided once here and stated in the run's opening line. **The sheriff** isn't a switch: it runs at every milestone gate, whether or not docs are on, and on every `Security sweep: ticket`. **The review** isn't a switch either: it runs at the milestone gate after the sheriff, and again once at the end of the plan, ending in a [sign-off](./review.md#the-end-of-plan-pass-and-the-sign-off). **On `agy`** is experimental and **config-only** — `execute` takes no `--agy` flag: its sweeps and reviews follow `future.unstable_skill_agy_sheriff`, `future.unstable_skill_agy_review`, and `future.unstable_skill_agy_transport` (`'acp'` default, `'ipc'` opt-out) from `qoq.config`, stated in the opening line and held for the whole run. **The retro** is always on too, but only has something to say after a retry (or a user-rejected delivery before a `replan`). **Diagrams** are the same kind of switch — `--diagrams`, or `future.unstable_skill_diagrams: true` — and need docs on to do anything in `execute`.
 
-When the last milestone is delivered, the order is: the [final retro](#the-final-retro), when any milestone had one; the end-of-plan review and its gap decisions; the advisory walkthrough of every milestone's Refactor, Docs, Security and Review advisories; then the sign-off. Refactor advisories are the milestone gate's judgement-tier findings: with no refactor beat in the ticket, they're the only place a shape problem in delivered code reaches you, so they're walked through even on a run with every experimental flag off.
+When the last milestone is delivered, the order is: the [final retro](#the-final-retro), when any milestone had one; the end-of-plan review and its gap decisions; the advisory walkthrough of every milestone's Refactor, Docs, Security and Review advisories; the sign-off; and then [`publish` with `--final`](#how-do-stacked-pull-requests-work-during-execute) to open the final pull request on the plan branch. Refactor advisories are the milestone gate's judgement-tier findings: with no refactor beat in the ticket, they're the only place a shape problem in delivered code reaches you, so they're walked through even on a run with every experimental flag off.
 
 ## The retro
 

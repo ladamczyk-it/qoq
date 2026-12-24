@@ -10,6 +10,7 @@ keywords:
   - qoq delivery loop
   - tracker orphans
   - Claude Code skill
+  - AI quality gate
 ---
 
 # `replan` — an existing plan, reshaped against what's been learned
@@ -61,7 +62,7 @@ The plan is split before anything else, and this split is what makes replanning 
 
 Frozen parts get a **mechanical backfill only**, and only where a field the current template carries is simply absent — a missing `Log` reconstructed from `git log`, a missing `Estimate` from `estimate.mjs` against the tags and tier the ticket already records. Nothing else: a backfill that changes a criterion, a `Files` list or a status is a rewrite wearing a migration's clothes.
 
-**Live** — `todo`, `in-progress` and `blocked` tickets, and undelivered milestones. This is the only thing `replan` may rewrite, and it gets the full reshape. When `--agy` (or `future.unstable_skill_agy_explore` / `future.unstable_skill_agy_architect`) is on, Phase 2's [`agy` roles](./plan.md#running-explore-and-qoq-architect-on-antigravity-agy--experimental) apply to the live reshape and the plan header's **`Engines`** line is replaced with this reshape's.
+**Live** — `todo`, `in-progress` and `blocked` tickets, and undelivered milestones. This is the only thing `replan` may rewrite, and it gets the full reshape. When `--agy` (or `future.unstable_skill_agy_explore` / `future.unstable_skill_agy_architect`) is on, Phase 2's [`agy` roles](./plan.md#running-explore-and-qoq-architect-on-antigravity-agy--experimental) apply to the live reshape and the plan header's **`Engines`** line is replaced with this reshape's. Every reshaped or new milestone also gets its **`Releasable`** line judged again as [`plan`](./plan.md#how-to-slice) does, since [`execute`'s stacked PRs](./execute.md#how-do-stacked-pull-requests-work-during-execute) cut only after a `yes` milestone.
 
 **Numbers are append-only.** A reshape rewrites live milestone files in place, and their index rows with them. A new milestone takes the next unused `m<N>`, and no existing one is renumbered — ticket ids, `External` keys and every `Log` line cite those numbers. A live milestone the reshape drops keeps its file, unchanged, and its index row becomes `withdrawn — <why>`, so a link to it never dangles.
 
