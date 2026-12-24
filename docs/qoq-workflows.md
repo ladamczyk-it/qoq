@@ -634,7 +634,7 @@ flowchart TD
     ERETQ -->|no| EARCH
     ERETQ -->|yes| ERET["**milestone retro** — qoq-retro at sonnet,<br/>cold, over the milestone file's Logs ·<br/>lessons typed **code · planning · skill**<br/>→ the file's ## Retro section.<br/>*proposals only: nothing applied mid-run*"]
     ERET --> EARCH
-    EARCH["**deliver with the evidence** — the refactor<br/>verdict and the suite result into the<br/>Outcome block at the top of the milestone<br/>file, not just 'green'. nothing moves:<br/>index row → delivered, later milestone<br/>files' Context updated, then the plan files<br/>committed: `docs(plan): deliver M‹N›`"]
+    EARCH["**deliver with the evidence** — the refactor<br/>verdict and the suite result into the<br/>Outcome block at the top of the milestone<br/>file, not just 'green'. nothing moves:<br/>index row → delivered, later milestone<br/>files' Context updated, then the plan files<br/>committed: `docs(plan): deliver M‹N›`.<br/>*stacked PRs on → see the chart below*"]
     EARCH -.->|"hook: context ≥ 70% of the<br/>auto-compact window"| ECOMPACT(["**ASK once** — `/compact` now, then<br/>`/qoq execute` resumes from the files,<br/>or carry on (no re-ask this milestone).<br/>*same offer after a ticket commit;<br/>never mid-ticket or mid-gate*"])
     EARCH --> EMS{"milestones<br/>left?"}
     EMS -->|yes| EWAVE
@@ -663,6 +663,24 @@ flowchart TD
 ```
 
 ---
+
+### Stacked PRs
+
+```mermaid
+flowchart TD
+    SPB["base branch: header, else named,<br/>else **ASK** · `plan/name` from it"]
+    SPB --> SPPRE["**qoq-pr-manager preflight**<br/>prLines · gh · gh-stack · auth · merge commits"]
+    SPPRE -->|"off — prLines: false"| SPOFF(["one branch, no push"])
+    SPPRE -->|"setup"| SPSET(["**ASK** to install / authorize<br/>*no → branches only*"])
+    SPSET -.-> SPPRE
+    SPPRE -->|"ready · branches-only"| SPDEL["delivery commit"]
+    SPDEL --> SPPUB["**qoq-pr-manager publish**<br/>pr-slice.mjs cut — over prLines, or another repo waits?<br/>*only after a Releasable milestone*"]
+    SPPUB -->|"wait"| SPNEXT["next milestone, same branch"]
+    SPPUB -->|"cut → `plan/name-k`, push,<br/>PR on the slice below, stack link,<br/>Blocked by / Unblocks across repos"| SPNEXT
+    SPNEXT --> SPDEL
+    SPNEXT -->|"signed off"| SPFINAL["publish `final` → last PR"]
+    SPFIX(["fix to an open slice,<br/>gated and committed there"]) -.-> SPUP["**propagate** — merge upward,<br/>push all. *no rebase, no force*"]
+```
 
 ## `test`
 

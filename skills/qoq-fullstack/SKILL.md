@@ -121,8 +121,9 @@ drop the half that matters.
    message, on a question, a stop, a wait or another skill's report, is
    never seen._
 3. **Where the work goes.** _Work on `feature/<slug>` in this checkout, and
-   commit there as the plan says. Commits on that branch are part of the
-   approved plan. Never create or enter a worktree, and never switch branches._
+   commit there as the plan says. Commits, pushes and pull requests from that
+   branch are part of the approved plan. Never create or enter a worktree, and
+   never switch branches except as `qoq execute`'s stacked PRs say._
 4. **Where questions go.** _Every question you would ask the user, including
    grilling rounds, approval and escalations, goes to the chief of staff with
    `SendMessage`. End your turn and wait for the answer._ A session running in
@@ -168,9 +169,10 @@ Before the first session starts in a repo, check:
    launch prints that, ask the user to run `claude` once in that folder and
    accept the prompt, then retry. Don't edit the trust record yourself.
 4. **Branch.** Every repo works on `feature/<slug>`, checked out in the repo's
-   own checkout before its session starts, with no worktree. A repo that isn't on
-   it, or has uncommitted changes, is asked about once, together with the other
-   repos.
+   own checkout before its session starts, with no worktree. Unless the user
+   named the start branch, ask once for all repos which one to create it from,
+   suggesting each repo's default, with exceptions per repo in the same answer.
+   A repo with uncommitted changes is part of that question.
 
 ## Standing rules
 

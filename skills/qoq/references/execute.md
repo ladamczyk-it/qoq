@@ -15,6 +15,7 @@ itself** — its whole job is dispatch, gates, status, and recording delivery.
 - [Report the outcome back, once per ticket](#report-the-outcome-back-once-per-ticket)
 - [Escalation](#escalation)
 - [The milestone gate](#the-milestone-gate)
+- [Stacked PRs](#stacked-prs)
 - [Context on a long run](#context-on-a-long-run)
 - [When the last milestone is delivered](#when-the-last-milestone-is-delivered)
 - [Setup](#setup)
@@ -93,9 +94,11 @@ gate there would be refused.
 `Plan status: draft` means it was never signed off — send it back to `qoq plan`
 rather than executing an unapproved plan.
 
-**Branch check.** On the default branch, ask before dispatching anything: a plan
-run produces a commit per ticket, and that's not something to discover on
-`master` afterwards. Suggest `plan/<name>`.
+**Base branch.** The plan header's **Base branch**, else the one the user named
+(`--base <branch>` or in words), else **ask**, suggesting the default branch.
+Write it in the header. It's the one thing asked about branches and pull requests.
+Then, unless already on the plan's branch (a feature plan's `feature/<slug>`),
+`git switch -c plan/<name> <base>` and say so.
 
 ### Domain docs
 
@@ -477,8 +480,10 @@ Then **deliver**. Nothing moves: the milestone file stays where it is.
    run reads only its own file, so a decision this one made reaches it here or
    not at all.
 4. Commit the plan files on their own, `docs(plan): deliver M<N>`, with
-   `--no-verify` like a ticket commit. The delivery is then in git, and it's the
-   second boundary where the compact offer below can come.
+   `--no-verify` like a ticket commit, and `--allow-empty` because a project may
+   git-ignore `plans/` and the commit still has to exist. The delivery is then in
+   git, and it's the second boundary where the compact offer below can come.
+5. [`publish`](#stacked-prs) the delivery.
 
 The milestone row goes `in-progress` when its first ticket dispatches, and the
 plan's status goes `complete` with the last row delivered.
@@ -490,6 +495,27 @@ plus the sheriff's and the reviewer's verdicts, each naming its engine when an
 lesson count on the **Retro** line when it ran.
 "Green" is a claim; "refactor clean, 412 passed / 0 failed" is evidence, and an
 Outcome block is read by people who can no longer see the run.
+
+## Stacked PRs
+
+On by default: the user wants pull requests to review while the plan runs, so
+never ask before pushing or opening one. `qoq-pr-manager` does the work. Dispatch
+it with the plan directory and a mode:
+
+- **`preflight`**, before the first ticket. `off` (`prLines: false`) → no more
+  dispatches. `ready` or `branches-only: <why>` → say which and carry on.
+  `setup: <what>` → ask the user once to install or authorize it (`! gh auth
+  login` is theirs to type; on a feature plan the question goes to the chief of
+  staff), then dispatch `preflight` again. A no → say `branches only` in every
+  later dispatch.
+- **`publish`**, after each delivery commit, and with `final` after the sign-off.
+  Put each PR URL it returns on the `**PR:**` line of its milestones' Outcome
+  blocks, committed with the next delivery. Never wait for a merge.
+- **`propagate`**, after a fix to an open slice. `git switch` to that slice's
+  branch, fix and gate it like a ticket, commit, `git switch` back, dispatch. A
+  fix to a merged slice goes on the plan's branch.
+
+Merges are the user's: bottom first, with a merge commit.
 
 ## Context on a long run
 
@@ -526,6 +552,7 @@ In this order:
    with every experimental flag off.
 3. **The sign-off.** The summary from [review.md](review.md), and the user's
    yes written into the plan header.
+4. [`publish` with `final`](#stacked-prs).
 
 ## Setup
 

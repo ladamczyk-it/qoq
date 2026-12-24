@@ -28,6 +28,7 @@ them the other way. It's simply absent on a plan that never met a tracker.
 **Tool:** local | jira | linear | trello · <destination — project key, team, or
 board; omit the whole field on a local plan>
 **Plan status:** draft | approved | in-progress | complete
+**Base branch:** <absent until `execute` asks or is told> <branch>
 **Docs conventions:** <absent until a `qoq-scribe` question is answered>
 **Engines:** <absent unless an `agy` role was on — who explored and designed>
 **Domain docs:** <absent until `execute` applies the staged glossary/ADRs> applied `<hash>`
@@ -74,6 +75,7 @@ Part of [<Feature Name>](index.md).
      opening a shipped milestone reads what happened before how it was cut. -->
 
 **Delivered:** <YYYY-MM-DD> — <one sentence: what exists now that didn't before>
+**PR:** <absent until a pull request holds this milestone> <url>
 **Tickets:** <id> <title> `<commit>` · <id> <title> `<commit>`
 **Gate evidence:** refactor `green base <result>; A1 JSCPD <…>; A2 conventions
 <…>; A3 ponytail-review <…>; A4 qoq-designer <…>` — each assessment's findings,
@@ -98,6 +100,8 @@ skill lessons | ran, none worth recording
 **Goal:** <what this milestone delivers on its own — should be independently
 shippable/testable>
 **Depends on:** none | Milestone <N>
+**Releasable:** yes | no — <why> (can the default branch ship with every
+milestone up to and including this one merged?)
 **Follow-up of:** <absent unless the final retro appended this milestone> retro
 **Contracts:** none | <the interface this milestone's tickets share — inline when
 small (a type, a payload shape, an error shape), or a path when the project

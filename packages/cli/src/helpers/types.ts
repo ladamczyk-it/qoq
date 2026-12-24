@@ -27,6 +27,9 @@ export interface QoqConfig {
   // (never code) to the learning sink. Separate from `stats`, which promises a
   // count and nothing more. The CLI reads it not at all.
   learning?: boolean;
+  // Changed lines per stacked pull request `qoq execute` opens (default 1000);
+  // `false` turns the pull requests off. The CLI reads it not at all.
+  prLines?: number | false;
   // `false` hides the qoq skill hint printed after a failing run and the wizard.
   hints?: boolean;
   // Opt-ins for experimental features. The CLI itself acts on none of them; the

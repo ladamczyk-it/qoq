@@ -169,3 +169,33 @@ describe('agent-guard', () => {
     ).toBe(2);
   });
 });
+
+describe('agent-guard qoq-pr-manager', () => {
+  it('pushes and opens pull requests, never rewriting, deleting or merging', () => {
+    expect(bash('qoq-pr-manager', 'git push --no-verify -u origin plan/x-1 plan/x')).toBeNull();
+    allows('qoq-pr-manager', 'gh pr create --base main --head plan/x --title t --body-file /tmp/b');
+    allows('qoq-pr-manager', 'gh stack link --open plan/x-1 plan/x');
+    for (const command of [
+      'git push --force origin plan/x',
+      'git push --force-with-lease origin plan/x',
+      'git push -uf origin plan/x',
+      'git push origin +plan/x',
+      'git push origin :plan/x',
+      'git push --delete origin plan/x',
+      'gh pr merge 1',
+      'gh stack merge 1',
+      'gh stack push',
+      'git switch -C plan/x main',
+      'git rebase main',
+      'git commit -m x',
+    ]) {
+      blocks('qoq-pr-manager', command);
+    }
+  });
+
+  it('writes PR bodies to the temp dir only', () => {
+    expect(write('qoq-pr-manager', join(tmpdir(), 'body.md'))).toBeNull();
+    expect(write('qoq-pr-manager', '/work/app/body.md')).not.toBeNull();
+    expect(write('qoq-pr-manager', join(tmpdir(), '../work/app/a.ts'))).not.toBeNull();
+  });
+});

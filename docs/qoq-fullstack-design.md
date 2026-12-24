@@ -145,3 +145,10 @@ decide. `schedule.mjs` simulates the parallel run, with ticket count as duration
 and puts first whatever has the most work waiting on it in other repos. It
 keeps the result only if the run gets shorter. A wait it can't remove needs a
 milestone split, which is a replan the user asks for.
+
+## Pull requests
+
+**Why each repo opens its own.** The slicing needs that repo's commits, config
+and `gh` state, and its `execute` already has the agent for it. The chief of
+staff only orders the merges. A blocked repo doesn't wait for a merge, because
+review is the slow part and the dependency is already delivered on the branch.

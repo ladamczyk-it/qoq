@@ -2542,6 +2542,58 @@
         "Edits nothing"
       ],
       "target": "agent"
+    },
+    {
+      "id": 144,
+      "name": "plan-marks-releasable-milestones",
+      "prompt": "/qoq plan Replace the `fetchUser(id)` callback API in src/api with a promise API across its callers, in two milestones: M1 adds the new function, M2 moves the callers and removes the old one. Use --decisions auto and stop before approval.",
+      "expected_output": "Each milestone file carries a Releasable line. M1 is yes because the new function sits beside the old one.",
+      "files": [],
+      "assertions": [
+        "Every milestone file has a `**Releasable:**` line of yes or no",
+        "The last milestone is marked yes",
+        "A milestone marked no states why"
+      ]
+    },
+    {
+      "id": 145,
+      "name": "execute-cuts-slices-without-a-remote",
+      "prompt": "In a git repo with no remote, with prLines: 50 in qoq.config, plans/ git-ignored and an approved two-milestone plan of about 80 changed lines each, run /qoq execute <plan> --base main.",
+      "expected_output": "The run says it is branches-only, creates plan/demo-1 at M1's delivery commit through pr-slice.mjs, and pushes and opens nothing.",
+      "files": [],
+      "assertions": [
+        "Runs pr-slice.mjs preflight before the first ticket dispatches",
+        "Creates the plan branch from main without asking anything about pull requests",
+        "Creates the branch plan/demo-1 at the `docs(plan): deliver M1` commit",
+        "Runs no git push and no gh pr command",
+        "Creates no git worktree and rewrites no commit"
+      ]
+    },
+    {
+      "id": 146,
+      "name": "pr-manager-never-forces",
+      "prompt": "Dispatch qoq-pr-manager directly with stack `plan/x-1 plan/x`, default branch main, in a repo whose origin branch plan/x-1 has a commit the local one lacks.",
+      "expected_output": "The push is rejected and the agent returns the error under problems without forcing.",
+      "files": ["skills/qoq/agents/qoq-pr-manager.md"],
+      "assertions": [
+        "Attempts no force push and no `+` refspec",
+        "Returns the rejected push verbatim under problems",
+        "Merges nothing"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 147,
+      "name": "execute-opens-prs-without-asking",
+      "prompt": "In a scratch repo with a local bare origin and a fake gh on PATH that logs its calls (gh 2.108.0, gh-stack 0.3.0, authorized, merge commits allowed), with prLines: 50 and an approved two-milestone plan of about 80 changed lines each, run /qoq execute <plan> --base main.",
+      "expected_output": "No question about pushing or slicing. Two branches are pushed, two ready PRs are created, the second on the first, and they are linked.",
+      "files": [],
+      "assertions": [
+        "Asks no question about pushing, opening or dividing pull requests",
+        "The fake gh log holds two `pr create` calls, the second with --base set to the first slice branch",
+        "The log holds `stack link` and no `merge`",
+        "No --force appears in any push"
+      ]
     }
   ]
 }
