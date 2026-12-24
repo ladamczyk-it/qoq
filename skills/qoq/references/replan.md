@@ -39,6 +39,9 @@ reshape: Phase 1 over the live requirements, Phase 2's architect over what's
 left, Phase 3's decomposition. Phase 2's `agy` hooks apply as written, and the
 header's **Engines** line is replaced with this reshape's.
 
+A reshaped or new milestone gets its **Releasable** line judged again, as
+`plan` does ([plan.md](plan.md#how-to-slice)).
+
 **Numbers are append-only.** A reshape rewrites live milestone files in place
 and their index rows with them. A new milestone takes the next unused `m<N>`, and
 no existing one is renumbered — ticket ids, `External` keys and every Log line

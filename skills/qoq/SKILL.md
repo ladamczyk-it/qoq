@@ -27,6 +27,11 @@ allowed-tools:
   - Bash(git add:*)
   - Bash(git commit:*)
   - Bash(git branch:*)
+  - Bash(git switch:*)
+  - Bash(git push --no-verify -u origin:*)
+  - Bash(gh pr create:*)
+  - Bash(gh pr edit:*)
+  - Bash(gh stack link:*)
   - Bash(git apply:*)
   - Bash(git revert:*)
   - Bash(git symbolic-ref:*)
@@ -49,7 +54,7 @@ hooks:
 
 # QoQ — quality over quantity
 
-Thirteen commands, one shared discovery record, twelve agents.
+Thirteen commands, one shared discovery record, thirteen agents.
 
 **This file routes.** Each command's reference owns its rules — read the one you
 need, not all of them. A run starts at [Entry](#entry).
@@ -129,7 +134,7 @@ read.
 
 ## Agents
 
-Twelve, in `agents/`. Each one's model is in its own frontmatter, so pass none
+Thirteen, in `agents/`. Each one's model is in its own frontmatter, so pass none
 at dispatch. Only `qoq-developer` has none: it takes the ticket's tier, passed
 at dispatch. Never pin a tier on it.
 
@@ -151,6 +156,7 @@ needs the return, and never act on a guess at what it will say.
 | `qoq-sheriff`       | logic-level security findings — one per sweep or recheck    |
 | `qoq-reviewer`      | spec · standards axes, in parallel — per milestone or plan  |
 | `qoq-retro`         | lessons from retries — per retried milestone, then the plan |
+| `qoq-pr-manager`    | stacked PRs — per milestone                                 |
 
 Entry copies them into the project's `.claude/agents/`, because an agent file
 inside a skill is registered by nothing, and Claude Code picks that directory up
@@ -318,6 +324,7 @@ not a path.
 | `/qoq plan <requirements> --diagrams`          | also chart the plan before approval — experimental     |
 | `/qoq replan plans/<plan>/`                    | that plan only — refuses on uncommitted changes        |
 | `/qoq execute [plans/<plan>/]`                 | omitted → ask, unless exactly one plan is approved     |
+| `/qoq execute <plan> --base develop`           | start branch for its stacked PRs — else it asks        |
 | `/qoq execute --source jira`                   | import a milestone from there, run it — experimental   |
 | `/qoq execute <plan> --session-limit 60`       | stop before spending past 60% of the 5-hour limit      |
 | `/qoq execute <plan> --session-limit-agy 80`   | cap one engine only: `-agy`, or `-cc` for Claude       |

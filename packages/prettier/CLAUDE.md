@@ -10,4 +10,4 @@ npm test # from the repo root — no per-package test script
 
 ## Internal architecture
 
-Config-only package: `index.json` holds the Prettier preset, `src/index.js` re-exports it for programmatic use. No build step required.
+Config-only package: `index.json` holds the Prettier preset, and `src/config.js` (the `./config` export) repeats the same values for programmatic use, so change both. No build step required.

@@ -67,7 +67,7 @@ flowchart TD
     PCOV -->|yes| PEXEC
     PSUB -->|execute| PSETUP
     PEXEC["offer **execute**"] --> PSETUP
-    PSETUP(["**setup, once per repo**<br/>crossSessionInbound accept +<br/>bgIsolation none? ·<br/>claude --version · feature/slug branch"])
+    PSETUP(["**setup, once per repo**<br/>crossSessionInbound accept +<br/>bgIsolation none? ·<br/>claude --version · feature/slug branch<br/>*from a start branch — **ASK** once unless named*"])
     PSETUP --> PLOOP["**feature-status.mjs**<br/>*the files are the state*"]
     PLOOP --> PLIM{"limit armed?<br/>**usage-check.mjs**"}
     PLIM -->|"off, or under it"| PWAKE

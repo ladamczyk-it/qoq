@@ -7,7 +7,8 @@
 // command heads, every segment of a compound command must match one, and
 // output redirection is refused except to /dev/null. `qoq-tester` keeps
 // `Write`/`Edit`, but only on test files — the code under test is the one thing
-// it must never touch.
+// it must never touch. `qoq-pr-manager` writes PR bodies to the temp dir,
+// merges slices upward and pushes, but never rewrites or deletes a ref.
 //
 // An allowlist, not a denylist, because a reporter that hits an unlisted
 // command loses a read; a denylist that misses a mutating one loses the
@@ -20,6 +21,8 @@
 //   must not wave the call through.
 
 import { realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPTS_DIR = realpathSync(fileURLToPath(new URL('.', import.meta.url)));
@@ -75,7 +78,23 @@ const ROLES = {
     git: ['diff', 'status', 'log', 'show', 'ls-files'],
     writes: 'tests',
   },
+  'qoq-pr-manager': {
+    bash: [
+      'gh pr view',
+      'gh pr list',
+      'gh pr create',
+      'gh pr edit',
+      'gh stack link',
+      'gh stack view',
+      'node',
+    ],
+    git: [...GIT_READ, 'push', 'switch', 'merge'],
+    writes: 'tmp',
+  },
 };
+
+// A force, a delete or a mirror, spelled as a flag or as a `+`/`:` refspec.
+const REWRITES = /^(--force|--delete|--mirror|--prune|-[^-]*[fd]|[+:])/;
 
 // `git clone` options that take a separate value, so the value isn't read as the URL or destination.
 const CLONE_VALUE_FLAGS = new Set([
@@ -193,6 +212,12 @@ const checkGit = (policy, argv, projectDir) => {
   if (!policy.git?.includes(sub)) {
     return `git ${sub ?? ''} is not allowed`;
   }
+  if (sub === 'push' && rest.some((w) => REWRITES.test(w))) {
+    return 'git push may not force, delete or mirror';
+  }
+  if (sub === 'switch' && rest.some((w) => /^(-C|-f|--force|--discard-changes)/.test(w))) {
+    return 'git switch may not reset a branch or discard changes';
+  }
   if (sub !== 'clone' || !policy.cloneOutsideProject) {
     return null;
   }
@@ -282,6 +307,9 @@ export const check = (role, payload, projectDir = process.env.CLAUDE_PROJECT_DIR
   if (tool === 'Write' || tool === 'Edit' || tool === 'MultiEdit' || tool === 'NotebookEdit') {
     const path = input.file_path ?? input.notebook_path ?? '';
     if (policy.writes === 'tests' && isTestPath(path)) {
+      return null;
+    }
+    if (policy.writes === 'tmp' && inside(resolve(path), tmpdir())) {
       return null;
     }
     return `${tool} on ${path || 'this file'} is outside your contract`;

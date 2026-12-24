@@ -15,7 +15,8 @@ Run the setup from SKILL.md, then loop:
 2. **Wake each repo that has work**, out of the repos in the **Repo plans** table.
    A repo the BRD doesn't list is outside this run: skip it. `after` orders
    planning only, never execution, so it never makes a repo wait. A repo whose `next.runnable` is true and
-   whose session is idle or gone gets `/qoq execute <planDir>`, plus the
+   whose session is idle or gone gets `/qoq execute <planDir> --base <branch>`
+   (the branch its `feature/<slug>` started from, or its default), plus the
    run's limit flags while the limit is armed. Don't ask
    first. The user approved that plan and ran `execute`, so a question here
    just stalls every runnable repo. A resumed
@@ -40,6 +41,11 @@ Run the setup from SKILL.md, then loop:
    a busy session yourself: it would become a second writer in that checkout.
    A session that's gone is step 2's to restart.
 
+**Pull requests.** Each repo's `execute` opens its own stacked ones and marks
+the cross-repo blocks in them; this thread opens none. A repo starts when the
+milestone it waits on is delivered, not merged. A repo's `gh` install or login
+question is asked once for the whole run.
+
 **A repo in trouble.** When a repo relays an escalation or a top-rung
 `blocked`, ask the user. Only the repos whose `waitingOn` names that repo's
 milestone are stuck, and the other repos keep running. Say which repos are
@@ -47,7 +53,9 @@ waiting on it.
 
 **Done.** Every master milestone is delivered → set `Feature status: complete`.
 Then give one line per repo: its branch, and each delivered milestone's
-**Gate evidence**, read from the repo's milestone file.
+**Gate evidence**, read from the repo's milestone file. List the pull requests
+from the **PR** lines, in the order to merge them: a blocking repo's before the
+one it blocks.
 
 ## Spending limits
 

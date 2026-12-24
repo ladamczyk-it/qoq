@@ -1477,6 +1477,43 @@ can re-dispatch — and it's the better place regardless: nothing reaches histor
 until it has passed, and "one ticket, one commit" stops depending on an agent's
 discipline.
 
+### Stacked PRs
+
+**Why it's on by default and asks only for the start branch.** Reviewable pull
+requests are the point of a plan run, and a question per push would stall an
+unattended one. `prLines: false` is the way out. An unreadable config never
+pushes, because it could be hiding that `false`.
+
+**Why a PR is whole milestones.** A milestone is the only point where the
+refactor, full suite, sheriff and review have run, so it's the only cut that has
+been proven.
+
+**Why the cut is a script and looks backwards.** Counting lines is arithmetic.
+Cutting at an earlier delivery once the total passes the target needs no size
+estimate, at the price of a PR opening one milestone late.
+
+**Why merge upward and never rebase.** A rebase needs a force push, which many
+users deny, and it orphans the commit hashes the plan records. Native stacks'
+docs ask for linear history, but a test on 2026-12-24 (`gh-stack` 0.3.0, three
+PRs, no branch protection) merged a non-linear stack bottom-up with merge
+commits, and GitHub retargeted each next PR. A merge right after a retarget
+failed once and passed 30 seconds later. Squash merges and required checks are
+untested.
+
+**Why the `gh` floor is 2.90.0.** The extension's README says 2.0+. The higher
+floor is a cautious one that hasn't been tested below 2.108.0.
+
+**Why a repo another one waits on is cut early.** GitHub stacks don't cross
+repositories, so the block can only be a link in the PR body, and a link needs a
+PR to point at.
+
+**Why a separate `qoq-pr-manager`.** Slicing, publishing and merging upward are
+read by one agent, not carried by the lead. PR
+bodies need each slice's Outcome blocks and diff, which the lead shouldn't
+reload, and its guard keeps the one agent that touches the remote unable to
+force, delete or merge a PR. It costs one dispatch per milestone, even when
+there's nothing to cut.
+
 ### The retro
 
 **Why it's always on when the other milestone steps are experimental.** It costs

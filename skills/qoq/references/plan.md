@@ -326,6 +326,14 @@ On top of the usual plan:
 - a piece another repo needs (a contract, translations, a shared endpoint) goes
   in its own small milestone, so the consumer waits for that piece alone.
 
+- **Say where the plan can ship.** Each milestone's **Releasable** line answers:
+  with every milestone up to this one merged, can the default branch be released?
+  Get to `yes` by keeping unfinished work additive or not wired up (a new path
+  beside the old one, an export nothing public reaches yet, expand before
+  contract). A feature flag isn't required. Where that costs more than it's worth,
+  write `no — <why>`. The last milestone is always `yes`. `execute`'s stacked PRs
+  cut only after a `yes`.
+
 ### Two independent subsystems don't get one plan
 
 Say so and write separate plans — a plan with two unrelated halves can never be
