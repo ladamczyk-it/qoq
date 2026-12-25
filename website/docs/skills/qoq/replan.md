@@ -2,7 +2,7 @@
 sidebar_position: 5
 sidebar_label: replan
 title: /qoq replan reshaping live plans and frozen milestones
-description: How /qoq replan reshapes a live qoq plan directory in place while keeping delivered milestones frozen, using retro lessons and optional --agy.
+description: How /qoq replan reshapes a live qoq plan in place with frozen milestones, .qoq/replaced/ backups for ignored plans, retro lessons, and --agy.
 keywords:
   - qoq replan
   - reshape Claude Code plan
@@ -16,15 +16,15 @@ keywords:
 # `replan` — an existing plan, reshaped against what's been learned
 
 ```text
-/qoq replan plans/2026-08-14-rate-limiting/
-/qoq replan plans/2026-08-14-rate-limiting/ --agy   # experimental: agy explores and designs
+/qoq replan .qoq/plans/2026-08-14-rate-limiting/
+/qoq replan .qoq/plans/2026-08-14-rate-limiting/ --agy   # experimental: agy explores and designs
 ```
 
 A decomposition written before anyone had tried it can be brought forward. `replan` re-runs [`plan`](./plan.md)'s three phases over a plan directory that already exists — it is those phases, not a second copy of them, so everything `plan` does still applies. What follows is only what's different.
 
 ```mermaid
 flowchart TD
-    RARG["plans/[plan]/"]
+    RARG[".qoq/plans/[plan]/"]
     RARG --> RDIRTY{"uncommitted<br/>changes to it?"}
     RDIRTY -->|yes| RSTOP(["<b>refuse</b> — commit or stash first.<br/><i>replan overwrites in place; the path<br/>has to stay stable for External keys,<br/>milestone links and any resume</i>"])
     RDIRTY -->|no| RSPLIT
@@ -56,7 +56,7 @@ flowchart TD
 
 ## Frozen and live
 
-The plan is split before anything else, and this split is what makes replanning a half-executed plan safe. A bare `plans/<name>.md` is the single-file layout from before v7.0.0 and isn't replanned: `replan` says so and offers [`plan`](./plan.md) over what's left of it.
+The plan is split before anything else, and this split is what makes replanning a half-executed plan safe. A bare `.qoq/plans/<name>.md` is the single-file layout from before v7.0.0 and isn't replanned: `replan` says so and offers [`plan`](./plan.md) over what's left of it.
 
 **Frozen** — every delivered milestone's file, Outcome block included, `done` tickets wherever they sit, withdrawn milestones, and every commit hash. **Read-only input.** A `done` ticket that gets re-decomposed loses the link between its criteria and the commit that satisfied them, and at that point the history stops meaning anything. A delivered milestone file's own rule is that nothing in it is ever re-planned or re-gated.
 
@@ -91,6 +91,8 @@ If any file in the plan directory has uncommitted changes, `replan` **refuses an
 
 It overwrites the live files **in place**, because the paths have to stay stable: `External` keys, links between milestone files and any resume all reference the plan by name. Git is the history, so there's no `.v2` file. But overwriting uncommitted work destroys the only copy of it, and the guard costs one `git status`.
 
+**A git-ignored plan has no git history, and `git status` calls it clean.** Because `.qoq` is git-ignored as a whole, whenever `git check-ignore -q <plan>/index.md` succeeds, `replan` copies the plan directory to `.qoq/replaced/<plan>-<timestamp>/` before its first write and names that backup path in the final report.
+
 ## Tracker orphans are reported, never synced
 
 Any **live** ticket carrying an `External` key loses it when it's re-decomposed, and the Jira issue or Trello card it was is now dangling. They're listed at the approval beat so you can close them by hand.
@@ -103,4 +105,4 @@ The same pre-approval [`qoq-artist`](./mermaid.md#plan-and-replan--before-approv
 
 ## Calibration is untouched
 
-`.claude/qoq-estimator.json` is left alone. A recorded outcome means "this shape of work at this tier went this way", which stays true however the plan is now shaped.
+`.qoq/estimator.json` is left alone. A recorded outcome means "this shape of work at this tier went this way", which stays true however the plan is now shaped.

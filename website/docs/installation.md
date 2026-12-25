@@ -2,11 +2,12 @@
 sidebar_position: 2
 title: qoq CLI installation, Config Wizard, and CLI flags
 sidebar_label: Installation
-description: How to install the qoq CLI as a dev dependency, run the Config Wizard, add the warmup hook, and use CLI flags and run output.
+description: How to install the qoq CLI, run the Config Wizard interactively or via --dry-run/--answers, add the warmup hook, and use CLI flags.
 keywords:
   - qoq installation
   - '@ladamczyk/qoq-cli'
   - qoq Config Wizard
+  - qoq init dry-run
   - qoq CLI flags
   - AI quality gate
   - ESLint Prettier Knip in one CLI
@@ -20,7 +21,7 @@ Install the CLI as a dev dependency:
 npm install @ladamczyk/qoq-cli
 ```
 
-Then run the **Config Wizard**, which interviews you about your project, installs the matching `@ladamczyk/qoq-*` presets (plus `@ladamczyk/structurelint` if you opt into structure linting, `@ladamczyk/skillslint` if you opt into agent-skills linting, and `@ladamczyk/justify-disable` if you set lint-disable justification to `warn` or `error`), and generates the config files for you:
+Then run the **Config Wizard**, which interviews you about your project, installs the matching `@ladamczyk/qoq-*` presets (plus `@ladamczyk/structurelint` if you opt into structure linting, `@ladamczyk/skillslint` if you opt into agent-skills linting, and `@ladamczyk/justify-disable` if you set lint-disable justification to `warn` or `error`), adds missing `qoq:check` and `qoq:fix` scripts to `package.json`, and generates the config files for you:
 
 ```bash
 npx -y @ladamczyk/qoq-cli --init
@@ -35,7 +36,28 @@ The wizard creates three files in your project root, plus a fourth if you opt in
 | `stylelint.config.js`                      | Connects the CLI-generated Stylelint config to your IDE (Stylelint only).   |
 | `qoq.config.js`                            | Configuration consumed by the CLI itself.                                   |
 
-If no config file is found, the CLI will offer to create one whenever you run `--check` or `--fix`.
+If no config file is found, the CLI will offer to create one whenever you run `--check` or `--fix`. When you opt into Structurelint, the wizard writes a starter `structure` layout that accepts any tree so the check passes out of the box until you tighten it.
+
+## How can an agent or script run the Config Wizard non-interactively?
+
+When no terminal is attached — such as inside [`/qoq init`](./skills/qoq/index.md#how-does-qoq-init-set-up-and-migrate-a-project) or a setup script — drive the wizard with `--dry-run` and `--answers <file>`:
+
+```bash
+npx -y @ladamczyk/qoq-cli --init --dry-run
+```
+
+```json
+{
+  "existingConfig": null,
+  "questions": [{ "key": "srcPath", "type": "text", "default": "./src", "answer": "./src" }],
+  "config": { "srcPath": "./src" },
+  "packages": ["@ladamczyk/qoq-oxfmt", "oxfmt@0.84.0"],
+  "writes": ["qoq.config.js", "oxfmt.config.ts", "eslint.config.js"]
+}
+```
+
+- **`--init --dry-run [--answers <file>]`** prints a single JSON report (`existingConfig`, every wizard question with its `key`, `choices`, `default`, and resolved `answer`, the resulting `config`, missing `packages`, and `writes`) and writes nothing to disk. Re-run with `--answers <file>` as conditional answers unlock new questions until `error` is absent.
+- **`--init --answers <file>`** validates the answers file (a JSON object keyed by each question's `key`) in a dry-run pass first, then writes the config and root files, adds missing `qoq:check` and `qoq:fix` scripts, installs packages, and runs `qoq --warmup`. It refuses with exit `2` if a `qoq.config.*` file already exists so hand-written keys and comments are never overwritten.
 
 ## Warmup hook
 
@@ -91,7 +113,8 @@ Run `qoq -h` (or `qoq --help`) at any time for the full list of CLI options. A f
 - `qoq [...tools]` — restrict a run to specific tools (e.g. `qoq lint format`, or `qoq outdated`), on top of the usual `--check`/`--fix`.
 - `qoq logs [tool]` — print a tool's full output from the last run, or list the saved logs.
 - `qoq config --json` — print `qoq.config.*` as resolved JSON without prompting.
-- `--json --output <path>` — write each tool's results as JSON reports (`format-report.json`, `lint-report.json`, …) instead of (or alongside) console output.
+- `--json --output <path>` — write each tool's results as JSON reports (`format-report.json`, `lint-report.json`, …) into `<path>` (default: `.qoq/reports`). Everything QoQ writes into your project (reports, caches under `.qoq/cache/`, and skill state) stays under `./.qoq/`, which every QoQ tool ignores automatically.
+- `--dry-run` / `--answers <file>` — with `--init`, inspect the wizard's questions and output as JSON or apply answers non-interactively without rewriting an existing config.
 - `--concurrency <auto|off|n>` — run tools in parallel along their dependency graph (default `auto`).
 - `--skip-<tool>` (e.g. `--skip-knip`, `--skip-format`, `--skip-lint`, `--skip-outdated`, `--skip-structurelint`) — drop a single tool from an otherwise full run, for both the default command and `qoq staged`. Removed flags `--skip-npm`, `--skip-prettier`, and `--skip-eslint` exit `2`.
 - `qoq scan` — separate on-demand vulnerability scan of `package-lock.json`, never part of `--check`, `--fix` or `staged`. See [Scan](./configuration.md#scan).

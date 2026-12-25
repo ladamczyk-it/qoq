@@ -23,8 +23,6 @@ Markdown written for agents gets read on every single run, forever. A paragraph 
 
 The default is what agents load without being asked for it — `git ls-files '*CLAUDE.md' '*AGENTS.md'`, tracked files only, because an untracked scratch file has no reader to save and `node_modules` is full of other people's docs. What matched is **listed before anything is touched**: in a monorepo that default can be twenty files, and some of them ship to npm.
 
-**It's the one command that skips discovery**, and `entry.mjs` knows it by name. Every line of the record answers "how is this project built, tested, checked", and none of that bears on editing prose — reading a manifest to learn the test command before deleting an adjective would be this command failing at its own premise. Discovery is deferred, not skipped: the closing `fix` call does its own.
-
 ```mermaid
 flowchart TD
     CQ["/qoq compress [paths]"] --> CSCOPE
@@ -35,9 +33,7 @@ flowchart TD
     CDEF --> CLIST
     CLIST --> CSHOW["<b>list what matched</b> before touching<br/>anything — in a monorepo that's<br/>twenty files, some shipped to npm"]
 
-    CSHOW --> CNODISC["<b>entry.mjs skips the record</b> here —<br/><i>no line of it describes a markdown<br/>file. the only command that skips it</i>"]
-
-    CNODISC --> CFILE["<b>next file</b> — one at a time,<br/>never in parallel"]
+    CSHOW --> CFILE["<b>next file</b> — one at a time,<br/>never in parallel"]
     CFILE --> CREAD["read it <b>whole</b> first.<br/><i>a rule stated in ¶2 and used in ¶9<br/>looks redundant from ¶9</i>"]
     CREAD --> CEST{"est. saving<br/>≥ ~15%?"}
     CEST -->|"no — already tight"| CSKIP["<b>skip it</b>, record why.<br/><i>churn costs more in review<br/>than thirty words return</i>"]
@@ -123,4 +119,4 @@ Nothing runs in parallel here either: compression is judgement about meaning, an
 
 Word counts come from the script's own output, so the number is measured rather than claimed — plus which files were skipped and why, and any dropped literal judged redundant. That last one is the single judgement call in the run a reader can't recover from the diff.
 
-**It never edits code, config, or tests.** A `.md` file is the whole surface, and no other command calls it: `compress` changes what future runs read, never what this one does. A comment in a source file isn't prose to compress either — it may be the only record of a decision, and it goes only under [`refactor`](./refactor.md), for a reason the skill's code conventions accept.
+**It never edits code, config, or tests.** A `.md` file is the whole surface, and no other command calls it: `compress` changes what future runs read, never what this one does. A comment in a source file isn't prose to compress either — it may be the only record of a decision, and it goes only under [`refactor`](./refactor.md), for a reason the project's `.claude/rules/` accept, recorded per `references/code-conventions.md`.

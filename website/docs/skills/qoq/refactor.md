@@ -31,7 +31,7 @@ flowchart TD
     LCHK -->|no| LASK(["<b>ASK THE USER</b><br/>install and re-run,<br/>or 3 of 4 assessments?"])
     LASK -.-> GB
     LCHK -->|yes| GB
-    GB["dispatch <b>qoq-refactorer</b> (Sonnet, unnamed)<br/><i>(scope · interactive or auto · skill + record<br/>paths · ponytail resolved?)</i> — it runs<br/><b>qoq fix</b> for a green base. <i>this thread<br/>only asks, dispatches and resumes</i>"]
+    GB["dispatch <b>qoq-refactorer</b> (Sonnet, unnamed)<br/><i>(scope · interactive or auto · skill<br/>path · ponytail resolved?)</i> — it runs<br/><b>qoq fix</b> for a green base. <i>this thread<br/>only asks, dispatches and resumes</i>"]
     GB --> GBQ{"green?"}
     GBQ -->|no| GBSTOP(["<b>stop, don't ask</b> — status: red;<br/>fix already reported what it couldn't solve"])
     GBQ -->|yes| SEQ
@@ -79,7 +79,7 @@ That last clause is the point worth saying out loud. The four assessments are de
 
 **`qoq-refactorer` (Sonnet, unnamed, `maxTurns: 200`) does the reading and the editing. The main thread only asks and dispatches.** Four assessments over a scope — especially at an [`execute`](./execute.md) milestone gate — are the largest read in a run, plus `ponytail-review`'s instructions loaded on every milestone. Running assessments 1–3 and every apply inside `qoq-refactorer` (with `ponytail:ponytail-review` preloaded by its `skills:` frontmatter) keeps all of that reading off the thread that carries the plan.
 
-1. After checking `ponytail-review` availability, the main thread dispatches `qoq-refactorer` with the scope, decision mode (`interactive` or `auto`), skill and record paths, and whether `ponytail-review` resolved. (If `qoq-refactorer` is not registered yet under `.claude/agents/`, the skill falls back to `general-purpose` at `sonnet` with its body pasted in and instructs it to invoke `ponytail-review` via the Skill tool.)
+1. After checking `ponytail-review` availability, the main thread dispatches `qoq-refactorer` with the scope, decision mode (`interactive` or `auto`), skill path, and whether `ponytail-review` resolved. (On a manual install without registered plugin agents, the skill falls back to `general-purpose` at `sonnet` told to read `<skill>/agents/qoq-refactorer.md` and invoke `ponytail-review` via the Skill tool.)
 2. `qoq-refactorer` runs the green base and assessments 1–3 in order, returning only a YAML block with no prose ahead of it. Under `interactive`, whenever an assessment has findings it pauses with `status: question`, the main thread asks you, and then resumes `qoq-refactorer` with your answer so it applies approved edits and re-greens before moving on.
 3. After `qoq-refactorer` returns `status: done` on assessment 3, the main thread dispatches `qoq-designer` for assessment 4 (subagents cannot dispatch subagents), presents any interactive findings, and resumes `qoq-refactorer` with the designer's return and your decisions (or `auto`) to open the named pattern write-ups, apply, and re-green.
 
@@ -119,7 +119,7 @@ unresolved: []
 
 **Assessment 2 is consistency, not catalogue.** It asks whether the code does things the way the rest of _this_ codebase already does them: naming, module shape, where errors are handled, how config is threaded through. Assessment 4 asks the different question of whether it's the right pattern at all — code can be consistently wrong, or textbook and unlike everything around it.
 
-**Every assessment's findings pass through the skill's code conventions before they're applied** — ponytail's included, whose whole job is deletion. Names are part of assessment 2's consistency question, and a name that needs a comment is a name to change. A finding that removes or rewrites a pre-existing comment needs a reason those conventions accept, or the comment stays; each removal is reported verbatim with its reason, and goes into the commit body if the run is committed.
+**Every assessment's findings pass through the project's `.claude/rules/` and `references/code-conventions.md` before they're applied** — ponytail's included, whose whole job is deletion. Names are part of assessment 2's consistency question, and a name that needs a comment is a name to change. A finding that removes or rewrites a pre-existing comment needs a reason those rules accept, or the comment stays; each removal is reported verbatim with its reason, and goes into the commit body if the run is committed.
 
 A missing lens is a reported gap, never improvised around with a substitute pass.
 

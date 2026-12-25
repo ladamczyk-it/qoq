@@ -69,10 +69,10 @@ Scoping by reading the digest works for every tool but one. Knip answers a whole
 So [`execute`](./execute.md) passes `--skip-knip` on its per-ticket gate, and `fix` runs the `ticket` form of `check.mjs` instead of `check`:
 
 ```bash
-node <skill>/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report --skip-knip <file>...
+node <skill>/scripts/check.mjs .qoq/reports --skip-knip <file>...
 ```
 
-The `ticket` form runs `qoq staged` over those files with your `qoq:check` script's own flags forwarded; `staged` never runs periodic tools, so Knip is the only skip. Before running, `check.mjs` empties the report directory so a leftover report from an earlier full run never puts a skipped tool's stale findings back into the digest, and reports are **never reused across the `ticket`/`full` boundary** in either direction.
+The `ticket` form runs `qoq staged` over those files with your `qoq:check` script's own flags forwarded (passing `--output .qoq/reports` so older CLIs write there too); `staged` never runs periodic tools, so Knip is the only skip. Before running, `check.mjs` empties the report directory so a leftover report from an earlier full run never puts a skipped tool's stale findings back into the digest, and reports are **never reused across the `ticket`/`full` boundary** in either direction.
 
 The skip is **carried into the verdict line** — `PASS — 0 findings across 4 tools (knip skipped)` — because a caller reading a bare `PASS` will believe dead code was checked for. And only a caller who knows the code is mid-flight may ask for it: a bare `/qoq fix` never skips a tool on its own, since with no next ticket coming the finding is just true.
 
@@ -81,7 +81,7 @@ The skip is **carried into the verdict line** — `PASS — 0 findings across 4 
 At the top of every loop, `fix` runs `scripts/check.mjs` directly in one Bash call from the project root — no subagent is dispatched:
 
 ```bash
-node <skill>/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report [<scope>...]
+node <skill>/scripts/check.mjs .qoq/reports [<scope>...]
 ```
 
 All command forms come from `references/cli.yaml`, where the report directory and the `check`, `ticket`, `fix`, `drill`, `baseline`, and `stderr_new` forms are stated **once**. `check.mjs` spawns your project's `qoq:check` script outside the Bash tool, reuses reports only when demonstrably current (newer than the scope, written by the same mode and script body), clears stale reports before re-running, builds first if the CLI is symlinked, and prints the digest. Auto-fixes run your project's `qoq:fix` script verbatim.
@@ -101,7 +101,7 @@ NO VERDICT — qoq CLI crashed (exit 2); lint, knip have no report
 - **The digest and the drill-down, never raw `*-report.json` files.** Each CLI report is one minified line of JSON, so reading a "slice" of it reads the whole file. When a digest group is capped at `(+N more)` or a finding needs its exact line numbers, `fix` runs `cli.yaml`'s `drill` form (`summarize.mjs` with `--only <tool>[:<rule>]` and/or `--file <path>`), which prints every matching finding on its own `tool rule location message` line without re-running the CLI. Clone code is in no report; it is read from the source files at the drill form's line ranges:
 
 ```bash
-node <skill>/scripts/summarize.mjs node_modules/@ladamczyk/qoq-cli/bin/report --only lint:no-unused-vars
+node <skill>/scripts/summarize.mjs .qoq/reports --only lint:no-unused-vars
 ```
 
 ```text

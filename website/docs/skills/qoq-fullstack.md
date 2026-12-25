@@ -44,10 +44,10 @@ The parent folder holds the repos plus the chief of staff's own files:
 
 ```text
 <project>/
-  feature.json                 # the repos — written once, reused by every feature
-  feature/<slug>/brd.md        # one per feature: the master plan
-  contracts/<name>.md          # written by the providing repo's session
-  <repo>/  <repo>/  …          # independent git repos, each with its own plans/
+  feature.json                      # the repos — written once, reused by every feature
+  .qoq/feature/<slug>/brd.md        # one per feature: the master plan
+  contracts/<name>.md               # written by the providing repo's session
+  <repo>/  <repo>/  …               # independent git repos, each with its own .qoq/plans/
 ```
 
 `feature.json` lists every repo (`name`, `path`, `role`, optional `after`), the named `integration` checks (each an `npm run <script>` in one repo) and the `permissionMode` and `model` repo sessions start in. `model` is chosen by you, once, because N repos run N sessions at the same time; `opus` is the recommendation. A `feature.json` written before the field existed has none, so the chief of staff asks once and writes your answer in before launching. Every sub-command starts by running `qoq`'s `scripts/feature-status.mjs`, and again after every message. It acts only on what the script returns, because a repo session writes its plan file before it sends a message — if a message and the file disagree, the file wins.
@@ -55,7 +55,7 @@ The parent folder holds the repos plus the chief of staff's own files:
 ## `plan`
 
 1. **Business grilling — business only.** Actors, what they can do, what they observe, where a milestone ends. A technology question is never asked: it is parked verbatim in the BRD, and the repo it lands in asks it against code this thread has never read.
-2. **The BRD.** `feature/<slug>/brd.md` holds every requirement as a Given/When/Then scenario tagged with its master milestone, the master milestones with their **Depends on** and **Integration** check, and the parked questions. It is approved before any repo plans.
+2. **The BRD.** `.qoq/feature/<slug>/brd.md` holds every requirement as a Given/When/Then scenario tagged with its master milestone, the master milestones with their **Depends on** and **Integration** check, and the parked questions. It is approved before any repo plans.
 3. **A plan per repo**, in `after` order; repos with no `after` start together. Each repo decides from its own code whether anything lands in it — if not, it answers `no changes needed` and gets no plan and no session in `execute`. Approvals and "no changes needed" reach you through the relay: a repo can't approve its own plan.
 4. **Schedule.** Repos run in parallel, so the order inside each decides how long the others wait. `scripts/schedule.mjs` simulates the run and reorders independent milestones so the piece another repo needs goes first. A hard dependency never moves, and no question is asked.
 5. **Coverage.** Every master milestone needs at least one repo milestone serving it; a gap is raised with you.
@@ -90,7 +90,7 @@ Merge order:
 
 ## Repo sessions
 
-- One session per repo named `<project>-<repo>`, started with `claude --bg --model <model>` (`feature.json`'s `model`) in the repo's own folder, so it loads that repo's `CLAUDE.md`, `qoq.config` and agents.
+- One session per repo named `<project>-<repo>`, started with `claude --bg --model <model>` (`feature.json`'s `model`) in the repo's own folder, so it loads that repo's `CLAUDE.md`, `qoq.config`, `.claude/rules/` and agents.
 - Every question a repo would ask goes to the chief of staff, and from there to you verbatim. Nothing technical is answered by the chief of staff.
 - Each repo works on `feature/<slug>` in its own checkout — commits, pushes, and pull requests from that branch are part of the approved plan; no worktrees, and never switching branches except as `qoq execute`'s stacked PRs require.
 

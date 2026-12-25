@@ -23,7 +23,7 @@ Update npm dependencies without losing the ability to say **which one** broke so
 flowchart TD
     CLEAN{"worktree<br/>clean?"}
     CLEAN -->|no| BSTOP(["<b>stop</b> — commit or<br/>stash first"])
-    CLEAN -->|yes| PLAN["<b>impact analysis</b> — what's outdated<br/><i>(`npx qoq outdated --json` via `summarize.mjs --only outdated`;<br/>with `--scan`, `npx qoq scan --json` via `--only scan`)</i>,<br/>minor/patch grouped,<br/><b>one major step per package</b><br/><i>(nothing written, no patches yet)</i>"]
+    CLEAN -->|yes| PLAN["<b>impact analysis</b> — what's outdated<br/><i>(`npx qoq outdated --json --output .qoq/reports` via `summarize.mjs --only outdated`;<br/>with `--scan`, `npx qoq scan --json --output .qoq/reports` via `--only scan`)</i>,<br/>minor/patch grouped,<br/><b>one major step per package</b><br/><i>(nothing written, no patches yet)</i>"]
     PLAN --> MAJ{"majors, or queued<br/>failures, among them?"}
     MAJ -->|yes| BUMPER["dispatch <b>qoq-bumper</b><br/>(Sonnet, one per package,<br/><b>all in one message</b>;<br/>a failed one → <i>analysis failed</i>)<br/><i>(name, current version)</i>"]
     MAJ -->|no| BAPPR
@@ -48,7 +48,7 @@ flowchart TD
     BBASE --> BAPPLY
 
     BAPPLY["apply next patch<br/>+ reinstall<br/><i>the install alone regenerates the lockfile;<br/>a failed install is a failed patch</i>"]
-    BAPPLY --> BVAL["<b>validate</b> — all three, in order<br/>`qoq fix` · `test` full suite · `build`<br/><i>(`fix` runs `check.mjs --baseline`;<br/>baseline gone from a qoq-cli patch → stop)</i>"]
+    BAPPLY --> BVAL["<b>validate</b> — all three, in order<br/>`qoq fix` · `test` full suite · `build`<br/><i>(`fix` runs `check.mjs --baseline`;<br/>baseline removed mid-run → stop)</i>"]
     BVAL -->|passes| PREF["<b>qoq refactor --decisions auto</b><br/>scope = this patch's files —<br/><i>applies the safe tier,<br/>advises the rest</i>"]
     PREF -->|"changed nothing"| BMORE{"patches left?"}
     PREF -->|"changed something"| BREVAL["<b>re-validate</b> — test + build<br/><i>(the refactor's own fix already ran)</i>"]
@@ -82,10 +82,10 @@ The planning phase **writes nothing** — not the tree, not a patch file. It wor
 
 > `qoq-bumper` reads the changelog, release notes and migration guide for _current → target_, then greps **this codebase** for the APIs that actually changed. It returns the breaking changes that land here, the migration steps, and a risk read — and edits nothing.
 
-It runs `npx qoq outdated --json` and reads the [Outdated](https://outdated.adamczyk.ovh/docs/qoq) [report](https://outdated.adamczyk.ovh/docs/json-output) through `scripts/summarize.mjs --only outdated` — one plain-text line per package that isn't `ok`, with every version field, never opening `outdated-report.json` directly. `majorBump` separates the majors. `latestInMajor` is the minor/patch target: above `current` it's a bump even when an exact pin leaves `wanted` equal to `current`, and it joins the minor/patch group even when the package also has a major pending, which is planned separately. `deprecated` and `stale` packages are worth raising even with no bump pending, and `blocked` means the newest release needs a newer Node than this one — not a bump to attempt.
+It runs `npx qoq outdated --json --output .qoq/reports` and reads the [Outdated](https://outdated.adamczyk.ovh/docs/qoq) [report](https://outdated.adamczyk.ovh/docs/json-output) through `scripts/summarize.mjs --only outdated` — one plain-text line per package that isn't `ok`, with every version field, never opening `outdated-report.json` directly. `majorBump` separates the majors. `latestInMajor` is the minor/patch target: above `current` it's a bump even when an exact pin leaves `wanted` equal to `current`, and it joins the minor/patch group even when the package also has a major pending, which is planned separately. `deprecated` and `stale` packages are worth raising even with no bump pending, and `blocked` means the newest release needs a newer Node than this one — not a bump to attempt.
 
 ```bash
-node <skill>/scripts/summarize.mjs node_modules/@ladamczyk/qoq-cli/bin/report --only outdated
+node <skill>/scripts/summarize.mjs .qoq/reports --only outdated
 ```
 
 ```text
@@ -132,8 +132,8 @@ Cheapest signal first, so a formatting-level break doesn't cost a full suite run
 **Green means no worse than the baseline.** Before the first patch, `bump` runs `scripts/check.mjs` with `--baseline-init <reports>/bump-baseline.tsv`, nothing fixed, which writes each pre-existing finding keyed on `tool`, `rule`, and `file` (dropping line numbers so a finding whose line moves after a patch stays in the baseline). After each patch, `fix`'s loop runs `check.mjs --baseline <reports>/bump-baseline.tsv`, which hides every baseline match and prints only new findings (exiting `0` when none are left, `3` when new findings remain):
 
 ```bash
-node <skill>/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report \
-  --baseline node_modules/@ladamczyk/qoq-cli/bin/report/bump-baseline.tsv
+node <skill>/scripts/check.mjs .qoq/reports \
+  --baseline .qoq/reports/bump-baseline.tsv
 ```
 
 ```text
@@ -143,7 +143,7 @@ lint eqeqeq src/a.ts:2 error eqeqeq
 1 new finding(s)
 ```
 
-If a patch upgrades `@ladamczyk/qoq-cli`, reinstalling replaces the CLI's report directory and deletes `bump-baseline.tsv`; `--baseline` then exits `2` (`no baseline at …`) and `bump` stops and reports it rather than taking a fresh baseline mid-run, which would silently hide that patch's own findings. The baseline file is deleted when the run ends. A baseline finding is never fixed here: it isn't the patch's, and fixing it would mix unrelated edits into the patch. The baseline is listed once, in the final report. `test` and `build` get no baseline: either one red before the first patch stops the run, the same as a dirty tree.
+If `bump-baseline.tsv` is removed mid-run, `--baseline` exits `2` (`no baseline at …`) and `bump` stops and reports it rather than taking a fresh baseline mid-run, which would silently hide that patch's own findings. The baseline file is deleted when the run ends. A baseline finding is never fixed here: it isn't the patch's, and fixing it would mix unrelated edits into the patch. The baseline is listed once, in the final report. `test` and `build` get no baseline: either one red before the first patch stops the run, the same as a dirty tree.
 
 There's no per-patch reasoning about which checks are safe to skip: a dependency bump can break anything — the command exists because you can't predict what — and a narrowed check that passes just surfaces the breakage three patches later, against a tree where four things changed.
 
