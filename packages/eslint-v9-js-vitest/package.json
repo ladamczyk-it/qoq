@@ -45,7 +45,7 @@
   "dependencies": {
     "@ladamczyk/qoq-eslint-v9-js": "^8.2.0",
     "@ladamczyk/qoq-utils": "^8.2.0",
-    "@vitest/eslint-plugin": "1.6.28"
+    "@vitest/eslint-plugin": "1.6.29"
   },
   "devDependencies": {
     "rimraf": "6.1.6",
