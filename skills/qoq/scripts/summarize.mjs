@@ -7,7 +7,7 @@
 //
 // Usage:   node summarize.mjs <report-dir> [--only <tool>[:<rule>]] [--file <path>]
 //   <report-dir>  where `qoq --check --json` wrote its reports — the CLI's own
-//                 default (bin/report inside the package), unless a caller
+//                 default (.qoq/reports), unless a caller
 //                 overrode it with --output
 //   --only, --file  the drill-down: instead of the capped digest, every matching
 //                 finding on its own line, `tool rule location message`. It is

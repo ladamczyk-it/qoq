@@ -122,7 +122,7 @@ interview: a term that conflicts with the root `GLOSSARY.md` or `docs/adr/` is
 called out, a fuzzy one gets a canonical name, and each term and decision is
 written down the moment it crystallises. **Write them into the plan directory,
 not the root**, whatever `domain-modeling` says by default: terms into
-`plans/<plan>/glossary.md`, decisions into `plans/<plan>/adr/<slug>.md`,
+`.qoq/plans/<plan>/glossary.md`, decisions into `.qoq/plans/<plan>/adr/<slug>.md`,
 unnumbered. A plan may run days later or never, and root files written now
 would sit as uncommitted changes until then. `execute` applies them before its
 first ticket ([execute.md](execute.md#domain-docs)). They're still the
@@ -538,8 +538,7 @@ Add a tag when none of those describe the work; the taxonomy is meant to grow.
 two stacks estimates differently in each, and one averaged bucket hides both.
 
 **3. Ask the script**, which reads what this project has recorded in
-`.claude/qoq-estimator.json` — committed, so the calibration travels with a
-clone rather than with whichever machine ran the plan:
+`.qoq/estimator.json`:
 
 ```bash
 node <skill>/scripts/estimate.mjs --tags architectural,mechanical \
@@ -652,7 +651,7 @@ an untested write into a team's tracker is a per-project decision, not a
 per-run one.
 
 **The plan directory is the source of truth in every mode.** `qoq execute`
-runs off `./plans/<plan>/` and nothing else — even `--source jira`, which imports a
+runs off `./.qoq/plans/<plan>/` and nothing else — even `--source jira`, which imports a
 milestone into one first. So the export is a projection for the people who live
 in a tracker, never a replacement. `--tool jira` still writes the directory,
 still gets approved the same way, and an export that fails halfway leaves a plan
@@ -665,7 +664,7 @@ has no use for the field tables of three trackers it will never write to.
 
 ### Approval, then handoff
 
-Save to `./plans/YYYY-MM-DD-<feature>/` — `index.md` with `Plan status: draft`
+Save to `./.qoq/plans/YYYY-MM-DD-<feature>/` — `index.md` with `Plan status: draft`
 and every milestone row `todo`, plus one `m<N>-<slug>.md` per milestone — then
 ask.
 Three things get surfaced at approval because they're the ones a user would want

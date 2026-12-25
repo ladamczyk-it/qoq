@@ -2,7 +2,7 @@ skill: the directory holding this file; passed at dispatch, never derived
 bin: npx qoq
 bin_if_symlinked: npm run build && npx qoq
 symlink_test: test -L node_modules/@ladamczyk/qoq-cli
-reports: node_modules/@ladamczyk/qoq-cli/bin/report
+reports: .qoq/reports
 
 run:
   check: node <skill>/scripts/check.mjs <reports> [<scope>...]
@@ -12,7 +12,7 @@ run:
   scoped: npx qoq staged <file>...
   ticket_scoped: npx qoq staged --skip-knip <file>...
   tools: npx qoq <tool>...
-  scan: npx qoq scan --json
+  scan: npx qoq scan --json --output <reports>
   # qoq-cli below 8 calls this tool `prettier`: npx qoq prettier --fix
   format: npx qoq format --fix
   drill: node <skill>/scripts/summarize.mjs <reports> --only <tool>[:<rule>] [--file <path>]
@@ -48,7 +48,7 @@ facts:
   - staged is the only path-scoped form
   - staged takes no --fix; only the ticket form passes it --json, which is what gives it reports
   - no --json, no reports, no digest
-  - never pass --output
+  - never pass --output beyond what a form here or a reference writes; check passes it itself
   - scan is a subcommand, not a tool name; it reads package-lock.json, needs the network, and is never part of --check
   - knip, jscpd and structurelint ignore the file list; staged runs them repo-wide
   - periodic tools (outdated, check-engine, check-target) run only on full runs, at most once a period, and are advisory; staged never runs them

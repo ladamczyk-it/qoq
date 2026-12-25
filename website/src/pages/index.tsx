@@ -52,7 +52,7 @@ const FEATURES = [
     to: '/delivery',
     text: 'qoq-developer turns each criterion into a failing test, then qoq fix and a cold test reviewer gate the commit.',
     label: 'Gate results of one ticket',
-    // Ticket 1.1's Log in plans/2026-11-28-ai-quality-gate-site/m1-flow-and-delivery.md
+    // Ticket 1.1's Log in .qoq/plans/2026-11-28-ai-quality-gate-site/m1-flow-and-delivery.md
     // (same lines as src/flows/delivery-run.ts).
     lines: [
       ['', 'qoq fix --skip-knip (scoped) PASS'],
@@ -66,7 +66,7 @@ const FEATURES = [
     to: '/delivery',
     text: 'A refactor pass, the full suite, a security sweep and a spec + standards review before anything is called delivered.',
     label: 'Gate results of one milestone',
-    // Milestone 1's Outcome block in plans/2026-11-28-ai-quality-gate-site/m1-flow-and-delivery.md.
+    // Milestone 1's Outcome block in .qoq/plans/2026-11-28-ai-quality-gate-site/m1-flow-and-delivery.md.
     lines: [
       ['', 'refactor green base PASS after 1 fix'],
       ['', 'suite npm test 645 passed / 0 failed'],

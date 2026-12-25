@@ -71,8 +71,8 @@ export const M3 = `# Milestone 3: Gone
 `;
 
 export const FILES: Record<string, string> = {
-  '/repo/plans/p/index.md': INDEX,
-  '/repo/plans/p/m1-done.md': M1,
-  '/repo/plans/p/m2-live.md': M2,
-  '/repo/plans/p/m3-gone.md': M3,
+  '/repo/.qoq/plans/p/index.md': INDEX,
+  '/repo/.qoq/plans/p/m1-done.md': M1,
+  '/repo/.qoq/plans/p/m2-live.md': M2,
+  '/repo/.qoq/plans/p/m3-gone.md': M3,
 };

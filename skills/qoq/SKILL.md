@@ -59,21 +59,21 @@ Thirteen commands, one shared discovery record, thirteen agents.
 **This file routes.** Each command's reference owns its rules — read the one you
 need, not all of them. A run starts at [Entry](#entry).
 
-| Command    | Does                                                         | Reference                                        |
-| ---------- | ------------------------------------------------------------ | ------------------------------------------------ |
-| `fix`      | check/fix loop over tool findings, ends on PASS/FAIL         | [references/fix.md](references/fix.md)           |
-| `refactor` | green base, then four judgement assessments over a scope     | [references/refactor.md](references/refactor.md) |
-| `bump`     | analyse dependencies, pick, then apply one patch at a time   | [references/bump.md](references/bump.md)         |
-| `plan`     | requirements → an approved plan directory under `./plans/`   | [references/plan.md](references/plan.md)         |
-| `replan`   | an existing plan, reshaped — delivered work stays frozen     | [references/replan.md](references/replan.md)     |
-| `execute`  | an approved plan, local or imported → delivered milestones   | [references/execute.md](references/execute.md)   |
-| `test`     | unit/integration coverage for code that already exists       | [references/test.md](references/test.md)         |
-| `compress` | strip agent-facing markdown to what an agent acts on         | [references/compress.md](references/compress.md) |
-| `document` | _experimental_ — the why, as JSDoc, agent-owned `./docs`     | [references/document.md](references/document.md) |
-| `mermaid`  | a validated Mermaid chart — printed, or written to a doc     | [references/mermaid.md](references/mermaid.md)   |
-| `sheriff`  | security judgment on a change — typed findings, remediated   | [references/sheriff.md](references/sheriff.md)   |
-| `review`   | a delivery or PR judged against its intent — typed findings  | [references/review.md](references/review.md)     |
-| `feedback` | what the user thinks of a command or agent → the maintainers | [references/feedback.md](references/feedback.md) |
+| Command    | Does                                                            | Reference                                        |
+| ---------- | --------------------------------------------------------------- | ------------------------------------------------ |
+| `fix`      | check/fix loop over tool findings, ends on PASS/FAIL            | [references/fix.md](references/fix.md)           |
+| `refactor` | green base, then four judgement assessments over a scope        | [references/refactor.md](references/refactor.md) |
+| `bump`     | analyse dependencies, pick, then apply one patch at a time      | [references/bump.md](references/bump.md)         |
+| `plan`     | requirements → an approved plan directory under `./.qoq/plans/` | [references/plan.md](references/plan.md)         |
+| `replan`   | an existing plan, reshaped — delivered work stays frozen        | [references/replan.md](references/replan.md)     |
+| `execute`  | an approved plan, local or imported → delivered milestones      | [references/execute.md](references/execute.md)   |
+| `test`     | unit/integration coverage for code that already exists          | [references/test.md](references/test.md)         |
+| `compress` | strip agent-facing markdown to what an agent acts on            | [references/compress.md](references/compress.md) |
+| `document` | _experimental_ — the why, as JSDoc, agent-owned `./docs`        | [references/document.md](references/document.md) |
+| `mermaid`  | a validated Mermaid chart — printed, or written to a doc        | [references/mermaid.md](references/mermaid.md)   |
+| `sheriff`  | security judgment on a change — typed findings, remediated      | [references/sheriff.md](references/sheriff.md)   |
+| `review`   | a delivery or PR judged against its intent — typed findings     | [references/review.md](references/review.md)     |
+| `feedback` | what the user thinks of a command or agent → the maintainers    | [references/feedback.md](references/feedback.md) |
 
 Two files sit under every command rather than beside them. What this skill knows
 about the _project_ is one cached record, derived once per top-level run:
@@ -322,8 +322,8 @@ not a path.
 | `/qoq plan <requirements file or description>` | —                                                      |
 | `/qoq plan <requirements> --tool jira`         | also raise the tickets there — experimental            |
 | `/qoq plan <requirements> --diagrams`          | also chart the plan before approval — experimental     |
-| `/qoq replan plans/<plan>/`                    | that plan only — refuses on uncommitted changes        |
-| `/qoq execute [plans/<plan>/]`                 | omitted → ask, unless exactly one plan is approved     |
+| `/qoq replan .qoq/plans/<plan>/`               | that plan only — refuses on uncommitted changes        |
+| `/qoq execute [.qoq/plans/<plan>/]`            | omitted → ask, unless exactly one plan is approved     |
 | `/qoq execute <plan> --base develop`           | start branch for its stacked PRs — else it asks        |
 | `/qoq execute --source jira`                   | import a milestone from there, run it — experimental   |
 | `/qoq execute <plan> --session-limit 60`       | stop before spending past 60% of the 5-hour limit      |

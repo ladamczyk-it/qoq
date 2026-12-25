@@ -25,7 +25,7 @@ const lines = (n: number) => 'x\n'.repeat(n);
 
 const plan = (marks: string[]) => {
   write(
-    'plans/p/index.md',
+    '.qoq/plans/p/index.md',
     [
       '| # | Milestone |',
       '| --- | --- |',
@@ -33,7 +33,7 @@ const plan = (marks: string[]) => {
     ].join('\n')
   );
   marks.forEach((mark, i) =>
-    write(`plans/p/m${i + 1}.md`, mark ? `**Releasable:** ${mark}\n` : 'none\n')
+    write(`.qoq/plans/p/m${i + 1}.md`, mark ? `**Releasable:** ${mark}\n` : 'none\n')
   );
 };
 
@@ -60,7 +60,7 @@ const slice = (args: string[], config: object = { prLines: 100 }, path = process
   }).stdout.trim();
 
 const cut = (...flags: string[]) =>
-  slice(['cut', 'plans/p', ...flags])
+  slice(['cut', '.qoq/plans/p', ...flags])
     .split('\n')
     .map((line) => line.replace(/ [0-9a-f]{8} /, ' '))
     .filter((line) => line !== 'base main');
@@ -103,7 +103,7 @@ describe('pr-slice cut', () => {
     write('gen.ts', lines(500));
     write('package-lock.json', lines(500));
     write('src/__snapshots__/a.snap', lines(500));
-    write('plans/p/notes.md', lines(500));
+    write('.qoq/plans/p/notes.md', lines(500));
     deliver(1, 10);
     expect(cut()).toStrictEqual(['wait 11/100', 'stack']);
   });
@@ -128,14 +128,14 @@ describe('pr-slice cut', () => {
 
   it('prints off under `prLines: false`, and starts from the plan base branch', () => {
     plan(['yes']);
-    expect(slice(['cut', 'plans/p'], { prLines: false })).toBe('off');
+    expect(slice(['cut', '.qoq/plans/p'], { prLines: false })).toBe('off');
     git('branch', 'develop', 'main');
     write(
-      'plans/p/index.md',
+      '.qoq/plans/p/index.md',
       `**Base branch:** develop\n${'| # | Milestone |\n| --- | --- |\n| M1 | [n](m1.md) |'}`
     );
     deliver(1, 10);
-    expect(slice(['cut', 'plans/p'])).toMatch(/^base develop\n/);
+    expect(slice(['cut', '.qoq/plans/p'])).toMatch(/^base develop\n/);
   });
 
   it('cuts at once what another repo waits on, and names what blocks this one', () => {
@@ -150,15 +150,18 @@ describe('pr-slice cut', () => {
       `| # | Milestone | Status | Depends on |\n| --- | --- | --- | --- |\n| M1 | [n](m1.md) | todo | ${deps} |\n`;
     put('feature.json', '{"repos":[{"name":"api","path":"api"},{"name":"web","path":"web"}]}');
     put(
-      'feature/f/brd.md',
-      '| # | Milestone | Status | Depends on |\n| --- | --- | --- | --- |\n\n| Repo | Plan |\n| --- | --- |\n| api | plans/p |\n| web | plans/w |\n'
+      '.qoq/feature/f/brd.md',
+      '| # | Milestone | Status | Depends on |\n| --- | --- | --- | --- |\n\n| Repo | Plan |\n| --- | --- |\n| api | .qoq/plans/p |\n| web | .qoq/plans/w |\n'
     );
-    write('plans/p/index.md', `**Feature:** f · ../feature/f/brd.md\n\n${rows('web:M1')}`);
-    write('plans/p/m1.md', '**Releasable:** yes\n');
-    put('web/plans/w/index.md', rows('api:M1'));
-    put('web/plans/w/m1.md', '**PR:** https://github.com/o/web/pull/3\n');
+    write(
+      '.qoq/plans/p/index.md',
+      `**Feature:** f · ../.qoq/feature/f/brd.md\n\n${rows('web:M1')}`
+    );
+    write('.qoq/plans/p/m1.md', '**Releasable:** yes\n');
+    put('web/.qoq/plans/w/index.md', rows('api:M1'));
+    put('web/.qoq/plans/w/m1.md', '**PR:** https://github.com/o/web/pull/3\n');
     deliver(1, 10);
-    const out = slice(['cut', 'plans/p']);
+    const out = slice(['cut', '.qoq/plans/p']);
     expect(out).toMatch(/cut plan\/p-1 \w+ M1/);
     expect(out).toContain('blocked-by plan/p-1 web:M1 https://github.com/o/web/pull/3');
     rmSync(root, { recursive: true, force: true });

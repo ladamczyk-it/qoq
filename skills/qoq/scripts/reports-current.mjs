@@ -39,7 +39,7 @@ const REPORTS = [
   'justify-disable-report.json',
 ];
 
-const SKIP = new Set(['node_modules', '.git', 'dist', 'build', 'coverage']);
+const SKIP = new Set(['node_modules', '.git', '.qoq', 'dist', 'build', 'coverage']);
 
 // Oldest report wins: one tool that didn't re-run leaves the set stale.
 const oldestReport = (dir) => {

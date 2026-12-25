@@ -8,7 +8,8 @@ import micromatch from 'micromatch';
 
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { formatCode } from '../../helpers/formatCode.ts';
-import { resolveCliPackagePath, resolveCliRelativePath } from '../../helpers/paths.ts';
+import { QOQ_DIR } from '../../helpers/constants.ts';
+import { resolveCliPackagePath } from '../../helpers/paths.ts';
 import { suggestSkill } from '../../helpers/skillHint.ts';
 import { EConfigType } from '../../helpers/types.ts';
 import {
@@ -48,7 +49,7 @@ interface IStylelintContext {
 }
 
 export class StylelintExecutor extends AbstractApiWithProgressExecutor<IStylelintContext> {
-  static readonly CACHE_PATH = resolveCliRelativePath('/bin/.stylelintcache');
+  static readonly CACHE_PATH = `${QOQ_DIR}/cache/.stylelintcache`;
 
   /** Shared with justify-disable so both runs agree on which files count as stylelint's. */
   static getFilesGlob(stylelint: TModuleStylelintConfig, srcPath: string): string {
@@ -92,6 +93,7 @@ export class StylelintExecutor extends AbstractApiWithProgressExecutor<IStylelin
       cache: !options.disableCache,
       cacheLocation: StylelintExecutor.CACHE_PATH,
       cacheStrategy: 'metadata',
+      ignorePattern: [`${QOQ_DIR}/**`],
       formatter: 'string',
       allowEmptyInput: true,
       // Adds `fix` to each autofixable warning, so the skill hint can tell the rest apart.

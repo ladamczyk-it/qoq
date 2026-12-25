@@ -16,7 +16,7 @@ export async function loadFeature(
 ): Promise<FeatureBoard | null> {
   const read = (path: string) => $.fs.read(path).catch(() => undefined);
   const featureText = await read(`${root}/feature.json`);
-  const brd = await read(`${root}/feature/${slug}/brd.md`);
+  const brd = await read(`${root}/.qoq/feature/${slug}/brd.md`);
   if (featureText === undefined || brd === undefined) {
     return null;
   }

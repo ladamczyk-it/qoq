@@ -44,12 +44,10 @@ thread only when the file can't be trusted. No command re-derives any of it, whi
 the point: two commands that each work out "what's the test command" will
 eventually disagree, and the one that's wrong won't announce it.
 
-**Why it lives in `node_modules`.** `node_modules/@ladamczyk/qoq-cli/bin/` is
-already qoq's own per-project scratch (`eslint.config.mjs`, `knip.config.mjs`,
-`.eslintcache`), so the record lives and dies with the installed CLI. That's the
-right lifetime: its answers are only valid for the dependency tree currently
-installed, and `npm install` wiping it is the invalidation working rather than
-failing.
+**Why it lives in `.qoq/`.** `.qoq/` holds everything qoq writes into a project:
+reports, caches, plans, the estimator and this record. It used to sit inside the
+CLI package, where every `npm install` wiped it. The hash already catches a
+changed dependency tree, so the wipe only bought repeat questions.
 
 **Why JSON rather than prose lines.** Every consumer reads it cold, and none of
 them should be parsing anything by eye.
@@ -1131,7 +1129,7 @@ leaves items somebody has to delete by hand. Collapsing them would make "approve
 mean something different depending on a flag typed several minutes earlier.
 
 **Why `local` is the default and the plan is always written.** `qoq execute`
-reads `./plans/<plan>/` and nothing else. Making a tracker authoritative would put
+reads `./.qoq/plans/<plan>/` and nothing else. Making a tracker authoritative would put
 delivery behind a network call and a credential, for the benefit of a projection
 nobody's build reads. `--source` doesn't change that — it produces a plan
 directory and then reads it, which is the same rule from the other side.
@@ -1191,7 +1189,7 @@ it costs one `git status`.
 
 **Why it's a command and not a flag on `plan`.** `plan.md` is already the longest
 reference in the skill; folding this in would make every fresh plan pay for the
-rare case. `qoq replan plans/<plan>/` also fits the existing positional-scope
+rare case. `qoq replan .qoq/plans/<plan>/` also fits the existing positional-scope
 grammar exactly, and its own reference stays short by _naming_ `plan`'s phases
 rather than restating them.
 

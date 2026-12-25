@@ -82,8 +82,8 @@ if (!reportDir || (baselineAt !== -1 && !baselineFile)) {
 }
 if (baselineFile && !baselineInit && !existsSync(baselineFile)) {
   fail(
-    `no baseline at ${baselineFile}. It lives in the report dir, so a patch that upgraded ` +
-      "@ladamczyk/qoq-cli removed it. Taking a new one now would hide that patch's findings."
+    `no baseline at ${baselineFile}. It was removed mid-run, and taking a new one now ` +
+      "would hide that patch's findings."
   );
 }
 
@@ -200,8 +200,16 @@ if (!reuse) {
   // stderr is piped so an exit 2's reason (a missing package's install hint) survives.
   const spawnOptions = { stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' };
   const run = skipKnip
-    ? spawnSync('npx', ['--no', 'qoq', 'staged', ...forwarded, ...given], spawnOptions)
-    : spawnSync('npm', ['run', '-s', 'qoq:check', '--', '--json'], spawnOptions);
+    ? spawnSync(
+        'npx',
+        ['--no', 'qoq', 'staged', ...forwarded, '--output', reportDir, ...given],
+        spawnOptions
+      )
+    : spawnSync(
+        'npm',
+        ['run', '-s', 'qoq:check', '--', '--json', '--output', reportDir],
+        spawnOptions
+      );
   if (run.status !== 0 && run.status !== 1) {
     crashed = run.status ?? run.signal;
     crashedStderr = (run.stderr ?? '').trim().split('\n').filter(Boolean).slice(-20);

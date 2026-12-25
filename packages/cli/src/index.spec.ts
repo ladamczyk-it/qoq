@@ -15,7 +15,6 @@ vi.mock('@npmcli/package-json/lib/read-package', () => ({
 }));
 
 vi.mock('./helpers/paths.ts', () => ({
-  resolveCliRelativePath: (path: string): string => `./resolved${path}`,
   toPosix: (path: string): string => path.replaceAll('\\', '/'),
 }));
 

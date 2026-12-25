@@ -132,6 +132,8 @@ describe('JscpdExecutor', () => {
         'dist',
         '--ignore',
         '**/*.spec.ts',
+        '--ignore',
+        '**/.qoq/**',
         '--reporters',
         'console,json',
         '--output',

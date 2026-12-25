@@ -1,5 +1,6 @@
 import { EExitCode } from '@ladamczyk/qoq-utils';
 
+import { QOQ_DIR } from '../../helpers/constants.ts';
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
@@ -48,7 +49,11 @@ export class StructurelintExecutor extends AbstractApiExecutor {
     // takes no consent of its own and never prompts: it counts a run only if we
     // hand it one, so QoQ's own answer is what decides.
     const result = await this.lintWithInlineConfig(lint, {
-      config: { ...structurelint, structure },
+      config: {
+        ...structurelint,
+        structure,
+        ignorePatterns: [...(structurelint.ignorePatterns ?? []), QOQ_DIR],
+      },
       stats: !!this.modulesConfig.stats,
     });
 

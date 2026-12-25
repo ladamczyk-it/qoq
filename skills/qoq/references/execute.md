@@ -23,10 +23,10 @@ itself** — its whole job is dispatch, gates, status, and recording delivery.
 ## Where the plan comes from — `--source`
 
 `--source local` is the default and needs nothing: a plan directory
-(`plans/<plan>/`, or its `index.md`), or the single approved plan under
-`./plans/` when the argument is omitted.
+(`.qoq/plans/<plan>/`, or its `index.md`), or the single approved plan under
+`./.qoq/plans/` when the argument is omitted.
 
-**A plan is a directory.** A bare `plans/<name>.md` is the single-file layout
+**A plan is a directory.** A bare `.qoq/plans/<name>.md` is the single-file layout
 from before this version, and nothing here reads it: say so in one line, name
 the file, and stop. It isn't converted for the user — a delivered one is
 history as it stands, and a live one is re-planned with `qoq plan`.
@@ -55,7 +55,7 @@ state — an in-memory copy from earlier in the session goes stale the moment a
 ticket writes its commit hash back.
 
 Read `index.md`'s header once per run. Then, before every ticket, run
-`node <skill>/scripts/ticket-brief.mjs plans/<plan>/`. It prints which milestone
+`node <skill>/scripts/ticket-brief.mjs .qoq/plans/<plan>/`. It prints which milestone
 is next (the first row neither `delivered` nor `withdrawn` whose **Depends on**
 rows are all `delivered`), its tickets' status, and the next ticket's spec and
 the milestone's **Contracts**, as the plan has them. It never prints Logs or
@@ -103,7 +103,7 @@ Then, unless already on the plan's branch (a feature plan's `feature/<slug>`),
 ### Domain docs
 
 After the branch check and before the first dispatch, apply what `plan` staged:
-`plans/<plan>/glossary.md` and `plans/<plan>/adr/*.md`. Skip when neither
+`.qoq/plans/<plan>/glossary.md` and `.qoq/plans/<plan>/adr/*.md`. Skip when neither
 exists (an imported plan has none) or the header already has **Domain docs**.
 
 - **Terms** merge into the root `GLOSSARY.md`, one at a time. A new term is
@@ -481,7 +481,7 @@ Then **deliver**. Nothing moves: the milestone file stays where it is.
    not at all.
 4. Commit the plan files on their own, `docs(plan): deliver M<N>`, with
    `--no-verify` like a ticket commit, and `--allow-empty` because a project may
-   git-ignore `plans/` and the commit still has to exist. The delivery is then in
+   git-ignore `.qoq/plans/` and the commit still has to exist. The delivery is then in
    git, and it's the second boundary where the compact offer below can come.
 5. [`publish`](#stacked-prs) the delivery.
 

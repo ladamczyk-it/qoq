@@ -30,11 +30,7 @@ logs
 lerna-debug.log*
 eslint.config.local.bundled_*.cjs
 
-.claude/*
 plans
-
-# eval fixtures carry their own plans
-!evals/fixtures/repo/plans
 
 # the docs site's built config-inspector report
 website/static/config-inspector
@@ -43,7 +39,14 @@ website/static/config-inspector
 website/test-results
 website/playwright-report
 
+.qoq
+# eval fixtures carry their own plans
+!evals/fixtures/repo/.qoq
+!evals/fixtures/repo/.qoq/plans
+.claude/skills
+.claude/agents
+*.local.json
+*.local.md
+
 # tools ignore .npmrc; the last matching rule wins, so this stays last
-!website/.npmrc
-!.claude/settings.json
 !website/.npmrc

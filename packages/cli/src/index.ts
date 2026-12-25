@@ -7,8 +7,8 @@ import { readPackage } from '@npmcli/package-json/lib/read-package';
 import { cac } from 'cac';
 
 import { formatExecutionTime } from './helpers/common.ts';
-import { PACKAGE_JSON_PATH } from './helpers/constants.ts';
-import { resolveCliRelativePath, toPosix } from './helpers/paths.ts';
+import { PACKAGE_JSON_PATH, QOQ_DIR } from './helpers/constants.ts';
+import { toPosix } from './helpers/paths.ts';
 import { getConfig, initConfig, execute, loadUserConfig, scan } from './modules/index.ts';
 import { parseConcurrencyOption } from './modules/runner/concurrency.ts';
 import { readLastRun, readToolLog } from './modules/runner/logStore.ts';
@@ -51,7 +51,7 @@ const withCommonOptions = (command: Command): Command =>
     .option('--silent', 'Suppress all QoQ console output')
     .option('--json', "Write each tool's output to a JSON file in --output")
     .option('--output <path>', 'Directory for JSON reports (requires --json)', {
-      default: resolveCliRelativePath('/bin/report'),
+      default: `${QOQ_DIR}/reports`,
     });
 
 const parseConcurrencyOrFail = (raw: unknown): TConcurrencyOption | undefined => {
@@ -210,7 +210,7 @@ cli
   .command('scan', 'Scan dependencies for known vulnerabilities (OSV.dev by default)')
   .option('--json', 'Write the scan report to a JSON file in --output')
   .option('--output <path>', 'Directory for JSON reports (requires --json)', {
-    default: resolveCliRelativePath('/bin/report'),
+    default: `${QOQ_DIR}/reports`,
   })
   .option('--timeout <ms>', 'Abort the scan after this many milliseconds')
   .option('--production', 'Scan production dependencies only')

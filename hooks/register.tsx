@@ -13,7 +13,7 @@ import type { Board, FeatureBoard, Ticket } from './types';
 // session working a plan, and the feature board in a chief of staff's session,
 // which names a feature (the protocol, like the status script, is `qoq`'s).
 //
-// Once the session reads or edits any file of a `plans/<plan>/` directory
+// Once the session reads or edits any file of a `.qoq/plans/<plan>/` directory
 // whose index is an approved, in-progress or complete plan, the band rereads
 // the index and its milestone files after every later tool call, so it follows
 // the plan as tickets move. Compact: the plan, tickets
@@ -27,7 +27,7 @@ const featureDetails = atom({ plugin: 'qoq', key: 'featureDetails' } as const, f
 
 const FULLSTACK = 'qoq-fullstack';
 // The chief of staff reads the BRD, or runs the status script on a feature.
-const BRD_FILE = /^(.*)\/feature\/([^/]+)\/brd\.md$/;
+const BRD_FILE = /^(.*)\/\.qoq\/feature\/([^/]+)\/brd\.md$/;
 // Any feature script: qoq's feature-status.mjs, or qoq-fullstack's status.mjs and schedule.mjs.
 const STATUS_RUN = /\.mjs\s+--root\s+(\S+)\s+--feature\s+(\S+)/;
 
@@ -47,7 +47,7 @@ const absolute = (cwd: string, path: string) => {
   return `/${parts.join('/')}`;
 };
 
-// `plans/<plan>/index.md` or `plans/<plan>/m<N>-<slug>.md`; group 1 is the directory.
+// `.qoq/plans/<plan>/index.md` or `.qoq/plans/<plan>/m<N>-<slug>.md`; group 1 is the directory.
 const PLAN_FILE = /^(.*(?:^|\/)plans\/[^/]+)\/(?:index|m\d+-[^/]+)\.md$/;
 const SHOWN = new Set(['approved', 'in-progress', 'complete']);
 const SQUARES: Record<string, string> = { done: '🟩', 'in-progress': '🟦', blocked: '🟨' };

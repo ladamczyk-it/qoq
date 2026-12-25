@@ -123,10 +123,9 @@ const bucket = `${[
   .sort()
   .join('+')}|${stackKey}`;
 
-// Travels with a clone and is visible in review, which is what makes it worth
-// having: the calibration is about this repo's tickets, so it belongs to the
-// repo rather than to whichever machine happened to run the plan.
-const storePath = join(projectRoot, '.claude', 'qoq-estimator.json');
+// The calibration is about this repo's tickets, so it sits in the repo's own
+// `.qoq/`, not in the user's home.
+const storePath = join(projectRoot, '.qoq', 'estimator.json');
 
 const loadStore = () => {
   if (!existsSync(storePath)) {

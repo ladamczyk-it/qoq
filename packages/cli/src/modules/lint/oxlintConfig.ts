@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
 
-import { GITIGNORE_FILE_PATH } from '../../helpers/constants.ts';
+import { GITIGNORE_FILE_PATH, QOQ_DIR } from '../../helpers/constants.ts';
 import { formatCode } from '../../helpers/formatCode.ts';
 import { EConfigType } from '../../helpers/types.ts';
 import { IModulesConfig } from '../types.ts';
@@ -87,7 +87,7 @@ export const buildOxlintConfigSource = (modulesConfig: IModulesConfig): string =
     `categories: { correctness: 'off' }`,
     `plugins: [...new Set(bases.flatMap((base) => base.plugins))]`,
     `jsPlugins: [...new Set(bases.flatMap((base) => base.jsPlugins))]`,
-    `ignorePatterns: ${JSON.stringify(readGitignorePatterns())}`,
+    `ignorePatterns: ${JSON.stringify([...readGitignorePatterns(), QOQ_DIR])}`,
     `options: Object.assign({}, ...bases.map((base) => base.options), ${JSON.stringify(rootOptions)})`,
     `settings: Object.assign({}, ...bases.map((base) => base.settings))`,
     `overrides: [${overrideExprs.join(', ')}]`,

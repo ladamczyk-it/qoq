@@ -78,7 +78,7 @@ describe('StructurelintExecutor', () => {
       const result = await executor.run(baseOptions);
 
       expect(lint).toHaveBeenCalledWith({
-        config: { structureRoot: 'src', structure },
+        config: { structureRoot: 'src', structure, ignorePatterns: ['.qoq'] },
         stats: false,
       });
       expect(result).toBe(EExitCode.OK);
@@ -133,7 +133,10 @@ describe('StructurelintExecutor', () => {
 
       await executor.run(baseOptions);
 
-      expect(lint).toHaveBeenCalledWith({ config: { structure }, stats: false });
+      expect(lint).toHaveBeenCalledWith({
+        config: { structure, ignorePatterns: ['.qoq'] },
+        stats: false,
+      });
     });
 
     it('skips with a reason when not configured', async () => {

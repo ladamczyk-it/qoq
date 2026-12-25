@@ -29,7 +29,7 @@ master milestone with no check is one the user explicitly said needs none.
 
 ## 2. Write and approve the BRD
 
-Write `feature/<slug>/brd.md` with `Feature status: draft`:
+Write `.qoq/feature/<slug>/brd.md` with `Feature status: draft`:
 
 - every requirement as a **Given/When/Then scenario** tagged with its milestone;
 - the master milestones with their **Depends on** and **Integration**;
@@ -49,7 +49,7 @@ its plan is approved, or it answered **no changes needed**. Start each one with:
 > parked technology questions. First decide from your own code whether any of
 > it lands in this repo. If none does, write no plan and report
 > `no changes needed — <one line why>`. Otherwise your plan directory is
-> `plans/<YYYY-MM-DD>-<slug>/`. Every milestone row names the master
+> `.qoq/plans/<YYYY-MM-DD>-<slug>/`. Every milestone row names the master
 > milestones it serves in a **Serves** column, and the header carries the
 > **Feature** line (`qoq`'s plan template, "A repo's share of a feature").
 > Consume a contract only from `<root>/contracts/`. When your plan is approved,

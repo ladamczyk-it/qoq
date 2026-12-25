@@ -40,7 +40,7 @@ export const loadFeature = (args = process.argv.slice(2)) => {
     fail(`feature.json is not valid JSON: ${error.message}`);
   }
 
-  const brdPath = join(root, 'feature', slug, 'brd.md');
+  const brdPath = join(root, '.qoq', 'feature', slug, 'brd.md');
   const brd = read(brdPath);
   if (brd === undefined) {
     fail(`no BRD at ${brdPath}`);
