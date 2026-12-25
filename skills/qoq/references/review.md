@@ -26,13 +26,13 @@ file fills in: two isolated axes, each a cold subagent, issued together, then
 reported side by side and never reranked. **This file wins where they
 conflict.** Where they meet:
 
-| Base step              | Here                                                                                                                                                                                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Pin the fixed point | The range is given: a PR's `origin/<base>...refs/qoq/pr-<n>`, or a milestone's `<first>^..<last>`. Keep its fail-early check: `git rev-parse` both ends and confirm a non-empty diff on this thread before either dispatch.                                 |
-| 2. Spec source         | The plan (milestone Goal, Contracts, criteria) or the PR's title, body and closed issues. Ignore its discovery chain and its issue-tracker setup line.                                                                                                      |
-| 3. Standards sources   | The project's `CLAUDE.md`, `.claude/rules/` and [code-conventions.md](code-conventions.md) only. Don't run its repo-wide search. **Keep its smell baseline**, pasted verbatim into every `standards` dispatch, because the agent has no other access to it. |
-| 4. Spawn both          | Both are `qoq-reviewer`, one with `axis: spec` and one with `axis: standards`, at its pinned model, with the inputs below. They're read-only, so running them in parallel is safe.                                                                          |
-| 5. Aggregate           | The agent returns typed YAML, not prose under 400 words. Render the report as the base lays it out (below).                                                                                                                                                 |
+| Base step              | Here                                                                                                                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Pin the fixed point | The range is given: a PR's `origin/<base>...refs/qoq/pr-<n>`, or a milestone's `<first>^..<last>`. Keep its fail-early check: `git rev-parse` both ends and confirm a non-empty diff on this thread before either dispatch. |
+| 2. Spec source         | The plan (milestone Goal, Contracts, criteria) or the PR's title, body and closed issues. Ignore its discovery chain and its issue-tracker setup line.                                                                      |
+| 3. Standards sources   | The project's `CLAUDE.md` and `.claude/rules/` only. Don't run its repo-wide search. **Keep its smell baseline**, pasted verbatim into every `standards` dispatch, because the agent has no other access to it.             |
+| 4. Spawn both          | Both are `qoq-reviewer`, one with `axis: spec` and one with `axis: standards`, at its pinned model, with the inputs below. They're read-only, so running them in parallel is safe.                                          |
+| 5. Aggregate           | The agent returns typed YAML, not prose under 400 words. Render the report as the base lays it out (below).                                                                                                                 |
 
 Missing → ask once:
 

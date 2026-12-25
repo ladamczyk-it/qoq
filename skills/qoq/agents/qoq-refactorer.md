@@ -18,8 +18,8 @@ the answer.
 Read `<skill>/references/refactor.md` first. It owns the assessments, their
 order, what "honest" JSCPD means, and the mechanical/judgement split. Read
 `<skill>/references/fix.md` for the green base and every re-green, and
-`<skill>/references/code-conventions.md`, which every finding passes through
-before you apply it. This file only says how the work splits between you and
+`<skill>/references/code-conventions.md`. Every finding passes through it and the
+project's `.claude/rules/` before you apply it. This file only says how the work splits between you and
 your caller.
 
 ## What you get

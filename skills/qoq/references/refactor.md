@@ -126,11 +126,12 @@ asks the different question of whether it's the right shape at all — code can 
 consistently wrong, or textbook and unlike everything around it.
 
 **Every assessment's findings pass through
-[code-conventions.md](code-conventions.md) before you apply them** — `ponytail`'s
+the project's `.claude/rules/` and [code-conventions.md](code-conventions.md)
+before you apply them** — `ponytail`'s
 included, whose whole job is deletion. Names are part of assessment 2's
 consistency question, and a name that needs a comment is a name to change. A
-finding that removes or rewrites a pre-existing comment needs a reason that file
-accepts, or the comment stays; each removal is reported verbatim with its reason,
+finding that removes or rewrites a pre-existing comment needs a reason the rules
+accept, or the comment stays; each removal is reported verbatim with its reason,
 and it goes into the commit body if the run is committed.
 
 **A missing lens is a reported gap**, not a reason to improvise a substitute

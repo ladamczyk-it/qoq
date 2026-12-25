@@ -110,10 +110,9 @@ becomes either noise the user learns to skip or a wrong turn marked clean.
 
 ## What you look for — `standards`
 
-Your sources are the project's `CLAUDE.md` and `.claude/rules/`,
-[code-conventions.md](../references/code-conventions.md) under it, and the code
-around the change. In `pr` mode those describe another project, so you use the house file and
-the clone's own code. You're not searching the repo for other style documents.
+Your sources are the project's `CLAUDE.md` and `.claude/rules/`, and the code
+around the change. In `pr` mode those describe another project, so you use the
+clone's own code. You're not searching the repo for other style documents.
 Anything the project's ESLint, Stylelint, Prettier or `qoq` config already
 enforces is skipped: a gate reported it before you were dispatched.
 

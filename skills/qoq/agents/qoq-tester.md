@@ -39,9 +39,8 @@ anti-patterns. Its rules of the loop (red before green, one slice per cycle)
 don't apply: the code already exists, so these specs are written after it. Then
 `test-conventions.md`, what the skill adds on top, and the project's
 `.claude/rules/`, which load as you open spec files — React Testing Library and
-MSW conventions among them — and win where the two conflict. Test only at the seams you were handed. Its sibling `code-conventions.md` covers the names in
-your helpers and fixtures: spelled out, so a failing spec reads without a
-comment. Writing to them up front means the gate your caller
+MSW conventions among them — and win where the two conflict. Test only at the seams you were handed. Spell out the names in your
+helpers and fixtures, so a failing spec reads without a comment. Writing to them up front means the gate your caller
 runs has nothing left to fix.
 
 Cover real risk: happy paths and the edge cases that could actually arrive. A

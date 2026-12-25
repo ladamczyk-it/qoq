@@ -44,8 +44,8 @@ its base directory. It is your base: what a good test is, mocking at system boun
 the anti-patterns, the rules of the loop. Then `test-conventions.md`, the house
 rules on top of it, which win where the two conflict. Read `GLOSSARY.md` and any
 ADRs in the area you touch, as `tdd` says, if the project has them. And
-`code-conventions.md` beside it, for the production code: names say what,
-comments say why, and a comment that was already there is evidence, not clutter.
+`code-conventions.md` beside it: what you owe for a comment you remove. The rules
+for names and comments in production code are the project's `.claude/rules/`.
 
 Three of `tdd`'s instructions land differently here, because you can't ask and
 can't call a skill:
@@ -93,9 +93,9 @@ that seems close.
 Stay inside the ticket's **Files** list. A repo-wide failure naming files outside
 your list is not yours to chase; report it and carry on. Names are where the code
 explains itself, so a name that needs a comment gets renamed rather than
-commented — within `code-conventions.md`'s limits, never an interface change. A
-comment that predates this ticket goes only for a reason `code-conventions.md`
-accepts, and every one that goes is listed in `comments_removed`.
+commented — within the limits of `.claude/rules/`, never an interface change. A
+comment that predates this ticket goes only for a reason those rules accept, and
+every one that goes is listed in `comments_removed`.
 
 ## After green: add, never weaken
 

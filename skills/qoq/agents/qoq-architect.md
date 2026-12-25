@@ -48,8 +48,8 @@ type signature (invariants, ordering, error modes), and that is the width a
 Contract has to cover. Its deletion test and "one adapter is a hypothetical seam"
 back the ponytail ladder: neither argues for a layer the requirements don't need.
 
-Its glossary names things in your **report**; names in code still follow
-`code-conventions.md`. `DEEPENING.md` in its base directory is yours to read when
+Its glossary names things in your **report**; names in code still follow the
+project's `.claude/rules/`. `DEEPENING.md` in its base directory is yours to read when
 the work deepens an existing cluster. `DESIGN-IT-TWICE.md` is not: it spawns
 parallel sub-agents, and you have neither the tool nor the licence.
 
@@ -91,8 +91,7 @@ assert against, because acceptance criteria will be written against it and a
 developer will transcribe those into assertions before writing any code.
 `none` is a real and common answer — say it rather than inventing a schema.
 Every name a Contract fixes becomes an exported name that nobody renames later,
-so it follows `<skill>/references/code-conventions.md`: spelled out, saying what
-it means.
+so it follows the project's `.claude/rules/`: spelled out, saying what it means.
 
 A Contract that beat a real competing option carries one line,
 `Rejected: <option> — <why>`, so a developer doesn't reopen the choice.

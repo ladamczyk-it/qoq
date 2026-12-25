@@ -160,8 +160,8 @@ recover from the diff.
 
 **It never edits code, config, or tests.** A `.md` file is the whole surface. A
 comment in a source file is not prose to compress. It may be the only record of a
-decision, and it goes only under `refactor`, for a reason
-[code-conventions.md](code-conventions.md) accepts.
+decision, and it goes only under `refactor`, for a reason the project's
+`.claude/rules/` accept, recorded as [code-conventions.md](code-conventions.md) says.
 
 **It never rewrites the specification of a behaviour to be terser than it is
 true.** "Stops to ask after 3 loops rather than looping indefinitely" does not

@@ -75,20 +75,6 @@ inline `-- reason`; justify-disable rejects the latter:
 /* eslint-disable @eslint-react/no-multi-comp */
 ```
 
-## TypeScript naming conventions
-
-Oxlint does not enforce `@typescript-eslint/naming-convention` (it requires TS type info that
-neither native rules nor `jsPlugins` provide). Follow these conventions manually on all TS code:
-
-- Interfaces: `I` + `PascalCase` (e.g. `IExecutorOptions`)
-- Type aliases: `T` + `PascalCase` (e.g. `TToolName`)
-- Enums: `E` + `PascalCase` (e.g. `EExitCode`), members in `UPPER_CASE`
-- Classes: `PascalCase`
-- Functions, methods, class properties: `camelCase` (`static` class properties: `UPPER_CASE`)
-- Parameters: `camelCase` (leading `_` allowed for unused)
-- Variables: `camelCase`, `PascalCase`, or `UPPER_CASE`
-- Existing published exceptions without prefixes: `QoqConfig`, `EslintConfig`, `EslintLayer`, `EslintConfigPlugin`, `StylelintConfig`.
-
 ## The `qoq` skill and its diagrams
 
 The skill is `skills/qoq/` — `SKILL.md` routes and holds only what every command

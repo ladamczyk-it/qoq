@@ -218,12 +218,10 @@ anti-patterns, the red → green loop.
 [references/test-conventions.md](references/test-conventions.md) holds what this
 skill adds on top of it. Whoever writes a test in this project reads both; the
 house rules load from the project's `.claude/rules/`.
-[references/code-conventions.md](references/code-conventions.md) is its sibling
-for production code: names say what, comments say why, and a comment that
-predates the change is never removed without a recorded reason. Both are read by
-whoever writes or tidies code. Where the code conventions conflict with the project's own `CLAUDE.md` or
-`.claude/rules/`, **the project's text wins**: it's
-human-written and knows things this skill can't infer.
+Rules for names and comments in production code load from there too.
+[references/code-conventions.md](references/code-conventions.md) adds what a run
+owes for a removed comment: its text is recorded, and `--decisions auto` removes
+none. Whoever writes or tidies code reads it.
 
 ## Entry
 

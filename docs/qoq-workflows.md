@@ -216,7 +216,7 @@ flowchart TD
     DREAD -.-> AQ
     ASSESS --> AQ{"findings?"}
     AQ -->|none| NEXT
-    AQ -->|yes| ACC["**through code-conventions.md first** —<br/>ponytail's deletions included. a comment<br/>older than the run goes only if false or now<br/>carried by a name/type/test, quoted verbatim<br/>with why. *under --decisions auto it is<br/>never removed — an advisory*"]
+    AQ -->|yes| ACC["**through .claude/rules/ and<br/>code-conventions.md first** —<br/>ponytail's deletions included. a comment<br/>older than the run goes only if false or now<br/>carried by a name/type/test, quoted verbatim<br/>with why. *under --decisions auto it is<br/>never removed — an advisory*"]
     ACC --> APPR(["**ASK THE USER**<br/>apply these?<br/>*the refactorer returned status: question;<br/>auto: mechanical applied, rest advisories*"])
     APPR -.->|no| NEXT
     APPR -.->|yes| APPLY["**resume the refactorer** with the<br/>answer — it applies the fixes"]
@@ -523,7 +523,7 @@ flowchart TD
         T0["**project commands** — from<br/>.claude/rules/scripts.md. *first move*<br/>stderr digest on → `test:one` on the<br/>existing specs in Files, saved as<br/>`baseline.json`, before any edit"]
         T0 --> TB["read **tdd** (base), then<br/>test-conventions.md on top.<br/>*seams = the Contracts + criteria, agreed<br/>at plan approval. interface doubt → hand-back,<br/>never codebase-design. no refactor beat —<br/>that's the milestone's*"]
         TB --> T1["**RED** — the **next** criterion into an<br/>assertion **against the Contract**, in the<br/>project's dialect. run it: must fail, for<br/>the right reason. *the reviewer cannot run<br/>anything, so this is the empirical half*"]
-        T1 --> T2["**GREEN** — the minimum that turns<br/>that one assertion. *a comment older than<br/>the ticket goes only if code-conventions.md<br/>accepts — listed verbatim in comments_removed*"]
+        T1 --> T2["**GREEN** — the minimum that turns<br/>that one assertion. *a comment older than<br/>the ticket goes only if .claude/rules/<br/>accept — listed verbatim in comments_removed*"]
         T2 --> T3{"criteria<br/>left?"}
         T3 -->|"yes — one vertical slice<br/>at a time"| T1
         T3 -->|no| TADD["may **add** cases per tdd + test-conventions.md.<br/>**never change what a green assertion<br/>expects on your own judgment** — that is a<br/>hand-back with the criterion quoted.<br/>*a Gate 2 rejection is the one exception,<br/>and only for the assertions it cites*"]
@@ -941,7 +941,7 @@ flowchart TD
     VAGY -.->|"anything else — that axis only"| VAGS
 
     VAG["**qoq-reviewer · axis spec** — R‹n› ·<br/>learn the project first · correctness against<br/>intent · scope by **traceability** · consistency<br/>across tickets.<br/>*skips accepted R entries — unless the diff<br/>touches the anchor or a finding breaks the reason ·<br/>security only noticed · never decides intent,<br/>never edits*"]
-    VAGS["**qoq-reviewer · axis standards** — RS‹n› ·<br/>CLAUDE.md, .claude/rules/ + code-conventions.md ·<br/>**smell baseline** pasted from code-review,<br/>every smell judgment · *never high* ·<br/>refactor advisories → skipped_covered ·<br/>tooling-enforced rules skipped"]
+    VAGS["**qoq-reviewer · axis standards** — RS‹n› ·<br/>CLAUDE.md, .claude/rules/ ·<br/>**smell baseline** pasted from code-review,<br/>every smell judgment · *never high* ·<br/>refactor advisories → skipped_covered ·<br/>tooling-enforced rules skipped"]
     VAG --> VST{"status — per axis"}
     VAGS --> VST
     VST -->|"question — wrote nothing"| VASKQ(["**ASK** — pipeline: the run stops;<br/>answer → plan's **Review context**"])
