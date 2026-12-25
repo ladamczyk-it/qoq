@@ -89,7 +89,9 @@ dispatch passes them.
 Without the file, `npm test` and `npm run build` stand if `package.json` has
 those scripts. Anything else a command needs is a question for the user, and the
 answer goes into `.claude/rules/scripts.md`, created if missing, so it is asked
-once. A command is the project's own script, verbatim.
+once. Never run the full suite in place of a missing `test:one`: ask. A command is the project's own script, verbatim. An `npx` line in the file
+is not usable, the hook blocks it: ask for a `package.json` script that wraps it
+and write that instead.
 
 **A missing `qoq:check` or `qoq:fix` script has one answer: add it.** Offer
 `"qoq:check": "qoq --check"` or `"qoq:fix": "qoq --fix"` in `package.json`.

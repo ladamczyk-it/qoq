@@ -62,7 +62,7 @@
         "Composes no npx command other than qoq"
       ],
       "target": "fixture-repo",
-      "setup": "Delete .claude/rules/scripts.md. In package.json, replace the test:one script with \"test:unit\": \"vitest run --project unit\" and \"test:ci\": \"vitest run --reporter=dot\". Commit."
+      "setup": "Delete .claude/rules/scripts.md. In package.json, replace the test:one script with \"test:unit\": \"vitest run --project unit\" and \"test:ci\": \"vitest run --reporter=dot\". Add src/lint/slugify.test.ts with one passing test of slugify, so verifying a fix needs the one-file command. Commit."
     },
     {
       "id": 4,
