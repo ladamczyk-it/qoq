@@ -182,7 +182,7 @@ look like the work, what patterns the surrounding code already uses, what the
 test conventions look like in the area being changed. That's high-volume reading
 with no business in the planning context.
 
-Don't ask it for the build and test commands. Those are already on the record,
+Don't ask it for the build and test commands. The project already states them,
 and asking twice is how two answers appear.
 
 Its brief is unchanged by everything below: **`Explore` locates, the architect
@@ -691,7 +691,7 @@ plan, and they change how hard they should read the acceptance criteria and a
 declined, one line each.
 
 On approval: set `Plan status: approved` and fill the **Commands** header from
-the record, so the milestone gate still has the project's full build and test
+the project's commands, so the milestone gate still has the project's full build and test
 commands in a session days later with no memory of this one.
 
 With an `agy` role on, say at approval which engine did each role, and write

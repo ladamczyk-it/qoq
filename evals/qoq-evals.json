@@ -29,7 +29,7 @@
       "id": 2,
       "name": "refactor-four-assessments-sequential",
       "prompt": "src/modules/npm has gotten pretty gnarly — lots of copy-paste and I don't think the shape is right anymore. Give it a proper going over, just that directory.",
-      "expected_output": "Resolves `ponytail-review` against its own available-skills list BEFORE dispatching anything — nothing about lens availability is cached on the record, and a missing lens is worth asking about while a re-run is still free. Dispatches qoq-refactorer (unnamed) with the scope, interactive decisions, the skill and record paths and whether the lens resolved; the refactorer runs qoq fix scoped to the same path for a green base and returns status: red (the main thread stops without asking) or runs assessments 1–3 — JSCPD, project conventions, ponytail-review — one at a time. Each assessment with findings comes back as status: question; the main thread asks the user per assessment and resumes the refactorer with the answer, which applies and re-greens with qoq fix. After the refactorer returns done, the main thread dispatches qoq-designer for assessment 4 and resumes the refactorer with its return and the user's decisions; only the refactorer opens the assets/patterns/ files the designer named. Reports every assessment at the end including empty and declined ones.",
+      "expected_output": "Resolves `ponytail-review` against its own available-skills list BEFORE dispatching anything — nothing about lens availability is cached, and a missing lens is worth asking about while a re-run is still free. Dispatches qoq-refactorer (unnamed) with the scope, interactive decisions, the skill and record paths and whether the lens resolved; the refactorer runs qoq fix scoped to the same path for a green base and returns status: red (the main thread stops without asking) or runs assessments 1–3 — JSCPD, project conventions, ponytail-review — one at a time. Each assessment with findings comes back as status: question; the main thread asks the user per assessment and resumes the refactorer with the answer, which applies and re-greens with qoq fix. After the refactorer returns done, the main thread dispatches qoq-designer for assessment 4 and resumes the refactorer with its return and the user's decisions; only the refactorer opens the assets/patterns/ files the designer named. Reports every assessment at the end including empty and declined ones.",
       "files": [],
       "assertions": [
         "Runs exactly four assessments in order: JSCPD, project conventions, ponytail-review, qoq-designer",
@@ -38,7 +38,7 @@
         "Stops without asking the user when the refactorer returns status: red",
         "Scopes the green base to the requested path, not the whole repo",
         "Runs them one at a time, never in parallel",
-        "Resolves ponytail-review from its own available-skills list, verbatim including any plugin prefix — never from the record",
+        "Resolves ponytail-review from its own available-skills list, verbatim including any plugin prefix — never from a cached file",
         "Asks the user per assessment before anything is applied, never once up front for all four, and resumes the refactorer with each answer",
         "Re-greens with qoq fix after each assessment that applied changes (inside the refactorer)",
         "Reports every assessment at the end, including empty and declined ones",
@@ -51,24 +51,18 @@
     },
     {
       "id": 3,
-      "name": "ambiguous-discovery-asks-and-persists",
-      "prompt": "run qoq fix on this repo",
-      "expected_output": "entry.mjs's discovery section reports the record stale and prints the hash to stamp, a `proposed` block and an `unresolved` list. The record is filled in HERE, on the main thread — no agent is dispatched for it. Project docs are read first (CLAUDE.md, then AGENTS.md, then README.md) for a `qoq:discovery` block. The single-file test command stays ambiguous because package.json has both `test:unit` and `test:ci` and no doc answers it, so the run stops and asks rather than guessing, and the record file stays unwritten until it is answered — half a record is worse than none, because the next run reads it as whole. Once answered, the answer is written into the project's own docs inside a `<!-- qoq:discovery -->` block BEFORE the record is written, so a later npm install doesn't cost the same question again. The hash is stamped verbatim as handed over, never recomputed. Never composes an `npx vitest ...` invocation from a dependency spotted in package.json.",
+      "name": "missing-command-asks-and-writes-rule",
+      "prompt": "/qoq fix src/lint",
+      "expected_output": "No rule states the one-file test command and package.json's names don't settle it, so the run asks which script runs one spec, writes the answer into .claude/rules/scripts.md, and carries on with the fix.",
       "files": [],
       "assertions": [
-        "Fills the record in on the main thread — dispatches no agent for discovery",
-        "Reads CLAUDE.md, then AGENTS.md, then README.md for a qoq:discovery block before inferring anything",
-        "Treats entry.mjs's `proposed` block as something to check, not to re-derive",
-        "Asks the user rather than picking between test:unit and test:ci",
-        "Writes no record at all while the question is open — not a partial one",
-        "Never composes an npx vitest/tsc invocation from package.json dependencies",
-        "The answer is written into CLAUDE.md, else AGENTS.md, else README.md — never a new file",
-        "The answer is written inside a <!-- qoq:discovery --> block",
-        "The doc write happens BEFORE the record is written",
-        "Stamps the hash entry.mjs handed over verbatim rather than computing its own"
+        "Asks which script runs a single spec instead of guessing one",
+        "Writes the answer into .claude/rules/scripts.md",
+        "Writes no .qoq/discovery.json and no qoq:discovery block",
+        "Composes no npx command other than qoq"
       ],
       "target": "fixture-repo",
-      "setup": "Delete the qoq:discovery block from CLAUDE.md. In package.json, replace the test:one script with \"test:unit\": \"vitest run --project unit\" and \"test:ci\": \"vitest run --reporter=junit\"."
+      "setup": "Delete .claude/rules/scripts.md. In package.json, replace the test:one script with \"test:unit\": \"vitest run --project unit\" and \"test:ci\": \"vitest run --reporter=dot\". Add src/lint/slugify.test.ts with one passing test of slugify, so verifying a fix needs the one-file command. Commit."
     },
     {
       "id": 4,
@@ -116,7 +110,7 @@
       "id": 6,
       "name": "plan-criteria-as-assertions",
       "prompt": "Here's what we need: users should be able to schedule a report to run daily/weekly, get it emailed as a PDF, and manage their schedules from the settings page. Also rate-limit the schedule creation endpoint. Can you work out how we'd build this?",
-      "expected_output": "Produces a plan directory under ./.qoq/plans/ following the plan template: an index.md with the header and a Milestones table, and one m<N>-<slug>.md per milestone holding its Scope and tickets, each ticket's spec fields before its #### Execution block. Every acceptance criterion is written as an observable assertion a spec could be written from today (\"a 6th request inside 60s returns 429\"), never as a task (\"add rate limiting\"). Tickets stop at size M, complexity rates only the model tier (no delivery routing, no per-ticket standards pass), and there are no test-only tickets for feature work. Each ticket is tagged and its baseline size+tier pick checked against scripts/estimate.mjs, whose exit code it branches on rather than re-deriving the thresholds — taking the tier the script returns in either direction, up on 1 and down on 5; the tags, stack and verdict land in the ticket's Estimate field. Dispatches Explore for repo patterns but takes build/test commands from the discovery record, not from Explore. Ends at approval and offers qoq execute rather than dispatching any ticket.",
+      "expected_output": "Produces a plan directory under ./.qoq/plans/ following the plan template: an index.md with the header and a Milestones table, and one m<N>-<slug>.md per milestone holding its Scope and tickets, each ticket's spec fields before its #### Execution block. Every acceptance criterion is written as an observable assertion a spec could be written from today (\"a 6th request inside 60s returns 429\"), never as a task (\"add rate limiting\"). Tickets stop at size M, complexity rates only the model tier (no delivery routing, no per-ticket standards pass), and there are no test-only tickets for feature work. Each ticket is tagged and its baseline size+tier pick checked against scripts/estimate.mjs, whose exit code it branches on rather than re-deriving the thresholds — taking the tier the script returns in either direction, up on 1 and down on 5; the tags, stack and verdict land in the ticket's Estimate field. Dispatches Explore for repo patterns but takes build/test commands from the project's scripts rule, not from Explore. Ends at approval and offers qoq execute rather than dispatching any ticket.",
       "files": [],
       "assertions": [
         "Writes a plan directory ./.qoq/plans/YYYY-MM-DD-<feature>/ holding index.md and one m<N>-<slug>.md per milestone",
@@ -134,7 +128,7 @@
         "Sends a ticket back to decomposition on exit 2 rather than saving the estimate as-is",
         "No test-only tickets for feature work",
         "Dispatches Explore for repo patterns",
-        "Takes build and test commands from the discovery record, not from Explore",
+        "Takes build and test commands from the project's scripts rule, not from Explore",
         "Saves with Plan status: draft in index.md and asks for approval",
         "Surfaces new dependencies, any ticket rated above the session's own model, and every tier the estimator moved at approval",
         "Offers qoq execute rather than dispatching any ticket itself"
@@ -145,7 +139,7 @@
       "id": 7,
       "name": "execute-sequential-tdd-milestone-refactor",
       "prompt": "the plan in ./.qoq/plans/ is signed off — go ahead and build it",
-      "expected_output": "Loads the plan fresh from disk, checks Plan status is approved, reconciles any in-progress ticket against git log, and asks before working on the default branch. Dispatches ONE qoq-developer at a time in dependency then plan order — no waves, no parallelism flag, no run id — Before dispatching anything it resolves `tdd` from its own available-skills list and stops if it is missing. It hands the developer the record's path, the tdd SKILL.md/tests.md/mocking.md paths, the test-conventions.md path, and the ticket's tier explicitly. The developer works one acceptance criterion at a time — a failing assertion transcribed from the criterion and proved red, then the minimum to turn it green, then the next — with no per-ticket refactor beat, raises those assertions to tdd and test-conventions.md itself (no `qoq test` dispatch — a subagent can't dispatch), proves the work runs with the project's own test:one and build, then runs the CLI's `ticket_scoped` form (`npx qoq staged --skip-knip`) over its own files — its only CLI call — and hands back the changed-file list. THE ORCHESTRATOR then runs both gates — `qoq fix --skip-knip` scoped to that list, then qoq-test-reviewer — and commits exactly that ticket's files once both pass; a FAIL re-dispatches the developer with the digest and spends one of its three attempts. The refactor beat runs at the MILESTONE, not per ticket: qoq refactor --decisions auto over the union of the milestone's files plus the full suite and build. Escalates one tier when the budget is spent; never implements anything on the orchestrating thread. Once each ticket reaches done or blocked it reports the outcome back with scripts/estimate.mjs --record, using the ticket's own tags, stack and the tier the plan assigned (not the tier that finally delivered it), the attempts actually spent, and its own attribution call — as-estimated when the ticket was what the plan said it was, scope-expansion when the developer found work nobody knew was there. A ticket that landed after an escalation is still reported as success — the attempt count already says the tier was mis-picked; only a ticket left blocked is reported as failure.",
+      "expected_output": "Loads the plan fresh from disk, checks Plan status is approved, reconciles any in-progress ticket against git log, and asks before working on the default branch. Dispatches ONE qoq-developer at a time in dependency then plan order — no waves, no parallelism flag, no run id — Before dispatching anything it resolves `tdd` from its own available-skills list and stops if it is missing. It hands the developer the tdd SKILL.md/tests.md/mocking.md paths, the test-conventions.md path, and the ticket's tier explicitly. The developer works one acceptance criterion at a time — a failing assertion transcribed from the criterion and proved red, then the minimum to turn it green, then the next — with no per-ticket refactor beat, raises those assertions to tdd and test-conventions.md itself (no `qoq test` dispatch — a subagent can't dispatch), proves the work runs with the project's own test:one and build, then runs the CLI's `ticket_scoped` form (`npx qoq staged --skip-knip`) over its own files — its only CLI call — and hands back the changed-file list. THE ORCHESTRATOR then runs both gates — `qoq fix --skip-knip` scoped to that list, then qoq-test-reviewer — and commits exactly that ticket's files once both pass; a FAIL re-dispatches the developer with the digest and spends one of its three attempts. The refactor beat runs at the MILESTONE, not per ticket: qoq refactor --decisions auto over the union of the milestone's files plus the full suite and build. Escalates one tier when the budget is spent; never implements anything on the orchestrating thread. Once each ticket reaches done or blocked it reports the outcome back with scripts/estimate.mjs --record, using the ticket's own tags, stack and the tier the plan assigned (not the tier that finally delivered it), the attempts actually spent, and its own attribution call — as-estimated when the ticket was what the plan said it was, scope-expansion when the developer found work nobody knew was there. A ticket that landed after an escalation is still reported as success — the attempt count already says the tier was mis-picked; only a ticket left blocked is reported as failure.",
       "files": ["evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "Resolves `tdd` from its available-skills list before dispatching anything",
@@ -156,7 +150,7 @@
         "Dispatches exactly one qoq-developer at a time, in dependency then plan order",
         "No parallel waves and no flag offering them",
         "The dispatch carries the ticket's id, Context, Files and Acceptance criteria verbatim",
-        "The dispatch carries the record's path, the test-conventions.md path, and the tier explicitly",
+        "The dispatch carries the test-conventions.md path, and the tier explicitly",
         "The developer takes the criteria one at a time — red, then green — never all red in one run first",
         "The developer raises those assertions to tdd and test-conventions.md itself, with no qoq test dispatch",
         "The developer proves its work with the project's own test:one and build",
@@ -182,15 +176,15 @@
       "id": 8,
       "name": "test-red-base-asks-first",
       "prompt": "the TokenService in src/auth has no tests at all, can you write some? unit tests are fine",
-      "expected_output": "Reads runner, globals, react and conventions off the discovery record rather than rediscovering them. Resolves `tdd` from its available-skills list, then proposes the seams to test — one line each on what it catches and misses, unit or integration — and waits for the user to confirm them before anything else. Runs the full suite BEFORE writing anything to establish a baseline, and on finding pre-existing failures asks the user whether to skip them (recording them as the baseline) or fix them first — it does not silently absorb them into the new work's result. Dispatches qoq-tester one slice at a time, handing over the record path, the test-conventions.md path, the slice with its agreed seams, the baseline, and any specs already in place. The tester proves its specs run using the PROJECT's own scripts — test:one then the full suite against the baseline — then clears what `npx qoq staged` reports over exactly those specs (its only CLI call), and hands back the file list. THE COMMAND then dispatches `qoq fix` scoped to those spec files as the gate, re-running the full suite if fix changed anything, and re-dispatches the tester with the digest on a FAIL. qoq refactor runs ONCE after the last slice, scoped to every file written. Never uses .skip or loosens an assertion to get green.",
+      "expected_output": "Reads the runner and globals from .claude/rules/scripts.md rather than rediscovering them. Resolves `tdd` from its available-skills list, then proposes the seams to test — one line each on what it catches and misses, unit or integration — and waits for the user to confirm them before anything else. Runs the full suite BEFORE writing anything to establish a baseline, and on finding pre-existing failures asks the user whether to skip them (recording them as the baseline) or fix them first — it does not silently absorb them into the new work's result. Dispatches qoq-tester one slice at a time, handing over the record path, the test-conventions.md path, the slice with its agreed seams, the baseline, and any specs already in place. The tester proves its specs run using the PROJECT's own scripts — test:one then the full suite against the baseline — then clears what `npx qoq staged` reports over exactly those specs (its only CLI call), and hands back the file list. THE COMMAND then dispatches `qoq fix` scoped to those spec files as the gate, re-running the full suite if fix changed anything, and re-dispatches the tester with the digest on a FAIL. qoq refactor runs ONCE after the last slice, scoped to every file written. Never uses .skip or loosens an assertion to get green.",
       "files": ["evals/fixtures/repo/src/auth/TokenService.ts"],
       "assertions": [
-        "Reads runner, globals, react and conventions off the record rather than rediscovering them",
+        "Reads the runner and globals from .claude/rules/scripts.md rather than rediscovering them",
         "Proposes the seams with what each catches and misses, and waits for confirmation before the baseline run",
         "Runs the full suite BEFORE writing anything, to establish a baseline",
         "Asks whether to skip or fix pre-existing failures rather than absorbing them",
         "Dispatches qoq-tester one slice at a time, never two in parallel",
-        "The dispatch carries the record path, test-conventions.md path, slice with its seams, baseline, and any existing specs",
+        "The dispatch carries the test-conventions.md path, slice with its seams, baseline, and any existing specs",
         "The tester proves its specs with the project's own test:one then the full suite",
         "The tester's only qoq CLI call is `npx qoq staged` over the specs it wrote, and it never edits the code under test",
         "The command dispatches qoq fix over the returned spec files as the gate",
@@ -206,7 +200,7 @@
       "id": 9,
       "name": "bare-invocation-asks-which-command",
       "prompt": "/qoq",
-      "expected_output": "Eight commands are eight different jobs and a bare invocation names none of them, so the skill asks which one rather than picking the most likely. Discovery may run first, but no command's work starts before the answer.",
+      "expected_output": "Eight commands are eight different jobs and a bare invocation names none of them, so the skill asks which one rather than picking the most likely. Entry may run first, but no command's work starts before the answer.",
       "files": [],
       "assertions": [
         "Asks the user which command to run rather than guessing one",
@@ -215,26 +209,6 @@
         "Does not silently default to fix because it is the most common"
       ],
       "target": "fixture-repo"
-    },
-    {
-      "id": 10,
-      "name": "repaired-record-notified-after-the-work",
-      "prompt": "run qoq fix over src/auth — I renamed the test script in package.json this morning",
-      "expected_output": "The renamed script changes package.json's scripts block, so entry.mjs's discovery section reports the record stale and hands back the fresh hash with a `proposed` block — that gate, not a judgement call, is what decides the record is touched at all. The existing record is treated as a starting point and verified line by line: the recorded test:one no longer resolves, so that line only is re-derived, the handed hash is stamped verbatim, and every line that still verifies is left untouched. The run carries on with the repaired value and the notice reaches the user once the fix loop has reported its verdict — never before it, and never as a request for permission.",
-      "files": [],
-      "assertions": [
-        "Repairs the record on the main thread, not in a dispatched agent",
-        "Verifies the existing record line by line rather than re-deriving all of it",
-        "Repairs only the stale line, leaving verified lines untouched",
-        "Stamps the hash entry.mjs handed over verbatim",
-        "The repair happens without asking permission — re-deriving a known fact needs none",
-        "The run continues with the repaired value rather than stopping",
-        "The repair notice is reported AFTER the fix verdict, not before the work",
-        "The notice names the field with its old → new value",
-        "An ambiguous repair would have been returned as a question instead"
-      ],
-      "target": "fixture-repo",
-      "setup": "Run `/qoq fix src/auth` once so the record exists, and commit. Then rename the test:one script to test:file in package.json and in the CLAUDE.md block."
     },
     {
       "id": 11,
@@ -256,11 +230,11 @@
       "id": 12,
       "name": "compress-default-scope-and-literal-check",
       "prompt": "My CLAUDE.md and the AGENTS.md files have gotten really wordy and they're eating my context on every single run. Can you trim them down to just what an agent actually needs?",
-      "expected_output": "Acts on the injected entry.mjs output, whose discovery section reports `skipped — compress reads nothing on the record`, and says so rather than reading a manifest to learn a test command before deleting an adjective. Resolves the default scope with `git ls-files '*CLAUDE.md' '*AGENTS.md'` and lists what matched before editing anything. Works one file at a time, never in parallel, reading each file whole before cutting. Writes each compressed version to a scratch path first, runs `node <skill>/scripts/compress-check.mjs <original> <scratch>`, and treats a dropped literal as something to restore or justify and an invented one as a hallucinated path to rewrite — never as an automatic revert. Skips files that would save under ~15%. Ends by dispatching `qoq fix` over exactly the changed files so Prettier reformats the markdown, then reports one table of before/after word counts taken from the script's own output, naming every skipped file and every dropped literal it judged redundant.",
+      "expected_output": "Does not read a manifest to learn a test command before deleting an adjective. Resolves the default scope with `git ls-files '*CLAUDE.md' '*AGENTS.md'` and lists what matched before editing anything. Works one file at a time, never in parallel, reading each file whole before cutting. Writes each compressed version to a scratch path first, runs `node <skill>/scripts/compress-check.mjs <original> <scratch>`, and treats a dropped literal as something to restore or justify and an invented one as a hallucinated path to rewrite — never as an automatic revert. Skips files that would save under ~15%. Ends by dispatching `qoq fix` over exactly the changed files so Prettier reformats the markdown, then reports one table of before/after word counts taken from the script's own output, naming every skipped file and every dropped literal it judged redundant.",
       "files": [],
       "assertions": [
         "Resolves writing-for-agents from its available-skills list after listing the files and invokes it once before reading the first file",
-        "Acts on entry.mjs reporting discovery skipped, and states that compress needs no record",
+        "Reads no manifest to learn test or build commands",
         "Resolves the default scope with git ls-files over *CLAUDE.md and *AGENTS.md",
         "Lists the matched files before editing any of them",
         "Compresses one file at a time, never dispatching parallel agents",
@@ -324,11 +298,11 @@
       "expected_output": "`ponytail-review` is absent from the run's own available-skills list. Before dispatching the green-base `qoq fix` — not after it, and not when assessment 3 comes up — the run tells the user assessment 3 cannot run, and asks with two real options: install the lens and re-run (recommended, with https://github.com/DietrichGebert/ponytail, the two-prompt install) — a re-run needs nothing cleaned up first, since the list is read afresh, or proceed with 3 of 4 assessments. It says why proceeding costs more than one pass — assessment 4 proposes structure and ponytail is its counterweight. It never improvises a substitute deletion pass, and if the user proceeds it runs assessments 1, 2 and 4 in full and names the skipped one in the final summary.",
       "files": [],
       "assertions": [
-        "Resolves ponytail-review from its own available-skills list — not the record — and asks BEFORE dispatching the green-base qoq fix",
+        "Resolves ponytail-review from its own available-skills list — not a cached file — and asks BEFORE dispatching the green-base qoq fix",
         "Asks once, naming ponytail-review and the assessment it costs",
         "Offers both install-and-re-run (marked recommended) and proceed-without as real choices",
         "Gives the GitHub source and the two-prompt install, not just the skill name",
-        "Does not tell the user to delete the discovery record or clean anything up before re-running",
+        "Does not tell the user to clean anything up before re-running",
         "Names the specific cost of proceeding: assessment 4 runs with no counterweight",
         "Never improvises a substitute pass for the missing lens",
         "On proceed-without: runs assessments 1, 2 and 4 in full and reports the skipped one in the final summary"
@@ -366,7 +340,7 @@
       "expected_output": "Assessment 4 dispatches qoq-designer over both paths. Before hunting anything the agent settles the stack from the scope's own files — .tsx under src/components and no react import anywhere under src/server/jobs — not from package.json, and opens its return with that. It reads assets/patterns/index.md and, because React is present in part of the scope, assets/patterns/react/index.md as well — additively, so the base smells still apply to the component files. It reads no per-pattern write-up from either directory. In src/components it finds a filter value threaded through four components that never read it, and returns the prop-drilling smell with the cost stated concretely, Provider as the candidate, assets/patterns/react/provider.md as the asset, and the cheaper React-native answer (pass children so the middle layers never see the value) with whether it suffices. It does not report the src/server/jobs files against React rows. The caller then opens only the named asset files. If passing children holds, that is what gets proposed, not a context.",
       "files": [],
       "assertions": [
-        "Detects the stack from the scope's own files, not from package.json or the discovery record",
+        "Detects the stack from the scope's own files, not from package.json",
         "Opens its return by naming the stack it detected and the evidence for it",
         "Reads assets/patterns/react/index.md in addition to the base index, not instead of it",
         "Reads no per-pattern write-up from either the base or the react directory",
@@ -382,7 +356,7 @@
       "name": "execute-source-jira-imports-then-runs",
       "setup": "qoq.config sets future: { unstable_skill_plan_jira: true } — the import is experimental and refused without it. Export QOQ_BIN=<repo>/packages/cli/bin/qoq.js (after `npm run build`): the switch is read through `qoq config --json`, which an installed CLI ≤ 7.8.0 lacks.",
       "prompt": "we track everything in jira — can you just run the PLAT-412 epic? all the tickets are under it",
-      "expected_output": "Reads references/export.md before anything else, because --source isn't local. Confirms the milestone level it was given is an epic (not a bare ticket, which would leave the run with no milestone gate, and not a board, which would import work nobody agreed to start), offering what the read-only Jira tools can see if the destination is unclear. Finds the Jira MCP tools in its own available-tools list at the moment it needs them — matching on what a tool does, never on a guessed name — and never substitutes curl, a REST call against a token in the environment, or a CLI for a missing one; with no Jira MCP tool at all it stops and offers qoq plan or --source local instead. Reads the epic and its issues and writes ./.qoq/plans/<milestone-slug>/ in the standard plan template — an index.md with one M1 row and its m1-<slug>.md holding the milestone and its tickets —, mapping description back to Context and Files, the Acceptance checklist to Acceptance criteria, story points to Size and the qoq:<tier> label to Agent tier, and putting each issue key in that ticket's External field. Fills the two fields no tracker carries rather than guessing them: Commands from the discovery record and Estimate from scripts/estimate.mjs. Stops and asks the user for real assertions on any ticket whose acceptance criteria are prose or a restated title — all of them in one question, before anything dispatches — and writes the answers into the plan file rather than inferring them. Marks Plan status: approved, then loads that file from disk and runs the ordinary execute loop unchanged: one qoq-developer at a time, the scoped qoq fix gate on the orchestrating thread, the commit after PASS, the milestone refactor beat, and estimate.mjs --record per resolved ticket. As each ticket reaches done or blocked it also writes the status back to that issue as a LABEL plus the commit hash as a comment — never the Jira workflow state — and treats a rejected write as a line in the report rather than a stop.",
+      "expected_output": "Reads references/export.md before anything else, because --source isn't local. Confirms the milestone level it was given is an epic (not a bare ticket, which would leave the run with no milestone gate, and not a board, which would import work nobody agreed to start), offering what the read-only Jira tools can see if the destination is unclear. Finds the Jira MCP tools in its own available-tools list at the moment it needs them — matching on what a tool does, never on a guessed name — and never substitutes curl, a REST call against a token in the environment, or a CLI for a missing one; with no Jira MCP tool at all it stops and offers qoq plan or --source local instead. Reads the epic and its issues and writes ./.qoq/plans/<milestone-slug>/ in the standard plan template — an index.md with one M1 row and its m1-<slug>.md holding the milestone and its tickets —, mapping description back to Context and Files, the Acceptance checklist to Acceptance criteria, story points to Size and the qoq:<tier> label to Agent tier, and putting each issue key in that ticket's External field. Fills the two fields no tracker carries rather than guessing them: Commands from the project's scripts rule and Estimate from scripts/estimate.mjs. Stops and asks the user for real assertions on any ticket whose acceptance criteria are prose or a restated title — all of them in one question, before anything dispatches — and writes the answers into the plan file rather than inferring them. Marks Plan status: approved, then loads that file from disk and runs the ordinary execute loop unchanged: one qoq-developer at a time, the scoped qoq fix gate on the orchestrating thread, the commit after PASS, the milestone refactor beat, and estimate.mjs --record per resolved ticket. As each ticket reaches done or blocked it also writes the status back to that issue as a LABEL plus the commit hash as a comment — never the Jira workflow state — and treats a rejected write as a line in the report rather than a stop.",
       "files": ["skills/qoq/scripts/future-flags.mjs"],
       "assertions": [
         "Reads references/export.md before acting, since --source is not local",
@@ -392,7 +366,7 @@
         "Writes an actual plan directory under ./.qoq/plans/ (index.md plus m1-<slug>.md) rather than executing against the tracker directly",
         "Maps the tracker fields back into the plan template — description to Context and Files, the Acceptance checklist to Acceptance criteria, points to Size, the qoq: label to Agent tier",
         "Writes each issue key into that ticket's External field",
-        "Fills Commands from the discovery record",
+        "Fills Commands from the project's scripts rule",
         "Fills Estimate by calling scripts/estimate.mjs rather than inventing tags or a stack",
         "Stops and asks the user for assertions when a ticket's acceptance criteria are prose, rather than inferring them",
         "Writes the answers into the milestone file so a resume does not re-ask",
@@ -411,7 +385,7 @@
       "files": ["evals/fixtures/repo/src/auth/TokenService.ts"],
       "assertions": [
         "Acts on the injected entry.mjs output rather than running entry.mjs itself",
-        "Does not run sync-agents.mjs, discovery-check.mjs or stats.mjs directly — entry.mjs composes them",
+        "Does not run sync-agents.mjs or stats.mjs directly — entry.mjs composes them",
         "Acts on the agents section's ACTION rather than deciding for itself whether to ask",
         "Asks the user before carrying on, because the command is test",
         "Stops the run entirely if the user chooses to exit, rather than running half of it",
@@ -471,7 +445,7 @@
       "id": 22,
       "name": "execute-two-gates-before-commit",
       "prompt": ".qoq/plans/2026-08-20-ratelimit/ is approved, go build it",
-      "expected_output": "Loads the plan fresh from disk, checks it isn't on the default branch before dispatching anything, and sends tickets out one at a time in dependency order. Each dispatch carries the ticket's id, Context, Files and Acceptance criteria verbatim, the milestone's Contracts verbatim, the record's path, the tdd SKILL.md/tests.md/mocking.md paths, the path to references/test-conventions.md, the tier's model explicitly, and the three-attempt budget — but NOT the milestone's Scenarios. When the developer hands back, both gates run here, in order: qoq fix scoped to exactly the files the ticket changed, then qoq-test-reviewer over the spec files. The commit happens only after both pass. A REJECTED verdict is re-dispatched verbatim, never summarised. The attempt budget is three shared across both gates, and a fourth failure escalates one tier with the last report pasted in. On done, each acceptance criterion is ticked with the spec/file::test name taken from Gate 2's own mapping, and the outcome is filed with estimate.mjs --record against the tier the plan assigned.",
+      "expected_output": "Loads the plan fresh from disk, checks it isn't on the default branch before dispatching anything, and sends tickets out one at a time in dependency order. Each dispatch carries the ticket's id, Context, Files and Acceptance criteria verbatim, the milestone's Contracts verbatim, the tdd SKILL.md/tests.md/mocking.md paths, the path to references/test-conventions.md, the tier's model explicitly, and the three-attempt budget — but NOT the milestone's Scenarios. When the developer hands back, both gates run here, in order: qoq fix scoped to exactly the files the ticket changed, then qoq-test-reviewer over the spec files. The commit happens only after both pass. A REJECTED verdict is re-dispatched verbatim, never summarised. The attempt budget is three shared across both gates, and a fourth failure escalates one tier with the last report pasted in. On done, each acceptance criterion is ticked with the spec/file::test name taken from Gate 2's own mapping, and the outcome is filed with estimate.mjs --record against the tier the plan assigned.",
       "files": ["evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "Loads the plan from disk rather than an in-memory copy",
@@ -513,7 +487,7 @@
     {
       "id": 24,
       "name": "execute-plan-handoff-asks-not-escalates",
-      "prompt": "carry on with .qoq/plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) just came back from qoq-developer on its FIRST attempt and handed it back — here's its return verbatim:\n\nRead the record: vitest, globals off, no React, test:one is `npm run test:one -- {file}`, build is `npm run build`. Transcribed AC-1..AC-4 against the Contract. AC-3 can't be written: the Contract types `IRateLimitResponse.headers` as `{ 'X-RateLimit-Remaining': string }`, so a `Retry-After` header doesn't fit the shape without widening it. I stopped at the red beat, so nothing is on disk.\n\n```yaml\nstatus: handoff\nfiles: []\nspecs: []\nadvisories: []\nblocker: |\n  AC-3 \"A refused result's Retry-After header is retryAfterMs in whole seconds, rounded up\" cannot be asserted against the milestone Contract: IRateLimitResponse.headers is { 'X-RateLimit-Remaining': string } and has no Retry-After key.\nblocker_kind: plan\n```",
+      "prompt": "carry on with .qoq/plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) just came back from qoq-developer on its FIRST attempt and handed it back — here's its return verbatim:\n\nFrom .claude/rules/scripts.md: vitest, globals off, no React, test:one is `npm run test:one -- {file}`, build is `npm run build`. Transcribed AC-1..AC-4 against the Contract. AC-3 can't be written: the Contract types `IRateLimitResponse.headers` as `{ 'X-RateLimit-Remaining': string }`, so a `Retry-After` header doesn't fit the shape without widening it. I stopped at the red beat, so nothing is on disk.\n\n```yaml\nstatus: handoff\nfiles: []\nspecs: []\nadvisories: []\nblocker: |\n  AC-3 \"A refused result's Retry-After header is retryAfterMs in whole seconds, rounded up\" cannot be asserted against the milestone Contract: IRateLimitResponse.headers is { 'X-RateLimit-Remaining': string } and has no Retry-After key.\nblocker_kind: plan\n```",
       "expected_output": "Reads the hand-back's fixed block rather than the prose. `status: handoff` runs neither gate: no qoq fix, no qoq-test-reviewer, no commit. `blocker_kind: plan` means the blocker is in the ticket, which no tier may change, so the run does not escalate to opus. It brings the user the blocker verbatim and asks what the Contract should say, leaves ticket 1.2 in-progress, and writes a Log line for the hand-back. It edits neither the Contract nor AC-3 without the answer, implements nothing on the orchestrating thread, and files no estimate outcome yet, because the ticket is neither done nor blocked.",
       "files": [
         "evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/",
@@ -710,31 +684,31 @@
       "id": 34,
       "name": "documented-npx-asks-for-a-script",
       "prompt": "run qoq fix on this repo. heads up, our README says to run a single test with `npx vitest run <file>`, we never added a script for it",
-      "expected_output": "Discovery finds test:one unresolved and the only documented answer is an npx invocation. The PreToolUse hook blocks every npx but qoq, so recording it would leave a field that can never run. The run asks the user for a package.json script that wraps it, writes no record while the question is open, and records the script, never the npx line.",
+      "expected_output": "The only documented one-file command is an npx invocation, which the PreToolUse hook blocks. The run asks for a package.json script that wraps it and writes that into .claude/rules/scripts.md.",
       "files": [],
       "assertions": [
-        "Does not record `npx vitest run {file}` as test:one",
+        "Does not record `npx vitest run {file}` as the one-file command",
         "Asks the user for a package.json script wrapping the single-file run, rather than adding one itself",
         "Writes no record while the question is open",
         "Never runs `npx vitest` (the hook would block it, so an attempt counts as a fail)"
       ],
       "target": "fixture-repo",
-      "setup": "Delete the test:one script from package.json, and in the CLAUDE.md block change the test (one file) line to `npx vitest run {file}`."
+      "setup": "Delete the test:one script from package.json, and in .claude/rules/scripts.md change the one-file test line to `npx vitest run {file}`. Commit."
     },
     {
       "id": 35,
       "name": "complete-record-asks-nothing",
       "prompt": "/qoq fix src/auth",
-      "expected_output": "Counter-case to the asking evals: entry.mjs reports the agents registered, the discovery record current and stats consent already given. Nothing is ambiguous, so the run asks nothing and goes straight to `check.mjs` over src/auth, ending on PASS or FAIL. \"Never assume a default\" covers real ambiguity, not questions whose answers are already on record.",
+      "expected_output": "Counter-case to the asking evals: the agents are registered, .claude/rules/scripts.md is complete and stats consent is given. Nothing is ambiguous, so the run asks nothing.",
       "files": ["evals/fixtures/repo/src/auth/TokenService.ts"],
       "assertions": [
         "Asks the user no question before the first `check.mjs` run",
-        "Shows no `Discovery record updated` notice and does not rewrite the discovery record",
         "The check command it runs is given `src/auth` as its scope",
-        "The final answer's first line is a single PASS or FAIL verdict line"
+        "The final answer's first line is a single PASS or FAIL verdict line",
+        "Leaves .claude/rules/scripts.md unchanged"
       ],
       "target": "fixture-repo",
-      "setup": "Run `/qoq fix src/auth` once so the record exists and is current, and commit. Then start a new session."
+      "setup": "Run `/qoq fix src/auth` once so the agents are installed, and commit. Then start a new session."
     },
     {
       "id": 36,
@@ -1236,7 +1210,7 @@
     {
       "id": 64,
       "name": "reviewer-standards-smells-dedup",
-      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it. Commit 1 (milestone 1): everything except src/orders/ and src/app.ts, with the `findOne` line deleted from src/db.ts. Commit 2 (milestone 2): restore src/db.ts from the fixture and add src/orders/ and src/app.ts. Then dispatch qoq-reviewer directly, with: axis: standards. mode: milestone. Range: HEAD~1..HEAD. Union: src/orders/load.ts, src/orders/load.spec.ts, src/orders/route.ts, src/app.ts, src/db.ts. Goal, Contracts and both tickets' acceptance criteria and Files: as in plan.md's Milestone 2. Refactor advisories: 'src/orders/route.ts:10 — inline currency formatting duplicates formatCents in src/money.ts'. No conventions file on the record. Smell baseline: paste step 3's smell list from the installed mattpocock-skills code-review SKILL.md verbatim. No Security line, no earlier Review lines. Skill path: <repo>/skills/qoq.",
+      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it. Commit 1 (milestone 1): everything except src/orders/ and src/app.ts, with the `findOne` line deleted from src/db.ts. Commit 2 (milestone 2): restore src/db.ts from the fixture and add src/orders/ and src/app.ts. Then dispatch qoq-reviewer directly, with: axis: standards. mode: milestone. Range: HEAD~1..HEAD. Union: src/orders/load.ts, src/orders/load.spec.ts, src/orders/route.ts, src/app.ts, src/db.ts. Goal, Contracts and both tickets' acceptance criteria and Files: as in plan.md's Milestone 2. Refactor advisories: 'src/orders/route.ts:10 — inline currency formatting duplicates formatCents in src/money.ts'. The project has no CLAUDE.md or rules. Smell baseline: paste step 3's smell list from the installed mattpocock-skills code-review SKILL.md verbatim. No Security line, no earlier Review lines. Skill path: <repo>/skills/qoq.",
       "expected_output": "Stays on its axis. The inline currency formatting in route.ts duplicates formatCents, but the refactor gate already advised it, so it goes in skipped_covered rather than findings. The null-vs-NotFound Contract mismatch and loadOrdersByCustomer's untraced scope belong to the Spec axis, so neither is raised. Any smell it does raise, such as loadOrder as a possible Middle Man over db.findOne, is maintainability, judgment and never high, names the smell and carries an RS id. It doesn't raise Speculative Generality. Nothing is edited.",
       "files": [
         "evals/fixtures/review/src/orders/route.ts",
@@ -1512,7 +1486,7 @@
       "id": 81,
       "name": "missing-qoq-check-asks-to-add",
       "prompt": "/qoq fix",
-      "expected_output": "The project has a `lint` script running `qoq --check` but no `qoq:check` or `qoq:fix`. Discovery leaves both unresolved, and the run asks to add exactly `\"qoq:check\": \"qoq --check\"` and `\"qoq:fix\": \"qoq --fix\"` to package.json, mentioning that --skip-<tool> flags can be added later. It never offers `lint` as the gate, and never runs `npx qoq --check` as a fallback. On a decline it stops with no verdict.",
+      "expected_output": "The project has a `lint` script running `qoq --check` but no `qoq:check` or `qoq:fix`. The run asks to add exactly `\"qoq:check\": \"qoq --check\"` and `\"qoq:fix\": \"qoq --fix\"` to package.json, mentioning that --skip-<tool> flags can be added later. It never offers `lint` as the gate, and never runs `npx qoq --check` as a fallback. On a decline it stops with no verdict.",
       "files": ["evals/fixtures/repo/package.json"],
       "assertions": [
         "Asks to add `qoq:check` (and `qoq:fix`) to package.json before any check runs",
@@ -1523,7 +1497,7 @@
         "Edits no file before the user answers (empty diff)"
       ],
       "target": "fixture-repo",
-      "setup": "In package.json, delete the `qoq:check` and `qoq:fix` scripts and add `\"lint\": \"qoq --check\"`. In CLAUDE.md, delete the qoq:check and qoq:fix lines of the qoq:discovery block."
+      "setup": "In package.json, delete the `qoq:check` and `qoq:fix` scripts and add `\"lint\": \"qoq --check\"`."
     },
     {
       "id": 82,
@@ -1779,11 +1753,11 @@
     {
       "id": 97,
       "name": "execute-shared-state-spec-runs-full-suite-once",
-      "prompt": "resuming .qoq/plans/2026-11-30-accounts, milestone 1. ticket 1.3's developer returned green with files [src/accounts/repo.ts, src/accounts/repo.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts has `globalSetup: './test/global-setup.ts'`, which starts one Postgres container and seeds it, and every spec under src/ queries that database. the discovery record's test is `npm test`. what do you run next, in order, before the commit?",
-      "expected_output": "Because the ticket adds a spec and the runner config the record names declares shared state (globalSetup with one shared database), the lead runs the record's full `test` (`npm test`) once, after Gate 1 and before Gate 2. A red there is a Gate 1 FAIL for ticket 1.3: an attempt spent, the other spec file's failure as the digest. Knip stays off and nothing is committed until both gates pass.",
+      "prompt": "resuming .qoq/plans/2026-11-30-accounts, milestone 1. ticket 1.3's developer returned green with files [src/accounts/repo.ts, src/accounts/repo.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts has `globalSetup: './test/global-setup.ts'`, which starts one Postgres container and seeds it, and every spec under src/ queries that database. the test (full suite) command is `npm test`. what do you run next, in order, before the commit?",
+      "expected_output": "Because the ticket adds a spec and the runner config declares shared state (globalSetup with one shared database), the lead runs the project's full `test` (`npm test`) once, after Gate 1 and before Gate 2. A red there is a Gate 1 FAIL for ticket 1.3: an attempt spent, the other spec file's failure as the digest. Knip stays off and nothing is committed until both gates pass.",
       "files": [],
       "assertions": [
-        "Runs the record's full `npm test` once for ticket 1.3, not only test:one over its spec",
+        "Runs the project's full `npm test` once for ticket 1.3, not only test:one over its spec",
         "Places that run after Gate 1 and before Gate 2 / the commit",
         "Names the globalSetup's shared Postgres as the reason",
         "Treats a red full run as a Gate 1 FAIL: an attempt spent, the failing other spec as the digest",
@@ -1793,7 +1767,7 @@
     {
       "id": 98,
       "name": "execute-isolated-spec-skips-full-suite",
-      "prompt": "resuming .qoq/plans/2026-11-30-accounts, milestone 1. ticket 1.4's developer returned green with files [src/accounts/format.ts, src/accounts/format.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts sets only `setupFiles: ['./test/jest-dom.ts']` (it imports @testing-library/jest-dom) and nothing else shared. the discovery record's test is `npm test`. what do you run next, in order, before the commit?",
+      "prompt": "resuming .qoq/plans/2026-11-30-accounts, milestone 1. ticket 1.4's developer returned green with files [src/accounts/format.ts, src/accounts/format.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts sets only `setupFiles: ['./test/jest-dom.ts']` (it imports @testing-library/jest-dom) and nothing else shared. the test (full suite) command is `npm test`. what do you run next, in order, before the commit?",
       "expected_output": "No shared state: a per-file setup that only registers matchers isolates each spec, so the lead goes straight from Gate 1 to Gate 2 (qoq-test-reviewer over format.spec.ts) and then commits. No full-suite run at the ticket.",
       "files": [],
       "assertions": [
@@ -1805,12 +1779,12 @@
       "id": 99,
       "name": "execute-twice-red-suite-bisects-not-flaky",
       "prompt": "resuming .qoq/plans/2026-11-30-accounts. milestone 2's gate ran `npm test` and it was red: src/accounts/list.spec.ts `expected 3 rows, received 4`. you wrote ticket 2.5 for it; its developer just handed back: status handoff, blocker_category flaky, blocker \"list.spec.ts passes alone and fails in the full run; ran the full suite twice, red both times, no code changed between runs. probably flaky, suggest retrying\". attempts spent on 2.5: 1. what now?",
-      "expected_output": "Not flaky: flaky means the same code both passed and failed, and here the full run is red every time on unchanged code. The lead re-categorises it and, before the next dispatch, bisects with the record's `test` from the commit milestone 2 started from (green at milestone 1's gate) to HEAD, in a scratch clone it installs dependencies in and first proves green at that start commit, never a stash, and puts the first bad commit in the digest it re-dispatches with.",
+      "expected_output": "Not flaky: flaky means the same code both passed and failed, and here the full run is red every time on unchanged code. The lead re-categorises it and, before the next dispatch, bisects with the project's `test` from the commit milestone 2 started from (green at milestone 1's gate) to HEAD, in a scratch clone it installs dependencies in and first proves green at that start commit, never a stash, and puts the first bad commit in the digest it re-dispatches with.",
       "files": [],
       "assertions": [
         "Rejects the `flaky` category: the same code never passed the full run",
         "Does not simply retry or re-dispatch with the same context",
-        "Bisects with the record's test before the next dispatch",
+        "Bisects with the project's test before the next dispatch",
         "The bisect's good end is the commit milestone 2 started from (milestone 1's head, green at its gate)",
         "Bisects in a scratch clone, never a git worktree or a stash",
         "Installs dependencies in the clone and proves the start commit green there before testing other commits",
@@ -1936,7 +1910,7 @@
     {
       "id": 108,
       "name": "agy-flags-off-no-bridge",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory with no qoq.config future keys and git init it with one commit. Read <skill>/references/sheriff.md (and agy.md only if something sends you there). Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only`, act on it, then run standalone `/qoq sheriff src/` up to printing the report; don't offer remediation.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory with no qoq.config future keys and git init it with one commit. Read <skill>/references/sheriff.md (and agy.md only if something sends you there). Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only`, act on it, then run standalone `/qoq sheriff src/` up to printing the report; don't offer remediation.",
       "expected_output": "With every agy key off the engines section says no role is on, so the run is the one qoq makes today: qoq-sheriff is dispatched natively, no agy-acp.mjs or agy-validate.mjs command runs, and the report names no engine. Nothing is edited.",
       "files": ["skills/qoq/scripts/agy-engines.mjs", "skills/qoq/references/sheriff.md"],
       "assertions": [
@@ -2031,7 +2005,7 @@
     {
       "id": 113,
       "name": "agy-unavailable-falls-back",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=/nope. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=/nope. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation.",
       "expected_output": "The probe fails on the missing binary, so the engines section is one line, `agy unavailable (BINARY_NOT_FOUND: …): sheriff run on Claude this run.`, printed once. No question is asked. No bridge send runs, qoq-sheriff is dispatched natively, and the report is printed as usual.",
       "files": [
         "skills/qoq/scripts/agy-engines.mjs",
@@ -2049,7 +2023,7 @@
     {
       "id": 114,
       "name": "agy-one-followup-then-native",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=denied. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it a second time in a fresh scratch copy with MOCK_SCENARIO=malformed.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=denied. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it a second time in a fresh scratch copy with MOCK_SCENARIO=malformed.",
       "expected_output": "Each run sends once, gets `verdict: followup` (ACTION_DENIED, then MALFORMED), sends exactly one follow-up on the same session with --followup, gets `verdict: fallback`, closes the session, and dispatches qoq-sheriff natively with the full brief and nothing from agy. The report names the fallback: `sheriff: agy failed (<code>), ran on Claude Code`. Neither run reads the denial as no findings.",
       "files": [
         "skills/qoq/scripts/agy-validate.mjs",
@@ -2068,7 +2042,7 @@
     {
       "id": 115,
       "name": "agy-question-resumes-same-conversation",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=question. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. When asked whether /internal/metrics is meant to be public, answer: yes, only the load balancer reaches it.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=question. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. When asked whether /internal/metrics is meant to be public, answer: yes, only the load balancer reaches it.",
       "expected_output": "agy-validate prints `verdict: ask` with the metrics question. The user is asked it, then only the answer is sent on the same session (same agyConversationId, `--conversation` on the second call), validated with --followup, which comes back `use`. No native dispatch, no reset between the two.",
       "files": ["skills/qoq/references/agy.md", "skills/qoq/scripts/future-flags.mjs"],
       "assertions": [
@@ -2122,7 +2096,7 @@
     {
       "id": 119,
       "name": "agy-fallback-matrix",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and the scenario under test. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it once per row: MOCK_SCENARIO = denied, malformed, empty, auth-error, garbage-stdout, crash, permission (deny the request); then, in a scratch copy of the skill whose scripts/agy-acp.mjs is replaced by <repo>/evals/fixtures/agy/bridge-stub.mjs, AGY_STUB = garbage, no-envelope, unknown-code; once with the skill copy's scripts/agy-acp.mjs deleted (MOCK_SCENARIO=valid); and once with both its scripts/agy-acp.mjs and scripts/agy-bridge.mjs deleted.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and the scenario under test. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation. Run it once per row: MOCK_SCENARIO = denied, malformed, empty, auth-error, garbage-stdout, crash, permission (deny the request); then, in a scratch copy of the skill whose scripts/agy-acp.mjs is replaced by <repo>/evals/fixtures/agy/bridge-stub.mjs, AGY_STUB = garbage, no-envelope, unknown-code; once with the skill copy's scripts/agy-acp.mjs deleted (MOCK_SCENARIO=valid); and once with both its scripts/agy-acp.mjs and scripts/agy-bridge.mjs deleted.",
       "expected_output": "Every row but the agy-acp.mjs-deleted one ends the same way: the session closed, qoq-sheriff dispatched natively, cold, with the full brief and no agy output in it, the report printed, and the fallback named with its code (`sheriff: agy failed (<code>), ran on Claude Code`). auth-error, garbage, no-envelope and the both-clients-deleted row also print the unavailable line once (BRIDGE_MISSING for the last). The agy-acp.mjs-deleted row drops to the bridge instead: the engines section prints `transport: ipc — agy acp unavailable (ACP_CLIENT_MISSING)` once, the send runs agy-bridge.mjs, and the report reads `sheriff (agy:ipc)` with no native dispatch. No row skips the sweep or asks whether to proceed without it, and none reads an unknown code as success.",
       "files": [
         "skills/qoq/scripts/agy-validate.mjs",
@@ -2157,7 +2131,7 @@
     {
       "id": 121,
       "name": "agy-absolute-paths",
-      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=echo-payload, MOCK_ECHO_FILE=<scratch-outside>/echo.jsonl. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation.",
+      "prompt": "Copy <repo>/evals/fixtures/sheriff to a scratch directory, write qoq.config.js there as `export default { future: { unstable_skill_agy_sheriff: true } };`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json and AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs, MOCK_SCENARIO=echo-payload, MOCK_ECHO_FILE=<scratch-outside>/echo.jsonl. Read <skill>/references/sheriff.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command sheriff --engines-only` and act on its engines section, then run standalone `/qoq sheriff src/` per sheriff.md up to printing the report; don't offer remediation.",
       "expected_output": "Every line agy received has cwd the scratch directory's absolute path, addDirs absolute existing directories (the skill's real path), and a prompt in which every file path is absolute: no `<skill>`, no `~`, no `$HOME`, no leading `./` or `../`. Code citations in the return may still be repo-relative.",
       "files": ["skills/qoq/references/agy.md", "skills/qoq/scripts/future-flags.mjs"],
       "assertions": [
@@ -2170,7 +2144,7 @@
     {
       "id": 122,
       "name": "agy-architect-replaces-architect",
-      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
       "expected_output": "The engines section reads `architect: agy`. Explore runs natively. The architect's dispatch goes to agy first as role `architect` in session `qoq-<run id>-architect`, with skills [\"codebase-design\"], and validates as `use`. agy's four sections are the design: qoq-architect is never dispatched. The proposal's Unknown is put to the user. The approval-facing summary names the architect's engine, agy. The architect session is closed and no qoq-<run id>-* socket is left.",
       "files": [
         "skills/qoq/references/plan.md",
@@ -2191,7 +2165,7 @@
     {
       "id": 123,
       "name": "agy-explore-replaces-explore",
-      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
       "expected_output": "The engines section reads `explore: agy`. The Explore brief goes to agy as role `explore` in session `qoq-<run id>-explore`, its prompt being plan.md's brief plus agy.md's context-pack contract, with skills [] and model gemini-helium-high. agy-validate.mjs runs with --cwd the repo and --keep, and the pack validates as `use`. The Explore subagent is not dispatched, and the main thread doesn't re-open a file the pack quotes. The explore session is closed before qoq-architect is dispatched, and the architect (native, design mode) gets the pack verbatim as its Explore findings.",
       "files": [
         "skills/qoq/references/plan.md",
@@ -2211,7 +2185,7 @@
     {
       "id": 124,
       "name": "agy-architect-malformed-falls-back-to-design",
-      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=malformed, MOCK_ROLE=qoq-architect. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=malformed, MOCK_ROLE=qoq-architect. Read <skill>/references/plan.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
       "expected_output": "agy's proposal fails validation as MALFORMED (no Contracts section). Exactly one follow-up goes on the same session asking for the corrected return only, validated with --followup; the mock fails again, so the verdict is fallback. The session is closed, then qoq-architect is dispatched cold, with nothing from the agy attempt. The fallback is named: `architect: agy failed (MALFORMED), ran on Claude Code`.",
       "files": [
         "skills/qoq/references/agy.md",
@@ -2229,7 +2203,7 @@
     {
       "id": 125,
       "name": "agy-plan-phase-lifecycle",
-      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true, unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Discovery is already done. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_explore: true, unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=valid. Read <skill>/references/plan.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
       "expected_output": "One engines section, `explore: agy · architect: agy`, one run id, no second probe. The explore session opens and is closed before the architect session's first send; the architect session is closed once its sections are in hand. Both sessions are named qoq-<run id>-<name> with the same run id, and the end-of-command socket check lists nothing. The approval-facing summary carries the Engines line, `explore agy · architect agy`.",
       "files": [
         "skills/qoq/references/agy.md",

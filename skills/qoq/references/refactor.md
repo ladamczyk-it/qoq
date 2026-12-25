@@ -67,7 +67,7 @@ rest, and return the gap as an advisory with the others.
 
 **`qoq-refactorer` does the reading and the editing. This thread asks and
 dispatches.** Dispatch it unnamed, with the scope, `interactive` or `auto`, the
-skill's and the record's paths, and whether `ponytail-review` resolved above.
+skill's path, and whether `ponytail-review` resolved above.
 It runs the green base and assessments 1–3, then returns its YAML block. On
 `status: question`, ask the user about that assessment's findings and resume it
 with the answer (SKILL.md). After its `status: done`, dispatch `qoq-designer` for

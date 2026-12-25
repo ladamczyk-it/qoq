@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The head of every top-level qoq run: agents, discovery record, model tiers,
+// The head of every top-level qoq run: agents, model tiers,
 // usage stats.
 //
 // Four scripts already own those answers. This runs them in the one order that
@@ -12,12 +12,6 @@
 // genuinely about the sequence — both of which were previously stated in more
 // than one prose file and had already drifted apart:
 //
-//   - `compress` skips discovery. It edits prose, runs no tool and dispatches no
-//     agent, so nothing on the record bears on it. (It ends by calling `qoq
-//     fix`, which does its own discovery: deferred, not skipped.)
-//   - `review` skips it too. Standalone it reads a pull request from any
-//     repository through a scratch clone, so the working directory's record
-//     describes the wrong project; inside `execute`, execute's own run did it.
 //   - a fresh agent install is a question for `test`, `execute`, `document`,
 //     `sheriff` and `review`, and a line in the end-of-run notice for everything
 //     else. Those five dispatch an agent inside the window before Claude Code registers the
@@ -62,7 +56,6 @@ const COMMANDS = [
   'feedback',
 ];
 const ASKS_ON_INSTALL = ['test', 'execute', 'document', 'sheriff', 'review'];
-const SKIPS_DISCOVERY = ['compress', 'review', 'feedback'];
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -139,31 +132,7 @@ const agentAction = () => {
 
 section('agents', ...agentLines, agentAction());
 
-// 2. The record.
-if (SKIPS_DISCOVERY.includes(command)) {
-  section('discovery', `skipped — \`${command}\` reads nothing on the record.`, 'ACTION: nothing.');
-} else {
-  const discovery = run('discovery-check.mjs');
-
-  if (discovery.status === 0) {
-    section(
-      'discovery',
-      'current — the record follows. Dispatch nothing.',
-      discovery.stdout.trim()
-    );
-  } else if (discovery.status === 1) {
-    section(
-      'discovery',
-      `stale — ${discovery.stderr.trim()}`,
-      'ACTION: fill the record in yourself, on this thread, from the payload below — see references/discovery.md. `proposed` is already derived and wants checking, not re-deriving; `unresolved` is what you settle. Anything ambiguous is a question for the user, and the file stays unwritten until it is answered.',
-      discovery.stdout.trim()
-    );
-  } else {
-    section('discovery', `ERROR: ${discovery.stderr.trim()}`, 'ACTION: report this and stop.');
-  }
-}
-
-// 3. Models. Silent unless a tier is mapped to a dearer family: zero config
+// 2. Models. Silent unless a tier is mapped to a dearer family: zero config
 // means zero noise, and a deliberate mapping still gets its one line per run.
 const models = run('model-tiers.mjs').stdout.trim();
 
@@ -171,14 +140,14 @@ if (models) {
   section('models', models, 'ACTION: show these lines to the user once, as they are.');
 }
 
-// 4. Engines. Silent unless an agy role is on, like models.
+// 3. Engines. Silent unless an agy role is on, like models.
 const engineLines = engines({ project, command, agy });
 
 if (engineLines) {
   section('engines', ...engineLines);
 }
 
-// 5. Stats. Last, because a run that stops at discovery never happened. Exactly
+// 4. Stats. Last, so a run that stops earlier is not counted. Exactly
 // one invocation: stats.mjs posts as a side effect of being asked, so calling it
 // twice to read its answer twice would double every count it exists to keep.
 // Inner commands (a `fix` inside `execute`) make their own single call, per

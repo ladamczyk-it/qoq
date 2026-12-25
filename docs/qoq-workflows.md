@@ -18,7 +18,7 @@ Why any of it is shaped this way is a third file, [qoq-design.md](qoq-design.md)
 
 | Diagram                                           | Prose it reflects                                                                                                                                |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [Entry and discovery](#entry-and-discovery)       | [skill](../skills/qoq/SKILL.md), [discovery.md](../skills/qoq/references/discovery.md)                                                           |
+| [Entry](#entry)                                   | [skill](../skills/qoq/SKILL.md)                                                                                                                  |
 | [`fix`](#fix)                                     | [fix.md](../skills/qoq/references/fix.md), [cli.yaml](../skills/qoq/references/cli.yaml)                                                         |
 | [`refactor`](#refactor)                           | [refactor.md](../skills/qoq/references/refactor.md)                                                                                              |
 | [`bump`](#bump)                                   | [bump.md](../skills/qoq/references/bump.md)                                                                                                      |
@@ -47,13 +47,13 @@ anywhere else in a label are fine, so lead with a word: `X["run \`test:one\` on 
 
 ---
 
-## Entry and discovery
+## Entry
 
 ```mermaid
 flowchart TD
     Q["/qoq [command]"] --> ENTRY
 
-    ENTRY["**scripts/entry.mjs --project --command $0**<br/>injected into SKILL.md at invocation<br/>(`!` dynamic context) — the thread reads its<br/>output, never runs it for the top-level run.<br/>Composes the three head-of-run checks and<br/>prints a section each, with what to do<br/>*the sequencing rules live here rather than<br/>in SKILL.md, which every run of every<br/>command loads whether it needs them or not*"]
+    ENTRY["**scripts/entry.mjs --project --command $0**<br/>injected into SKILL.md at invocation<br/>(`!` dynamic context) — the thread reads its<br/>output, never runs it for the top-level run.<br/>Composes the head-of-run checks and<br/>prints a section each, with what to do<br/>*the sequencing rules live here rather than<br/>in SKILL.md, which every run of every<br/>command loads whether it needs them or not*"]
 
     ENTRY --> CMD{"$0 a known<br/>command?"}
     CMD -->|"no — empty or unknown"| CASK(["**one `command` section, exit 0**<br/>ASK which command, then run the<br/>entry.mjs line it prints<br/>*a non-zero exit would abort the skill;<br/>nothing else runs, stats least of all*"])
@@ -64,17 +64,12 @@ flowchart TD
     subgraph HEAD["what entry.mjs runs, in order"]
         direction TB
         SYNC["**1. sync-agents.mjs** —<br/>copy the skill's agent files into<br/>&lt;root&gt;/.claude/agents<br/>*an agent inside a skill is registered<br/>by nothing; symlinked ones are left alone*<br/>*did the SKILL move? — a separate<br/>question from the hash's did the<br/>PROJECT move, so it gets its own check*<br/>*tracks what it wrote in .qoq-agents.json:<br/>a body that isn't the one it installed is<br/>the user's, and is kept, never reverted*<br/>*deletes the copies of agents the skill<br/>stopped shipping — same proof, plus any<br/>symlink with nothing behind it*"]
-        SYNC --> CISC{"command =<br/>compress?"}
-        CISC -->|"yes — edits prose, runs no tool,<br/>dispatches no agent"| MODELS
-        CISC -->|"no"| CHECK
-
-        CHECK["**2. discovery-check.mjs** —<br/>hash the package.json scripts block +<br/>the watched deps (vitest/jest,<br/>@testing-library/react) named in<br/>package.json and the lockfile,<br/>compare it to the record's hash field<br/>*the scripts too: a renamed script<br/>moves no lockfile, and every command<br/>field on the record quotes one*<br/>*those parts only: a version bump or an<br/>unrelated transitive dependency changes<br/>no word of the record*<br/>*the qoq CLI package is not watched:<br/>the gate is the qoq:check script,<br/>already in the scripts block*"]
-        CHECK --> MODELS
-        MODELS["**3. model-tiers.mjs** —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/>*prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case*"]
+        SYNC --> MODELS
+        MODELS["**2. model-tiers.mjs** —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/>*prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case*"]
         MODELS --> ENG
-        ENG["**4. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
+        ENG["**3. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
         ENG --> STATSN
-        STATSN["**5. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
+        STATSN["**4. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
     end
 
     HEAD --> SECT["**stdout: one section per check**"]
@@ -91,39 +86,7 @@ flowchart TD
 
     INNER(["**an inner command starts**<br/>(a `fix` inside `execute`, per ticket)"]) -.->|"runs `stats.mjs &lt;inner&gt;` once —<br/>send only, exit 1 ignored, never asks"| STATSN
 
-    SECT -->|"discovery current —<br/>the record is in the section"| USE["**use the record as-is**,<br/>derive nothing<br/>*the common case,<br/>and the reason it exists*"]
-    SECT -->|"discovery stale — the section<br/>carries hash + proposed + unresolved"| DISP
-
-    DISP["**fill the record in, on this thread**<br/>*proposed = the half that was only ever<br/>reading, already derived by the check.<br/>unresolved = the half that needed a<br/>reader. Deriving both twice is how the<br/>two answers come to disagree*<br/>*no agent: a Haiku pin can't hold on the<br/>first run in a project — the agents were<br/>installed seconds ago — and the one move<br/>this can end in is a question only this<br/>thread can ask*"]
-
-    subgraph DISCO["filling the record *(references/discovery.md)*"]
-        direction TB
-        HAS{"a stale record<br/>to repair?"}
-        HAS -->|yes| VER{"verify it<br/>field by field"}
-        VER -->|"all hold"| DONE["re-stamp the hash,<br/>change nothing else<br/>*(a bump that moved no script)*"]
-        VER -->|stale| D0["re-derive the<br/>failed fields only"]
-        HAS -->|no| D0
-
-        D0 --> DOCS["**read the project's docs first** —<br/>CLAUDE.md / AGENTS.md / README.md.<br/>*a written answer outranks a guess*"]
-        DOCS --> D1["**check `proposed`**<br/>*a starting point with a stale record's<br/>standing: usually right, worth a glance,<br/>yours to overrule when the docs say so*"]
-        D1 --> D3["**1. project commands**, unresolved only<br/>test — full suite · test — single file · build ·<br/>qoq:check · qoq:fix<br/>*the project's own scripts —<br/>npx is qoq's alone*<br/>*test:one is always here: both runners take<br/>a path positionally, so a default is easy to<br/>write and easy to be wrong about*<br/>*a missing qoq:check / qoq:fix has one<br/>answer: add it — no other script stands in*"]
-        D3 --> D4["**2. test conventions**, unresolved only<br/>runner · globals on or off ·<br/>React? · a testing-gate.md<br/>at the root"]
-        D4 --> REC["write the record — **JSON**,<br/>hash included →<br/>.qoq/discovery.json"]
-
-        BLOCK(["**stop, write nothing**<br/>half a record is read as<br/>whole by the next run"])
-        D3 -.->|anything unclear| BLOCK
-        D4 -.->|anything unclear| BLOCK
-    end
-
-    DISP --> HAS
-
-    BLOCK -.-> ASK(["**ASK THE USER**<br/>never assume a default"])
-    ASK -.-> WRITE["**write the answer into the<br/>project's docs** — CLAUDE.md /<br/>AGENTS.md / README.md.<br/>*survives the next reinstall*"]
-    WRITE -.-> D1
-
-    REC --> OPT
-    DONE --> OPT
-    USE --> OPT
+    SECT --> OPT
 
     OPT{"which<br/>command?"}
     OPT -->|"none given"| OASK(["**ASK THE USER**<br/>which command?"])
@@ -135,7 +98,7 @@ flowchart TD
     OPT -->|plan| RPLAN["**qoq plan**<br/>requirements → approved plan directory"]
     OPT -->|execute| REXEC["**qoq execute**<br/>approved plan directory → delivered"]
     OPT -->|test| RTEST["**qoq test**<br/>coverage for code that exists"]
-    OPT -->|compress| RCOMP["**qoq compress**<br/>*no discovery — no line of the<br/>record describes a markdown file*"]
+    OPT -->|compress| RCOMP["**qoq compress**"]
 
     RFIX --> NOTE
     RREF --> NOTE
@@ -144,7 +107,7 @@ flowchart TD
     REXEC --> NOTE
     RTEST --> NOTE
     RCOMP --> NOTE
-    NOTE(["**end of run: notice to user**<br/>what discovery repaired, one line each,<br/>plus any agents entry installed,<br/>removed, or kept because they<br/>were edited here"])
+    NOTE(["**end of run: notice to user**<br/>any agents entry installed,<br/>removed, or kept because they<br/>were edited here"])
 
     classDef command fill:#f59e0b1a,stroke:#f59e0b,stroke-width:2px,stroke-dasharray:4 3
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
@@ -229,7 +192,7 @@ flowchart TD
     LENSQ -->|missing| LENSASK(["**ASK THE USER** — before the<br/>green base, while a re-run is free.<br/>install &amp; re-run *(recommended)*,<br/>or proceed on 3 of 4 — assessment 4<br/>then runs with no counterweight"])
     LENSASK -.->|install| LENSSTOP(["**stop** — install, re-run.<br/>*nothing to clean up first*"])
     LENSASK -.->|proceed| GB
-    GB["dispatch **qoq-refactorer** (Sonnet, unnamed)<br/>*(scope · interactive or auto · skill + record<br/>paths · ponytail resolved?)* — it runs<br/>**qoq fix** for a green base. *this thread<br/>only asks, dispatches and resumes*"]
+    GB["dispatch **qoq-refactorer** (Sonnet, unnamed)<br/>*(scope · interactive or auto · skill path · ponytail resolved?)* — it runs<br/>**qoq fix** for a green base. *this thread<br/>only asks, dispatches and resumes*"]
     GB --> GBQ{"green?"}
     GBQ -->|no| GBSTOP(["**stop** — nothing to refactor<br/>against a red base"])
     GBQ -->|yes| SEQ
@@ -318,7 +281,7 @@ flowchart TD
     BBASE --> BAPPLY
 
     BAPPLY["apply next patch<br/>+ reinstall<br/>*the install alone regenerates<br/>the lockfile; a failed install<br/>is a failed patch*"]
-    BAPPLY --> BVAL["**validate** — all three, in order<br/>`qoq fix` · `test` full suite · `build`<br/>*(commands from the record;<br/>fix runs `check.mjs --baseline`, which<br/>prints only findings not in it —<br/>baseline gone (a qoq-cli patch) → stop)*"]
+    BAPPLY --> BVAL["**validate** — all three, in order<br/>`qoq fix` · `test` full suite · `build`<br/>*(the project's commands;<br/>fix runs `check.mjs --baseline`, which<br/>prints only findings not in it —<br/>baseline gone (a qoq-cli patch) → stop)*"]
     BVAL -->|passes| PREF["**qoq refactor --decisions auto**<br/>scope = this patch's files —<br/>*applies the safe tier,<br/>advises the rest*"]
     PREF -->|"changed nothing"| BMORE{"patches left?"}
     PREF -->|"changed something"| BREVAL["**re-validate** — test + build<br/>*(the refactor's own fix already ran)*"]
@@ -437,7 +400,7 @@ flowchart TD
     PDIAGQ -->|yes| PDIAG["**qoq mermaid — plan mode**<br/>*experimental*<br/>qoq-artist charts the drafted plan<br/>into its **## Diagrams** section —<br/>never a milestone, never a ticket"]
     PDIAG --> PAPPR(["**ASK THE USER** — approve.<br/>surfaced here: new deps *(incl. any the<br/>architect flagged)*, the model ceiling,<br/>every tier the estimator moved,<br/>every **unverified** premise *(vouched → re-marked)*,<br/>every ticket's **Visual check** *(to flip)*,<br/>**what was skipped** — the grill,<br/>the architect, the mockup render, an agy<br/>role that fell back — and what<br/>the artist drew or declined"])
     PAPPR -.->|"changes"| PDEC
-    PAPPR -.->|"approved"| PMARK["**Plan status: approved**<br/>+ Commands header,<br/>copied from the record"]
+    PAPPR -.->|"approved"| PMARK["**Plan status: approved**<br/>+ Commands header,<br/>copied from the project's commands"]
     PMARK --> PTOOL{"which `--tool`?"}
     PTOOL -->|"local *(default)*"| PHAND
     PTOOL -->|"jira · linear · trello"| PXOFF(["**ASK** — raise them now?<br/>*approving a plan is not the same<br/>act as publishing it into<br/>a team's tracker*"])
@@ -553,11 +516,11 @@ flowchart TD
     EONLY -->|no| EPAUSE
     EPERM -->|yes| EDISP
     EPERM -->|no| EPAUSE(["**pause, not blocked** — ticket status<br/>untouched, **no estimate filed**<br/>*(nothing was dispatched to grade)*.<br/>qoq execute [plan] resumes it"])
-    EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · the record's path ·<br/>test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*"]
+    EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*"]
 
     subgraph EDEV["qoq-developer — red → green, per criterion, on tdd"]
         direction TB
-        T0["**read the record** — runner · globals ·<br/>React? · conventions file · commands ·<br/>how to invoke qoq. *first move*<br/>stderr digest on → `test:one` on the<br/>existing specs in Files, saved as<br/>`baseline.json`, before any edit"]
+        T0["**project commands** — from<br/>.claude/rules/scripts.md. *first move*<br/>stderr digest on → `test:one` on the<br/>existing specs in Files, saved as<br/>`baseline.json`, before any edit"]
         T0 --> TB["read **tdd** (base), then<br/>test-conventions.md on top.<br/>*seams = the Contracts + criteria, agreed<br/>at plan approval. interface doubt → hand-back,<br/>never codebase-design. no refactor beat —<br/>that's the milestone's*"]
         TB --> T1["**RED** — the **next** criterion into an<br/>assertion **against the Contract**, in the<br/>project's dialect. run it: must fail, for<br/>the right reason. *the reviewer cannot run<br/>anything, so this is the empirical half*"]
         T1 --> T2["**GREEN** — the minimum that turns<br/>that one assertion. *a comment older than<br/>the ticket goes only if code-conventions.md<br/>accepts — listed verbatim in comments_removed*"]
@@ -577,8 +540,8 @@ flowchart TD
     EDISP -.->|"model error — the tier<br/>has no model on this host"| EUNRES(["**not an attempt** — no estimate filed,<br/>no escalation. `model-tiers.mjs --failed`:<br/>name the tier, ASK for an id + local/user<br/>scope, `--set` only once confirmed, then<br/>re-dispatch at the same tier<br/>*never another tier on our own, never<br/>a model choice in memory*"])
     TRET --> EGATE["**GATE 1 — qoq fix --skip-knip**, scoped<br/>to the developer's `files`:<br/>`qoq staged` over just those files,<br/>periodic tools never run in `staged`.<br/>*knip is the one tool that can't be scoped —<br/>it asks whether an export is reachable in a<br/>repo missing every ticket after this one, so<br/>it calls ticket 4's dependency dead code and<br/>the gate sends ticket 3 back to delete it*"]
     EGATE -->|FAIL| EATT
-    EGATE -->|PASS| ESHARED{"ticket adds a spec under<br/>**shared-state** test config?<br/>*the record's runner config: globalSetup,<br/>isolate: false, one worker, a shared<br/>DB / server / fixture setup file*"}
-    ESHARED -->|"yes — the record's full `test`, once"| ESUITE1{"green?<br/>*a scoped run can't see a leak<br/>into another spec file*"}
+    EGATE -->|PASS| ESHARED{"ticket adds a spec under<br/>**shared-state** test config?<br/>*the project's runner config: globalSetup,<br/>isolate: false, one worker, a shared<br/>DB / server / fixture setup file*"}
+    ESHARED -->|"yes — the full `test`, once"| ESUITE1{"green?<br/>*a scoped run can't see a leak<br/>into another spec file*"}
     ESUITE1 -->|"red — a Gate 1 FAIL"| EATT
     ESUITE1 -->|green| EGATE2
     ESHARED -->|no| EGATE2
@@ -591,7 +554,7 @@ flowchart TD
     EATT -->|"no — **resume** with the<br/>digest or the verdict **verbatim**<br/>*(fresh, if it's gone: + the last return whole)*"| EDISP
     EATT -->|yes| EESC
     EATT -->|"the ticket's **Attempt cap**<br/>spent — *never up a tier*"| EPLAN
-    EATT -.->|"suite red twice on<br/>the same code"| EBISECT["**bisect before the next dispatch** —<br/>record's `test`, milestone start → HEAD,<br/>in a scratch clone, installed first and<br/>**proved green at the start commit**;<br/>first bad commit into the digest. *`flaky` only once the<br/>same code has also passed*"]
+    EATT -.->|"suite red twice on<br/>the same code"| EBISECT["**bisect before the next dispatch** —<br/>the project's `test`, milestone start → HEAD,<br/>in a scratch clone, installed first and<br/>**proved green at the start commit**;<br/>first bad commit into the digest. *`flaky` only once the<br/>same code has also passed*"]
     EBISECT -.-> EDISP
     THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>*a kept Contract → commit as usual*<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
     EPLAN -.-> EDISP
@@ -688,7 +651,7 @@ flowchart TD
 flowchart TD
     TARG["a path, or a behaviour to cover<br/>*(from the user — the only caller.<br/>a ticket raises its own assertions<br/>inside qoq-developer)*"]
     TARG --> TD1
-    TD1["**read the record** — runner · globals ·<br/>React? · conventions file · commands.<br/>*nothing rediscovered here*"]
+    TD1["**project commands** —<br/>.claude/rules/scripts.md"]
     TD1 --> TTDD{"**1.** is **tdd** in your own<br/>available-skills list?<br/>*files on disk don't count:<br/>a disabled plugin stays cached*"}
     TTDD -->|"missing"| TTDDSTOP(["**stop** — no proceed-without.<br/>`/plugin install mattpocock-skills`,<br/>then qoq test again"])
     TTDD -->|"listed — preloaded into<br/>qoq-tester by its<br/>skills: frontmatter"| TSCOPE
@@ -757,9 +720,7 @@ flowchart TD
     CWFA -->|"listed"| CWFAI["**invoke it once** — the base.<br/>*compress.md wins where they conflict:<br/>a guardrail keeps its ban · a leading<br/>word replaces a restatement, never a fact*"]
     CWFA -->|"missing"| CWFAQ(["**ASK ONCE** — install and re-run<br/>*(recommended)*, or proceed on<br/>this command's own test alone"])
     CWFAQ -.->|"proceed without"| CNODISC
-    CWFAI --> CNODISC["**no discovery at all** —<br/>*no line of the record describes<br/>a markdown file. the only command<br/>that skips it*"]
-
-    CNODISC --> CFILE["**next file** — one at a time,<br/>never in parallel"]
+    CWFAI --> CFILE["**next file** — one at a time,<br/>never in parallel"]
     CFILE --> CREAD["read it **whole** first.<br/>*a rule stated in ¶2 and used in ¶9<br/>looks redundant from ¶9*"]
     CREAD --> CEST{"est. saving<br/>≥ ~15%?"}
     CEST -->|"no — already tight"| CSKIP["**skip it**, record why.<br/>*churn costs more in review<br/>than thirty words return*"]
@@ -980,7 +941,7 @@ flowchart TD
     VAGY -.->|"anything else — that axis only"| VAGS
 
     VAG["**qoq-reviewer · axis spec** — R‹n› ·<br/>learn the project first · correctness against<br/>intent · scope by **traceability** · consistency<br/>across tickets.<br/>*skips accepted R entries — unless the diff<br/>touches the anchor or a finding breaks the reason ·<br/>security only noticed · never decides intent,<br/>never edits*"]
-    VAGS["**qoq-reviewer · axis standards** — RS‹n› ·<br/>record's conventions + code-conventions.md ·<br/>**smell baseline** pasted from code-review,<br/>every smell judgment · *never high* ·<br/>refactor advisories → skipped_covered ·<br/>tooling-enforced rules skipped"]
+    VAGS["**qoq-reviewer · axis standards** — RS‹n› ·<br/>CLAUDE.md, .claude/rules/ + code-conventions.md ·<br/>**smell baseline** pasted from code-review,<br/>every smell judgment · *never high* ·<br/>refactor advisories → skipped_covered ·<br/>tooling-enforced rules skipped"]
     VAG --> VST{"status — per axis"}
     VAGS --> VST
     VST -->|"question — wrote nothing"| VASKQ(["**ASK** — pipeline: the run stops;<br/>answer → plan's **Review context**"])

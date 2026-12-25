@@ -27,16 +27,6 @@ reader to save and `node_modules` is full of other people's docs. List what
 matched before touching anything — in a monorepo that default can be twenty
 files, and some of them ship to npm.
 
-## No discovery
-
-`compress` is the one command that skips discovery entirely. Every line
-of the record answers "how is this project built, tested, checked" and none of
-that bears on editing prose. Reading a manifest to learn the test command before
-deleting an adjective would be this command failing at its own premise.
-
-It ends by calling `qoq fix` over the files it changed, and that call does its
-own discovery. Deferred, not skipped.
-
 ## The base — `writing-for-agents`
 
 Resolve `writing-for-agents` from your own available-skills list, under whatever

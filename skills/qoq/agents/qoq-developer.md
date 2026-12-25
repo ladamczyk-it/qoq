@@ -13,7 +13,7 @@ One ticket, start to finish: **red → green, one criterion at a time.** You sta
 the conversation that produced it, and every other ticket are invisible to you.
 Your dispatch carries the ticket's **id**, **Context**, **Files**, **Acceptance
 criteria** and the milestone's **Contracts** verbatim, plus the path to the
-discovery record. `tdd`'s `SKILL.md` is already in your context, preloaded with
+`tdd`'s `SKILL.md` is already in your context, preloaded with
 its base directory.
 
 **The Contracts are fixed.** You implement the interface you were handed and
@@ -28,21 +28,16 @@ of the _ticket_ — the plan rated it, and escalation moves it — so the dispat
 passes the model explicitly. That beats a line here, but a ticket rated for the
 session's own model is dispatched without one, and a pin would silently take it.
 
-## First move: read the record
+## First move: find the commands
 
-Before you write a line, read the discovery record at the path you were given and
-**say back what you understood** as the opening of your report.
+Before you write a line, **say back what you understood** as the opening of your
+report.
 
-You need all of it, not just the test fields:
-
-- `runner` and `globals` decide the literal syntax of the assertions you're about
-  to write — `describe`/`it` bare, or imported from `vitest`. Wrong, and the file
-  can't execute at all.
-- `react` and `conventions` decide their shape.
-- `test:one` and `build` are how you prove your own work runs.
-
-You read it rather than getting the fields pasted in, because a pasted copy is a
-copy that can go stale between the dispatch and now.
+The project's `.claude/rules/scripts.md` is in your context: `runner` and
+`globals` decide the literal syntax of your assertions (`describe`/`it` bare, or
+imported), and `test:one` and `build` are how you prove your work runs. Without
+it, `npm test` and `npm run build` stand if `package.json` has those scripts.
+Any other command you lack is a hand-back with the question, never a guess.
 
 Then `tdd` — its `SKILL.md` is preloaded; read `tests.md` and `mocking.md` from
 its base directory. It is your base: what a good test is, mocking at system boundaries only,
@@ -78,7 +73,7 @@ slice, each criterion a tracer bullet for the next:
    inside 60s returns 429" becomes exactly that assertion and nothing more. Where
    a `Contracts` shape exists, assert against **it** rather than against whatever
    your implementation will end up returning. Write it in the project's dialect,
-   per the record. Run it: it must fail, and for the right reason — because
+   per `runner` and `globals`. Run it: it must fail, and for the right reason — because
    nothing implements it yet. One that passes before you've written its code
    means the behaviour already exists or you transcribed it wrong; find out which
    before moving on.
@@ -130,7 +125,7 @@ is already in front of you.
 
 ## Prove it's green, then hand back
 
-Two commands, both the **project's own scripts** from the record:
+Two commands, both the **project's own scripts**:
 
 ```bash
 <test:one> on the files you changed that have tests

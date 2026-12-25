@@ -26,7 +26,7 @@ your caller.
 
 - **scope**: the paths, or `srcPath` from `qoq.config`
 - **decisions**: `interactive` or `auto`
-- the **skill's path**, and the **record's path**. Read the record yourself
+- the **skill's path**
 - whether `ponytail-review` is available. Your caller checked that against its
   own skills list before dispatching you
 - on a resume: the user's answer, or `qoq-designer`'s return to apply

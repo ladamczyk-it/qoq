@@ -100,36 +100,13 @@ const runAgy = (
   });
 
 describe('entry', () => {
-  it('reports all three checks', () => {
+  it('reports both checks, and no discovery section', () => {
     const { status, stdout } = run(fixture(), 'fix');
 
     expect(status).toBe(0);
     expect(stdout).toMatch(/^## agents$/m);
-    expect(stdout).toMatch(/^## discovery$/m);
     expect(stdout).toMatch(/^## stats$/m);
-  });
-
-  // The record is the whole point of the check; a caller that has to go and read
-  // the file itself is paying for the gate twice.
-  it('hands the stale payload to the caller', () => {
-    const { stdout } = run(fixture(), 'fix');
-
-    expect(stdout).toMatch(/stale —/);
-    expect(stdout).toMatch(/fill the record in yourself/);
-    expect(stdout).toContain('"proposed"');
-    expect(stdout).toContain('"unresolved"');
-  });
-
-  // `compress` edits prose, runs no tool and dispatches no agent, so nothing on
-  // the record bears on it.
-  it.each(['compress', 'review'])('skips discovery for %s', (command) => {
-    const { status, stdout } = run(fixture(), command);
-
-    expect(status).toBe(0);
-    expect(stdout).toMatch(/## discovery\nskipped/);
-    const [, afterHeading = ''] = stdout.split('## discovery');
-    const [discovery = ''] = afterHeading.split('##');
-    expect(discovery).not.toMatch(/fill the record/);
+    expect(stdout).not.toMatch(/^## discovery$/m);
   });
 
   // The rule that had drifted across three prose files. These dispatch a pinned
@@ -151,15 +128,6 @@ describe('entry', () => {
     }
   );
 
-  // `replan` decomposes, so it reads the record for the same reasons `plan` does.
-  // It is the one thing that would have made it plausible to skip discovery.
-  it('reads the record for replan like plan does', () => {
-    const { status, stdout } = run(fixture(), 'replan');
-
-    expect(status).toBe(0);
-    expect(stdout).not.toMatch(/## discovery\nskipped/);
-  });
-
   // Zero config is zero noise: the section exists only to carry a cost warning.
   it('keeps models silent unless a tier is mapped to a dearer family', () => {
     expect(run(fixture(), 'fix').stdout).not.toMatch(/^## models$/m);
@@ -177,7 +145,7 @@ describe('entry', () => {
   });
 
   // The CLI is a constant this skill assumes, not something entry discovers: a
-  // project without it runs the same three checks as any other.
+  // project without it runs the same checks as any other.
   it('does not treat the CLI as a head-of-run check', () => {
     const { status, stdout } = run(fixture({ cli: false }), 'fix');
 
@@ -200,7 +168,7 @@ describe('entry', () => {
     expect(status).toBe(0);
     expect(stdout).toMatch(/^## command$/m);
     expect(stdout).toMatch(/ACTION: ask which command/);
-    expect(stdout).not.toMatch(/^## (agents|discovery|stats)$/m);
+    expect(stdout).not.toMatch(/^## (agents|stats)$/m);
   });
 
   // A repo session launched before its `cd` lands in the feature's parent folder.
@@ -213,7 +181,7 @@ describe('entry', () => {
     expect(status).toBe(0);
     expect(stdout).toMatch(/^## project$/m);
     expect(stdout).toMatch(/ACTION: stop/);
-    expect(stdout).not.toMatch(/^## (agents|discovery|stats)$/m);
+    expect(stdout).not.toMatch(/^## (agents|stats)$/m);
     expect(existsSync(join(project, '.claude'))).toBe(false);
   });
 
@@ -276,7 +244,7 @@ describe('entry', () => {
 
       expect(status).toBe(0);
       expect(stdout).toMatch(/^## engines\nreview: agy\n/);
-      expect(stdout).not.toMatch(/^## (agents|discovery|stats)$/m);
+      expect(stdout).not.toMatch(/^## (agents|stats)$/m);
     });
 
     it('refuses --agy on execute with a line, not a stop', () => {

@@ -22,13 +22,12 @@ yours. You start cold, so everything you can't derive is in your dispatch.
 
 ## What you're handed, and why each piece
 
-| Handed in                                                                                                | Why you can't derive it                                                                                  |
-| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| the **record's path** — read `runner`, `globals`, `react`, `conventions`, and the test commands yourself | a pasted copy is a copy that can go stale; `globals` alone decides whether your specs can execute at all |
-| **`test-conventions.md`**                                                                                | it lives in the skill, and you can't work out where that is                                              |
-| **the slice** and its **agreed seams**, stated as narrowly as the caller could state them                | the user confirmed those seams; you must not widen your own scope or test past them                      |
-| **the baseline** of already-red specs, and the stderr digest baseline's path when the reporter is on     | otherwise you read someone else's failure or warning as yours and burn the budget on it                  |
-| **the specs already in place**, if a ticket wrote its own                                                | you rewrite those to standard rather than adding a second file asserting the same thing                  |
+| Handed in                                                                                            | Why you can't derive it                                                                 |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **`test-conventions.md`**                                                                            | it lives in the skill, and you can't work out where that is                             |
+| **the slice** and its **agreed seams**, stated as narrowly as the caller could state them            | the user confirmed those seams; you must not widen your own scope or test past them     |
+| **the baseline** of already-red specs, and the stderr digest baseline's path when the reporter is on | otherwise you read someone else's failure or warning as yours and burn the budget on it |
+| **the specs already in place**, if a ticket wrote its own                                            | you rewrite those to standard rather than adding a second file asserting the same thing |
 
 That last row is the one that costs a run when it's missing.
 
@@ -51,7 +50,7 @@ not coverage.
 
 ## Then prove they run, and hand back
 
-Two commands, both the **project's own scripts** from the record:
+Two commands, both the **project's own scripts**, from `.claude/rules/scripts.md` in your context (without it, `npm test` if `package.json` has it; hand back for anything else):
 
 ```bash
 <test:one> on exactly the specs you wrote
