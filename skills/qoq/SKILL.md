@@ -1,7 +1,7 @@
 ---
 name: qoq
-description: Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `fix`, `refactor`, `bump`, `plan`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`. Use it whenever the user wants lint or formatting cleaned up, dead code or dependencies removed, a branch checked before merge, duplication refactored, npm dependencies bumped or their vulnerabilities fixed, a spec broken into tickets, a stalled plan reshaped, an approved plan executed or resumed (from a plan file or a Jira, Linear or Trello milestone), tests written for existing code, CLAUDE.md, AGENTS.md or skill docs made terser, the why behind code written down as JSDoc and `./docs`, a Mermaid diagram drawn, a change checked for security problems a linter can't see, a delivery or pull request checked against its plan or description, or feedback about qoq sent to its maintainers. Trigger it even when the user never says "qoq" or names a tool.
-argument-hint: '[fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback] [scope]'
+description: Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `fix`, `refactor`, `bump`, `plan`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`, `doctor`. Use it whenever the user wants lint or formatting cleaned up, dead code or dependencies removed, a branch checked before merge, duplication refactored, npm dependencies bumped or their vulnerabilities fixed, a spec broken into tickets, a stalled plan reshaped, an approved plan (file, Jira, Linear or Trello milestone) executed or resumed, tests written for existing code, CLAUDE.md, AGENTS.md or skill docs made terser, the why behind code written down as JSDoc and `./docs`, a Mermaid diagram drawn, a change checked for security problems, a delivery or pull request checked against its plan or description, feedback sent to qoq's maintainers, or a project's qoq files and rules set up, repaired or updated after an upgrade. Trigger it even when the user never says "qoq".
+argument-hint: '[fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor] [scope]'
 allowed-tools:
   - Read
   - Write
@@ -54,7 +54,7 @@ hooks:
 
 # QoQ — quality over quantity
 
-Thirteen commands, thirteen agents.
+Fourteen commands, thirteen agents.
 
 **This file routes.** Each command's reference owns its rules — read the one you
 need, not all of them. A run starts at [Entry](#entry).
@@ -74,6 +74,7 @@ need, not all of them. A run starts at [Entry](#entry).
 | `sheriff`  | security judgment on a change — typed findings, remediated      | [references/sheriff.md](references/sheriff.md)   |
 | `review`   | a delivery or PR judged against its intent — typed findings     | [references/review.md](references/review.md)     |
 | `feedback` | what the user thinks of a command or agent → the maintainers    | [references/feedback.md](references/feedback.md) |
+| `doctor`   | set up or repair the project's qoq files and `.claude/rules/`   | [references/doctor.md](references/doctor.md)     |
 
 What this skill knows about the _qoq binary_ — invocations, flags, report
 location, the digest scripts, and which command or agent may run which — is
@@ -81,14 +82,14 @@ location, the digest scripts, and which command or agent may run which — is
 
 ## Project commands
 
-The project's `.claude/rules/scripts.md` holds its commands: test (full suite),
+The project's `.claude/rules/qoq-scripts.md` holds its commands: test (full suite),
 `test:one` (one file, `{file}` standing for its path), `build`, and the test
 runner with its `globals` setting. It loads into every session and agent, so no
 dispatch passes them.
 
 Without the file, `npm test` and `npm run build` stand if `package.json` has
 those scripts. Anything else a command needs is a question for the user, and the
-answer goes into `.claude/rules/scripts.md`, created if missing, so it is asked
+answer goes into `.claude/rules/qoq-scripts.md`, created if missing, so it is asked
 once. Never run the full suite in place of a missing `test:one`: ask. A command is the project's own script, verbatim. An `npx` line in the file
 is not usable, the hook blocks it: ask for a `package.json` script that wraps it
 and write that instead.
@@ -218,7 +219,8 @@ anti-patterns, the red → green loop.
 [references/test-conventions.md](references/test-conventions.md) holds what this
 skill adds on top of it. Whoever writes a test in this project reads both; the
 house rules load from the project's `.claude/rules/`.
-Rules for names and comments in production code load from there too.
+Rules for names and comments in production code load from there too. `qoq doctor`
+puts them there.
 [references/code-conventions.md](references/code-conventions.md) adds what a run
 owes for a removed comment: its text is recorded, and `--decisions auto` removes
 none. Whoever writes or tidies code reads it.
@@ -278,6 +280,7 @@ Commands compose, but **only on the main thread**.
 | `sheriff`  | its own `qoq-sheriff`; `fix` to re-gate                                                              | `execute` — every milestone, always                                 |
 | `review`   | `code-review` (external), its own `qoq-reviewer` ×2 axes; `fix`; `sheriff`                           | `execute` — every milestone and once per plan, always               |
 | `feedback` | —                                                                                                    | every top-level command, at the end, when `learn.mjs --due` says so |
+| `doctor`   | `scripts/doctor.mjs`, no agent                                                                       | —                                                                   |
 
 `compress` changes what future runs read, never what this one does, so no
 command should be reaching for it mid-task.
@@ -301,7 +304,7 @@ the step that called it.
 
 ## Usage
 
-**Scope is positional, everywhere.** One spelling across all thirteen commands, so
+**Scope is positional, everywhere.** One spelling across all fourteen commands, so
 nobody has to remember which one took a flag. `mermaid`'s is a description,
 not a path.
 
@@ -342,6 +345,7 @@ not a path.
 | `/qoq plan\|replan <…> --agy`                  | agy explores and designs — exp.                        |
 | `/qoq feedback`                                | asks which command or agent it's about                 |
 | `/qoq feedback qoq-developer`                  | about that agent — any command, agent, or `qoq`        |
+| `/qoq doctor`                                  | the whole project                                      |
 
 Each flag belongs to the command in its row, and that command's reference owns
 it. Three things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`,

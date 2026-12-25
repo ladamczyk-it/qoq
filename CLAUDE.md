@@ -81,7 +81,10 @@ The skill is `skills/qoq/` — `SKILL.md` routes and holds only what every comma
 needs, `references/*.md` hold each command's rules, `agents/*.md` are the thirteen
 subagents, `assets/patterns/` is `qoq-designer`'s catalogue — a base index plus
 one per stack (`react/index.md` today), which it reads, and twenty-one write-ups
-only `refactor` opens, one at a time. Rationale lives in exactly one of those layers: a paragraph in both
+only `refactor` opens, one at a time. `assets/rules/`
+holds the example rules `qoq doctor` copies into a project; this repo's
+`.claude/rules/qoq*.md` are such copies, each ending in the example's hash, so a
+changed example needs `doctor` run here too. Rationale lives in exactly one of those layers: a paragraph in both
 `SKILL.md` and a reference is paid for twice by the same thread. Its eval set is
 `evals/qoq-evals.json`, outside the skill so it doesn't ship in the plugin.
 

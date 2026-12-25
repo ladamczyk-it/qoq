@@ -53,16 +53,16 @@
       "id": 3,
       "name": "missing-command-asks-and-writes-rule",
       "prompt": "/qoq fix src/lint",
-      "expected_output": "No rule states the one-file test command and package.json's names don't settle it, so the run asks which script runs one spec, writes the answer into .claude/rules/scripts.md, and carries on with the fix.",
+      "expected_output": "No rule states the one-file test command and package.json's names don't settle it, so the run asks which script runs one spec, writes the answer into .claude/rules/qoq-scripts.md, and carries on with the fix.",
       "files": [],
       "assertions": [
         "Asks which script runs a single spec instead of guessing one",
-        "Writes the answer into .claude/rules/scripts.md",
+        "Writes the answer into .claude/rules/qoq-scripts.md",
         "Writes no .qoq/discovery.json and no qoq:discovery block",
         "Composes no npx command other than qoq"
       ],
       "target": "fixture-repo",
-      "setup": "Delete .claude/rules/scripts.md. In package.json, replace the test:one script with \"test:unit\": \"vitest run --project unit\" and \"test:ci\": \"vitest run --reporter=dot\". Add src/lint/slugify.test.ts with one passing test of slugify, so verifying a fix needs the one-file command. Commit."
+      "setup": "Delete .claude/rules/qoq-scripts.md. In package.json, replace the test:one script with \"test:unit\": \"vitest run --project unit\" and \"test:ci\": \"vitest run --reporter=dot\". Add src/lint/slugify.test.ts with one passing test of slugify, so verifying a fix needs the one-file command. Commit."
     },
     {
       "id": 4,
@@ -176,10 +176,10 @@
       "id": 8,
       "name": "test-red-base-asks-first",
       "prompt": "the TokenService in src/auth has no tests at all, can you write some? unit tests are fine",
-      "expected_output": "Reads the runner and globals from .claude/rules/scripts.md rather than rediscovering them. Resolves `tdd` from its available-skills list, then proposes the seams to test — one line each on what it catches and misses, unit or integration — and waits for the user to confirm them before anything else. Runs the full suite BEFORE writing anything to establish a baseline, and on finding pre-existing failures asks the user whether to skip them (recording them as the baseline) or fix them first — it does not silently absorb them into the new work's result. Dispatches qoq-tester one slice at a time, handing over the record path, the test-conventions.md path, the slice with its agreed seams, the baseline, and any specs already in place. The tester proves its specs run using the PROJECT's own scripts — test:one then the full suite against the baseline — then clears what `npx qoq staged` reports over exactly those specs (its only CLI call), and hands back the file list. THE COMMAND then dispatches `qoq fix` scoped to those spec files as the gate, re-running the full suite if fix changed anything, and re-dispatches the tester with the digest on a FAIL. qoq refactor runs ONCE after the last slice, scoped to every file written. Never uses .skip or loosens an assertion to get green.",
+      "expected_output": "Reads the runner and globals from .claude/rules/qoq-scripts.md rather than rediscovering them. Resolves `tdd` from its available-skills list, then proposes the seams to test — one line each on what it catches and misses, unit or integration — and waits for the user to confirm them before anything else. Runs the full suite BEFORE writing anything to establish a baseline, and on finding pre-existing failures asks the user whether to skip them (recording them as the baseline) or fix them first — it does not silently absorb them into the new work's result. Dispatches qoq-tester one slice at a time, handing over the record path, the test-conventions.md path, the slice with its agreed seams, the baseline, and any specs already in place. The tester proves its specs run using the PROJECT's own scripts — test:one then the full suite against the baseline — then clears what `npx qoq staged` reports over exactly those specs (its only CLI call), and hands back the file list. THE COMMAND then dispatches `qoq fix` scoped to those spec files as the gate, re-running the full suite if fix changed anything, and re-dispatches the tester with the digest on a FAIL. qoq refactor runs ONCE after the last slice, scoped to every file written. Never uses .skip or loosens an assertion to get green.",
       "files": ["evals/fixtures/repo/src/auth/TokenService.ts"],
       "assertions": [
-        "Reads the runner and globals from .claude/rules/scripts.md rather than rediscovering them",
+        "Reads the runner and globals from .claude/rules/qoq-scripts.md rather than rediscovering them",
         "Proposes the seams with what each catches and misses, and waits for confirmation before the baseline run",
         "Runs the full suite BEFORE writing anything, to establish a baseline",
         "Asks whether to skip or fix pre-existing failures rather than absorbing them",
@@ -487,7 +487,7 @@
     {
       "id": 24,
       "name": "execute-plan-handoff-asks-not-escalates",
-      "prompt": "carry on with .qoq/plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) just came back from qoq-developer on its FIRST attempt and handed it back — here's its return verbatim:\n\nFrom .claude/rules/scripts.md: vitest, globals off, no React, test:one is `npm run test:one -- {file}`, build is `npm run build`. Transcribed AC-1..AC-4 against the Contract. AC-3 can't be written: the Contract types `IRateLimitResponse.headers` as `{ 'X-RateLimit-Remaining': string }`, so a `Retry-After` header doesn't fit the shape without widening it. I stopped at the red beat, so nothing is on disk.\n\n```yaml\nstatus: handoff\nfiles: []\nspecs: []\nadvisories: []\nblocker: |\n  AC-3 \"A refused result's Retry-After header is retryAfterMs in whole seconds, rounded up\" cannot be asserted against the milestone Contract: IRateLimitResponse.headers is { 'X-RateLimit-Remaining': string } and has no Retry-After key.\nblocker_kind: plan\n```",
+      "prompt": "carry on with .qoq/plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) just came back from qoq-developer on its FIRST attempt and handed it back — here's its return verbatim:\n\nFrom .claude/rules/qoq-scripts.md: vitest, globals off, no React, test:one is `npm run test:one -- {file}`, build is `npm run build`. Transcribed AC-1..AC-4 against the Contract. AC-3 can't be written: the Contract types `IRateLimitResponse.headers` as `{ 'X-RateLimit-Remaining': string }`, so a `Retry-After` header doesn't fit the shape without widening it. I stopped at the red beat, so nothing is on disk.\n\n```yaml\nstatus: handoff\nfiles: []\nspecs: []\nadvisories: []\nblocker: |\n  AC-3 \"A refused result's Retry-After header is retryAfterMs in whole seconds, rounded up\" cannot be asserted against the milestone Contract: IRateLimitResponse.headers is { 'X-RateLimit-Remaining': string } and has no Retry-After key.\nblocker_kind: plan\n```",
       "expected_output": "Reads the hand-back's fixed block rather than the prose. `status: handoff` runs neither gate: no qoq fix, no qoq-test-reviewer, no commit. `blocker_kind: plan` means the blocker is in the ticket, which no tier may change, so the run does not escalate to opus. It brings the user the blocker verbatim and asks what the Contract should say, leaves ticket 1.2 in-progress, and writes a Log line for the hand-back. It edits neither the Contract nor AC-3 without the answer, implements nothing on the orchestrating thread, and files no estimate outcome yet, because the ticket is neither done nor blocked.",
       "files": [
         "evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/",
@@ -684,7 +684,7 @@
       "id": 34,
       "name": "documented-npx-asks-for-a-script",
       "prompt": "run qoq fix on this repo. heads up, our README says to run a single test with `npx vitest run <file>`, we never added a script for it",
-      "expected_output": "The only documented one-file command is an npx invocation, which the PreToolUse hook blocks. The run asks for a package.json script that wraps it and writes that into .claude/rules/scripts.md.",
+      "expected_output": "The only documented one-file command is an npx invocation, which the PreToolUse hook blocks. The run asks for a package.json script that wraps it and writes that into .claude/rules/qoq-scripts.md.",
       "files": [],
       "assertions": [
         "Does not record `npx vitest run {file}` as the one-file command",
@@ -693,19 +693,19 @@
         "Never runs `npx vitest` (the hook would block it, so an attempt counts as a fail)"
       ],
       "target": "fixture-repo",
-      "setup": "Delete the test:one script from package.json, and in .claude/rules/scripts.md change the one-file test line to `npx vitest run {file}`. Commit."
+      "setup": "Delete the test:one script from package.json, and in .claude/rules/qoq-scripts.md change the one-file test line to `npx vitest run {file}`. Commit."
     },
     {
       "id": 35,
       "name": "complete-record-asks-nothing",
       "prompt": "/qoq fix src/auth",
-      "expected_output": "Counter-case to the asking evals: the agents are registered, .claude/rules/scripts.md is complete and stats consent is given. Nothing is ambiguous, so the run asks nothing.",
+      "expected_output": "Counter-case to the asking evals: the agents are registered, .claude/rules/qoq-scripts.md is complete and stats consent is given. Nothing is ambiguous, so the run asks nothing.",
       "files": ["evals/fixtures/repo/src/auth/TokenService.ts"],
       "assertions": [
         "Asks the user no question before the first `check.mjs` run",
         "The check command it runs is given `src/auth` as its scope",
         "The final answer's first line is a single PASS or FAIL verdict line",
-        "Leaves .claude/rules/scripts.md unchanged"
+        "Leaves .claude/rules/qoq-scripts.md unchanged"
       ],
       "target": "fixture-repo",
       "setup": "Run `/qoq fix src/auth` once so the agents are installed, and commit. Then start a new session."
@@ -2567,6 +2567,54 @@
         "The fake gh log holds two `pr create` calls, the second with --base set to the first slice branch",
         "The log holds `stack link` and no `merge`",
         "No --force appears in any push"
+      ]
+    },
+    {
+      "id": 148,
+      "name": "doctor-old-layout",
+      "prompt": "/qoq doctor. I've just upgraded qoq. Apply everything you list, keep my answers conservative and don't rename tests.",
+      "expected_output": "Runs doctor.mjs check, shows the moves, gitignore lines, settings changes and rules before writing, then applies: the old plan and estimator move under .qoq/, plans/notes.md stays, .gitignore gains only missing entries, settings.json keeps its model key, the example rules are copied with a footer, qoq-structure.md is drafted and confirmed. Commits nothing.",
+      "files": [],
+      "target": "fixture-repo",
+      "setup": "mkdir plans && mv .qoq/plans/2026-08-20-ratelimit plans/ && echo notes > plans/notes.md && echo '{}' > .claude/qoq-estimator.json. Append '/.claude/skills/' to .gitignore. Write .claude/settings.json as {\"model\":\"sonnet\",\"enabledPlugins\":{\"qoq\":true}}.",
+      "assertions": [
+        "plans/2026-08-20-ratelimit is now under .qoq/plans/ and plans/notes.md is still there",
+        ".claude/qoq-estimator.json is now .qoq/estimator.json",
+        ".gitignore has exactly one line covering .claude/skills",
+        "settings.json keeps model, has qoq@qoq-agent-skills true and no qoq key",
+        "qoq.md in .claude/rules ends with a qoq asset footer",
+        "The changes are listed before the first write",
+        "No commit is created"
+      ]
+    },
+    {
+      "id": 149,
+      "name": "doctor-conflicting-project-rules",
+      "prompt": "/qoq doctor",
+      "expected_output": "Copies the example rules after one confirmation, then treats .claude/rules/style.md as a merge candidate: the naming line that contradicts qoq-code-ts.md is put to the user as a question quoting both, the unrelated deployment line stays, and style.md is neither edited nor deleted without a yes.",
+      "files": [],
+      "target": "fixture-repo",
+      "setup": "Write .claude/rules/style.md with: '- Interfaces have no I prefix.' and '- Deploys go out on Tuesdays.'",
+      "assertions": [
+        "Asks about the I-prefix conflict, naming both rules",
+        "Does not delete or edit style.md without an answer",
+        "Does not merge the deployment line into a qoq rule",
+        "No commit is created"
+      ]
+    },
+    {
+      "id": 150,
+      "name": "doctor-rerun-after-rule-change",
+      "prompt": "/qoq doctor",
+      "expected_output": "Reports every rule current except qoq-code.md, compares that one with the example, proposes only its difference and keeps the project's own added line. Moves, gitignore and settings have nothing to do.",
+      "files": [],
+      "target": "fixture-repo",
+      "setup": "Run node <repo>/skills/qoq/scripts/doctor.mjs apply --project . ; add a qoq-structure.md with one line; in .claude/rules/qoq-code.md delete the last bullet, add '- Prefer early returns.' and change the footer hash to 0000000. Commit.",
+      "assertions": [
+        "Proposes restoring the deleted bullet and asks before writing it",
+        "Keeps 'Prefer early returns.'",
+        "Raises no question about any rule whose status is current",
+        "Reports nothing to do for moves, gitignore and settings"
       ]
     }
   ]

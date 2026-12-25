@@ -33,9 +33,10 @@ Why any of it is shaped this way is a third file, [qoq-design.md](qoq-design.md)
 | [`review`](#review)                               | [review.md](../skills/qoq/references/review.md), [qoq-reviewer](../skills/qoq/agents/qoq-reviewer.md)                                            |
 | [`agy` roles](#agy-roles)                         | [agy.md](../skills/qoq/references/agy.md), [agy-validate.mjs](../skills/qoq/scripts/agy-validate.mjs)                                            |
 | [`feedback`](#feedback)                           | [feedback.md](../skills/qoq/references/feedback.md)                                                                                              |
+| [`doctor`](#doctor)                               | [doctor.md](../skills/qoq/references/doctor.md), [doctor.mjs](../skills/qoq/scripts/doctor.mjs)                                                  |
 | [A plan under a feature](#a-plan-under-a-feature) | [plan-template.md](../skills/qoq/assets/plan-template.md), [feature-status.mjs](../skills/qoq/scripts/feature-status.mjs)                        |
 
-**Legend, shared by all sixteen.** Purple = a subagent and everything it does.
+**Legend, shared by all seventeen.** Purple = a subagent and everything it does.
 Amber dashed = a command run directly. Cyan = the user. Red = a qoq command
 invoked from inside another.
 
@@ -68,7 +69,9 @@ flowchart TD
         MODELS["**2. model-tiers.mjs** —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/>*prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case*"]
         MODELS --> ENG
         ENG["**3. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
-        ENG --> STATSN
+        ENG --> DOC
+        DOC["**doctor.mjs needsDoctor** —<br/>old-layout files, a missing rule or an<br/>old rule hash → a one-line `doctor`<br/>section. *a hint only, skipped for doctor*"]
+        DOC --> STATSN
         STATSN["**4. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
     end
 
@@ -520,7 +523,7 @@ flowchart TD
 
     subgraph EDEV["qoq-developer — red → green, per criterion, on tdd"]
         direction TB
-        T0["**project commands** — from<br/>.claude/rules/scripts.md. *first move*<br/>stderr digest on → `test:one` on the<br/>existing specs in Files, saved as<br/>`baseline.json`, before any edit"]
+        T0["**project commands** — from<br/>.claude/rules/qoq-scripts.md. *first move*<br/>stderr digest on → `test:one` on the<br/>existing specs in Files, saved as<br/>`baseline.json`, before any edit"]
         T0 --> TB["read **tdd** (base), then<br/>test-conventions.md on top.<br/>*seams = the Contracts + criteria, agreed<br/>at plan approval. interface doubt → hand-back,<br/>never codebase-design. no refactor beat —<br/>that's the milestone's*"]
         TB --> T1["**RED** — the **next** criterion into an<br/>assertion **against the Contract**, in the<br/>project's dialect. run it: must fail, for<br/>the right reason. *the reviewer cannot run<br/>anything, so this is the empirical half*"]
         T1 --> T2["**GREEN** — the minimum that turns<br/>that one assertion. *a comment older than<br/>the ticket goes only if .claude/rules/<br/>accept — listed verbatim in comments_removed*"]
@@ -651,7 +654,7 @@ flowchart TD
 flowchart TD
     TARG["a path, or a behaviour to cover<br/>*(from the user — the only caller.<br/>a ticket raises its own assertions<br/>inside qoq-developer)*"]
     TARG --> TD1
-    TD1["**project commands** —<br/>.claude/rules/scripts.md"]
+    TD1["**project commands** —<br/>.claude/rules/qoq-scripts.md"]
     TD1 --> TTDD{"**1.** is **tdd** in your own<br/>available-skills list?<br/>*files on disk don't count:<br/>a disabled plugin stays cached*"}
     TTDD -->|"missing"| TTDDSTOP(["**stop** — no proceed-without.<br/>`/plugin install mattpocock-skills`,<br/>then qoq test again"])
     TTDD -->|"listed — preloaded into<br/>qoq-tester by its<br/>skills: frontmatter"| TSCOPE
@@ -1031,6 +1034,30 @@ flowchart TD
     class ANAT agent
     class AASK,APERM,AUSE,ACLOSE user
     class ASEND note
+```
+
+---
+
+## `doctor`
+
+```mermaid
+flowchart TD
+    D(["**/qoq doctor**"]) --> DDIRTY{"working tree<br/>dirty?"}
+    DDIRTY -->|yes| DASKD(["**ASK** carry on?"])
+    DDIRTY -->|no| DCHECK
+    DASKD -->|yes| DCHECK["**doctor.mjs check** — writes nothing:<br/>.gitignore · settings.json · moves into<br/>.qoq/ · missing and changed rules<br/>*in a feature's parent folder: feature/ only*"]
+    DCHECK --> DOK(["**SHOW and ASK once**<br/>plus one question per `Ask the user.` line"])
+    DOK -->|yes| DAPPLY["**doctor.mjs apply** —<br/>never overwrites a file"]
+    DAPPLY --> DRULES["**rules** — `current`: nothing.<br/>`changed` / `no footer`: propose what to<br/>adopt · TS prefixes · merge the project's<br/>own rules · draft qoq-structure.md and<br/>qoq-scripts.md"]
+    DRULES --> DRASK(["**ASK** before every write or deletion"])
+    DRASK --> DSUF{"`.test` and `.spec`<br/>mixed in one group?"}
+    DSUF -->|yes| DREN(["**ASK** rename to the majority —<br/>suite before and after, revert on a difference"])
+    DSUF -->|no| DREP
+    DREN --> DREP["**report** — nothing is committed;<br/>run qoq:check if present, fix nothing"]
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+
+    class DASKD,DOK,DRASK,DREN user
 ```
 
 ---

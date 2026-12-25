@@ -42,7 +42,7 @@ command uses what it uses.
 **Why there is no discovery step (2026-12-25).** qoq used to derive the test,
 build and runner answers into `.qoq/discovery.json`, gated by a hash of
 `package.json` and the lockfile, and passed the record's path to every agent. A
-committed `.claude/rules/scripts.md` holds the same answers, loads into every
+committed `.claude/rules/qoq-scripts.md` holds the same answers, loads into every
 session and agent on its own, and serves work done outside qoq too. The script,
 the hash and the record had nothing left to do. The accepted cost: nothing
 checks that the file still matches `package.json`, so a renamed script shows up
@@ -2137,7 +2137,8 @@ custom subagents included, when a matching file is read or written.
 `test-conventions.md` keeps what needs the skill: the `tdd` base and the stderr
 baseline, whose script lives in the skill. The enforced lint items were dropped,
 because the gate reports them. The accepted cost: a project with the skill and
-without the rules has only `tdd`.
+without the rules has only `tdd`. `qoq doctor` copies the examples in
+`assets/rules/`, which is how a project gets them.
 
 **Why UI specs select by `data-testid`, against Testing Library's own advice.**
 Testing Library ranks role queries first, so that a test doubles as an
@@ -2209,7 +2210,7 @@ stay short.
 **Why the principle and not a rulebook.** Casing, allowed abbreviations and name
 length are mechanics, and mechanics belong to the linter, where they're checked
 on every run. The one exception is the TypeScript prefixes, which Oxlint can't
-check, so `code-ts.md` states them.
+check, so `qoq-code-ts.md` states them.
 
 **Why the rules are `.claude/rules/` files, not skill text (2026-12-25).** Code
 written outside a `qoq` run needs them too, and a path-scoped rule loads in any
@@ -2224,6 +2225,23 @@ comment is what's left. Every deletion pass — a developer's rename,
 removal needs a reason that holds on its own (false, or now carried by a name,
 type or test), the text is quoted into the commit body so history keeps it, and
 nobody removes one unattended.
+
+## `doctor`
+
+**Why the examples are copied, never symlinked.** A rule is the project's to
+edit, and a link into a plugin cache breaks on the next update and can't be
+committed.
+
+**Why the footer is a hash of the example, not a version.** A version changes on
+every release, so it would ask about rules nothing touched. The hash changes only
+when the example does. It can't say what changed, so the run compares the new
+example with the project's rule and asks; keeping a base copy of every example to
+merge three ways was more state than two questions a year are worth.
+
+**Why the script stops at files.** `.gitignore`, `settings.json`, the moves and a
+first copy have one right answer and a way to lose data, so they are code with
+tests. Merging rules, drafting structure and renaming specs need the project read
+and the user asked.
 
 ## A plan under a feature
 

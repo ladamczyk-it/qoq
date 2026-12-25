@@ -49,7 +49,7 @@ not coverage.
 
 ## Then prove they run, and hand back
 
-Two commands, both the **project's own scripts**, from `.claude/rules/scripts.md` in your context (without it, `npm test` if `package.json` has it; hand back for anything else):
+Two commands, both the **project's own scripts**, from `.claude/rules/qoq-scripts.md` in your context (without it, `npm test` if `package.json` has it; hand back for anything else):
 
 ```bash
 <test:one> on exactly the specs you wrote
