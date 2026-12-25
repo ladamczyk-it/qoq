@@ -2139,6 +2139,12 @@ because the gate reports them. The accepted cost: a project with the skill and
 without the rules has only `tdd`. `qoq doctor` copies the examples in
 `assets/rules/`, which is how a project gets them.
 
+**Why `qoq.md` restates the stderr comparison (2026-12-25).** Outside a run
+nothing compared against a baseline, so a change could add warnings and still
+pass the gate. The rule sits in the always-loaded `qoq.md` because a
+path-scoped test rule never loads for a source-only change. It is prose because
+a copied rule has no stable path to `stderr-new.mjs`.
+
 **Why UI specs select by `data-testid`, against Testing Library's own advice.**
 Testing Library ranks role queries first, so that a test doubles as an
 accessibility check. Here the cost of that is higher than the gain. A role query

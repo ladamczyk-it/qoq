@@ -408,7 +408,7 @@ When every ticket in a milestone is `done` or `blocked`:
    needed here.
 2. The project's **full** build and test suite from the project's commands — not the scoped
    variants a ticket gate uses. With the stderr digest on
-   ([test-conventions.md](test-conventions.md#vitest-stderr-digest)), its report
+   ([test-conventions.md](test-conventions.md#stderr-digest)), its report
    is compared against `baseline-m<N>.json` with `stderr-new.mjs --accepted`.
    Before the milestone's first ticket is dispatched, one full-suite run writes
    that file, and a resumed milestone reuses it. Its `ACCEPTED` lines are

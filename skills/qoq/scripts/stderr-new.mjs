@@ -8,7 +8,7 @@
 // `count` alone isn't new: more tests legitimately print more.
 //
 // Usage:   node stderr-new.mjs <baseline.json> <report.json> [--accepted]
-//   <baseline.json>  a copy of an earlier @ladamczyk/vitest-stderr-digest report;
+//   <baseline.json>  a copy of an earlier vitest- or jest-stderr-digest report;
 //                    missing means empty, the case of a ticket with no specs yet
 //   --accepted       also list the baseline entries the report still has, for a
 //                    milestone's Gate evidence

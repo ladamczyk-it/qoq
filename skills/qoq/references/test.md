@@ -58,7 +58,7 @@ jobs:
   own material. Rewrite them under the same three-rewrite budget, then re-check
   the base.
 
-When the stderr digest is on ([test-conventions.md](test-conventions.md#vitest-stderr-digest)),
+When the stderr digest is on ([test-conventions.md](test-conventions.md#stderr-digest)),
 the same run's report is copied to `baseline.json`. Its entries are a red base
 of their own: show them, and ask skip or fix first, just as for red specs.
 
