@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { builtinModules } from 'module';
 import { defineConfig } from 'rolldown';
+import { dtsConfig } from '../../configs/dts/rolldown.config.js';
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
@@ -23,4 +24,5 @@ export default defineConfig([
     treeshake: { manualPureFunctions: ['getConfig'], moduleSideEffects: false },
     output: { dir: './lib', format: 'cjs', entryFileNames: '[name].cjs' },
   },
+  dtsConfig({ index: './src/index.ts' }),
 ]);

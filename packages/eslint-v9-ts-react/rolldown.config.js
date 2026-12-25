@@ -1,4 +1,5 @@
 import { defineConfig } from 'rolldown';
+import { dtsConfig } from '../../configs/dts/rolldown.config.js';
 import { binConfig, libConfig } from '../../configs/eslint-v9/rolldown.config.js';
 
 // React configs depend on ESM-only packages (`@eslint-react/*`,
@@ -10,4 +11,5 @@ export default defineConfig([
     output: libConfig.output.filter((output) => output.format === 'esm'),
   },
   binConfig,
+  dtsConfig({ index: './src/index.ts' }),
 ]);

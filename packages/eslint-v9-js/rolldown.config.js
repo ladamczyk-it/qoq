@@ -1,4 +1,5 @@
 import { defineConfig } from 'rolldown';
+import { dtsConfig } from '../../configs/dts/rolldown.config.js';
 import { binConfig, libConfig } from '../../configs/eslint-v9/rolldown.config.js';
 
 // `tools` is imported by every sibling template's `src/bin.ts` as
@@ -14,4 +15,5 @@ export default defineConfig([
     },
   },
   binConfig,
+  dtsConfig({ index: './src/index.ts', tools: './src/tools.ts', stats: './src/stats.ts' }),
 ]);

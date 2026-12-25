@@ -62,7 +62,7 @@ describe('package', () => {
 
     expect(packed).toContain('lib/index.mjs');
     expect(packed).toContain('lib/index.cjs');
-    expect(packed).toContain('lib/src/index.d.ts');
+    expect(packed).toContain('lib/index.d.ts');
     expect(packed.filter((path) => /\.spec\.[jt]s$/.test(path))).toStrictEqual([]);
   });
 });

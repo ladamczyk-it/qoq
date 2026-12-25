@@ -49,6 +49,7 @@ export default {
     ignoreDependencies: [
       // build specific
       'rolldown',
+      'rolldown-plugin-dts',
       'dotenv',
       // this is subpackage specific
       'postcss',

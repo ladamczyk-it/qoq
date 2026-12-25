@@ -1,6 +1,4 @@
-import type { OxfmtConfig } from 'oxfmt' with { 'resolution-mode': 'import' };
-
-const config: OxfmtConfig = {
+const config: import('oxfmt', { with: { 'resolution-mode': 'import' } }).OxfmtConfig = {
   trailingComma: 'es5',
   printWidth: 100,
   singleQuote: true,

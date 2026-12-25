@@ -24,18 +24,18 @@
   },
   "type": "module",
   "main": "./bin/qoq.js",
-  "types": "./bin/src/types.d.ts",
+  "types": "./bin/types.d.ts",
   "bin": {
     "qoq": "bin/qoq.js"
   },
   "files": [
     "bin/qoq.js",
     "bin/tool-worker.js",
-    "bin/src",
+    "bin/types.d.ts",
     "docs/CONFIG.md"
   ],
   "scripts": {
-    "build": "rimraf ./bin && rolldown -c && tsc --emitDeclarationOnly && chmod +x ./bin/qoq.js",
+    "build": "rimraf ./bin && rolldown -c && tsc --noEmit && chmod +x ./bin/qoq.js",
     "dev": "npm run build && node ./bin/qoq.js",
     "typecheck": "tsc --noEmit"
   },
@@ -63,6 +63,7 @@
     "@types/react": "19.3.4",
     "rimraf": "6.1.6",
     "rolldown": "1.6.0",
+    "rolldown-plugin-dts": "0.31.3",
     "typescript": "7.1.2"
   },
   "peerDependencies": {

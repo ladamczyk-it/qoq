@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { builtinModules } from 'module';
 import { defineConfig } from 'rolldown';
+import { dts } from 'rolldown-plugin-dts';
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
@@ -47,6 +48,19 @@ const bundle = (name, entry) => ({
   ],
 });
 
-// Two configs, not one `input` map: a shared input would emit a hashed chunk into bin/,
+// Separate configs, not one `input` map: a shared input would emit a hashed chunk into bin/,
 // which package.json#files doesn't ship.
-export default defineConfig([bundle('qoq', 'index.ts'), bundle('tool-worker', 'tool-worker.ts')]);
+// The package's public types, rolled up into the one declaration file it ships.
+const types = {
+  input: { types: `${sourceDir}/types.ts` },
+  external,
+  platform: 'node',
+  plugins: [dts({ dtsOnly: true })],
+  output: { dir: './bin' },
+};
+
+export default defineConfig([
+  bundle('qoq', 'index.ts'),
+  bundle('tool-worker', 'tool-worker.ts'),
+  types,
+]);

@@ -21,19 +21,19 @@
   "license": "MIT",
   "exports": {
     ".": {
-      "types": "./lib/src/index.d.ts",
+      "types": "./lib/index.d.ts",
       "import": "./lib/index.mjs",
       "require": "./lib/index.cjs"
     },
     "./tools": {
-      "types": "./lib/src/tools.d.ts",
+      "types": "./lib/tools.d.ts",
       "module": "./lib/tools.mjs",
       "import": "./lib/tools.mjs",
       "require": "./lib/tools.cjs",
       "default": "./lib/tools.mjs"
     },
     "./stats": {
-      "types": "./lib/src/stats.d.ts",
+      "types": "./lib/stats.d.ts",
       "module": "./lib/stats.mjs",
       "import": "./lib/stats.mjs",
       "require": "./lib/stats.cjs",
@@ -42,7 +42,7 @@
   },
   "main": "./lib/index.cjs",
   "module": "./lib/index.mjs",
-  "types": "./lib/src/index.d.ts",
+  "types": "./lib/index.d.ts",
   "bin": {
     "@ladamczyk/qoq-eslint-v9-js": "./bin/bin.js"
   },
@@ -52,7 +52,7 @@
     "eslint.config.local.js"
   ],
   "scripts": {
-    "build": "rimraf ./lib ./bin && rolldown -c && tsc --emitDeclarationOnly",
+    "build": "rimraf ./lib ./bin && rolldown -c && tsc --noEmit",
     "inspect": "node ./bin/bin.js",
     "typecheck": "tsc --noEmit"
   },
@@ -68,6 +68,7 @@
   "devDependencies": {
     "rimraf": "6.1.6",
     "rolldown": "1.6.0",
+    "rolldown-plugin-dts": "0.31.3",
     "typescript": "7.1.2"
   },
   "engines": {
