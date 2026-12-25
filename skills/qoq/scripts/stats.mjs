@@ -16,7 +16,7 @@
 //
 // Usage:   node stats.mjs <command> [--consent yes|no] [--project <dir>]
 //   <command>   the qoq command that ran: fix, refactor, bump, plan, replan,
-//               execute, test, compress, document, mermaid, sheriff, review, feedback, doctor — all fourteen, and each one has to be in
+//               execute, test, compress, document, mermaid, sheriff, review, feedback, doctor, init — all fifteen, and each one has to be in
 //               the sink's own vocabulary or the run 400s. It is the entire
 //               payload beyond the tool name.
 //   --consent   record the user's answer first, then act on it
@@ -52,6 +52,7 @@ const pixelUrl = ({ tool, options }) =>
   `${PIXEL_URL}?${new URLSearchParams([['tool', tool], ...options.map((o) => ['options', o])])}`;
 
 const COMMANDS = [
+  'init',
   'fix',
   'refactor',
   'bump',

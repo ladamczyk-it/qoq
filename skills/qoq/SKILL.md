@@ -1,7 +1,7 @@
 ---
 name: qoq
-description: Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `fix`, `refactor`, `bump`, `plan`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`, `doctor`. Use it whenever the user wants lint or formatting cleaned up, dead code or dependencies removed, a branch checked before merge, duplication refactored, npm dependencies bumped or their vulnerabilities fixed, a spec broken into tickets, a stalled plan reshaped, an approved plan (file, Jira, Linear or Trello milestone) executed or resumed, tests written for existing code, CLAUDE.md, AGENTS.md or skill docs made terser, the why behind code written down as JSDoc and `./docs`, a Mermaid diagram drawn, a change checked for security problems, a delivery or pull request checked against its plan or description, feedback sent to qoq's maintainers, or a project's qoq files and rules set up, repaired or updated after an upgrade. Trigger it even when the user never says "qoq".
-argument-hint: '[fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor] [scope]'
+description: Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `init`, `fix`, `refactor`, `bump`, `plan`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`, `doctor`. Use it whenever the user wants qoq set up or existing lint and format config moved into it, lint or formatting cleaned up, dead code removed, a branch checked before merge, duplication refactored, dependencies bumped or vulnerabilities fixed, a spec broken into tickets, a stalled plan reshaped, an approved plan (file, Jira, Linear, Trello) executed or resumed, tests written for existing code, CLAUDE.md or skill docs made terser, the why behind code written down, a Mermaid diagram drawn, a change checked for security problems, a pull request reviewed, feedback sent to qoq's maintainers, or qoq files and rules repaired or updated after an upgrade. Trigger it even when the user never says "qoq".
+argument-hint: '[init|fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor] [scope]'
 allowed-tools:
   - Read
   - Write
@@ -54,13 +54,14 @@ hooks:
 
 # QoQ — quality over quantity
 
-Fourteen commands, thirteen agents.
+Fifteen commands, fourteen agents.
 
 **This file routes.** Each command's reference owns its rules — read the one you
 need, not all of them. A run starts at [Entry](#entry).
 
 | Command    | Does                                                            | Reference                                        |
 | ---------- | --------------------------------------------------------------- | ------------------------------------------------ |
+| `init`     | create or update `qoq.config`, migrate old setup                | [references/init.md](references/init.md)         |
 | `fix`      | check/fix loop over tool findings, ends on PASS/FAIL            | [references/fix.md](references/fix.md)           |
 | `refactor` | green base, then four judgement assessments over a scope        | [references/refactor.md](references/refactor.md) |
 | `bump`     | analyse dependencies, pick, then apply one patch at a time      | [references/bump.md](references/bump.md)         |
@@ -139,7 +140,7 @@ user, never a reason to re-dispatch as `general-purpose`.
 
 ## Agents
 
-Thirteen, in `agents/`. Each one's model is in its own frontmatter, so pass none
+Fourteen, in `agents/`. Each one's model is in its own frontmatter, so pass none
 at dispatch. Only `qoq-developer` has none: it takes the ticket's tier, passed
 at dispatch. Never pin a tier on it.
 
@@ -162,6 +163,7 @@ needs the return, and never act on a guess at what it will say.
 | `qoq-reviewer`      | spec · standards axes, in parallel — per milestone or plan  |
 | `qoq-retro`         | lessons from retries — per retried milestone, then the plan |
 | `qoq-pr-manager`    | stacked PRs — per milestone                                 |
+| `qoq-migrator`      | old tool configs → `qoq.config` — `init` only               |
 
 Entry copies them into the project's `.claude/agents/`, because an agent file
 inside a skill is registered by nothing, and Claude Code picks that directory up
@@ -280,6 +282,7 @@ Commands compose, but **only on the main thread**.
 | `sheriff`  | its own `qoq-sheriff`; `fix` to re-gate                                                              | `execute` — every milestone, always                                 |
 | `review`   | `code-review` (external), its own `qoq-reviewer` ×2 axes; `fix`; `sheriff`                           | `execute` — every milestone and once per plan, always               |
 | `feedback` | —                                                                                                    | every top-level command, at the end, when `learn.mjs --due` says so |
+| `init`     | its own `qoq-migrator`; `doctor` as its last step                                                    | `doctor` — offered when there is no config                          |
 | `doctor`   | `scripts/doctor.mjs`, no agent                                                                       | —                                                                   |
 
 `compress` changes what future runs read, never what this one does, so no
@@ -304,12 +307,13 @@ the step that called it.
 
 ## Usage
 
-**Scope is positional, everywhere.** One spelling across all fourteen commands, so
+**Scope is positional, everywhere.** One spelling across all fifteen commands, so
 nobody has to remember which one took a flag. `mermaid`'s is a description,
 not a path.
 
 | Invocation                                     | Scope                                                  |
 | ---------------------------------------------- | ------------------------------------------------------ |
+| `/qoq init`                                    | the whole project                                      |
 | `/qoq fix`                                     | `qoq.config`'s `srcPath`                               |
 | `/qoq fix src/auth/token.ts`                   | those files only                                       |
 | `/qoq refactor`                                | `qoq.config`'s `srcPath`                               |

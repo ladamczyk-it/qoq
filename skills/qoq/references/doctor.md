@@ -12,6 +12,9 @@ The whole run stays in the working tree, so it reads as one diff.
 
 ## 1. Before anything
 
+No `qoq.config.*` and no `init` running → offer [`qoq init`](init.md), which
+ends by running this. A decline carries on here.
+
 `git status --porcelain`. A dirty tree mixes the user's work into that diff:
 say so and ask whether to carry on.
 

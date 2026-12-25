@@ -78,7 +78,7 @@ inline `-- reason`; justify-disable rejects the latter:
 ## The `qoq` skill and its diagrams
 
 The skill is `skills/qoq/` — `SKILL.md` routes and holds only what every command
-needs, `references/*.md` hold each command's rules, `agents/*.md` are the thirteen
+needs, `references/*.md` hold each command's rules, `agents/*.md` are the fourteen
 subagents, `assets/patterns/` is `qoq-designer`'s catalogue — a base index plus
 one per stack (`react/index.md` today), which it reads, and twenty-one write-ups
 only `refactor` opens, one at a time. `assets/rules/`

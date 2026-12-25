@@ -22,7 +22,7 @@
 
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPTS_DIR = realpathSync(fileURLToPath(new URL('.', import.meta.url)));
@@ -78,6 +78,11 @@ const ROLES = {
     git: ['diff', 'status', 'log', 'show', 'ls-files'],
     writes: 'tests',
   },
+  'qoq-migrator': {
+    bash: ['npx qoq --warmup', 'npx qoq --init --dry-run'],
+    git: ['show', 'diff', 'status'],
+    writes: 'config',
+  },
   'qoq-pr-manager': {
     bash: [
       'gh pr view',
@@ -116,6 +121,15 @@ const CLONE_VALUE_FLAGS = new Set([
 
 const TEST_FILE = /\.(spec|test)\.[^/]+$/;
 const TEST_DIR = /(^|\/)(__tests__|__mocks__|__fixtures__|tests?|fixtures|mocks|spec)\//;
+
+// Tool configs, ignore files and manifests: what `qoq init` moves, never source.
+const CONFIG_FILES = [
+  /\.config(\.[\w-]+)?\.[cm]?[jt]s$/, // qoq.config.js, eslint.config.local.mjs
+  /^\.[\w-]*(rc|ignore)(\.[\w-]+)?$/, // .prettierrc, .eslintrc.json, .eslintignore
+  /^(package|knip|\.?jscpd)\.jsonc?$/,
+];
+
+const isConfigPath = (path) => CONFIG_FILES.some((pattern) => pattern.test(basename(path)));
 
 const isTestPath = (path) => TEST_FILE.test(path) || TEST_DIR.test(path);
 
@@ -307,6 +321,9 @@ export const check = (role, payload, projectDir = process.env.CLAUDE_PROJECT_DIR
   if (tool === 'Write' || tool === 'Edit' || tool === 'MultiEdit' || tool === 'NotebookEdit') {
     const path = input.file_path ?? input.notebook_path ?? '';
     if (policy.writes === 'tests' && isTestPath(path)) {
+      return null;
+    }
+    if (policy.writes === 'config' && isConfigPath(path) && inside(resolve(path), projectDir)) {
       return null;
     }
     if (policy.writes === 'tmp' && inside(resolve(path), tmpdir())) {
