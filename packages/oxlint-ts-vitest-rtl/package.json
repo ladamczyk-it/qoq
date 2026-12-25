@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-oxlint-ts-vitest-rtl",
-  "version": "8.2.0",
+  "version": "8.3.0",
   "description": "Oxlint TypeScript + Vitest + Testing Library preset for QoQ",
   "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-ts-vitest-rtl",
   "bugs": {
@@ -30,11 +30,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ladamczyk/qoq-oxlint-js": "^8.2.0",
-    "@ladamczyk/qoq-oxlint-js-vitest": "^8.2.0",
-    "@ladamczyk/qoq-oxlint-js-vitest-rtl": "^8.2.0",
-    "@ladamczyk/qoq-oxlint-ts": "^8.2.0",
-    "@ladamczyk/qoq-oxlint-ts-vitest": "^8.2.0"
+    "@ladamczyk/qoq-oxlint-js": "^8.3.0",
+    "@ladamczyk/qoq-oxlint-js-vitest": "^8.3.0",
+    "@ladamczyk/qoq-oxlint-js-vitest-rtl": "^8.3.0",
+    "@ladamczyk/qoq-oxlint-ts": "^8.3.0",
+    "@ladamczyk/qoq-oxlint-ts-vitest": "^8.3.0"
   },
   "devDependencies": {
     "rimraf": "6.1.6",

@@ -1,3 +1,26 @@
+# [8.3.0](https://github.com/ladamczyk-it/qoq/compare/v8.2.0...v8.3.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* bump packages ([3c3513b](https://github.com/ladamczyk-it/qoq/commit/3c3513bdbd079bc777b9a13f044a55b82d4ccbe2))
+* **skill:** treat an npx or missing one-file command as a question ([faf7945](https://github.com/ladamczyk-it/qoq/commit/faf7945ac65b3d4f84c3d5077cc4b2d576d6ff03))
+* **skill:** trim SKILL.md and clear stale wording after the redesign ([f5cf43f](https://github.com/ladamczyk-it/qoq/commit/f5cf43fa02a018f5aaa972d808ceb9b388818762))
+
+
+### Features
+
+* add project rules and rename tests to *.test.* ([a52c290](https://github.com/ladamczyk-it/qoq/commit/a52c2903d843069e7b956a94415668b32f7826c4))
+* add qoq doctor and prefix the rules with qoq- ([7afba7e](https://github.com/ladamczyk-it/qoq/commit/7afba7edec04d7ed5899f6276411113a914e0909))
+* **cli:** let an agent run the --init wizard ([17923e9](https://github.com/ladamczyk-it/qoq/commit/17923e9c31448de13b447fca60d0130fa05a52de))
+* ignore all of .qoq and back up ignored plans on replan ([9d74560](https://github.com/ladamczyk-it/qoq/commit/9d745608a6496840b9e3d498a31932c2c9b23339))
+* keep everything qoq writes under ./.qoq ([eec8a8a](https://github.com/ladamczyk-it/qoq/commit/eec8a8af4b520c012c2e4432f589c9efdee3b768))
+* move the code conventions into .claude/rules ([0d2b611](https://github.com/ladamczyk-it/qoq/commit/0d2b6118826be551757cbec0a8868ccc2e872579))
+* move the house test conventions into .claude/rules ([d4a8ca3](https://github.com/ladamczyk-it/qoq/commit/d4a8ca3be35ac59a737f42a558c6b44f3ea427c2))
+* read project commands from .claude/rules/scripts.md ([bf602c3](https://github.com/ladamczyk-it/qoq/commit/bf602c349bbcc830bd614dbfd89f66c4f8c03ef2))
+* **skill:** add qoq init ([abd541e](https://github.com/ladamczyk-it/qoq/commit/abd541e83e66be1499b21e5019fcbcc70d16f359))
+* **skill:** register the qoq agents through the plugin ([d981581](https://github.com/ladamczyk-it/qoq/commit/d9815813dac4755990931cf6f920bdd8a9dd6853))
+
 # [8.2.0](https://github.com/ladamczyk-it/qoq/compare/v8.1.0...v8.2.0) (2026-12-24)
 
 

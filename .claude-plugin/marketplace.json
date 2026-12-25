@@ -7,12 +7,12 @@
   "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official", "ponytail"],
   "metadata": {
     "description": "QoQ skills",
-    "version": "8.2.0"
+    "version": "8.3.0"
   },
   "plugins": [
     {
       "name": "qoq",
-      "description": "Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `fix`, `refactor`, `bump`, `plan`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`. Use it whenever the user wants lint or formatting cleaned up, dead code or dependencies removed, a branch checked before merge, duplication refactored, npm dependencies bumped or their vulnerabilities fixed, a spec broken into tickets, a stalled plan reshaped, an approved plan executed or resumed (from a plan file or a Jira, Linear or Trello milestone), tests written for existing code, CLAUDE.md, AGENTS.md or skill docs made terser, the why behind code written down as JSDoc and `./docs`, a Mermaid diagram drawn, a change checked for security problems a linter can't see, a delivery or pull request checked against its plan or description, or feedback about qoq sent to its maintainers. Trigger it even when the user never says \"qoq\" or names a tool.",
+      "description": "Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `init`, `fix`, `refactor`, `bump`, `plan`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`, `doctor`. Use it whenever the user wants qoq set up or existing lint and format config moved into it, lint or formatting cleaned up, dead code removed, a branch checked before merge, duplication refactored, dependencies bumped or vulnerabilities fixed, a spec broken into tickets, a stalled plan reshaped, an approved plan (file, Jira, Linear, Trello) executed or resumed, tests written for existing code, CLAUDE.md or skill docs made terser, the why behind code written down, a Mermaid diagram drawn, a change checked for security problems, a pull request reviewed, feedback sent to qoq's maintainers, or qoq files and rules repaired or updated after an upgrade. Trigger it even when the user never says \"qoq\".",
       "dependencies": [
         {
           "name": "mattpocock-skills",

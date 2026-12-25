@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-eslint-v9-ts-vitest-rtl",
-  "version": "8.2.0",
+  "version": "8.3.0",
   "description": "Eslint flat config template for TS + Vitest + RTL",
   "keywords": [
     "eslint TypeScript + Vitest + RTL template",
@@ -43,12 +43,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ladamczyk/qoq-eslint-v9-js": "^8.2.0",
-    "@ladamczyk/qoq-eslint-v9-js-vitest": "^8.2.0",
-    "@ladamczyk/qoq-eslint-v9-js-vitest-rtl": "^8.2.0",
-    "@ladamczyk/qoq-eslint-v9-ts": "^8.2.0",
-    "@ladamczyk/qoq-eslint-v9-ts-vitest": "^8.2.0",
-    "@ladamczyk/qoq-utils": "^8.2.0"
+    "@ladamczyk/qoq-eslint-v9-js": "^8.3.0",
+    "@ladamczyk/qoq-eslint-v9-js-vitest": "^8.3.0",
+    "@ladamczyk/qoq-eslint-v9-js-vitest-rtl": "^8.3.0",
+    "@ladamczyk/qoq-eslint-v9-ts": "^8.3.0",
+    "@ladamczyk/qoq-eslint-v9-ts-vitest": "^8.3.0",
+    "@ladamczyk/qoq-utils": "^8.3.0"
   },
   "devDependencies": {
     "rimraf": "6.1.6",
