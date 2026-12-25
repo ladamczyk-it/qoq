@@ -5,7 +5,7 @@ The house rules for writing specs sit in the project's `.claude/rules/`
 matching file. They layer on **`tdd`** — the base: what a good test is, seams,
 mocking at system boundaries only, the anti-patterns, the red → green loop. Its
 `SKILL.md` is preloaded into every agent that writes or reviews a spec, and
-`tests.md` and `mocking.md` sit in its base directory. The rules win where the
+`tdd`'s own `tests.md` and `mocking.md` sit in its base directory. The rules win where the
 two conflict.
 
 ## Vitest stderr digest
