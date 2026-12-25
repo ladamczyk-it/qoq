@@ -1,0 +1,82 @@
+[
+  {
+    "query": "the lint on this branch is a mess, prettier and eslint both complaining, clean it up before I open the PR",
+    "should_trigger": true
+  },
+  {
+    "query": "can you get rid of the dead exports and unused deps in this monorepo? knip has been yelling for weeks",
+    "should_trigger": true
+  },
+  {
+    "query": "we're like two majors behind on vite and there's an npm audit warning, sort our deps out one at a time",
+    "should_trigger": true
+  },
+  {
+    "query": "here's the PRD for scheduled report exports (docs/reports.md) - break it into tickets a junior could pick up",
+    "should_trigger": true
+  },
+  {
+    "query": "carry on with the ratelimit plan, I signed it off yesterday",
+    "should_trigger": true
+  },
+  {
+    "query": "src/auth/TokenService.ts has zero coverage and it scares me, write the tests",
+    "should_trigger": true
+  },
+  {
+    "query": "set this project up with our usual quality tooling, there's an old .eslintrc and prettierrc lying around",
+    "should_trigger": true
+  },
+  {
+    "query": "our CLAUDE.md is 600 lines of waffle, make it terser without losing any rules",
+    "should_trigger": true
+  },
+  {
+    "query": "before I merge, check this branch for auth holes or injection stuff a linter wouldn't catch",
+    "should_trigger": true
+  },
+  {
+    "query": "src/modules/npm is full of copy paste, fix the shape without changing what it does",
+    "should_trigger": true
+  },
+  {
+    "query": "why does this useEffect run twice in dev?",
+    "should_trigger": false
+  },
+  {
+    "query": "add a --json flag to the export command",
+    "should_trigger": false
+  },
+  {
+    "query": "write a python script that dedupes rows in customers.csv by email",
+    "should_trigger": false
+  },
+  {
+    "query": "this test started failing after I merged master, figure out why",
+    "should_trigger": false
+  },
+  {
+    "query": "explain what the mergeLayers function in packages/oxlint-js does",
+    "should_trigger": false
+  },
+  {
+    "query": "rename getUser to fetchUser everywhere",
+    "should_trigger": false
+  },
+  {
+    "query": "can you write a LinkedIn post about how we cut our CI time in half",
+    "should_trigger": false
+  },
+  {
+    "query": "set up a github actions workflow that deploys the docs site on tag",
+    "should_trigger": false
+  },
+  {
+    "query": "design a nicer empty state for the orders dashboard",
+    "should_trigger": false
+  },
+  {
+    "query": "my rust build is slow, what's eating the compile time?",
+    "should_trigger": false
+  }
+]

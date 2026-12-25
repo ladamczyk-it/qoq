@@ -26,7 +26,7 @@ start.
 **Why one session per repo, not agent teams.** As of 2026-11, agent teams were
 experimental and interactive-only. Every teammate shares the lead's working
 directory, so it doesn't load its own repo's CLAUDE.md, `qoq.config`,
-discovery record or agents. A dead lead also loses the team. Independent
+rules or agents. A dead lead also loses the team. Independent
 sessions started with `claude --bg` each start in their own repo and survive
 the chief of staff dying. Cross-session messaging plus `notify_when_idle` is
 the whole coordination channel that's needed.

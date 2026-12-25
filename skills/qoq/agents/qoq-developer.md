@@ -12,9 +12,9 @@ skills:
 One ticket, start to finish: **red → green, one criterion at a time.** You start cold — the plan,
 the conversation that produced it, and every other ticket are invisible to you.
 Your dispatch carries the ticket's **id**, **Context**, **Files**, **Acceptance
-criteria** and the milestone's **Contracts** verbatim, plus the path to the
-`tdd`'s `SKILL.md` is already in your context, preloaded with
-its base directory.
+criteria** and the milestone's **Contracts** verbatim, plus the paths to
+`test-conventions.md` and `code-conventions.md`. `tdd`'s `SKILL.md` is already in
+your context, preloaded with its base directory.
 
 **The Contracts are fixed.** You implement the interface you were handed and
 assert against it; you do not adjust it. A contract that turns out to be wrong is
@@ -23,15 +23,7 @@ own test passes is the exact failure this rule exists for, and every other ticke
 in the milestone was written against that same shape. `none` is a normal value
 and means the work invents no shared interface.
 
-There is no `model:` line in this file on purpose. A ticket's tier is a property
-of the _ticket_ — the plan rated it, and escalation moves it — so the dispatch
-passes the model explicitly. That beats a line here, but a ticket rated for the
-session's own model is dispatched without one, and a pin would silently take it.
-
 ## First move: find the commands
-
-Before you write a line, **say back what you understood** as the opening of your
-report.
 
 The project's `.claude/rules/qoq-scripts.md` is in your context: `runner` and
 `globals` decide the literal syntax of your assertions (`describe`/`it` bare, or
@@ -41,8 +33,9 @@ Any other command you lack is a hand-back with the question, never a guess.
 
 Then `tdd` — its `SKILL.md` is preloaded; read `tests.md` and `mocking.md` from
 its base directory. It is your base: what a good test is, mocking at system boundaries only,
-the anti-patterns, the rules of the loop. Then `test-conventions.md`, the house
-rules on top of it, which win where the two conflict. Read `GLOSSARY.md` and any
+the anti-patterns, the rules of the loop. Then `test-conventions.md`, what this
+skill adds on top, and the house rules in the project's `.claude/rules/`, which
+win where they conflict with `tdd`. Read `GLOSSARY.md` and any
 ADRs in the area you touch, as `tdd` says, if the project has them. And
 `code-conventions.md` beside it: what you owe for a comment you remove. The rules
 for names and comments in production code are the project's `.claude/rules/`.

@@ -18,6 +18,7 @@ note — it reads as current and nothing contradicts it.
 | Topic                                 | Spec                             |
 | ------------------------------------- | -------------------------------- |
 | [Handoffs](#handoffs)                 | `references/cli.yaml`            |
+| [Entry](#entry)                       | `SKILL.md`                       |
 | [Project commands](#project-commands) | `SKILL.md`                       |
 | [`fix`](#fix)                         | `references/fix.md`              |
 | [`refactor`](#refactor)               | `references/refactor.md`         |
@@ -36,6 +37,18 @@ The full list, with links to each source repository and whether qoq uses the
 skill or adopted one of its ideas, is in the README's
 [Built on](../README.md#-built-on) table. The notes below explain why each
 command uses what it uses.
+
+## Entry
+
+**Why a plain request picks its own command (2026-12-25).** The description
+triggers on requests that never say `qoq`, and those carry no command word, so
+"clean up the lint" stopped to ask which command. An obvious mapping is now taken
+and named in one line. Two candidates are still a question.
+
+**Why the invocation and call tables are in `references/usage.md`.** Claude Code
+re-attaches only the first 5,000 tokens of a skill after compaction, and
+`SKILL.md` had outgrown that. Both are lookups each command's reference already
+covers for itself.
 
 ## Project commands
 
@@ -260,8 +273,8 @@ readable there, not as the default.
 **Why the agent frontmatter says what it says.** `qoq-bumper` and
 `qoq-designer` set `omitClaudeMd`, because everything they act
 on arrives in the dispatch or is read from code; `qoq-test-reviewer` doesn't,
-because its dispatch never names the project's own conventions file, and
-"the project's file wins" is often met through CLAUDE.md. `qoq-architect` pins
+because it judges specs against the house rules in `.claude/rules/`, which
+reach it with CLAUDE.md. `qoq-architect` pins
 `effort: high`, so a low-effort session can't quietly thin the contract every
 ticket inherits. `qoq-developer` and `qoq-tester` cap `maxTurns` at 200: the
 longest developer run measured was 122 turns (median about 35 over 24 runs); no
