@@ -5,8 +5,8 @@ import {
   resolveCwdRelativePath,
 } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
-import prompts from 'prompts';
 
+import { ask } from '../../helpers/wizard.ts';
 import { capitalizeFirstLetter, omitStartingDotFromPath } from '../../helpers/common.ts';
 import { WizardCancelledError } from '../../helpers/exceptions/WizardCancelledError.ts';
 import { formatCode } from '../../helpers/formatCode.ts';
@@ -60,7 +60,7 @@ export class LintConfigHandler extends AbstractConfigHandler {
 
   async getPrompts(): Promise<void> {
     let isCancelled = false;
-    const { lintEngine }: { lintEngine?: TLintEngine } = await prompts(
+    const { lintEngine }: { lintEngine?: TLintEngine } = await ask(
       [
         {
           type: 'select',
@@ -222,7 +222,7 @@ export class LintConfigHandler extends AbstractConfigHandler {
     const isTypeScriptInstalled = isPackageInstalled('typescript');
     let isCancelled = false;
 
-    const { variants }: { variants?: TVariant[] } = await prompts(
+    const { variants }: { variants?: TVariant[] } = await ask(
       [
         {
           type: 'toggle',
@@ -331,7 +331,7 @@ export class LintConfigHandler extends AbstractConfigHandler {
     process.stderr.write(c.green(`\nProvide configuration for ${template} checks:\n`));
 
     let isCancelled = false;
-    const { files, ignores }: { files?: string[]; ignores?: string[] } = await prompts(
+    const { files, ignores }: { files?: string[]; ignores?: string[] } = await ask(
       [
         {
           type: 'list',
@@ -352,7 +352,8 @@ export class LintConfigHandler extends AbstractConfigHandler {
         onCancel: () => {
           isCancelled = true;
         },
-      }
+      },
+      template
     );
 
     if (isCancelled) {

@@ -1,6 +1,6 @@
 import c from 'picocolors';
-import prompts from 'prompts';
 
+import { ask } from '../../helpers/wizard.ts';
 import { QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
@@ -13,7 +13,7 @@ export class SkillslintConfigHandler extends AbstractConfigHandler {
       skillslint,
     }: {
       skillslint: boolean;
-    } = await prompts([
+    } = await ask([
       {
         type: 'toggle',
         name: 'skillslint',
@@ -32,7 +32,7 @@ export class SkillslintConfigHandler extends AbstractConfigHandler {
       skillslintPath,
     }: {
       skillslintPath: string;
-    } = await prompts([
+    } = await ask([
       {
         type: 'text',
         name: 'skillslintPath',
@@ -74,7 +74,9 @@ export class SkillslintConfigHandler extends AbstractConfigHandler {
   }
 
   getPackages(): string[] {
-    this.packages = ['@ladamczyk/skillslint'];
+    if (this.modulesConfig.modules.skillslint) {
+      this.packages = ['@ladamczyk/skillslint'];
+    }
 
     return super.getPackages();
   }

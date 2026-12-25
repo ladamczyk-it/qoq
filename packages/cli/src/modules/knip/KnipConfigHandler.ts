@@ -1,6 +1,6 @@
-import prompts from 'prompts';
 import isEqual from 'react-fast-compare';
 
+import { ask } from '../../helpers/wizard.ts';
 import { omitStartingDotFromPath } from '../../helpers/common.ts';
 import { QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
@@ -50,7 +50,7 @@ export class KnipConfigHandler extends AbstractConfigHandler {
       knipIgnoreFiles: string[];
       knipIgnoreMembers: string[];
       knipIgnoreUnresolved: string[];
-    } = await prompts([
+    } = await ask([
       {
         type: 'list',
         name: 'knipEntry',

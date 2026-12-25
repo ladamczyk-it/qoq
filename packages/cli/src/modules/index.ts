@@ -8,14 +8,21 @@ import {
 } from '@ladamczyk/qoq-utils';
 import { cosmiconfig } from 'cosmiconfig';
 import c from 'picocolors';
-import prompts from 'prompts';
 
 import { WizardCancelledError } from '../helpers/exceptions/WizardCancelledError.ts';
 import { formatCode } from '../helpers/formatCode.ts';
 import { installPackages } from '../helpers/packages.ts';
+import { addQoqScripts } from '../helpers/packageScripts.ts';
 import { printSkillHint, shouldShowSkillHint, suggestSkill } from '../helpers/skillHint.ts';
 import { askStatsConsent, getUsedOptions, sendStats, writeStatsConsent } from '../helpers/stats.ts';
 import { QoqConfig } from '../helpers/types.ts';
+import {
+  ask,
+  endWizardSession,
+  findUnusedAnswers,
+  getWizardSession,
+  startWizardSession,
+} from '../helpers/wizard.ts';
 
 import { AbstractConfigHandler } from './abstract/AbstractConfigHandler.ts';
 import { BasicConfigHandler } from './basic/BasicConfigHandler.ts';
@@ -93,10 +100,15 @@ const getModulesFromConfig = (
   return modulesConfig;
 };
 
+const getMissingPackages = (handlers: AbstractConfigHandler[]): string[] =>
+  handlers
+    .flatMap((handler) => handler.getPackages())
+    .filter((dependency) => !isPackageInstalled(dependency));
+
 export const initConfig = async (
   workspaces: IModulesConfig['workspaces'],
   skipWarmup: boolean = false
-): Promise<IModulesConfig> => {
+): Promise<IModulesConfig & { config?: QoqConfig; packages?: string[] }> => {
   const modulesConfig = { modules: {}, workspaces } as IModulesConfig;
   const config = {} as QoqConfig;
   const handlers = getHandlersBySequence(modulesConfig, config);
@@ -115,9 +127,23 @@ export const initConfig = async (
     process.exit(EExitCode.EXCEPTION);
   }
 
+  const session = getWizardSession();
+
   // Last item in the wizard: it's the only question not about a tool, and it
   // needs the user to have already committed to using QoQ before it's asked.
-  modulesConfig.stats = await askStatsConsent();
+  // A session that leaves it open records no consent, so the first run asks.
+  const stats = await askStatsConsent();
+
+  if (!session || 'stats' in session.answers) {
+    modulesConfig.stats = stats;
+  }
+
+  if (session?.dryRun) {
+    handlers.forEach((handler) => handler.getConfigFromModules());
+    modulesConfig.configPaths = getModulesFromConfig(config, workspaces).configPaths;
+
+    return { ...modulesConfig, config, packages: getMissingPackages(handlers) };
+  }
 
   searchPlaces.forEach((filename) => {
     const filepath = resolveCwdRelativePath(`/${filename}`);
@@ -137,11 +163,9 @@ export const initConfig = async (
   modulesConfig.configPaths = getModulesFromConfig(config, workspaces).configPaths;
 
   // A versioned spec (the oxfmt pin) never matches, so its handler decides about it.
-  await installPackages(
-    handlers
-      .flatMap((handler) => handler.getPackages())
-      .filter((dependency) => !isPackageInstalled(dependency))
-  );
+  addQoqScripts(resolveCwdRelativePath('/package.json'));
+
+  await installPackages(getMissingPackages(handlers));
 
   if (!skipWarmup) {
     await executeCommand('qoq', ['--warmup']);
@@ -157,6 +181,71 @@ export const initConfig = async (
   }
 
   return modulesConfig;
+};
+
+// `qoq --init --dry-run` and `--answers <file>`: the wizard for a caller with no
+// TTY. stdout is one JSON report, also when the wizard stops on a bad answer.
+export const initFromAnswers = async (
+  workspaces: IModulesConfig['workspaces'],
+  {
+    answers: answersPath,
+    dryRun = false,
+  }: { answers?: string | undefined; dryRun?: boolean | undefined }
+): Promise<void> => {
+  const existingConfig = (await searchUserConfig())?.filepath ?? null;
+  const report = (body: Record<string, unknown>): void => {
+    process.stdout.write(`${JSON.stringify({ existingConfig, ...body }, null, 2)}\n`);
+  };
+  const fail = (error: string, body: Record<string, unknown> = {}): void => {
+    report({ error, ...body });
+    process.exitCode = EExitCode.EXCEPTION;
+  };
+
+  // The wizard rebuilds the config from nothing, and a caller like this one
+  // has nobody watching what that drops.
+  if (existingConfig && !dryRun) {
+    fail(`${existingConfig} exists: edit it in place, --answers never rewrites a config.`);
+
+    return;
+  }
+
+  let answers: Record<string, unknown> = {};
+
+  try {
+    if (answersPath) {
+      answers = JSON.parse(readFileSync(answersPath, 'utf8')) as Record<string, unknown>;
+    }
+  } catch (error) {
+    fail(`Can't read ${answersPath}: ${(error as Error).message}`);
+
+    return;
+  }
+
+  // A dry run goes first even when applying, so a bad answer writes nothing.
+  for (const isDryRun of dryRun ? [true] : [true, false]) {
+    const session = startWizardSession(answers, isDryRun);
+
+    try {
+      const { config, packages } = await initConfig(workspaces);
+      const unused = findUnusedAnswers(session);
+
+      if (unused.length > 0) {
+        fail(`No question matches: ${unused.join(', ')}`, { questions: session.questions });
+
+        return;
+      }
+
+      if (dryRun) {
+        report({ questions: session.questions, config, packages, writes: session.writes });
+      }
+    } catch (error) {
+      fail((error as Error).message, { questions: session.questions });
+
+      return;
+    } finally {
+      endWizardSession();
+    }
+  }
 };
 
 const searchUserConfig = () =>
@@ -188,7 +277,7 @@ export const getConfig = async (
   const qoqConfig = await searchUserConfig();
 
   if (!skipInit && !qoqConfig) {
-    const { config } = await prompts({
+    const { config } = await ask<{ config?: boolean }>({
       type: 'toggle',
       name: 'config',
       message: `No QoQ config found, do You want to run setup now?`,

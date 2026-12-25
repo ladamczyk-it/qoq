@@ -106,6 +106,10 @@ First of all, if not configured via npx we need to run wizard manually, You can 
 
     qoq --init
 
+The wizard also adds `qoq:check` and `qoq:fix` scripts to `package.json` if they are missing.
+
+Without a terminal, `qoq --init --dry-run` prints every question, its default and the resulting config as JSON and writes nothing. `qoq --init --answers answers.json` (an object keyed by each question's `key`) applies it, and refuses a project that already has a config. The `/qoq init` skill command is built on these two.
+
 But if no config file found, it will ask to create one every time You'll run check or fix. It supports monorepo without adding anything, based on `package.json` entry `workspaces`.
 
 ## Formatter and Linter
@@ -191,6 +195,8 @@ Check commands accept these flags; `qoq scan` has [its own](./docs/CONFIG.md#sca
 | `--production`                                                                                                          | Run Knip in production mode                                                                                                                                                                                                                              |
 | `--config-hints`                                                                                                        | Show Knip config hints (hidden by default)                                                                                                                                                                                                               |
 | `--silent`                                                                                                              | Suppress QoQ output                                                                                                                                                                                                                                      |
+| `--dry-run`                                                                                                             | With `--init`: report the wizard as JSON, write nothing                                                                                                                                                                                                  |
+| `--answers <file>`                                                                                                      | With `--init`: answer the wizard from a JSON file                                                                                                                                                                                                        |
 | `--warmup`                                                                                                              | Pre-generate config files without running tools                                                                                                                                                                                                          |
 | `--json`                                                                                                                | Write each tool's output to a JSON file in `--output`                                                                                                                                                                                                    |
 | `--output <path>`                                                                                                       | Directory for JSON reports (default: `.qoq/reports`); requires `--json`                                                                                                                                                                                  |

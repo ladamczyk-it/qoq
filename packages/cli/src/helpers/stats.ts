@@ -5,7 +5,8 @@ import { readFileSync, writeFileSync } from 'fs';
 // one place where a failed send is swallowed.
 import { sendStats as send, STATS_URL, PIXEL_URL } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
-import prompts from 'prompts';
+
+import { ask, getWizardSession } from './wizard.ts';
 
 // Value-less flags only: an option name is the whole payload, so nothing from the
 // project (paths, filenames, code, config contents) can ride along. `--output ./x`
@@ -17,22 +18,24 @@ export const getUsedOptions = (argv: string[] = process.argv.slice(2)): string[]
   );
 
 export const askStatsConsent = async (): Promise<boolean> => {
-  process.stdout.write(
-    [
-      c.bold('\nQoQ usage stats\n'),
-      `Send a count of QoQ runs to ${STATS_URL}? Each run posts exactly two things:\n`,
-      `  • the tool name — always the literal ${c.cyan('"qoq"')}\n`,
-      `  • the flags you typed that take no value, e.g. ${c.cyan('["--check", "--fix"]')}\n`,
-      c.gray(`Blocked POST? The same values go to ${PIXEL_URL} as a GET.\n`),
-      c.gray(
-        'Never sent: your code, file names, paths, config contents, tool findings,\n' +
-          'project or package names, and nothing identifying you or your machine.\n'
-      ),
-      c.gray('Stored as `stats: true|false` in qoq.config.js — edit it any time.\n\n'),
-    ].join('')
-  );
+  if (!getWizardSession()) {
+    process.stdout.write(
+      [
+        c.bold('\nQoQ usage stats\n'),
+        `Send a count of QoQ runs to ${STATS_URL}? Each run posts exactly two things:\n`,
+        `  • the tool name — always the literal ${c.cyan('"qoq"')}\n`,
+        `  • the flags you typed that take no value, e.g. ${c.cyan('["--check", "--fix"]')}\n`,
+        c.gray(`Blocked POST? The same values go to ${PIXEL_URL} as a GET.\n`),
+        c.gray(
+          'Never sent: your code, file names, paths, config contents, tool findings,\n' +
+            'project or package names, and nothing identifying you or your machine.\n'
+        ),
+        c.gray('Stored as `stats: true|false` in qoq.config.js — edit it any time.\n\n'),
+      ].join('')
+    );
+  }
 
-  const { stats } = await prompts({
+  const { stats } = await ask<{ stats?: boolean }>({
     type: 'toggle',
     name: 'stats',
     message: 'Send anonymous usage stats?',

@@ -1,5 +1,4 @@
-import prompts from 'prompts';
-
+import { ask } from '../../helpers/wizard.ts';
 import { QoqConfig, TPeriodicToolName } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
@@ -11,7 +10,7 @@ export class PeriodicConfigHandler extends AbstractConfigHandler {
 
   async getPrompts(): Promise<void> {
     // A cancelled prompt leaves its answer undefined, hence the defaults.
-    const { periodicTools = [] }: { periodicTools?: TPeriodicToolName[] } = await prompts([
+    const { periodicTools = [] }: { periodicTools?: TPeriodicToolName[] } = await ask([
       {
         type: 'multiselect',
         name: 'periodicTools',
@@ -24,7 +23,7 @@ export class PeriodicConfigHandler extends AbstractConfigHandler {
     let every = PeriodicConfigHandler.DEFAULT_PERIOD_IN_DAYS;
 
     if (periodicTools.length > 0) {
-      const { periodicEvery = every }: { periodicEvery?: number } = await prompts([
+      const { periodicEvery = every }: { periodicEvery?: number } = await ask([
         {
           type: 'number',
           name: 'periodicEvery',

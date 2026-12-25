@@ -88,8 +88,20 @@ describe('SkillslintConfigHandler', () => {
   });
 
   describe('getPackages', () => {
-    it('should expose the skillslint package', () => {
-      expect(configHandler.getPackages()).toStrictEqual(['@ladamczyk/skillslint']);
+    it('should expose the skillslint package when it is enabled', () => {
+      const modulesConfig = structuredClone(dummyModulesConfig);
+
+      modulesConfig.modules.skillslint = { path: './skills' };
+
+      expect(new SkillslintConfigHandler(modulesConfig, {}).getPackages()).toStrictEqual([
+        '@ladamczyk/skillslint',
+      ]);
+    });
+
+    it('should install nothing when it is disabled', () => {
+      const handler = new SkillslintConfigHandler(structuredClone(dummyModulesConfig), {});
+
+      expect(handler.getPackages()).toStrictEqual([]);
     });
   });
 });

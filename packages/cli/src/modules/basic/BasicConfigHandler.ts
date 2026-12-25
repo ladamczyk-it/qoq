@@ -1,6 +1,6 @@
 import { getPackageJson, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
-import prompts from 'prompts';
 
+import { ask } from '../../helpers/wizard.ts';
 import { DEFAULT_SRC } from '../../helpers/constants.ts';
 import { EConfigType, QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
@@ -13,7 +13,7 @@ export class BasicConfigHandler extends AbstractConfigHandler {
   static readonly CONFIG_FILE_DIR = resolveCwdRelativePath('/');
 
   async getPrompts(): Promise<void> {
-    const { srcPath, configType }: { srcPath: string; configType: EConfigType } = await prompts([
+    const { srcPath, configType }: { srcPath: string; configType: EConfigType } = await ask([
       {
         type: 'text',
         name: 'srcPath',

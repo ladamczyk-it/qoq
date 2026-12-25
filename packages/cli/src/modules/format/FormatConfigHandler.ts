@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'fs';
 
 import { getPackageInfo, getPackageJson, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
-import prompts from 'prompts';
 import isEqual from 'react-fast-compare';
 
+import { ask } from '../../helpers/wizard.ts';
 import { WizardCancelledError } from '../../helpers/exceptions/WizardCancelledError.ts';
 import { formatCode } from '../../helpers/formatCode.ts';
 import { EConfigType, QoqConfig } from '../../helpers/types.ts';
@@ -28,7 +28,7 @@ export class FormatConfigHandler extends AbstractConfigHandler {
     }: {
       formatEngine?: TFormatEngine;
       formatSources: string[];
-    } = await prompts(
+    } = await ask(
       [
         {
           type: 'select',

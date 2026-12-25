@@ -67,7 +67,10 @@ describe('StructurelintConfigHandler', () => {
 
       await handler.getPrompts();
 
-      expect(modulesConfig.modules.structurelint).toStrictEqual({ structureRoot: 'src' });
+      expect(modulesConfig.modules.structurelint).toStrictEqual({
+        structureRoot: 'src',
+        ...StructurelintConfigHandler.STARTER_LAYOUT,
+      });
     });
   });
 
@@ -82,7 +85,7 @@ describe('StructurelintConfigHandler', () => {
       expect(handler.getConfigFromModules()).toStrictEqual({});
     });
 
-    it('serializes the structureRoot when the user opts in', async () => {
+    it('serializes the structureRoot and a layout the run accepts when the user opts in', async () => {
       prompts.inject([true, StructurelintConfigHandler.DEFAULT_PATH]);
       const modulesConfig = structuredClone(dummyModulesConfig);
       const handler = new StructurelintConfigHandler(modulesConfig, {});
@@ -90,14 +93,29 @@ describe('StructurelintConfigHandler', () => {
       await handler.getPrompts();
 
       expect(handler.getConfigFromModules()).toStrictEqual({
-        structurelint: { structureRoot: StructurelintConfigHandler.DEFAULT_PATH },
+        structurelint: {
+          structureRoot: StructurelintConfigHandler.DEFAULT_PATH,
+          ...StructurelintConfigHandler.STARTER_LAYOUT,
+        },
       });
     });
   });
 
   describe('getPackages', () => {
-    it('should expose the structurelint package', () => {
-      expect(configHandler.getPackages()).toStrictEqual(['@ladamczyk/structurelint']);
+    it('should expose the structurelint package when it is enabled', () => {
+      const modulesConfig = structuredClone(dummyModulesConfig);
+
+      modulesConfig.modules.structurelint = { structureRoot: '.' };
+
+      expect(new StructurelintConfigHandler(modulesConfig, {}).getPackages()).toStrictEqual([
+        '@ladamczyk/structurelint',
+      ]);
+    });
+
+    it('should install nothing when it is disabled', () => {
+      const handler = new StructurelintConfigHandler(structuredClone(dummyModulesConfig), {});
+
+      expect(handler.getPackages()).toStrictEqual([]);
     });
   });
 });

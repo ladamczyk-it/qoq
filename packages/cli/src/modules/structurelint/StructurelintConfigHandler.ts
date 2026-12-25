@@ -1,19 +1,27 @@
 import c from 'picocolors';
-import prompts from 'prompts';
 
+import { ask } from '../../helpers/wizard.ts';
 import { QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
 
+import { TModuleStructurelintConfig } from './types.ts';
+
 export class StructurelintConfigHandler extends AbstractConfigHandler {
   static readonly DEFAULT_PATH = '.';
+  // A block without `structure` crashes the run. This one accepts any tree, so the
+  // wizard's config works as written and the user tightens it from there.
+  static readonly STARTER_LAYOUT: Pick<TModuleStructurelintConfig, 'rules' | 'structure'> = {
+    rules: { anyFolder: { name: '*', children: [{ name: '*' }, { ruleId: 'anyFolder' }] } },
+    structure: [{ name: '*' }, { ruleId: 'anyFolder' }],
+  };
 
   async getPrompts(): Promise<void> {
     const {
       structurelint,
     }: {
       structurelint: boolean;
-    } = await prompts([
+    } = await ask([
       {
         type: 'toggle',
         name: 'structurelint',
@@ -32,7 +40,7 @@ export class StructurelintConfigHandler extends AbstractConfigHandler {
       structurelintRoot,
     }: {
       structurelintRoot: string;
-    } = await prompts([
+    } = await ask([
       {
         type: 'text',
         name: 'structurelintRoot',
@@ -43,6 +51,7 @@ export class StructurelintConfigHandler extends AbstractConfigHandler {
 
     this.modulesConfig.modules.structurelint = {
       structureRoot: structurelintRoot,
+      ...structuredClone(StructurelintConfigHandler.STARTER_LAYOUT),
     };
   }
 
@@ -70,7 +79,9 @@ export class StructurelintConfigHandler extends AbstractConfigHandler {
   }
 
   getPackages(): string[] {
-    this.packages = ['@ladamczyk/structurelint'];
+    if (this.modulesConfig.modules.structurelint) {
+      this.packages = ['@ladamczyk/structurelint'];
+    }
 
     return super.getPackages();
   }
