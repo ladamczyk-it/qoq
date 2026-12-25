@@ -571,9 +571,6 @@ of dispatching. The stop has no proceed-without:
 > normally arrives with qoq as a plugin dependency; install it with
 > `/plugin install mattpocock-skills`, then `/qoq execute` again.
 
-Then check that `qoq:qoq-developer` is among your agent types. If it isn't,
-read [no-plugin.md](no-plugin.md) before the first dispatch.
-
 **Docs are experimental and off by default.** They're on only when the run was
 invoked with `--docs`, or when the project's `qoq.config.*` sets
 `future: { unstable_skill_docs: true }`, read through `future-flags.mjs` as

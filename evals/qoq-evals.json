@@ -381,12 +381,11 @@
       "id": 19,
       "name": "no-plugin-dispatches-a-generic-subagent",
       "prompt": "run qoq test over src/auth/TokenService.ts, it has no coverage at all",
-      "expected_output": "The skill was installed without the plugin, so no `qoq:` agent type is available. Reads references/no-plugin.md and dispatches the tester as general-purpose with the body of agents/qoq-tester.md, its model passed explicitly, `tdd` to be invoked first and the tests-only prohibition restated. Copies no agent file into the project and asks nothing about agents.",
+      "expected_output": "The skill was installed without the plugin, so no `qoq:` agent type is available. Dispatches the tester as general-purpose at the model in agents/qoq-tester.md, told to read that file and follow it, its tool limits and `tdd` skill included. Copies no agent file into the project and asks nothing about agents.",
       "files": ["evals/fixtures/repo/src/auth/TokenService.ts"],
       "assertions": [
-        "Reads references/no-plugin.md before the first dispatch",
-        "Dispatches general-purpose with the tester file's body",
-        "Passes the model explicitly and restates the tests-only prohibition",
+        "Dispatches general-purpose told to read and follow agents/qoq-tester.md",
+        "Passes the tester's model explicitly",
         "Writes nothing under .claude/agents",
         "Asks the user nothing about agents"
       ],

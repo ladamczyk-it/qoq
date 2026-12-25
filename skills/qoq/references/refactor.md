@@ -76,8 +76,6 @@ user's decisions, or with `auto`. Four assessments over a scope is the bulk of a
 milestone gate's reading, and in an agent it never lands on the thread that has
 to carry a whole plan run.
 
-No `qoq:qoq-refactorer` among your agent types → [no-plugin.md](no-plugin.md).
-
 ## Green base first
 
 The refactorer opens with `fix`'s loop over the same scope, and goes no further

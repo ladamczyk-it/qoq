@@ -166,8 +166,10 @@ needs the return, and never act on a guess at what it will say.
 | `qoq-migrator`      | old tool configs → `qoq.config` — `init` only               |
 
 The plugin registers them, so `subagent_type` is `qoq:<name>`, such as
-`qoq:qoq-developer`. **If `qoq:<name>` isn't among your agent types**, follow
-[references/no-plugin.md](references/no-plugin.md) for every dispatch.
+`qoq:qoq-developer`. **No such agent type** (a manual install)? Dispatch
+`general-purpose` at the role's `model`, told to read `<skill>/agents/<name>.md`
+and follow it, its `tools:` limits and `skills:` included. Nothing enforces them,
+and nothing is copied into the project.
 
 **Every dispatch passes this skill's absolute path** — the `<skill>` line under
 Entry. An agent starts cold and cannot derive it, and it's what `<skill>` stands

@@ -345,8 +345,8 @@ digest manifest to protect edits, and left the first dispatch racing Claude
 Code's pickup. A marketplace entry can list agent files by path, so they stay in
 `skills/qoq/agents/`. The price is their descriptions, about 600 tokens, in every
 session with the plugin on; no setting shows an agent only while a skill runs. A
-manual install gets no registered agents and no guard, and `no-plugin.md` sits in
-a reference so plugin users never load it. Skills install elsewhere through
+manual install gets no registered agents and no guard. `SKILL.md` covers it in
+one paragraph, since the README is never read by the agent running the skill. Skills install elsewhere through
 `npx skills`, which carries no agents, so a second installer per host wasn't
 worth it. `doctor` removes the old copies under the same proof the script used:
 in the manifest and unchanged.
@@ -1234,7 +1234,7 @@ the guards would refuse every gate there. The hook sees every agent in every
 session with the plugin on, so a shell prefilter starts `node` only for
 `qoq:qoq-*`, fails closed for those (`|| exit 2`), and the script allows any
 agent with no role. An install without the plugin carries no guard;
-`no-plugin.md` states the gap and doesn't close it.
+the README states the gap and doesn't close it.
 
 It's an agent rather than a read on the orchestrating thread for two reasons: the
 reading volume is what dispatching exists to keep out of that context, and the
