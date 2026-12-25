@@ -33,7 +33,7 @@ session's own model is dispatched without one, and a pin would silently take it.
 Before you write a line, **say back what you understood** as the opening of your
 report.
 
-The project's `.claude/rules/scripts.md` is in your context: `runner` and
+The project's `.claude/rules/qoq-scripts.md` is in your context: `runner` and
 `globals` decide the literal syntax of your assertions (`describe`/`it` bare, or
 imported), and `test:one` and `build` are how you prove your work runs. Without
 it, `npm test` and `npm run build` stand if `package.json` has those scripts.

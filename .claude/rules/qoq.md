@@ -12,3 +12,5 @@ For any task that changes the project:
 3. Never get a pass by disabling a rule, skipping a test, loosening an assertion or weakening the gate. If the bar can't be met, report that.
 
 A task that changes nothing needs no check. During a `qoq` skill run, the skill's own gate replaces these steps.
+
+<!-- qoq asset 3e08c5b -->

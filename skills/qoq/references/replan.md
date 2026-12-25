@@ -68,6 +68,11 @@ stable: `External` keys, links between milestone files and any resume all
 reference the plan by name. Git is the history, so there's no `.v2` file. But overwriting uncommitted
 work destroys the only copy of it, and the guard costs one `git status`.
 
+**A git-ignored plan has no history, and `git status` calls it clean.** When
+`git check-ignore -q <plan>/index.md` succeeds, copy the directory to
+`.qoq/replaced/<plan>-<timestamp>/` before the first write and name that path in
+the report.
+
 ## The grill's best input is what already went wrong
 
 Phase 1 runs over the live part, and its dispatch carries four things beyond the

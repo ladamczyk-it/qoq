@@ -1,7 +1,7 @@
 # Test conventions
 
 The house rules for writing specs sit in the project's `.claude/rules/`
-(`tests.md`, `tests-react.md`, `tests-e2e.md`), which load when you open a
+(`qoq-tests.md`, `qoq-tests-react.md`, `qoq-tests-e2e.md`), which load when you open a
 matching file. They layer on **`tdd`** — the base: what a good test is, seams,
 mocking at system boundaries only, the anti-patterns, the red → green loop. Its
 `SKILL.md` is preloaded into every agent that writes or reviews a spec, and

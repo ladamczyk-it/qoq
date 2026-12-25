@@ -62,6 +62,7 @@ const CATEGORIES = {
 // A feedback target is a command, an agent, or the skill as a whole. Agents are
 // read off disk so a new one is a valid target the day it ships.
 const TARGETS = [
+  'doctor',
   'fix',
   'refactor',
   'bump',

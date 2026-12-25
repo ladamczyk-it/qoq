@@ -1,0 +1,166 @@
+// Driven as a subprocess: the contract is stdout, the exit code and what ends up
+// on disk in a throwaway project.
+
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+const SCRIPT = fileURLToPath(new URL('../../../skills/qoq/scripts/doctor.mjs', import.meta.url));
+
+const project = (files: Record<string, string> = {}): string => {
+  const root = mkdtempSync(join(tmpdir(), 'qoq-doctor-'));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  return root;
+};
+
+const run = (mode: string, root: string): SpawnSyncReturns<string> =>
+  spawnSync(process.execPath, [SCRIPT, mode, '--project', root], { encoding: 'utf8' });
+
+const read = (root: string, path: string): string => readFileSync(join(root, path), 'utf8');
+
+const OLD_LAYOUT = {
+  'plans/2026-01-01-x/index.md': 'index',
+  'plans/2026-01-01-x/m1-first.md': 'milestone',
+  'plans/notes.md': 'not a plan',
+  'feature/pay/brd.md': 'brd',
+  '.claude/qoq-estimator.json': '{}',
+};
+
+describe('doctor check', () => {
+  it('writes nothing', () => {
+    const root = project(OLD_LAYOUT);
+
+    const result = run('check', root);
+
+    expect(result.status).toBe(0);
+    expect(existsSync(join(root, '.gitignore'))).toBe(false);
+    expect(existsSync(join(root, '.qoq'))).toBe(false);
+    expect(existsSync(join(root, '.claude/rules'))).toBe(false);
+    expect(result.stdout).toContain('plans/2026-01-01-x -> .qoq/plans/2026-01-01-x');
+    expect(result.stdout).toContain('plans/notes.md');
+  });
+});
+
+describe('doctor apply', () => {
+  it('moves the old layout and leaves what is not a plan', () => {
+    const root = project(OLD_LAYOUT);
+
+    run('apply', root);
+
+    expect(read(root, '.qoq/plans/2026-01-01-x/index.md')).toBe('index');
+    expect(read(root, '.qoq/feature/pay/brd.md')).toBe('brd');
+    expect(read(root, '.qoq/estimator.json')).toBe('{}');
+    expect(read(root, 'plans/notes.md')).toBe('not a plan');
+  });
+
+  it('never overwrites a destination', () => {
+    const root = project({ '.claude/qoq-estimator.json': 'old', '.qoq/estimator.json': 'new' });
+
+    const result = run('apply', root);
+
+    expect(read(root, '.qoq/estimator.json')).toBe('new');
+    expect(read(root, '.claude/qoq-estimator.json')).toBe('old');
+    expect(result.stdout).toContain('both exist');
+  });
+
+  it('adds only the .gitignore entries no spelling already covers', () => {
+    const root = project({ '.gitignore': '/.claude/skills/\n**/*.local.md' });
+
+    run('apply', root);
+    run('apply', root);
+
+    expect(read(root, '.gitignore').split('\n').filter(Boolean)).toStrictEqual([
+      '/.claude/skills/',
+      '**/*.local.md',
+      '.claude/agents',
+      '*.local.json',
+      '.qoq',
+    ]);
+  });
+
+  it('counts .qoq/* as ignoring .qoq already', () => {
+    const root = project({ '.gitignore': '.qoq/*\n' });
+
+    run('apply', root);
+
+    expect(read(root, '.gitignore').split('\n')).not.toContain('.qoq');
+  });
+
+  it('merges the plugin into settings.json and keeps other keys', () => {
+    const root = project({
+      '.claude/settings.json': JSON.stringify({
+        model: 'x',
+        enabledPlugins: { qoq: true, 'other@m': true },
+      }),
+    });
+
+    run('apply', root);
+
+    const settings = JSON.parse(read(root, '.claude/settings.json'));
+    expect(settings.model).toBe('x');
+    expect(settings.enabledPlugins).toStrictEqual({
+      'other@m': true,
+      'qoq@qoq-agent-skills': true,
+    });
+    expect(settings.extraKnownMarketplaces['qoq-agent-skills'].source.repo).toBe(
+      'ladamczyk-it/qoq'
+    );
+  });
+
+  it('leaves invalid settings.json untouched and reports it', () => {
+    const root = project({ '.claude/settings.json': '{ broken' });
+
+    const result = run('apply', root);
+
+    expect(read(root, '.claude/settings.json')).toBe('{ broken');
+    expect(result.stdout).toContain('not valid JSON');
+  });
+
+  it('copies missing example rules with their hash and keeps an existing one', () => {
+    const root = project({ '.claude/rules/qoq-code.md': 'mine' });
+
+    run('apply', root);
+
+    expect(read(root, '.claude/rules/qoq.md')).toMatch(/\n<!-- qoq asset [0-9a-f]{7} -->\n$/);
+    expect(read(root, '.claude/rules/qoq-code.md')).toBe('mine');
+  });
+});
+
+describe('doctor rule drift', () => {
+  it('reports a copy with an old hash as changed, and the rest as current', () => {
+    const root = project();
+    run('apply', root);
+    const stale = read(root, '.claude/rules/qoq-code.md').replace(/asset \w+/, 'asset 0000000');
+    writeFileSync(join(root, '.claude/rules/qoq-code.md'), stale);
+
+    const result = run('check', root);
+
+    expect(result.stdout).toMatch(/qoq-code\.md: changed/);
+    expect(result.stdout).toMatch(/qoq-tests\.md: current/);
+  });
+
+  it('lists other rules as merge candidates', () => {
+    const root = project({ '.claude/rules/style.md': 'x' });
+
+    expect(run('check', root).stdout).toContain('.claude/rules/style.md');
+  });
+});
+
+describe('doctor in a feature parent folder', () => {
+  it('only moves the feature folder', () => {
+    const root = project({ 'feature.json': '{}', 'feature/pay/brd.md': 'brd' });
+
+    run('apply', root);
+
+    expect(read(root, '.qoq/feature/pay/brd.md')).toBe('brd');
+    expect(existsSync(join(root, '.gitignore'))).toBe(false);
+    expect(existsSync(join(root, '.claude'))).toBe(false);
+  });
+});

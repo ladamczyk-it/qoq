@@ -28,7 +28,7 @@
 //     ride on the injected line, which carries no user text into a shell; the
 //     main thread re-runs this with `--agy --engines-only` when the user typed it.
 //
-// Usage:   node entry.mjs --project <dir> --command <fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback> [--agy --engines-only]
+// Usage:   node entry.mjs --project <dir> --command <fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor> [--agy --engines-only]
 //
 // Exit code: always 0 — stdout is a section per check, each with what to do, or
 // a single `command` section asking for one.
@@ -39,6 +39,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { engines } from './agy-engines.mjs';
+import { needsDoctor } from './doctor.mjs';
 
 const COMMANDS = [
   'fix',
@@ -54,6 +55,7 @@ const COMMANDS = [
   'sheriff',
   'review',
   'feedback',
+  'doctor',
 ];
 const ASKS_ON_INSTALL = ['test', 'execute', 'document', 'sheriff', 'review'];
 
@@ -87,6 +89,13 @@ if (!COMMANDS.includes(command)) {
 // and qoq.config. It happens when a repo session is launched before its `cd`.
 // Stop before anything writes.
 if (existsSync(join(project, 'feature.json'))) {
+  if (command === 'doctor') {
+    process.stdout.write(
+      `## project\n${project} holds feature.json — a feature's parent folder, not a repo.\nACTION: only move its feature/ folder: run \`node ${script('doctor.mjs')} check --project ${project}\`, show it, and \`apply\` on the user's yes.\n`
+    );
+    process.exit(0);
+  }
+
   process.stdout.write(
     `## project\n${project} holds feature.json — a feature's parent folder, not a repo. Nothing was run or written.\nACTION: stop. If a chief of staff launched you, SendMessage it that you started in the parent folder and must be relaunched from inside your repo; otherwise tell the user to run /qoq from inside the repo.\n`
   );
@@ -145,6 +154,15 @@ const engineLines = engines({ project, command, agy });
 
 if (engineLines) {
   section('engines', ...engineLines);
+}
+
+// Old files or rules that drifted from the examples. A hint only.
+if (command !== 'doctor' && needsDoctor(project)) {
+  section(
+    'doctor',
+    "this project's qoq files or rules are behind this skill.",
+    'ACTION: tell the user once, in one line, that `/qoq doctor` updates them, and carry on.'
+  );
 }
 
 // 4. Stats. Last, so a run that stops earlier is not counted. Exactly
