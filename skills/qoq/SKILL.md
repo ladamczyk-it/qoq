@@ -132,11 +132,11 @@ sequential for their own reason ([references/refactor.md](references/refactor.md
 `qoq-designer`, `qoq-architect`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` return findings and edit
 nothing. An agent permitted to do both will quietly do both, and the finding
 disappears into the diff instead of reaching the user. Where an agent's tools
-are wider than its contract, `scripts/agent-guard.mjs` closes the gap as a
-`PreToolUse` hook in its frontmatter: a shell allowlist for
-`qoq-bumper`, `qoq-sheriff` and `qoq-reviewer`, test files only for
-`qoq-tester`. A hand-back that quotes the guard is a contract question for the
-user, never a reason to re-dispatch as `general-purpose`.
+are wider than its contract, `scripts/agent-guard.mjs` closes the gap as the
+plugin's `PreToolUse` hook: a shell allowlist for `qoq-bumper`, `qoq-sheriff`
+and `qoq-reviewer`, test files only for `qoq-tester`. A hand-back that quotes the
+guard is a contract question for the user, never a reason to re-dispatch as
+`general-purpose`.
 
 ## Agents
 
@@ -165,14 +165,11 @@ needs the return, and never act on a guess at what it will say.
 | `qoq-pr-manager`    | stacked PRs — per milestone                                 |
 | `qoq-migrator`      | old tool configs → `qoq.config` — `init` only               |
 
-Entry copies them into the project's `.claude/agents/`, because an agent file
-inside a skill is registered by nothing, and Claude Code picks that directory up
-on its own a moment later. It also deletes the copies of agents this skill has
-stopped shipping, so nothing stays dispatchable with a contract that no longer
-exists. Do what `entry.mjs`'s **agents** section says: it decides whether a fresh
-install is a question or an end-of-run line, and on the one run where an agent
-isn't registered yet it prints the `general-purpose` fallback to dispatch
-instead.
+The plugin registers them, so `subagent_type` is `qoq:<name>`, such as
+`qoq:qoq-developer`. **No such agent type** (a manual install)? Dispatch
+`general-purpose` at the role's `model`, told to read `<skill>/agents/<name>.md`
+and follow it, its `tools:` limits and `skills:` included. Nothing enforces them,
+and nothing is copied into the project.
 
 **Every dispatch passes this skill's absolute path** — the `<skill>` line under
 Entry. An agent starts cold and cannot derive it, and it's what `<skill>` stands
@@ -199,9 +196,6 @@ the full brief instead, the way every retry worked before resume, when:
   cold every time, because a primed reader shares the blind spots it should catch
 
 Write `resumed` or `fresh` on the Log line wherever a Log records the retry.
-
-An agent reported as `kept (edited here)` is the user's own version and stays
-that way. Dispatch it like any other; it's registered.
 
 **A tier that doesn't resolve is the user's to remap, never yours.** `opus`,
 `sonnet` and `haiku` resolve through Claude Code's

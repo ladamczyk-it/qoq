@@ -100,33 +100,14 @@ const runAgy = (
   });
 
 describe('entry', () => {
-  it('reports both checks, and no discovery section', () => {
+  it('reports stats, and nothing about agents or discovery', () => {
     const { status, stdout } = run(fixture(), 'fix');
 
     expect(status).toBe(0);
-    expect(stdout).toMatch(/^## agents$/m);
+    expect(stdout).not.toMatch(/^## agents$/m);
     expect(stdout).toMatch(/^## stats$/m);
     expect(stdout).not.toMatch(/^## discovery$/m);
   });
-
-  // The rule that had drifted across three prose files. These dispatch a pinned
-  // agent inside the window before Claude Code registers the directory.
-  it.each(['test', 'execute', 'document', 'sheriff', 'review'])(
-    'treats a fresh install as a question for %s',
-    (command) => {
-      expect(run(fixture(), command).stdout).toMatch(/ACTION: ask the user before carrying on/);
-    }
-  );
-
-  // `fix` dispatches no agent any more; refactor and the rest dispatch theirs late.
-  it.each(['fix', 'refactor', 'bump', 'plan', 'replan', 'compress'])(
-    'only reports the install at the end for %s',
-    (command) => {
-      const { stdout } = run(fixture(), command);
-      expect(stdout).toMatch(/agents installed:/);
-      expect(stdout).not.toMatch(/ACTION: ask the user before carrying on/);
-    }
-  );
 
   // Zero config is zero noise: the section exists only to carry a cost warning.
   it('keeps models silent unless a tier is mapped to a dearer family', () => {
@@ -168,11 +149,11 @@ describe('entry', () => {
     expect(status).toBe(0);
     expect(stdout).toMatch(/^## command$/m);
     expect(stdout).toMatch(/ACTION: ask which command/);
-    expect(stdout).not.toMatch(/^## (agents|stats)$/m);
+    expect(stdout).not.toMatch(/^## stats$/m);
   });
 
   // A repo session launched before its `cd` lands in the feature's parent folder.
-  // Nothing may be written there: no agents, no record, no stats.
+  // Nothing may be written there: no record, no stats.
   it('stops the run and writes nothing in a feature parent folder', () => {
     const project = fixture();
     writeFileSync(join(project, 'feature.json'), '{"repos":[]}');
@@ -181,7 +162,7 @@ describe('entry', () => {
     expect(status).toBe(0);
     expect(stdout).toMatch(/^## project$/m);
     expect(stdout).toMatch(/ACTION: stop/);
-    expect(stdout).not.toMatch(/^## (agents|stats)$/m);
+    expect(stdout).not.toMatch(/^## stats$/m);
     expect(existsSync(join(project, '.claude'))).toBe(false);
   });
 
@@ -244,7 +225,7 @@ describe('entry', () => {
 
       expect(status).toBe(0);
       expect(stdout).toMatch(/^## engines\nreview: agy\n/);
-      expect(stdout).not.toMatch(/^## (agents|stats)$/m);
+      expect(stdout).not.toMatch(/^## stats$/m);
     });
 
     it('refuses --agy on execute with a line, not a stop', () => {

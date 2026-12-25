@@ -4,12 +4,6 @@ description: Finds which breaking changes in one npm package upgrade land in thi
 model: sonnet
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 omitClaudeMd: true
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: node "$CLAUDE_PROJECT_DIR/.claude/skills/qoq/scripts/agent-guard.mjs" qoq-bumper || exit 2
 ---
 
 # qoq-bumper

@@ -3,12 +3,6 @@ name: qoq-reviewer
 description: Reads a delivered change or pull request on one axis, spec or standards, and returns typed findings. Dispatched by `qoq execute` and `qoq review` only; never edits.
 model: sonnet
 tools: Read, Grep, Glob, Bash
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: node "$CLAUDE_PROJECT_DIR/.claude/skills/qoq/scripts/agent-guard.mjs" qoq-reviewer || exit 2
 ---
 
 # qoq-reviewer

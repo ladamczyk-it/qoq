@@ -571,16 +571,6 @@ of dispatching. The stop has no proceed-without:
 > normally arrives with qoq as a plugin dependency; install it with
 > `/plugin install mattpocock-skills`, then `/qoq execute` again.
 
-Then two checks: are `qoq-developer`, `qoq-test-reviewer`, `qoq-sheriff` and
-`qoq-retro` and `qoq-reviewer` registered under
-`.claude/agents/`? If one isn't, dispatch `general-purpose` with that agent
-file's body pasted in and told to invoke `tdd` with the Skill tool first, since
-`general-purpose` preloads nothing — for the developer, with the tier passed explicitly, since
-`general-purpose` otherwise inherits the session's model and quietly overrides
-the rating the plan made; for the ones that report, with the read-only prohibition
-restated, since `general-purpose` gets every tool and would arrive holding the
-ability to fix what it was dispatched to report.
-
 **Docs are experimental and off by default.** They're on only when the run was
 invoked with `--docs`, or when the project's `qoq.config.*` sets
 `future: { unstable_skill_docs: true }`, read through `future-flags.mjs` as

@@ -22,9 +22,7 @@ it in your own available-skills list, under any name? Not there → **stop**, ev
 if its files are on disk: a disabled plugin stays in the cache, and the list is
 the only thing that knows it's off. `qoq-tester` lists `tdd` in its `skills:`
 frontmatter, so Claude Code preloads it — but an unresolved entry starts the
-agent without it, silently, so this check can't be skipped. Unregistered and
-dispatched as `general-purpose`, the tester is told to invoke `tdd` with the
-Skill tool first.
+agent without it, silently, so this check can't be skipped.
 
 **Don't invoke `tdd` here**: loaded into this thread, its red → green loop pulls
 the orchestrator into writing the specs itself, and the tester, the gate and the

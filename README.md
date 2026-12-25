@@ -98,6 +98,13 @@ npx skills add mattpocock/skills
 npx skills add DietrichGebert/ponytail
 ```
 
+A manual install gets the skill but not the agents. Each role then runs through a generic subagent that reads its file from the skill, so:
+
+- tool limits, turn limits and preloaded skills become instructions in the prompt
+- the guard that stops reviewers from editing isn't enforced
+
+Use the plugin if you want those enforced. Nothing is copied into your project either way. If an earlier qoq version copied agents into `.claude/agents/`, `/qoq doctor` removes the ones you haven't edited.
+
 See [Built on](#-built-on) for what each dependency is used for.
 
 ### Your `qoq:check` and `qoq:fix` scripts

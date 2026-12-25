@@ -4,12 +4,6 @@ description: Moves a project's existing lint, format and analysis setup into `qo
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 maxTurns: 100
-hooks:
-  PreToolUse:
-    - matcher: Bash|Write|Edit
-      hooks:
-        - type: command
-          command: node "$CLAUDE_PROJECT_DIR/.claude/skills/qoq/scripts/agent-guard.mjs" qoq-migrator || exit 2
 ---
 
 # qoq-migrator

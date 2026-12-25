@@ -11,8 +11,7 @@ committed.** The whole run stays in the working tree, so it reads as one diff.
 
 - `git status --porcelain`. Setup overwrites config files and the old ones are
   read back from `HEAD`, so a dirty tree stops here: ask the user to commit or
-  set the changes aside first. `.claude/agents/` and `.qoq/` don't count: this
-  run's own Entry writes them.
+  set the changes aside first. `.qoq/` doesn't count: qoq writes it.
 - No `@ladamczyk/qoq-cli` in `package.json` → offer
   `npm install -D @ladamczyk/qoq-cli`. A decline ends the command.
 

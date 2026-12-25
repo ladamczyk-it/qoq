@@ -76,10 +76,6 @@ user's decisions, or with `auto`. Four assessments over a scope is the bulk of a
 milestone gate's reading, and in an agent it never lands on the thread that has
 to carry a whole plan run.
 
-No `qoq-refactorer` registered yet → dispatch `general-purpose` with its file's
-body pasted in, at `sonnet`, and tell it to invoke `ponytail-review` with the
-Skill tool, since `general-purpose` preloads nothing.
-
 ## Green base first
 
 The refactorer opens with `fix`'s loop over the same scope, and goes no further

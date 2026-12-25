@@ -6,12 +6,6 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 maxTurns: 200
 skills:
   - tdd
-hooks:
-  PreToolUse:
-    - matcher: Bash|Write|Edit|MultiEdit|NotebookEdit
-      hooks:
-        - type: command
-          command: node "$CLAUDE_PROJECT_DIR/.claude/skills/qoq/scripts/agent-guard.mjs" qoq-tester || exit 2
 ---
 
 # qoq-tester

@@ -1,7 +1,8 @@
 # `qoq doctor` — set up or repair a project's qoq files
 
 Brings a project to what this skill expects: `.gitignore`,
-`.claude/settings.json`, `.claude/rules/` and `.qoq/`. It runs on the main
+`.claude/settings.json`, `.claude/rules/` and `.qoq/`, and removes the agent
+copies older versions wrote. It runs on the main
 thread with no agent, and needs no `qoq:check` script or config to start.
 
 Every run does every step again. A healthy project ends with no changes and no
@@ -24,7 +25,7 @@ say so and ask whether to carry on.
 node <skill>/scripts/doctor.mjs check --project <dir>
 ```
 
-It writes nothing. Show its `moves`, `gitignore` and `settings` lines and the
+It writes nothing. Show its `agents`, `moves`, `gitignore` and `settings` lines and the
 rules it would copy, even when the user approved everything in advance, then
 ask once. On yes, run the same line with `apply`,
 which also copies the missing example rules.
@@ -34,6 +35,8 @@ leaves those alone:
 
 - **an entry in `plans/` that isn't a qoq plan:** move it by hand only on a yes.
   A single-file plan is the old layout: offer `qoq plan` to rewrite it.
+- **`kept (edited here)` under `agents`:** no question. Tell the user it
+  duplicates the plugin's agent, and that deleting it is theirs to do.
 - **source and destination both exist:** show both and ask which to keep.
 
 `.qoq` is ignored as a whole, so plans are not committed. An old plan folder that
