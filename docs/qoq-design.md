@@ -124,6 +124,13 @@ and the script no longer exits 3 on a missing install. What replaces all of it i
 `references/cli.yaml`, which the threads that actually run the binary open when
 they need it.
 
+**Why the generic gate text is a rule, not skill text (2026-12-25).** A change
+made outside a `qoq` run needs the same gate, and the skill's standing rules only
+load inside one. `.claude/rules/qoq.md` loads in every session, so the gate,
+the green base and "never buy green" live there, and `SKILL.md` carries no copy.
+The accepted cost: a project with the skill and without the rule has no
+"never buy green" line in the orchestrating thread.
+
 **Why the gate runs the project's `qoq:check`, and only that name (2026-11-22).**
 For a while the gate was a constant, `npx qoq --check --json`. That ignored the
 project's own script: a `"qoq:check": "qoq --check --skip-outdated"` still ran outdated.
@@ -313,7 +320,7 @@ dir itself. So the hook tries `skills/qoq/scripts/` under it, then `scripts/`. I
 fails closed: if Claude Code ever changes that variable, every Bash call is
 refused with node's "cannot find module", and that's loud. Until then it was
 inline `node -e`, which needed no variable but couldn't be read or linted as
-code. `tests/skills/qoq/npx-guard.spec.ts` runs the command exactly as the frontmatter ships
+code. `tests/skills/qoq/npx-guard.test.ts` runs the command exactly as the frontmatter ships
 it, under both layouts. It matches `npx` anywhere
 in the command string, so a commit message quoting `npx vitest` is blocked too;
 rare, and the message says why. It has no exception for an `npx` the project's

@@ -83,7 +83,7 @@ export default {
       },
       {
         template: 'qoq-oxlint-ts-vitest',
-        files: ['packages/**/src/**/*.spec.{js,ts}', 'tests/**/*.spec.ts'],
+        files: ['packages/**/src/**/*.test.{js,ts}', 'tests/**/*.test.ts'],
         ignores: [],
         rules,
       },

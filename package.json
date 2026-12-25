@@ -59,6 +59,7 @@
     "@ladamczyk/qoq-oxfmt": "latest",
     "@ladamczyk/skillslint": "4.3.0",
     "@ladamczyk/structurelint": "1.1.6",
+    "@ladamczyk/vitest-stderr-digest": "1.0.2",
     "@types/node": "^22",
     "@vitest/coverage-v8": "5.1.2",
     "dotenv": "18.0.10",
