@@ -21,15 +21,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const IGNORE = [
-  '.claude/skills',
-  '.claude/agents',
-  '*.local.json',
-  '*.local.md',
-  '.qoq/cache/',
-  '.qoq/reports/',
-  '.qoq/discovery.json',
-];
+const IGNORE = ['.claude/skills', '.claude/agents', '*.local.json', '*.local.md', '.qoq'];
 const MARKETPLACE = {
   source: { source: 'github', repo: 'ladamczyk-it/qoq' },
   autoUpdate: true,
@@ -53,14 +45,9 @@ const gitignore = (project) => {
   const path = join(project, '.gitignore');
   const text = existsSync(path) ? readFileSync(path, 'utf8') : '';
   const present = new Set(text.split('\n').map(spelling));
-  const missing = IGNORE.filter(
-    (entry) => !present.has(spelling(entry)) && !(entry.startsWith('.qoq/') && present.has('.qoq'))
-  );
-  const notes = ['.qoq', 'plans']
-    .filter((line) => present.has(line))
-    .map((line) => `.gitignore ignores all of ${line}: plans are not committed. Ask the user.`);
+  const missing = IGNORE.filter((entry) => !present.has(spelling(entry)));
 
-  return { path, text, missing, notes };
+  return { path, text, missing };
 };
 
 const settings = (project) => {
@@ -217,14 +204,14 @@ const runMoves = (project, applying) => {
 };
 
 const runGitignore = (project, applying) => {
-  const { path, text, missing, notes } = gitignore(project);
+  const { path, text, missing } = gitignore(project);
 
   if (applying && missing.length) {
     const gap = text && !text.endsWith('\n') ? '\n' : '';
     write(path, `${text}${gap}${missing.join('\n')}\n`);
   }
 
-  return [...missing.map((entry) => `add ${entry}`), ...notes];
+  return missing.map((entry) => `add ${entry}`);
 };
 
 const runSettings = (project, applying) => {

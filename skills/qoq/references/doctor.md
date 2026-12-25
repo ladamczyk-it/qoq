@@ -32,11 +32,9 @@ leaves those alone:
 - **an entry in `plans/` that isn't a qoq plan:** move it by hand only on a yes.
   A single-file plan is the old layout: offer `qoq plan` to rewrite it.
 - **source and destination both exist:** show both and ask which to keep.
-- **`.gitignore` ignores all of `.qoq` or `plans`:** offer to remove the line, so
-  plans are committed. `replan` has no history without git. Keeping it is fine.
 
-An old plan folder that was tracked by git now sits under `.qoq/`: check
-`git check-ignore` on the new path and tell the user if it fell out of git.
+`.qoq` is ignored as a whole, so plans are not committed. An old plan folder that
+git tracked shows as deleted after the move: tell the user.
 
 ## 3. Rules
 

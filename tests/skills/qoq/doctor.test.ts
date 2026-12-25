@@ -81,19 +81,16 @@ describe('doctor apply', () => {
       '**/*.local.md',
       '.claude/agents',
       '*.local.json',
-      '.qoq/cache/',
-      '.qoq/reports/',
-      '.qoq/discovery.json',
+      '.qoq',
     ]);
   });
 
-  it('adds no narrower entry under an ignored .qoq, and says plans are untracked', () => {
-    const root = project({ '.gitignore': '.qoq\n' });
+  it('counts .qoq/* as ignoring .qoq already', () => {
+    const root = project({ '.gitignore': '.qoq/*\n' });
 
-    const result = run('apply', root);
+    run('apply', root);
 
-    expect(read(root, '.gitignore')).not.toContain('.qoq/cache');
-    expect(result.stdout).toContain('ignores all of .qoq');
+    expect(read(root, '.gitignore').split('\n')).not.toContain('.qoq');
   });
 
   it('merges the plugin into settings.json and keeps other keys', () => {

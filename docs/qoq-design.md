@@ -2238,6 +2238,10 @@ when the example does. It can't say what changed, so the run compares the new
 example with the project's rule and asks; keeping a base copy of every example to
 merge three ways was more state than two questions a year are worth.
 
+**Why all of `.qoq` is ignored.** Everything in it is one machine's working
+state. The cost is that a plan has no git history, so `replan` copies the
+directory before it rewrites it.
+
 **Why the script stops at files.** `.gitignore`, `settings.json`, the moves and a
 first copy have one right answer and a way to lose data, so they are code with
 tests. Merging rules, drafting structure and renaming specs need the project read

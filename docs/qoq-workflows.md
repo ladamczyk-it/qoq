@@ -435,7 +435,7 @@ flowchart TD
     R0["**qoq replan** .qoq/plans/[plan]/"]
     R0 --> RGIT{"the plan directory has<br/>uncommitted changes?"}
     RGIT -->|yes| RSTOP(["**REFUSE** — commit or stash first.<br/>replan overwrites live files in place so<br/>the paths stay stable *(External keys,<br/>links between files and any resume all<br/>reference them by name)*. git is the history"])
-    RGIT -->|no| RSIZE{"one milestone<br/>from done?"}
+    RGIT -->|"no — a git-ignored plan:<br/>copied to .qoq/replaced/ before<br/>the first write"| RSIZE{"one milestone<br/>from done?"}
     RSIZE -->|yes| RFIN(["**say so** — finishing is<br/>cheaper than reshaping"])
     RSIZE -->|no| RNEW{"nothing delivered **and** the<br/>requirements changed substantially?"}
     RNEW -->|yes| RFRESH(["**not a replan** — leave it<br/>and run qoq plan"])
