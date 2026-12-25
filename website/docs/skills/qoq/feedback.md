@@ -14,7 +14,7 @@ keywords:
 
 Feedback reaches the qoq maintainers two ways: you ask to give it with `/qoq feedback`, or the skill asks once a run is over. People rarely volunteer praise; they speak up when something didn't work, and that's the signal worth keeping. Either way it is one record: a **target**, a **category** and optional **text**.
 
-Answering is the consent — typing `/qoq feedback`, or answering the end-of-run question, which says where the answer goes. No `learning` flag is read, and nothing is asked before the questions below. Like `review`, it skips discovery.
+Answering is the consent — typing `/qoq feedback`, or answering the end-of-run question, which says where the answer goes. No `learning` flag is read, and nothing is asked before the questions below.
 
 ## Asking
 

@@ -50,7 +50,7 @@ A `qoq.config.ts` is type-stripped in memory (Node's `stripTypeScriptTypes`, eng
   - `unstable_skill_agy_transport` — `'acp'` (default) or `'ipc'`: how the skill drives `agy` for the roles above. `'acp'` runs `agy acp` (Agent Client Protocol, JSON-RPC over stdio), one process per call with no daemon; `'ipc'` runs `agy -p` behind the IPC bridge daemon, with the same validation and fallback, so the two can be compared. If `agy acp --help` fails, the run drops to `'ipc'` with one line.
 - **`stats`** (`true | false`) — consent for [anonymous usage statistics](./index.mdx#usage-statistics). Left out of the config it means "not asked yet", and the CLI asks once — on the first interactive run that has a config file to record the answer in — then writes the key back here. Set it by hand to answer without being asked.
 - **`learning`** (`true | false`) — consent for the [qoq skill](./skills/qoq/index.md) to send its retro's planning and skill lessons (never code) to the learning sink. Separate from `stats`, which promises a count and nothing more. The CLI itself never reads it.
-- **`prLines`** (`number | false`, default `1000`) — target changed lines per stacked pull request that [`/qoq execute`](./skills/qoq/execute.md#how-do-stacked-pull-requests-work-during-execute) opens while a plan runs (excluding `plans/`, lockfiles, snapshots, and `linguist-generated` files). Set `false` to turn stacked pull requests off. Requires `gh` ≥ 2.90.0 and the `gh-stack` extension (≥ 0.3.0), plus merge commits enabled on the repository. The CLI itself never reads it; the skill reads it through `qoq config --json`.
+- **`prLines`** (`number | false`, default `1000`) — target changed lines per stacked pull request that [`/qoq execute`](./skills/qoq/execute.md#how-do-stacked-pull-requests-work-during-execute) opens while a plan runs (excluding `.qoq/`, lockfiles, snapshots, and `linguist-generated` files). Set `false` to turn stacked pull requests off. Requires `gh` ≥ 2.90.0 and the `gh-stack` extension (≥ 0.3.0), plus merge commits enabled on the repository. The CLI itself never reads it; the skill reads it through `qoq config --json`.
 
 ```js
 {
@@ -219,7 +219,7 @@ Validates your project's file/folder structure via [Structurelint](https://struc
 }
 ```
 
-`structure` is required — the CLI errors out if the `structurelint` section is present without it. See the [Structurelint rules](https://structurelint.adamczyk.ovh/docs/rules) page for the full `structure`/`rules` syntax and worked examples.
+`structure` is required — the CLI errors out if the `structurelint` section is present without it. The Config Wizard writes a starter `structure` layout that accepts any tree so enabling Structurelint works immediately; replace it with your own layout to get findings. Every QoQ tool automatically excludes `.qoq/`, so you do not need to add it to `ignorePatterns`. See the [Structurelint rules](https://structurelint.adamczyk.ovh/docs/rules) page for the full `structure`/`rules` syntax and worked examples.
 
 ## Skillslint
 
@@ -270,7 +270,7 @@ Each disable directive needs a written `@todo` reason directly above it, which c
 qoq scan [--json] [--output <path>] [--timeout <ms>] [--production] [--graph] [--silent]
 ```
 
-- `--json` writes `scan-report.json` (`{ status, reason?, adapter, findings[] }`) to `--output`, default `bin/report`. qoq adds two fields from `package-lock.json` to each finding, overwriting anything the adapter set:
+- `--json` writes `scan-report.json` (`{ status, reason?, adapter, findings[] }`) to `--output`, default `.qoq/reports`. qoq adds two fields from `package-lock.json` to each finding, overwriting anything the adapter set:
   - `dev` — `true` when every installed copy is dev-only.
   - `via` — one `{ manifest, direct, parent? }` per distinct way the package is installed. `manifest` is the `package.json` (root or workspace) that declares `direct`, and `parent` is the package that requires the vulnerable one, omitted when the vulnerable package is itself `direct`. These are the same chains `--graph` draws, as data.
 - `--timeout` overrides `scan.timeout`.

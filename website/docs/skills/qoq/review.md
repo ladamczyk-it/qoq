@@ -25,7 +25,7 @@ Standalone, it takes **a pull request link and nothing else**: it judges a diff 
 
 ## The base — `code-review`
 
-The command is built on mattpocock-skills' `code-review`, resolved from the available-skills list before the first dispatch and invoked once per run. (Claude Code ships a built-in `code-review` too, so it's matched on its description — two axes, Standards and Spec — and a bare name and a `mattpocock-skills:` one don't resolve interchangeably.) Its process is the frame: two isolated axes, each a cold subagent, issued together, then reported side by side and never reranked. **The qoq reference wins where they conflict**: the range is always given (a PR's base...head, or a milestone's first..last), the spec source is the plan or the PR's description and closed issues, and the standards sources are only the record's `conventions` file and the skill's code conventions — no repo-wide search for style documents. The base's **smell baseline** is kept and pasted verbatim into every Standards dispatch.
+The command is built on mattpocock-skills' `code-review`, resolved from the available-skills list before the first dispatch and invoked once per run. (Claude Code ships a built-in `code-review` too, so it's matched on its description — two axes, Standards and Spec — and a bare name and a `mattpocock-skills:` one don't resolve interchangeably.) Its process is the frame: two isolated axes, each a cold subagent, issued together, then reported side by side and never reranked. **The qoq reference wins where they conflict**: the range is always given (a PR's base...head, or a milestone's first..last), the spec source is the plan or the PR's description and closed issues, and the standards sources are only the project's `CLAUDE.md` and `.claude/rules/` (and in `pr` mode, the clone's own code and rules) — no repo-wide search for style documents. The base's **smell baseline** is kept and pasted verbatim into every Standards dispatch.
 
 Missing → it asks once, before doing any work: install it (`/plugin install mattpocock-skills`; it normally arrives with qoq as a plugin dependency) or proceed without it — both axes, every gate, no smells, with the skipped base named in the report's summary line. In `execute` it asks at the first milestone review and keeps the answer for the run.
 
@@ -42,7 +42,7 @@ Two sections, `## Spec` then `## Standards`, each listing its findings with seve
 - **Consistency** — the same thing done two ways across tickets
 - **Gap** — `plan` mode only: a requirement no milestone delivered
 
-On the **Standards** axis it reads the diff against the record's `conventions` file, the skill's code conventions and the smell baseline: a documented rule the hunk plainly breaks, or what the next change will trip on (**maintainability**, which includes a named baseline smell). Standards findings are `judgment` calls and never `high`, and anything the project's own linters already enforce is skipped.
+On the **Standards** axis it reads the diff against the project's `CLAUDE.md`, `.claude/rules/` (or in `pr` mode the clone's own code), and the smell baseline: a documented rule the hunk plainly breaks, or what the next change will trip on (**maintainability**, which includes a named baseline smell). Standards findings are `judgment` calls and never `high`, and anything the project's own linters already enforce is skipped.
 
 Each axis raises only its own categories. Security is the sheriff's: something that looks like it goes in `security_noticed`, one line, never in `findings`. Confidence is about intent — `confirmed` or `judgment`, and a `judgment` finding carries a yes/no question and stays `judgment` at any severity, because the agent never decides intent. It has four modes — `milestone`, `plan`, `pr` and `recheck` — and never edits.
 
@@ -57,7 +57,7 @@ Each axis raises only its own categories. Security is the sheriff's: something t
 5. **Propose comments**: one inline comment per finding, drafted the way you would write it to a colleague — no finding ids, confidence labels or mention of qoq. A finding with no line in the diff goes into the review body.
 6. **You pick** which to post, rewrite or drop; nothing is posted without that answer. The approved ones go out as **one review with event `COMMENT`** — never `APPROVE` or `REQUEST_CHANGES`, which are your verdict to give on GitHub.
 
-Standalone it is ungated and skips discovery. There is no accept and no defer — with no plan there is nowhere to record either — and `security_noticed` lines are listed as "worth a `/qoq sheriff <link>`".
+Standalone it is ungated. There is no accept and no defer — with no plan there is nowhere to record either — and `security_noticed` lines are listed as "worth a `/qoq sheriff <link>`".
 
 ## Pipeline — from `execute`
 
@@ -65,7 +65,7 @@ Standalone it is ungated and skips discovery. There is no accept and no defer �
 
 ### The milestone review
 
-It runs after the sheriff and its remediation, and before `document`, so the reviewers read the diff that will ship. Both axes get the range over `done` tickets, the Goal, Contracts and criteria, the plan's `**Review context:**` line, the milestone's Security line and earlier milestones' Review lines; the Standards axis also gets the refactor gate's advisories (so a smell the gate already raised isn't raised twice), the record's `conventions` path and the smell baseline. A `status: question` on either axis **stops the run**, and your answer becomes the `**Review context:**` header line.
+It runs after the sheriff and its remediation, and before `document`, so the reviewers read the diff that will ship. Both axes get the range over `done` tickets, the Goal, Contracts and criteria, the plan's `**Review context:**` line, the milestone's Security line and earlier milestones' Review lines; the Standards axis also gets the refactor gate's advisories (so a smell the gate already raised isn't raised twice) and the smell baseline (with `CLAUDE.md` and `.claude/rules/` loaded automatically). A `status: question` on either axis **stops the run**, and your answer becomes the `**Review context:**` header line.
 
 | Finding                    | Goes to                                             |
 | -------------------------- | --------------------------------------------------- |

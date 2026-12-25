@@ -15,7 +15,7 @@ keywords:
 
 # `test` — coverage for code that already exists
 
-Unit and integration tests on Vitest or Jest. The record's `runner` field already says which of the two this project is, and a project with neither never got past discovery — so there's no detection phase here.
+Unit and integration tests on Vitest or Jest. `runner` in `.claude/rules/qoq-scripts.md` says which of the two this project uses — a project with neither is a question, not a detection phase.
 
 **One caller: a person asking for coverage over code that already exists.** That's what keeps this command to a single success condition — green, gated, tidy. A ticket's own assertions are not its work: [`execute`](./execute.md)'s `qoq-developer` raises them to the conventions itself, in the thread that wrote the implementation — it can't dispatch a subagent anyway, and a ticket arrives pre-sliced, which is the one thing this command's slicing exists to do.
 
@@ -25,7 +25,7 @@ Browser-driving suites are a different discipline whose conventions don't transf
 flowchart TD
     TARG["a path, or a behaviour to cover<br/><i>(one caller: a person asking for<br/>coverage over code that exists)</i>"]
     TARG --> TD1
-    TD1["<b>read the record</b> — runner · globals ·<br/>React? · conventions file · commands.<br/><i>nothing rediscovered here</i>"]
+    TD1["<b>project commands &amp; rules</b> — `.claude/rules/qoq-scripts.md`<br/>(runner · globals · commands) and `.claude/rules/qoq-tests*.md`<br/><i>loaded automatically, nothing rediscovered</i>"]
     TD1 --> TTDD{"<b>tdd</b> in the<br/>available-skills list?"}
     TTDD -->|"no — no proceed-without"| TTSTOP(["<b>stop</b> — install mattpocock-skills,<br/>then run again"])
     TTDD -->|yes| TSCOPE["<b>agree the seams</b> — propose what to test,<br/>unit or integration, what each catches<br/>and misses. wait for the answer"]
@@ -103,7 +103,7 @@ What it never does is quietly absorb them into the new work's result. (Unlike [`
 
 The scope is cut into coherent units — a file, a component, a behaviour — and `qoq-tester` is dispatched once per slice, sequentially. Each slice ends with a full suite run whose whole purpose is attribution; if two agents are writing while it runs, a red result names neither of them. Sequential also means each slice starts from the tree the previous one left green.
 
-N slices is N full-suite runs — that cost is the design, not an oversight. Every dispatch carries the record's path, the paths to the skill's test and code conventions, the slice stated as narrowly as it can be stated, the baseline of already-red specs (with the stderr digest baseline's path when the reporter is on), and any specs already in place for this slice — a ticket's own hand-written assertions get rewritten to standard, not duplicated by a second file asserting the same thing.
+N slices is N full-suite runs — that cost is the design, not an oversight. Every dispatch carries the path to `references/test-conventions.md` (project commands and house test rules load automatically from `.claude/rules/`), the slice with its agreed seams stated as narrowly as it can be stated, the baseline of already-red specs (with the stderr digest baseline's path when the reporter is on), and any specs already in place for this slice — a ticket's own hand-written assertions get rewritten to standard, not duplicated by a second file asserting the same thing.
 
 `qoq-tester` writes tests and **only** tests: a spec that fails because the code under test is broken is a finding it reports, never a licence to edit production source. The **one exception** is adding a missing `data-testid` attribute to a component so a UI spec can select it — an attribute that changes no behaviour and is listed in `files`. A new stderr entry whose cause sits in the code under test (such as a missing React `key`) is a finding too: `qoq-tester` never fixes production code for it and hands back with the entry quoted.
 
@@ -122,9 +122,7 @@ When a slice comes back red the spec is **rewritten against what the run actuall
 
 ## Conventions
 
-`tdd` is the base — what a good test is, seams, mocking, the anti-patterns. The skill's own `test-conventions.md` is the house rulebook on top of it, and wins where the two conflict — React Testing Library and MSW conventions, and the lint rules that make a spec clean by construction (no `.only`/`.skip`, unique titles, at least one assertion per test, no conditionally-registered tests). It's readable on its own, so whoever writes a test in the project should read it rather than reinvent a style.
-
-The project's own conventions file, named on the record's `conventions` field, **wins over both** — it's human-written and knows things the skill can't infer.
+`tdd` is the base — what a good test is, seams, mocking, the anti-patterns. The project's `.claude/rules/` (`qoq-tests.md`, `qoq-tests-react.md`, `qoq-tests-e2e.md`, installed by [`/qoq doctor`](./index.md#how-does-qoq-doctor-repair-qoq-files-and-clauderules)) hold the house test rules — React Testing Library, Playwright, MSW, and no drifting copy or version assertions — and load automatically by file path. `references/test-conventions.md` adds the Vitest stderr digest rules on top of `tdd`, and the project's `.claude/rules/` win where the two conflict.
 
 ## Why do UI specs select by `data-testid` and skip copy or version assertions?
 
