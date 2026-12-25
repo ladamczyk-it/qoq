@@ -1,8 +1,8 @@
 # `qoq test` — coverage for code that already exists
 
-Unit and integration tests on Vitest or Jest. The record's `runner` field already
-says which of the two this project is, and a project with neither never got past
-discovery — so there's no detection phase here.
+Unit and integration tests on Vitest or Jest. `runner` in the project's
+commands (SKILL.md) says which; a project with neither is a question, not a
+detection phase.
 
 One caller: a person asking for coverage over code that already exists. That's
 what keeps this command to a single success condition — green, gated, tidy.
@@ -76,7 +76,7 @@ suite run whose whole purpose is attribution; if two agents are writing while it
 runs, a red result names neither of them. Sequential also means each slice starts
 from the tree the previous one left green.
 
-Every dispatch carries: the **record's path**, the **paths to
+Every dispatch carries: the **paths to
 `references/test-conventions.md` and `references/code-conventions.md`** in this
 skill (a subagent can't work out where
 the skill lives), the **slice** with its **agreed seams**

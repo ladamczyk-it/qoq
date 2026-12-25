@@ -11,7 +11,7 @@
   - exactly three findings, all in `src/lint/slugify.ts`: Prettier, ESLint
     `no-unused-vars`, and a Knip unused export, `titleCase`;
   - a green build and suite (no specs yet);
-  - a complete `qoq:discovery` block in `CLAUDE.md` and `stats: false`;
+  - a complete `.claude/rules/scripts.md` and `stats: false`;
   - one approved plan, `.qoq/plans/2026-08-20-ratelimit/` (`index.md` plus
     `m1-fixed-window-rate-limiting.md`);
   - a spec at `docs/api-keys.md`.

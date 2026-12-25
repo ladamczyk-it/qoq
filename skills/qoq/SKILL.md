@@ -54,7 +54,7 @@ hooks:
 
 # QoQ — quality over quantity
 
-Thirteen commands, one shared discovery record, thirteen agents.
+Thirteen commands, thirteen agents.
 
 **This file routes.** Each command's reference owns its rules — read the one you
 need, not all of them. A run starts at [Entry](#entry).
@@ -75,13 +75,26 @@ need, not all of them. A run starts at [Entry](#entry).
 | `review`   | a delivery or PR judged against its intent — typed findings     | [references/review.md](references/review.md)     |
 | `feedback` | what the user thinks of a command or agent → the maintainers    | [references/feedback.md](references/feedback.md) |
 
-Two files sit under every command rather than beside them. What this skill knows
-about the _project_ is one cached record, derived once per top-level run:
-[references/discovery.md](references/discovery.md). What it knows about the _qoq
-binary_ — invocations, flags, report location, the digest scripts, and which
-command or agent may run which — is
-[references/cli.yaml](references/cli.yaml). Open either when you need it; this
-file states neither, so there is one copy of each to go stale.
+What this skill knows about the _qoq binary_ — invocations, flags, report
+location, the digest scripts, and which command or agent may run which — is
+[references/cli.yaml](references/cli.yaml). Open it when you need it.
+
+## Project commands
+
+The project's `.claude/rules/scripts.md` holds its commands: test (full suite),
+`test:one` (one file, `{file}` standing for its path), `build`, and the test
+runner with its `globals` setting. It loads into every session and agent, so no
+dispatch passes them.
+
+Without the file, `npm test` and `npm run build` stand if `package.json` has
+those scripts. Anything else a command needs is a question for the user, and the
+answer goes into `.claude/rules/scripts.md`, created if missing, so it is asked
+once. A command is the project's own script, verbatim.
+
+**A missing `qoq:check` or `qoq:fix` script has one answer: add it.** Offer
+`"qoq:check": "qoq --check"` or `"qoq:fix": "qoq --fix"` in `package.json`.
+Don't take another script in its place. A decline stops the command: there's no
+gate to run.
 
 ## Standing rules
 
@@ -206,8 +219,8 @@ house rules load from the project's `.claude/rules/`.
 [references/code-conventions.md](references/code-conventions.md) is its sibling
 for production code: names say what, comments say why, and a comment that
 predates the change is never removed without a recorded reason. Both are read by
-whoever writes or tidies code. Where the code conventions conflict with the project's own file — named
-on the record's `conventions` field — **the project's file wins**: it's
+whoever writes or tidies code. Where the code conventions conflict with the project's own `CLAUDE.md` or
+`.claude/rules/`, **the project's text wins**: it's
 human-written and knows things this skill can't infer.
 
 ## Entry
@@ -217,7 +230,7 @@ Invoked with: `$ARGUMENTS`
 `<skill>` is `${CLAUDE_SKILL_DIR}`.
 
 1. **The head-of-run checks have already run.** This is `entry.mjs`'s output —
-   the agents, the discovery record, any tier mapped to a dearer model, the usage
+   the agents, any tier mapped to a dearer model, the usage
    stats, a section each with what to
    do about it. Do what the sections say.
 
@@ -238,19 +251,12 @@ Invoked with: `$ARGUMENTS`
    open its reference. Exit 1 there means consent went unanswered at the top, so
    carry on without asking. Don't report what it prints.
 
-2. **If it reports the record stale**, fill it in from the payload it printed —
-   here, on this thread, not in an agent. It's a few reads, and the one move it
-   can end in is a question only this thread can ask
-   ([references/discovery.md](references/discovery.md)). Note any field you
-   repaired for the end-of-run notice.
-
-3. **No command given** → the output above is a single `command` section. Ask,
+2. **No command given** → the output above is a single `command` section. Ask,
    then run the line it prints yourself.
 
-4. **Run the command**, then close the run by reporting anything discovery
-   repaired — one line per field, _after_ the real work, never before it.
+3. **Run the command.**
 
-5. **Then the end-of-run question**, if `learn.mjs --due` says it's time —
+4. **Then the end-of-run question**, if `learn.mjs --due` says it's time —
    [references/feedback.md](references/feedback.md). Top-level runs only.
 
 ## Who calls whom

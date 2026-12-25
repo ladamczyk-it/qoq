@@ -143,7 +143,6 @@ Every dispatch carries, verbatim:
   the **milestone's `Contracts`**: `ticket-brief.mjs`'s output from `next:` on,
   pasted as is. Never "see the plan", which resolves to nothing on the other
   side. A `Contracts` of `none` is a normal value and is passed as such.
-- the **record's path**, so the agent reads it rather than trusting a pasted copy
 - the **paths to `references/test-conventions.md` and
   `references/code-conventions.md`** in this skill — a subagent has no way to
   work out where the skill lives
@@ -223,8 +222,8 @@ That's true of the developer's own scoped run too, which is why it uses
 property of the file in front of it and stays on.
 
 **A ticket that adds a spec under shared-state test config also runs the
-record's `test`, once, after Gate 1 passes.** Shared state is in the config of
-the record's `runner`: a `globalSetup`, `isolate: false`, a single worker, or a
+project's `test`, once, after Gate 1 passes.** Shared state is in the config of
+the project's `runner`: a `globalSetup`, `isolate: false`, a single worker, or a
 setup file that opens a database, a server or a fixture other spec files also
 use. A scoped run only sees the new spec, so its leak into another file
 otherwise surfaces at the milestone gate as one more ticket. Red counts as a
@@ -376,7 +375,7 @@ mis-rated.
 **A red suite is `flaky` only once the same code has also passed**
 ([retro.md](retro.md)'s definition); a hand-back or a Log line that says so
 without that pass is re-categorised. Red twice on the same code is a
-regression, not a retry: before the next dispatch, bisect with the record's `test`
+regression, not a retry: before the next dispatch, bisect with the project's `test`
 from the commit this milestone started from, green at the previous milestone's
 gate, to HEAD, and put the first bad commit in the digest.
 
@@ -407,7 +406,7 @@ When every ticket in a milestone is `done` or `blocked`:
    one boundary mocked three ways — are already assessments 2–4's job. JSCPD
    skips spec files by default, so assessment 1 never sees them. No third gate is
    needed here.
-2. The project's **full** build and test suite from the record — not the scoped
+2. The project's **full** build and test suite from the project's commands — not the scoped
    variants a ticket gate uses. With the stderr digest on
    ([test-conventions.md](test-conventions.md#vitest-stderr-digest)), its report
    is compared against `baseline-m<N>.json` with `stderr-new.mjs --accepted`.
@@ -598,6 +597,5 @@ run's opening line, and hold the map for the whole run ([agy.md](agy.md)).
 `future.unstable_skill_diagrams: true` — and need docs on to do anything
 ([mermaid.md](mermaid.md)).
 
-Commands come from the record. The plan's **Commands** header is a convenience
-copy for a session that has one and not the other — there's no `package.json`
-fallback, because discovery has already run before the first ticket dispatches.
+Commands come from the project (SKILL.md). The plan's **Commands** header is a convenience
+copy for a session that has one and not the other.

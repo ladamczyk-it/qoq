@@ -109,7 +109,7 @@ re-import skip what's already here, and it's the address the write-back needs.
 
 Two fields exist in no tracker and are filled here rather than guessed:
 
-- **Commands** — from the discovery record, which this run already has.
+- **Commands** — the project's build and test commands (SKILL.md).
 - **Estimate** — `scripts/estimate.mjs` over the ticket's tags and stack, the
   same call `qoq plan` makes. Without it the outcome filed at the end of the
   ticket has no bucket to land in, and the loopback silently teaches nothing.

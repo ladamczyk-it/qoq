@@ -26,13 +26,13 @@ file fills in: two isolated axes, each a cold subagent, issued together, then
 reported side by side and never reranked. **This file wins where they
 conflict.** Where they meet:
 
-| Base step              | Here                                                                                                                                                                                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Pin the fixed point | The range is given: a PR's `origin/<base>...refs/qoq/pr-<n>`, or a milestone's `<first>^..<last>`. Keep its fail-early check: `git rev-parse` both ends and confirm a non-empty diff on this thread before either dispatch.                     |
-| 2. Spec source         | The plan (milestone Goal, Contracts, criteria) or the PR's title, body and closed issues. Ignore its discovery chain and its issue-tracker setup line.                                                                                          |
-| 3. Standards sources   | The record's `conventions` file and [code-conventions.md](code-conventions.md) only. Don't run its repo-wide search. **Keep its smell baseline**, pasted verbatim into every `standards` dispatch, because the agent has no other access to it. |
-| 4. Spawn both          | Both are `qoq-reviewer`, one with `axis: spec` and one with `axis: standards`, at its pinned model, with the inputs below. They're read-only, so running them in parallel is safe.                                                              |
-| 5. Aggregate           | The agent returns typed YAML, not prose under 400 words. Render the report as the base lays it out (below).                                                                                                                                     |
+| Base step              | Here                                                                                                                                                                                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Pin the fixed point | The range is given: a PR's `origin/<base>...refs/qoq/pr-<n>`, or a milestone's `<first>^..<last>`. Keep its fail-early check: `git rev-parse` both ends and confirm a non-empty diff on this thread before either dispatch.                                 |
+| 2. Spec source         | The plan (milestone Goal, Contracts, criteria) or the PR's title, body and closed issues. Ignore its discovery chain and its issue-tracker setup line.                                                                                                      |
+| 3. Standards sources   | The project's `CLAUDE.md`, `.claude/rules/` and [code-conventions.md](code-conventions.md) only. Don't run its repo-wide search. **Keep its smell baseline**, pasted verbatim into every `standards` dispatch, because the agent has no other access to it. |
+| 4. Spawn both          | Both are `qoq-reviewer`, one with `axis: spec` and one with `axis: standards`, at its pinned model, with the inputs below. They're read-only, so running them in parallel is safe.                                                                          |
+| 5. Aggregate           | The agent returns typed YAML, not prose under 400 words. Render the report as the base lays it out (below).                                                                                                                                                 |
 
 Missing → ask once:
 
@@ -129,8 +129,7 @@ link.
 
 ## Standalone — `/qoq review <link>`
 
-Ungated: typing it is the opt-in. Discovery is skipped, because nothing on the
-working directory's record bears on someone's pull request.
+Ungated: typing it is the opt-in.
 
 Run [Pull requests](#pull-requests--shared-with-sheriff) with `qoq-reviewer`.
 When no intent was stated, the report says that the reviewer can describe what
@@ -165,7 +164,7 @@ Dispatch cold: a fresh dispatch every time, never `SendMessage`. Pass:
 
 That's one dispatch per axis, both issued together. `axis: standards` also
 gets the refactor gate's advisories, so a smell the gate already raised lands in
-`skipped_covered`, plus the record's `conventions` path and the smell baseline.
+`skipped_covered`, plus the smell baseline.
 
 **`status: question`** on either axis stops the run. The next milestone would build on a
 review that never happened. Ask the user, write the answer into the plan header

@@ -15,20 +15,20 @@ argument about a decision that has already been made.
 here.** A design note describing a rule that no longer exists is worse than no
 note — it reads as current and nothing contradicts it.
 
-| Topic                                         | Spec                             |
-| --------------------------------------------- | -------------------------------- |
-| [Handoffs](#handoffs)                         | `references/cli.yaml`            |
-| [The discovery record](#the-discovery-record) | `references/discovery.md`        |
-| [`fix`](#fix)                                 | `references/fix.md`              |
-| [`refactor`](#refactor)                       | `references/refactor.md`         |
-| [`bump`](#bump)                               | `references/bump.md`             |
-| [`plan`](#plan)                               | `references/plan.md`             |
-| [`replan`](#replan)                           | `references/replan.md`           |
-| [`execute`](#execute)                         | `references/execute.md`          |
-| [`test`](#test)                               | `references/test.md`             |
-| [`document`](#document)                       | `references/document.md`         |
-| [`mermaid`](#mermaid)                         | `references/mermaid.md`          |
-| [Code conventions](#code-conventions)         | `references/code-conventions.md` |
+| Topic                                 | Spec                             |
+| ------------------------------------- | -------------------------------- |
+| [Handoffs](#handoffs)                 | `references/cli.yaml`            |
+| [Project commands](#project-commands) | `SKILL.md`                       |
+| [`fix`](#fix)                         | `references/fix.md`              |
+| [`refactor`](#refactor)               | `references/refactor.md`         |
+| [`bump`](#bump)                       | `references/bump.md`             |
+| [`plan`](#plan)                       | `references/plan.md`             |
+| [`replan`](#replan)                   | `references/replan.md`           |
+| [`execute`](#execute)                 | `references/execute.md`          |
+| [`test`](#test)                       | `references/test.md`             |
+| [`document`](#document)               | `references/document.md`         |
+| [`mermaid`](#mermaid)                 | `references/mermaid.md`          |
+| [Code conventions](#code-conventions) | `references/code-conventions.md` |
 
 ## Skills this one builds on
 
@@ -37,92 +37,20 @@ skill or adopted one of its ideas, is in the README's
 [Built on](../README.md#-built-on) table. The notes below explain why each
 command uses what it uses.
 
-## The discovery record
+## Project commands
 
-**Why it's cached at all.** One JSON file, six consumers, derived on the main
-thread only when the file can't be trusted. No command re-derives any of it, which is
-the point: two commands that each work out "what's the test command" will
-eventually disagree, and the one that's wrong won't announce it.
+**Why there is no discovery step (2026-12-25).** qoq used to derive the test,
+build and runner answers into `.qoq/discovery.json`, gated by a hash of
+`package.json` and the lockfile, and passed the record's path to every agent. A
+committed `.claude/rules/scripts.md` holds the same answers, loads into every
+session and agent on its own, and serves work done outside qoq too. The script,
+the hash and the record had nothing left to do. The accepted cost: nothing
+checks that the file still matches `package.json`, so a renamed script shows up
+when its command fails.
 
-**Why it lives in `.qoq/`.** `.qoq/` holds everything qoq writes into a project:
-reports, caches, plans, the estimator and this record. It used to sit inside the
-CLI package, where every `npm install` wiped it. The hash already catches a
-changed dependency tree, so the wipe only bought repeat questions.
-
-**Why JSON rather than prose lines.** Every consumer reads it cold, and none of
-them should be parsing anything by eye.
-
-**Why the hash is a projection, not the files.** Hashing `package.json` and the
-lockfile whole made the gate fire on inputs the record has no stake in: `version`
-moves on every release commit, and a lockfile moves whenever any transitive
-dependency does. Each of those dispatched a Haiku run to re-confirm answers
-nothing had touched — the exact cost the gate exists to avoid. So the digest
-takes the `scripts` block and the dependency names the other fields are read off,
-and skips their versions too: `runner` is `vitest` at any version. Over-matching a neighbour (`@vitest/coverage-v8`) is the safe direction —
-one wasted re-derive, against a field silently describing a project that's gone.
-
-**Why the skill's agent files are _not_ in the hash.** They were, for exactly one
-reason: discovery installed them, and a skill upgrade that ships a changed agent
-touches nothing in the project, so nothing else would notice. But that answered a
-question about the skill with a gate built to answer a question about the
-project, and the two go stale independently. Every upgrade then read as a moved
-dependency and bought a Haiku run to re-confirm project answers nobody had
-touched — and every user gets upgrades. Splitting them costs one extra script
-exec per run: `sync-agents.mjs` moves to the head of entry, compares six small
-files, and prints its own verdict. Cheaper than what it replaced, and it lands
-sooner, since a shipped agent change now reaches the project on the next command
-rather than whenever the project next happens to move.
-
-**Why a refresh is announced like a first install.** The user is being told one
-thing — the agent bodies on disk are not the ones Claude Code has registered —
-and that is equally true whether the file is new or newly changed. Distinguishing
-them would suggest a difference in what to do about it, and there isn't one: the
-same pickup window, the same `general-purpose` fallback inside it, the same
-question ahead of `fix`, `test` and `execute`. So `sync-agents.mjs` emits one
-line for both cases, and the skill has one rule instead of two.
-
-**Why the record holds no lens list at all.** It held one: `skills`, mapping
-`ponytail-review` to the string that invokes it. The field was unhashable in
-principle — a lens lives in the caller's available-skills list and in no file the
-digest could cover — so installing one, or moving it between project and plugin
-scope, left the hash matching and the field wrong. Silently: `refactor` would
-skip assessment 3, or dispatch a name resolving to nothing, and the documented
-fix was to hand-edit JSON inside `node_modules`.
-
-Nothing needed it cached. `refactor` runs on the main thread, so the list is
-already in the context of the one thread that consults the lens — free to read
-and never out of date. The cache was buying a staleness class in exchange for a
-lookup that cost nothing. The tell was in the prose: one rule — _the recorded
-value is the invocation, and bare and prefixed forms do not resolve
-interchangeably_ — had been restated in five files, which is what a design that
-wants changing looks like from the documentation side.
-
-What it cost to delete: the lens check is now visible only inside `refactor`
-rather than on a record anyone can read. Judged the cheaper side, because a
-record that describes the lens wrongly is worse than one that doesn't describe
-it.
-
-**Why the mechanical half of derivation moved into the check script.** The agent
-derived ten fields from scratch on every stale record, and most of them were
-reading rather than judgement: which scripts exist, which test stack is
-installed. `discovery-check.mjs`
-was already parsing `package.json` to compute the hash, so the same read was
-being implemented twice — once to hash, once to derive — which is precisely how
-two answers to one question appear.
-
-Now the check emits `proposed` and `unresolved` on the stale path, and the agent
-checks a filled-in record instead of building one. The derivation runs only
-after the hash has already failed, so the common path — a current record, which
-is nearly every run — pays none of it. `test:one` stays unresolved every time:
-both runners take a path positionally, so a default is easy to write and easy to
-be wrong about, and a project with its own single-file script wants that one.
-
-**Why the CLI's flags aren't discovered.** The record used to carry `run` and
-`check`, and the agent read the CLI's own `AGENTS.md` — thousands of tokens — to
-learn two flags. So the fields went, the CLI is no longer a watched dependency,
-and the script no longer exits 3 on a missing install. What replaces all of it is
-`references/cli.yaml`, which the threads that actually run the binary open when
-they need it.
+**Why script names aren't forced.** Only `qoq:check` and `qoq:fix` are
+required. The other commands are written down as the project has them, so no
+project renames a script for qoq.
 
 **Why the generic gate text is a rule, not skill text (2026-12-25).** A change
 made outside a `qoq` run needs the same gate, and the skill's standing rules only
@@ -140,8 +68,8 @@ the script is the source of truth, and quoting it on the digest's first line
 says what ran. Only those two names are read. Guessing from `lint` or
 `foo:check` is how a script with unrelated flags would quietly change the gate,
 and a fixed name can be documented in one sentence. Both are required:
-discovery asks to add a missing one, the same way it asks for a missing `test`,
-but the only answer it takes is adding that script. A fallback to the old
+the run asks to add a missing one, and
+the only answer it takes is adding that script. A fallback to the old
 constant would be a second code path to keep in sync, and `--json` is appended
 by npm, so each script must be a single `qoq` command (README).
 
@@ -191,31 +119,6 @@ it cannot compete with the gate, because the gate _is_ the digest. `--fix` and
 so either one would leave the caller unable to tell the ticket's diff from the
 reformat.
 
-**Why there is no discovery agent any more.** There was one, pinned to Haiku,
-and once the mechanical half moved into the check script its remaining job was:
-read the committed `qoq:discovery` block, settle `test:one`, verify a few lines,
-write eight lines of JSON. Costed out, the dispatch was about $0.19 against $0.15
-inline and roughly twice the wall clock, buying some 1.5k tokens of context
-cleanliness — marginal either way. Two structural facts settled it.
-
-The Haiku pin never held on the run that mattered. The record is always stale on
-the first run in a project, which is the same run where `sync-agents` has just
-installed the agent files — so the dispatch landed inside Claude Code's
-registration window and took the `general-purpose` fallback: session tier, every
-tool, the agent body pasted into the prompt. The one dispatch with real judgement
-in it ran at the caller's model anyway, and every later one was transcription.
-
-And `blocked` cost a round trip nothing else needed. Ambiguity meant the agent
-wrote nothing and returned a question, the main thread asked the user, wrote the
-answer into `CLAUDE.md`, and dispatched again — two dispatches and a user turn
-for a question the main thread could have asked directly, given that asking and
-persisting the answer were already its job.
-
-What it cost to remove: on a first run in an awkward project — no committed
-block, non-standard scripts — the derivation reads three to five files into the
-main context and they stay there for the rest of the run. Once per project, and
-the answers are committed immediately after, so it doesn't repeat.
-
 **Why there is no checker agent any more (2026-11-22).** `qoq-checker` was a
 Haiku agent whose whole job was copying commands: `reports-current` → the check →
 `summarize`, then return the digest. The 2026-10-21 audit had already found that
@@ -264,14 +167,14 @@ in the manifest, and a link with nothing behind it holds no edit to lose.
 answers, and `SKILL.md` carried the sequencing: two exit-code tables, a consent
 procedure, and the rule about which commands ask after a fresh agent install.
 That file is loaded on every run of every command, so all of it was paid whether
-the run branched on it or not — and `compress`, which reads none of the record,
+the run branched on it or not — and `compress`, which dispatches nothing,
 paid the most for the least.
 
 Worse, two of those rules had been stated in more than one prose file and had
 already drifted: `SKILL.md` said the agent-install question fires ahead of `fix`,
 `test` and `execute`, and since `refactor` opens with a `fix`, a thread reading
-`SKILL.md` and `refactor.md` would ask — while `discovery.md`, which
-`refactor.md` never links, recorded the exception saying it shouldn't. A rule
+`SKILL.md` and `refactor.md` would ask — while a reference
+`refactor.md` never links recorded the exception saying it shouldn't. A rule
 that lives in two files is a rule that will eventually disagree with itself, and
 this one already had. Both rules are now branches in `entry.mjs`, with a spec
 each.
@@ -324,8 +227,8 @@ code. `tests/skills/qoq/npx-guard.test.ts` runs the command exactly as the front
 it, under both layouts. It matches `npx` anywhere
 in the command string, so a commit message quoting `npx vitest` is blocked too;
 rare, and the message says why. It has no exception for an `npx` the project's
-docs give, either. Discovery used to record one as an answer, which left a field
-the hook would never let run. Now it asks for a script that wraps it.
+docs give, either. An `npx` answer written down would be
+one the hook never lets run, so it asks for a script that wraps it.
 
 The same hook blocks `npm exec` and `npm x`, which are `npx` under another
 name, and inline `node -e`/`-p`. That second rule is a speed bump, not a
@@ -483,10 +386,6 @@ never tried. Counting it would spend the budget, and recording it would file a
 miss against a tier that never ran. Escalating would be exactly the silent
 dearer fallback this rule exists to stop.
 
-**Why derivation lives in the agent and not in the reference.** Two copies of
-"how the test command is derived" is the same duplication the record itself
-exists to prevent.
-
 ## Future switches
 
 **Why the CLI resolves them, not a grep.** Every `future.unstable_skill_*` twin
@@ -516,8 +415,8 @@ writes it to `~/.claude/qoq/consent.md` instead of asking on every run.
 **What crosses between a script, an agent and the main thread has one format per
 direction.** Scripts give agents plain text, one finding per line with a stable
 prefix (`tool rule location message`). Agents give the main thread their closing
-YAML block. JSON stays between machines: the CLI's reports, the discovery
-record, the check marker. The line format is the one a model reads without
+YAML block. JSON stays between machines: the CLI's reports, the check
+marker. The line format is the one a model reads without
 parsing, and Grep and Read's `offset`/`limit` can take part of it. JSON gives
 neither. A CLI report is one minified line, so "read only the slice you need"
 meant reading the whole file, and a capped digest group sent the fix loop there
@@ -1235,8 +1134,8 @@ the import knows the difference.
 
 **Why the import fills `Estimate` and `Commands` but stops on acceptance
 criteria.** The first two are derivable here with no judgement: `estimate.mjs`
-already buckets a ticket from its tags and stack, and the discovery record
-already holds the commands. Acceptance criteria aren't derivable — a tracker
+already buckets a ticket from its tags and stack, and the project
+already states the commands. Acceptance criteria aren't derivable — a tracker
 ticket says "add rate limiting to the auth routes", and turning that into
 `a 6th request inside 60s returns 429` is a decision about behaviour, not a
 transcription. Inferring it would hand the developer a bar the run invented for
@@ -1886,12 +1785,11 @@ contract: modes, anchors, accepted entries, recheck, the YAML block, the
 never-edit rule. Two files would copy all of it and drift. A parameter costs one
 input line, and the agent count stays where the docs and the plugin list it.
 
-**Why Standards reads the record, not the repo.** The base looks for every
-style document in the repo. qoq already has a source for that: the record's
-`conventions` field, chosen at discovery, with `code-conventions.md` under it.
-A second search would find a different set of files each run and argue with the
-one the record settled. In `pr` mode there's no record, so the clone's code and
-the house file stand in.
+**Why Standards reads the rules, not the repo.** The base looks for every
+style document in the repo. qoq already has a source for that: the project's
+`CLAUDE.md` and `.claude/rules/`, with `code-conventions.md` under them. A
+second search would find a different set of files each run. In `pr` mode those
+describe another project, so the clone's code and the house file stand in.
 
 **Why Standards is never `high`, and every smell is `judgment`.** This extends
 the maintainability cap below. A broken naming rule costs the next change, not
@@ -1950,8 +1848,7 @@ that stand in for a plan.
 requests across many repositories from one machine. A number means nothing
 without a repository, and the working directory usually isn't the right one. A
 link carries its repository. The clone sits in the OS tmpdir, so the user's
-checkouts are never touched, and discovery is skipped because the working
-directory's record describes another project.
+checkouts are never touched.
 
 **Why proposed comments, posted only on a pick, and never a verdict.** The
 comments go out under the user's GitHub name, so each one is the user's to
@@ -2276,7 +2173,7 @@ recommends it and turns the check on when it finds the reporter configured.
 
 **Why `tdd` is resolved when it's needed and missing is a stop.** Same rule as
 `grilling` and `ponytail-review`: the available-skills list is in context and
-never out of date, while a path cached on the discovery record goes stale the
+never out of date, while a cached path goes stale the
 moment a plugin update moves its cache directory. Unlike those two, there is no
 proceed-without: `grilling` and `ponytail-review` each remove one pass from a
 run that still delivers, but without `tdd` every spec the run writes has lost

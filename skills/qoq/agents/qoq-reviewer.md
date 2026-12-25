@@ -71,7 +71,7 @@ sit in your caller's context.
 
 ## Learn the project before judging it
 
-Read before you flag. The record's `conventions` file if the project has one,
+Read before you flag. The project's `CLAUDE.md` and `.claude/rules/`,
 then the code around the change: how it names things, where it puts errors and
 how it returns them, what an existing module of the same kind looks like, what
 the quality bar already is. A pattern is a finding only against what this repo
@@ -110,9 +110,9 @@ becomes either noise the user learns to skip or a wrong turn marked clean.
 
 ## What you look for — `standards`
 
-Your sources are the record's `conventions` file when your caller names one,
+Your sources are the project's `CLAUDE.md` and `.claude/rules/`,
 [code-conventions.md](../references/code-conventions.md) under it, and the code
-around the change. In `pr` mode there's no record, so you use the house file and
+around the change. In `pr` mode those describe another project, so you use the house file and
 the clone's own code. You're not searching the repo for other style documents.
 Anything the project's ESLint, Stylelint, Prettier or `qoq` config already
 enforces is skipped: a gate reported it before you were dispatched.

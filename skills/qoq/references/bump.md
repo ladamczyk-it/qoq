@@ -140,7 +140,7 @@ test (full suite) →  green
 build             →  green
 ```
 
-`test` and `build` come straight off the record; `qoq fix` is the command, loop
+`test` and `build` are the project's commands (SKILL.md); `qoq fix` is the command, loop
 and all. In that order, cheapest signal first, so a formatting-level break
 doesn't cost a full suite run.
 

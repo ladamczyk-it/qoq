@@ -68,8 +68,8 @@ Dispatch **`qoq-retro`** cold, with:
 - the milestone file's path, `m<N>-<slug>.md`: Goal, Contracts and every
   ticket, `Log`s included
 - the milestone's gate advisories: refactor, sheriff, review
-- the project's steering files by path: `CLAUDE.md`/`AGENTS.md` and the record's
-  `conventions` file
+- the project's steering files by path: `CLAUDE.md`/`AGENTS.md` and
+  `.claude/rules/`
 - this skill's absolute path
 
 It returns lessons in the shape below. Write them into the milestone file, after
@@ -102,7 +102,7 @@ is project work, so it goes to the follow-up milestone:
   developer and then broken by the one after.
 - **judgement** (cross-file consistency, "matches the surrounding style") → a
   ticket that writes it into the project's docs where the next plan's architect
-  reads it: the record's `conventions` file, or `./docs`.
+  reads it: `.claude/rules/`, or `./docs`.
 
 Code lessons never leave the machine.
 

@@ -9,11 +9,9 @@
 // directory are skipped. So the skill installs them where the project's own
 // agents live, and stays the single source of truth for their contents.
 //
-// Runs at the head of every top-level run, before the discovery gate, because
-// it is the only thing that notices a skill upgrade: the record's hash covers
-// the project, and a new version of an agent moves nothing there. Comparing six
-// small files costs nothing next to the discovery run that hashing them into the
-// record used to trigger.
+// Runs at the head of every top-level run, because it is the only thing that
+// notices a skill upgrade. Comparing a handful of small files costs next to
+// nothing.
 //
 // Claude Code picks the directory up on its own, a short delay after the files
 // land — measured here as slower than the same turn and faster than a minute, so

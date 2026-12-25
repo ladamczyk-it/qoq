@@ -103,7 +103,7 @@ through the user's `ANTHROPIC_DEFAULT_*_MODEL`, like every `qoq` tier. A
 model.
 
 Each session starts in its own repo, so it loads that repo's CLAUDE.md,
-`qoq.config`, discovery record and agents. Start a session only if `ListAgents`
+`qoq.config`, rules and agents. Start a session only if `ListAgents`
 doesn't already list one with that name. If it's listed, `SendMessage` the
 instruction to it instead.
 

@@ -304,7 +304,7 @@ ticket was raised as; absent otherwise>
   and an escalation are invisible in a `done` ticket otherwise, and they're what
   a resume, and the user, read a plan's history from.
 - **Commands** are the project's _full_ build and test commands, copied from the
-  discovery record at approval. The milestone gate runs them, possibly days later
+  project's `.claude/rules/scripts.md` at approval. The milestone gate runs them, possibly days later
   in a session with no memory of this one. There's no fallback to reading
   `package.json` — if these are missing, the plan was never properly approved.
 - **Domain docs** is `execute`'s. It's set when the plan's staged `glossary.md`

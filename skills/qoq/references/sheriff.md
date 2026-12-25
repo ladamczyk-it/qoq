@@ -37,9 +37,7 @@ with `qoq-sheriff`, step for step. The PR may belong to any repository, and it
 is read from a scratch clone. The output is proposed inline comments for the
 user to pick, posted as one `COMMENT` review under their name, and there is no
 remediation. When the PR states its intent, say up top what the sweep was
-judged against. Otherwise say that intent was not judged. The run reads nothing
-on the working directory's record, so a discovery action to fill the record is
-skipped for it. The sheriff's review and `qoq review`'s are separate runs that
+judged against. Otherwise say that intent was not judged. The sheriff's review and `qoq review`'s are separate runs that
 post separate reviews.
 
 **Paths, globs and ranges** are local:
@@ -56,7 +54,7 @@ post separate reviews.
    finding through the routing and the loop below, with two differences. First,
    run the branch check (on the default branch, ask, and suggest
    `sheriff/<topic>`). Second, the re-gate is `qoq fix` over the touched files
-   plus the project's full build and suite from the record, since there's no
+   plus the project's full build and suite, since there's no
    milestone union.
 
 ## Pipeline — from `execute`
