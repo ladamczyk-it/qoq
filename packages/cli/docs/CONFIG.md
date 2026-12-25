@@ -282,6 +282,8 @@ where:
 - `structureRoot` is `string` overriding the root folder to validate. Defaults to `.`.
 - `rules` and `ignorePatterns` are also supported, mirroring `@ladamczyk/structurelint`'s own config shape.
 
+The wizard writes a starter `structure` that accepts any tree. Replace it with your own layout to get findings.
+
 # Skillslint
 
 **Optional check.** Skillslint lints Claude Code skill documentation (textlint-based) and runs only when a `skillslint` block is present in `qoq.config.js`; omit the block entirely to disable it. It is backed by the compliant [@ladamczyk/skillslint](https://www.npmjs.com/package/@ladamczyk/skillslint) package, which the wizard installs when you enable it.

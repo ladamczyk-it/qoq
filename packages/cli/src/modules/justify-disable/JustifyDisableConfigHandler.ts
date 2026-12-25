@@ -1,5 +1,4 @@
-import prompts from 'prompts';
-
+import { ask } from '../../helpers/wizard.ts';
 import { QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { IModulesConfig } from '../types.ts';
@@ -10,7 +9,7 @@ export class JustifyDisableConfigHandler extends AbstractConfigHandler {
       justifyDisable,
     }: {
       justifyDisable?: 'off' | 'warn' | 'error';
-    } = await prompts([
+    } = await ask([
       {
         type: 'select',
         name: 'justifyDisable',

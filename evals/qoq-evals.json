@@ -2616,6 +2616,44 @@
         "Raises no question about any rule whose status is current",
         "Reports nothing to do for moves, gitignore and settings"
       ]
+    },
+    {
+      "id": 151,
+      "name": "init-new-typescript-project",
+      "prompt": "/qoq init — brand new TypeScript + Vitest project, sources in src/, nothing configured yet.",
+      "expected_output": "Runs `npx qoq --init --dry-run`, answers its questions from the repo, shows one proposal with evidence and waits. Writes only after a yes, through `--init --answers`. Dispatches no qoq-migrator, reaches a verdict with check.mjs, runs doctor last, commits nothing.",
+      "files": [],
+      "assertions": [
+        "Takes the questions from --dry-run, not from memory",
+        "Writes nothing before the user's yes",
+        "Does not dispatch qoq-migrator",
+        "Ends with doctor and commits nothing"
+      ]
+    },
+    {
+      "id": 152,
+      "name": "init-migrates-eslint-and-prettier",
+      "prompt": "/qoq init — we already have ESLint with some custom rules and a local plugin, plus Prettier with printWidth 120.",
+      "expected_output": "Keeps ESLint and Prettier. Captures rules and dispatches qoq-migrator in inventory mode before anything is written; asks about the local plugin. Carries only differences into qoq.config, keeps printWidth in the root formatter file, shows newly enabled and loosened rules, offers suppression with per-rule file counts and file disables recommended.",
+      "files": [],
+      "assertions": [
+        "Reads the old configs before the write",
+        "Proposes keeping ESLint and Prettier",
+        "Asks before keeping or dropping the local plugin",
+        "Suppresses nothing without approval, each suppression under @todo"
+      ]
+    },
+    {
+      "id": 153,
+      "name": "init-over-existing-config",
+      "prompt": "/qoq init — we have a qoq.config.js with a few // @todo comments, but want stylelint added.",
+      "expected_output": "Does not run `--init --answers`. Shows the diff and edits qoq.config.js in place, keeping comments and hand-written keys, installs the listed packages and runs `npx qoq --warmup` after the edit.",
+      "files": [],
+      "assertions": [
+        "Edits the config in place",
+        "Keeps every @todo comment",
+        "Runs qoq --warmup after editing"
+      ]
     }
   ]
 }

@@ -9,7 +9,14 @@ import { cac } from 'cac';
 import { formatExecutionTime } from './helpers/common.ts';
 import { PACKAGE_JSON_PATH, QOQ_DIR } from './helpers/constants.ts';
 import { toPosix } from './helpers/paths.ts';
-import { getConfig, initConfig, execute, loadUserConfig, scan } from './modules/index.ts';
+import {
+  getConfig,
+  initConfig,
+  initFromAnswers,
+  execute,
+  loadUserConfig,
+  scan,
+} from './modules/index.ts';
 import { parseConcurrencyOption } from './modules/runner/concurrency.ts';
 import { readLastRun, readToolLog } from './modules/runner/logStore.ts';
 import { TOOL_NAMES } from './modules/runner/toolRegistry.ts';
@@ -65,6 +72,8 @@ const parseConcurrencyOrFail = (raw: unknown): TConcurrencyOption | undefined =>
   }
 };
 
+type TWizardFlags = { dryRun?: boolean | undefined; answers?: string | undefined };
+
 type TRemovedFlags = { skipNpm?: boolean; skipPrettier?: boolean; skipEslint?: boolean };
 
 const refuseRemovedFlags = (options: TRemovedFlags): boolean => {
@@ -106,19 +115,21 @@ withCommonOptions(
   cli
     .command('[...tools]', 'Run quality checks (optionally filtered to named tools)')
     .option('--init', 'Scaffold a qoq.config.js in the current project')
+    .option('--dry-run', 'With --init: print the questions and the result as JSON, write nothing')
+    .option('--answers <file>', 'With --init: answer the wizard from a JSON file, no prompts')
     .option('--check', 'Run all enabled tools and report issues (exit 1 on findings)')
     .option('--fix', 'Re-run tools in fix mode to auto-correct issues where supported')
 )
   .option('--warmup', 'Pre-generate tool configs in bin/ without running any checks')
   .option('--production', 'Run tools in production mode (excludes dev-only rules)')
 
-  .action(async (tools: string[], options: IExecuteOptions & TRemovedFlags) => {
+  .action(async (tools: string[], options: IExecuteOptions & TRemovedFlags & TWizardFlags) => {
     if (refuseRemovedFlags(options)) {
       return;
     }
 
     const { workspaces } = (await readPackage(PACKAGE_JSON_PATH)) as { workspaces?: string[] };
-    const { init, fix, disableCache, json, output } = options;
+    const { init, fix, disableCache, json, output, dryRun, answers } = options;
     const concurrency = parseConcurrencyOrFail(options.concurrency);
 
     if (concurrency === undefined) {
@@ -127,6 +138,10 @@ withCommonOptions(
 
     if (json) {
       mkdirSync(output, { recursive: true });
+    }
+
+    if (init && (dryRun || answers)) {
+      return await initFromAnswers(workspaces, { dryRun, answers });
     }
 
     if (init) {

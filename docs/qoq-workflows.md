@@ -19,6 +19,7 @@ Why any of it is shaped this way is a third file, [qoq-design.md](qoq-design.md)
 | Diagram                                           | Prose it reflects                                                                                                                                |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [Entry](#entry)                                   | [skill](../skills/qoq/SKILL.md)                                                                                                                  |
+| [`init`](#init)                                   | [init.md](../skills/qoq/references/init.md), [qoq-migrator](../skills/qoq/agents/qoq-migrator.md)                                                |
 | [`fix`](#fix)                                     | [fix.md](../skills/qoq/references/fix.md), [cli.yaml](../skills/qoq/references/cli.yaml)                                                         |
 | [`refactor`](#refactor)                           | [refactor.md](../skills/qoq/references/refactor.md)                                                                                              |
 | [`bump`](#bump)                                   | [bump.md](../skills/qoq/references/bump.md)                                                                                                      |
@@ -36,7 +37,7 @@ Why any of it is shaped this way is a third file, [qoq-design.md](qoq-design.md)
 | [`doctor`](#doctor)                               | [doctor.md](../skills/qoq/references/doctor.md), [doctor.mjs](../skills/qoq/scripts/doctor.mjs)                                                  |
 | [A plan under a feature](#a-plan-under-a-feature) | [plan-template.md](../skills/qoq/assets/plan-template.md), [feature-status.mjs](../skills/qoq/scripts/feature-status.mjs)                        |
 
-**Legend, shared by all seventeen.** Purple = a subagent and everything it does.
+**Legend, shared by all eighteen.** Purple = a subagent and everything it does.
 Amber dashed = a command run directly. Cyan = the user. Red = a qoq command
 invoked from inside another.
 
@@ -70,7 +71,7 @@ flowchart TD
         MODELS --> ENG
         ENG["**3. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
         ENG --> DOC
-        DOC["**doctor.mjs needsDoctor** —<br/>old-layout files, a missing rule or an<br/>old rule hash → a one-line `doctor`<br/>section. *a hint only, skipped for doctor*"]
+        DOC["**doctor.mjs needsDoctor** —<br/>old-layout files, a missing rule or an<br/>old rule hash → a one-line `doctor`<br/>section. *a hint only, skipped for doctor and init*"]
         DOC --> STATSN
         STATSN["**4. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
     end
@@ -95,6 +96,7 @@ flowchart TD
     OPT -->|"none given"| OASK(["**ASK THE USER**<br/>which command?"])
     OASK -.-> OPT
 
+    OPT -->|init| RINIT["**qoq init**<br/>config, migration, doctor"]
     OPT -->|fix| RFIX["**qoq fix**<br/>the check/fix loop"]
     OPT -->|refactor| RREF["**qoq refactor**<br/>green base, four assessments"]
     OPT -->|bump| RBUMP["**qoq bump**<br/>analyse, choose, apply"]
@@ -1038,11 +1040,41 @@ flowchart TD
 
 ---
 
+## `init`
+
+```mermaid
+flowchart TD
+    I(["**/qoq init**"]) --> IDIRTY{"clean tree and<br/>CLI installed?"}
+    IDIRTY -->|no| IFIXT(["**ASK** to commit, or to install"])
+    IDIRTY -->|yes| IQ["**qoq --init --dry-run** —<br/>the wizard's questions as JSON,<br/>answered from the repo,<br/>every optional and periodic tool offered"]
+    IQ --> IOLD["**read the old setup first** —<br/>eslint-rules.mjs capture ·<br/>qoq-migrator `inventory`, writes nothing"]
+    IOLD --> IASK(["**SHOW one proposal and ASK**<br/>plus the migrator's questions"])
+    IASK --> IWRITE["**write** — no config: `--init --answers`<br/>*a config exists: edit it in place*"]
+    IWRITE --> IMIG["**qoq-migrator `apply`** —<br/>differences from the template only,<br/>root files become references,<br/>`qoq --warmup` after every edit"]
+    IMIG -->|question| IMASK(["**ASK**, resume"])
+    IMASK --> IMIG
+    IMIG -->|done| IGATE{"gate gives a verdict,<br/>no path or ignore noise?"}
+    IGATE -->|no| IMIG
+    IGATE -->|findings| ISUP(["**ASK** autofix (small scope only) ·<br/>suppress per rule, with file counts:<br/>file disable *(recommended)* or config off,<br/>each under `@todo`"])
+    IGATE -->|clean| ICLEAN
+    ISUP --> ICLEAN(["**ASK** to remove redundant configs<br/>and dependencies · still used → ask what"])
+    ICLEAN --> IDOC["**doctor**, then one report —<br/>nothing is committed"]
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+
+    class IFIXT,IASK,IMASK,ISUP,ICLEAN user
+```
+
+---
+
 ## `doctor`
 
 ```mermaid
 flowchart TD
-    D(["**/qoq doctor**"]) --> DDIRTY{"working tree<br/>dirty?"}
+    D(["**/qoq doctor**"]) --> DCONF{"no qoq.config<br/>and not from init?"}
+    DCONF -->|yes| DINIT(["**ASK** run `qoq init` instead?"])
+    DCONF -->|no| DDIRTY{"working tree<br/>dirty?"}
+    DINIT -->|no| DDIRTY
     DDIRTY -->|yes| DASKD(["**ASK** carry on?"])
     DDIRTY -->|no| DCHECK
     DASKD -->|yes| DCHECK["**doctor.mjs check** — writes nothing:<br/>.gitignore · settings.json · moves into<br/>.qoq/ · missing and changed rules<br/>*in a feature's parent folder: feature/ only*"]
@@ -1057,7 +1089,7 @@ flowchart TD
 
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
 
-    class DASKD,DOK,DRASK,DREN user
+    class DINIT,DASKD,DOK,DRASK,DREN user
 ```
 
 ---

@@ -1,6 +1,6 @@
-import prompts from 'prompts';
 import isEqual from 'react-fast-compare';
 
+import { ask } from '../../helpers/wizard.ts';
 import { QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
 import { getFilesExtensions } from '../helpers.ts';
@@ -19,7 +19,7 @@ export class JscpdConfigHandler extends AbstractConfigHandler {
       jscpdThreshold: number;
       jscpdFormat: string[];
       jscpdIgnore: string[];
-    } = await prompts([
+    } = await ask([
       {
         type: 'number',
         name: 'jscpdThreshold',

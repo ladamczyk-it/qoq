@@ -28,7 +28,7 @@
 //     ride on the injected line, which carries no user text into a shell; the
 //     main thread re-runs this with `--agy --engines-only` when the user typed it.
 //
-// Usage:   node entry.mjs --project <dir> --command <fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor> [--agy --engines-only]
+// Usage:   node entry.mjs --project <dir> --command <init|fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor> [--agy --engines-only]
 //
 // Exit code: always 0 — stdout is a section per check, each with what to do, or
 // a single `command` section asking for one.
@@ -42,6 +42,7 @@ import { engines } from './agy-engines.mjs';
 import { needsDoctor } from './doctor.mjs';
 
 const COMMANDS = [
+  'init',
   'fix',
   'refactor',
   'bump',
@@ -157,7 +158,8 @@ if (engineLines) {
 }
 
 // Old files or rules that drifted from the examples. A hint only.
-if (command !== 'doctor' && needsDoctor(project)) {
+// `init` ends on a full doctor run, so it needs no hint to take one.
+if (!['doctor', 'init'].includes(command) && needsDoctor(project)) {
   section(
     'doctor',
     "this project's qoq files or rules are behind this skill.",

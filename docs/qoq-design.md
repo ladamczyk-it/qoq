@@ -2226,6 +2226,33 @@ removal needs a reason that holds on its own (false, or now carried by a name,
 type or test), the text is quoted into the commit body so history keeps it, and
 nobody removes one unattended.
 
+## `init`
+
+**Why the CLI answers for its own questions.** `--init` needs a terminal, which
+an agent hasn't got. A question list written into the skill would be a second
+wizard, stale from the first new prompt, so the CLI replays its own handlers from
+an answers file instead.
+
+**Why `--answers` refuses an existing config.** The wizard rebuilds the file from
+nothing. A person at a terminal chose that; an agent's run would drop
+hand-written keys and `@todo` comments with nobody watching.
+
+**Why `init` recommends every optional tool.** The wizard's defaults are off,
+and an agent that fills answers from the repo alone would hand back a gate with
+half its checks missing, without the user ever seeing the choice.
+
+**Why the old setup is read before the write.** Setup overwrites
+`eslint.config.js`, the Stylelint and formatter configs. Effective rules can't be
+reconstructed afterwards without them, and the packages they import are still
+installed.
+
+**Why a file disable is recommended over a config off.** It touches more files
+and stops there. A rule turned off in the config lets the same problem be written
+anywhere.
+
+**Why "a verdict", not "clean".** Demanding exit 0 turns setup into a cleanup of
+the whole codebase, which is `fix` and `refactor`'s work.
+
 ## `doctor`
 
 **Why the examples are copied, never symlinked.** A rule is the project's to

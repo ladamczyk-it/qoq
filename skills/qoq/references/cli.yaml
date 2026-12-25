@@ -15,6 +15,9 @@ run:
   scan: npx qoq scan --json --output <reports>
   # qoq-cli below 8 calls this tool `prettier`: npx qoq prettier --fix
   format: npx qoq format --fix
+  init_questions: npx qoq --init --dry-run [--answers <file>]
+  init_write: npx qoq --init --answers <file>
+  warmup: npx qoq --warmup
   drill: node <skill>/scripts/summarize.mjs <reports> --only <tool>[:<rule>] [--file <path>]
   baseline: node <skill>/scripts/check.mjs <reports> --baseline[-init] <reports>/bump-baseline.tsv
   stderr_new: node <skill>/scripts/stderr-new.mjs <baseline.json> <report.json> [--accepted]
@@ -75,3 +78,5 @@ may_run:
   qoq-sheriff: []
   qoq-reviewer: []
   qoq-pr-manager: []
+  init: [init_questions, init_write, warmup, check, fix, drill]
+  qoq-migrator: [init_questions, warmup]

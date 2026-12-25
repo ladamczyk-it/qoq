@@ -1,6 +1,6 @@
 import c from 'picocolors';
-import prompts from 'prompts';
 
+import { ask } from '../../helpers/wizard.ts';
 import { formatCode } from '../../helpers/formatCode.ts';
 import { EConfigType, QoqConfig } from '../../helpers/types.ts';
 import { AbstractConfigHandler } from '../abstract/AbstractConfigHandler.ts';
@@ -16,7 +16,7 @@ export class StylelintConfigHandler extends AbstractConfigHandler {
       stylelint,
     }: {
       stylelint: boolean;
-    } = await prompts([
+    } = await ask([
       {
         type: 'toggle',
         name: 'stylelint',
@@ -39,7 +39,7 @@ export class StylelintConfigHandler extends AbstractConfigHandler {
     }: {
       stylelintPackage: EModulesStylelint;
       stylelintStrict: boolean;
-    } = await prompts([
+    } = await ask([
       {
         type: 'select',
         name: 'stylelintPackage',

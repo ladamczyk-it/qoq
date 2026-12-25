@@ -4,6 +4,7 @@ import { resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
 
 import { QoqConfig } from '../../helpers/types.ts';
+import { getWizardSession } from '../../helpers/wizard.ts';
 import { IModulesConfig } from '../types.ts';
 
 interface IConfigHandler {
@@ -60,7 +61,8 @@ export abstract class AbstractConfigHandler implements IConfigHandler {
   }
 
   protected warnIfConfigFileExists(): void {
-    if (this.configFileExists()) {
+    // A session's stdout is its JSON report.
+    if (!getWizardSession() && this.configFileExists()) {
       const displayName = this.getConfigFilePath().replace(/^\.\//, '');
 
       process.stdout.write(
@@ -73,6 +75,13 @@ export abstract class AbstractConfigHandler implements IConfigHandler {
 
   protected writeConfigFile(content: string): void {
     const configFilePath = this.getConfigFilePath();
+    const session = getWizardSession();
+
+    session?.writes.push(configFilePath);
+
+    if (session?.dryRun) {
+      return;
+    }
 
     if (this.configFileExists()) {
       rmSync(configFilePath);
