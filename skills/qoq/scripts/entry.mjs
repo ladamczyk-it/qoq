@@ -22,7 +22,7 @@
 // Usage:   node entry.mjs --project <dir> --command <init|fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor> [--agy --engines-only]
 //
 // Exit code: always 0 — stdout is a section per check, each with what to do, or
-// a single `command` section asking for one.
+// a single `command` section saying how to settle one.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -69,7 +69,7 @@ if (!COMMANDS.includes(command)) {
     ? `\`${command}\` is not a command — one of ${COMMANDS.join(', ')}`
     : 'none given';
   process.stdout.write(
-    `## command\n${given}.\nACTION: ask which command, never guess. Then run \`node ${script('entry.mjs')} --project ${project} --command <answer>\` yourself and do what it prints.\n`
+    `## command\n${given}.\nACTION: if the request plainly maps to one command, take it and say which in one line; ask only when two or more fit or none does. Then run \`node ${script('entry.mjs')} --project ${project} --command <command>\` yourself and do what it prints.\n`
   );
   process.exit(0);
 }

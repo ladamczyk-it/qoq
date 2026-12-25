@@ -54,8 +54,6 @@ hooks:
 
 # QoQ — quality over quantity
 
-Fifteen commands, fourteen agents.
-
 **This file routes.** Each command's reference owns its rules — read the one you
 need, not all of them. A run starts at [Entry](#entry).
 
@@ -140,8 +138,8 @@ guard is a contract question for the user, never a reason to re-dispatch as
 
 ## Agents
 
-Fourteen, in `agents/`. Each one's model is in its own frontmatter, so pass none
-at dispatch. Only `qoq-developer` has none: it takes the ticket's tier, passed
+The agents are in `agents/`. Each one's model is in its own frontmatter, so
+pass none at dispatch. Only `qoq-developer` has none: it takes the ticket's tier, passed
 at dispatch. Never pin a tier on it.
 
 A dispatch usually runs in the background, and its return arrives as a
@@ -228,9 +226,9 @@ Invoked with: `$ARGUMENTS`
 `<skill>` is `${CLAUDE_SKILL_DIR}`.
 
 1. **The head-of-run checks have already run.** This is `entry.mjs`'s output —
-   the agents, any tier mapped to a dearer model, the usage
-   stats, a section each with what to
-   do about it. Do what the sections say.
+   any tier mapped to a dearer model, the `agy` engines,
+   a `doctor` hint and the usage stats, a section each with what
+   to do about it. Do what the sections say.
 
    !`node "${CLAUDE_SKILL_DIR}/scripts/entry.mjs" --project "${CLAUDE_PROJECT_DIR}" --command "$0"`
 
@@ -249,8 +247,10 @@ Invoked with: `$ARGUMENTS`
    open its reference. Exit 1 there means consent went unanswered at the top, so
    carry on without asking. Don't report what it prints.
 
-2. **No command given** → the output above is a single `command` section. Ask,
-   then run the line it prints yourself.
+2. **No command given, or the first word isn't one** → the output above is a
+   single `command` section. A plain-language request that maps to one command
+   takes it: say which in one line. Ask only when two or more fit, or none does.
+   Then run the line it prints yourself.
 
 3. **Run the command.**
 
@@ -259,30 +259,13 @@ Invoked with: `$ARGUMENTS`
 
 ## Who calls whom
 
-Commands compose, but **only on the main thread**.
-
-| Command    | Calls                                                                                                | Called by                                                           |
-| ---------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `fix`      | `scripts/check.mjs`, no agent                                                                        | `refactor`, `bump`, `execute`, `test`, `compress`                   |
-| `refactor` | its own `qoq-refactorer` (which runs `fix`) and `qoq-designer`                                       | `bump`, `execute`, `test`                                           |
-| `bump`     | `fix`, `refactor` — both per patch                                                                   | —                                                                   |
-| `plan`     | `grilling` + `domain-modeling` (external), `mermaid`                                                 | —                                                                   |
-| `replan`   | `grilling` + `domain-modeling` (external), `mermaid`                                                 | —                                                                   |
-| `execute`  | `tdd` (external), `fix`, `refactor`, `sheriff`, `review`, `document`, `mermaid`; its own `qoq-retro` | `plan` — offered at approval, never dispatched from inside it       |
-| `test`     | `tdd` (external), `fix`, `refactor`                                                                  | —                                                                   |
-| `compress` | `writing-for-agents` (external), `fix`                                                               | —                                                                   |
-| `document` | its own `qoq-scribe`; offers `mermaid`                                                               | `execute` — per milestone, after the gate                           |
-| `mermaid`  | its own `qoq-artist`                                                                                 | `plan`, `replan`, `execute` — when `--diagrams` is on               |
-| `sheriff`  | its own `qoq-sheriff`; `fix` to re-gate                                                              | `execute` — every milestone, always                                 |
-| `review`   | `code-review` (external), its own `qoq-reviewer` ×2 axes; `fix`; `sheriff`                           | `execute` — every milestone and once per plan, always               |
-| `feedback` | —                                                                                                    | every top-level command, at the end, when `learn.mjs --due` says so |
-| `init`     | its own `qoq-migrator`; `doctor` as its last step                                                    | `doctor` — offered when there is no config                          |
-| `doctor`   | `scripts/doctor.mjs`, no agent                                                                       | —                                                                   |
+Commands compose, but **only on the main thread**. Which command calls which is
+in [references/usage.md](references/usage.md).
 
 `compress` changes what future runs read, never what this one does, so no
 command should be reaching for it mid-task.
 
-Seven skills this one doesn't own are used, two ways. **On this thread**, looked up
+Skills this one doesn't own are used two ways. **On this thread**, looked up
 in **your own available-skills list** at the moment you need it, because that
 list is already in the thread's context and is never out of date: `refactor`
 checks that `ponytail-review` is there before it dispatches anything; `plan` and `replan` open with `grilling`, the interview that closes the
@@ -293,7 +276,7 @@ two axes on `code-review` and pastes its smell baseline into the Standards one. 
 agent** by its `skills:` frontmatter, never invoked here: `tdd` under every spec
 `execute` and `test` write, `codebase-design` under `qoq-architect`'s
 contracts, and `ponytail-review`, `refactor`'s assessment 3, under
-`qoq-refactorer`. All seven normally arrive with qoq as plugin dependencies; each
+`qoq-refactorer`. All of them normally arrive with qoq as plugin dependencies; each
 reference states what to do when one is missing anyway. An external skill's
 output format is written for a person reading that turn. Inside a qoq run its
 findings are the next step's input, never the turn's final text, so carry on to
@@ -301,52 +284,16 @@ the step that called it.
 
 ## Usage
 
-**Scope is positional, everywhere.** One spelling across all fifteen commands, so
+**Scope is positional, everywhere.** One spelling across every command, so
 nobody has to remember which one took a flag. `mermaid`'s is a description,
 not a path.
 
-| Invocation                                     | Scope                                                  |
-| ---------------------------------------------- | ------------------------------------------------------ |
-| `/qoq init`                                    | the whole project                                      |
-| `/qoq fix`                                     | `qoq.config`'s `srcPath`                               |
-| `/qoq fix src/auth/token.ts`                   | those files only                                       |
-| `/qoq refactor`                                | `qoq.config`'s `srcPath`                               |
-| `/qoq refactor src/modules/npm`                | those paths only                                       |
-| `/qoq refactor --decisions auto <paths>`       | unattended: apply the mechanical tier, advise the rest |
-| `/qoq bump`                                    | every outdated dependency                              |
-| `/qoq bump --scan`                             | also vulnerable ones, via `qoq scan` — experimental    |
-| `/qoq plan <requirements file or description>` | —                                                      |
-| `/qoq plan <requirements> --tool jira`         | also raise the tickets there — experimental            |
-| `/qoq plan <requirements> --diagrams`          | also chart the plan before approval — experimental     |
-| `/qoq replan .qoq/plans/<plan>/`               | that plan only — refuses on uncommitted changes        |
-| `/qoq execute [.qoq/plans/<plan>/]`            | omitted → ask, unless exactly one plan is approved     |
-| `/qoq execute <plan> --base develop`           | start branch for its stacked PRs — else it asks        |
-| `/qoq execute --source jira`                   | import a milestone from there, run it — experimental   |
-| `/qoq execute <plan> --session-limit 60`       | stop before spending past 60% of the 5-hour limit      |
-| `/qoq execute <plan> --session-limit-agy 80`   | cap one engine only: `-agy`, or `-cc` for Claude       |
-| `/qoq execute <plan> --weekly-limit 80`        | same for the 7-day limit; no flag, no limit            |
-| `/qoq execute <plan> --docs`                   | also document each milestone — experimental, opt-in    |
-| `/qoq test <what to cover>`                    | —                                                      |
-| `/qoq compress`                                | every `CLAUDE.md` and `AGENTS.md` git tracks           |
-| `/qoq compress docs/ skills/qoq/references`    | those paths only                                       |
-| `/qoq document`                                | files changed since the merge-base with the default    |
-| `/qoq document src/auth`                       | those paths only                                       |
-| `/qoq mermaid <description>`                   | print the chart                                        |
-| `/qoq mermaid <description> --to docs/a.md`    | write it there — created, or appended                  |
-| `/qoq mermaid <description> --to docs/a.md#x`  | at the end of the section whose anchor is `x`          |
-| `/qoq sheriff`                                 | files changed since the merge-base, as they stand      |
-| `/qoq sheriff src/auth 'src/**/*.ts'`          | a snapshot of those paths — intent not judged          |
-| `/qoq sheriff main..HEAD`                      | that range's diff, no plan — intent not judged         |
-| `/qoq sheriff <PR link>`                       | any repo's PR, security → proposed comments            |
-| `/qoq review <PR link>`                        | any repo's PR vs its description → proposed comments   |
-| `/qoq sheriff\|review <scope> --agy`           | on Antigravity, Claude the fallback — experimental     |
-| `/qoq plan\|replan <…> --agy`                  | agy explores and designs — exp.                        |
-| `/qoq feedback`                                | asks which command or agent it's about                 |
-| `/qoq feedback qoq-developer`                  | about that agent — any command, agent, or `qoq`        |
-| `/qoq doctor`                                  | the whole project                                      |
+Every invocation, with its flags and what its scope means, is in
+[references/usage.md](references/usage.md). Read it when an argument's meaning
+isn't settled by the command's own reference.
 
-Each flag belongs to the command in its row, and that command's reference owns
-it. Three things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`,
+Each flag belongs to one command, and that command's reference owns it. Three
+things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`,
 `--source` and `--agy` are experimental, each with a `future.unstable_skill_*` twin in
 `qoq.config` (`--agy`'s are `unstable_skill_agy_sheriff` and `…_review`, which
 `execute` follows too, and `…_explore` and `…_architect` for `plan` and `replan`); the trackers need flag and twin both, and the flag alone is

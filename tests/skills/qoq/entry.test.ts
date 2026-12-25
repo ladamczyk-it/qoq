@@ -140,7 +140,7 @@ describe('entry', () => {
     ['missing flag', [] as string[]],
     ['empty value', ['--command', '']],
     ['unknown value', ['--command', 'lint']],
-  ])('asks, runs nothing, and exits 0 for %s', (_label, command) => {
+  ])('hands the command back, runs nothing, and exits 0 for %s', (_label, command) => {
     const { status, stdout } = spawnSync(
       process.execPath,
       [SCRIPT, '--project', fixture(), ...command],
@@ -148,7 +148,7 @@ describe('entry', () => {
     );
     expect(status).toBe(0);
     expect(stdout).toMatch(/^## command$/m);
-    expect(stdout).toMatch(/ACTION: ask which command/);
+    expect(stdout).toMatch(/ACTION: if the request plainly maps to one command/);
     expect(stdout).not.toMatch(/^## stats$/m);
   });
 

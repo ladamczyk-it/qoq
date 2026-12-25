@@ -4,6 +4,11 @@
 `expected_output`, `assertions` and `files`. Some also have a `setup` and a
 `target`.
 
+## Trigger set
+
+`qoq-trigger-evals.json` holds queries that should and shouldn't load the skill,
+in skill-creator's trigger format. It needs no fixture.
+
 ## Targets
 
 - **`fixture-repo`** — `fixtures/repo/`, a small TypeScript service. Its default
@@ -29,14 +34,13 @@ Run this once per run, in a fresh scratch directory, before the session starts:
 ```bash
 cp -r <repo>/evals/fixtures/repo <scratch> && cd <scratch>
 git init -q -b master && npm install
-node <repo>/skills/qoq/scripts/sync-agents.mjs --project .   # skip for eval 19
 # apply the eval's `setup`, if it has one
 git add -A && git commit -qm fixture
 ```
 
-Then open the session in `<scratch>` with the skill installed and send the
-prompt. `sync-agents.mjs` registers the agents up front, so only eval 19 hits
-the fresh-install question. The branch is `master` on purpose: the `execute`
+Then open the session in `<scratch>` with the `qoq` plugin installed from this
+checkout, so the agents are registered, and send the prompt. Eval 19 instead
+copies `skills/qoq` to `.claude/skills/qoq` with the plugin off. The branch is `master` on purpose: the `execute`
 evals assert that the run asks before working on the default branch.
 
 `fixtures/repo-states/` holds later states that a `setup` copies in, for example

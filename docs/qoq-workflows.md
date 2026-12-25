@@ -58,7 +58,7 @@ flowchart TD
     ENTRY["**scripts/entry.mjs --project --command $0**<br/>injected into SKILL.md at invocation<br/>(`!` dynamic context) — the thread reads its<br/>output, never runs it for the top-level run.<br/>Composes the head-of-run checks and<br/>prints a section each, with what to do<br/>*the sequencing rules live here rather than<br/>in SKILL.md, which every run of every<br/>command loads whether it needs them or not*"]
 
     ENTRY --> CMD{"$0 a known<br/>command?"}
-    CMD -->|"no — empty or unknown"| CASK(["**one `command` section, exit 0**<br/>ASK which command, then run the<br/>entry.mjs line it prints<br/>*a non-zero exit would abort the skill;<br/>nothing else runs, stats least of all*"])
+    CMD -->|"no — empty or unknown"| CASK(["**one `command` section, exit 0**<br/>take the command the request plainly<br/>maps to, ASK only when several or none fit,<br/>then run the entry.mjs line it prints<br/>*a non-zero exit would abort the skill;<br/>nothing else runs, stats least of all*"])
     CMD -->|yes| FROOT{"feature.json at<br/>--project?"}
     FROOT -->|"yes — a feature's parent<br/>folder, not a repo"| FSTOP(["**one `project` section, exit 0**<br/>STOP — nothing runs, nothing is written;<br/>tell the chief of staff (or the user)<br/>to relaunch from inside the repo<br/>*a session launched before its `cd`<br/>would read<br/>the wrong CLAUDE.md and qoq.config*"])
     FROOT -->|no| MODELS
@@ -88,7 +88,7 @@ flowchart TD
     SECT --> OPT
 
     OPT{"which<br/>command?"}
-    OPT -->|"none given"| OASK(["**ASK THE USER**<br/>which command?"])
+    OPT -->|"none given"| OASK(["**infer it from the request** —<br/>ASK when several or none fit"])
     OASK -.-> OPT
 
     OPT -->|init| RINIT["**qoq init**<br/>config, migration, doctor"]
