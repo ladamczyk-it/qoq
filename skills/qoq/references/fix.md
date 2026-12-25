@@ -105,8 +105,7 @@ Two checks, answering different questions.
 that breaks the type graph shows up nowhere else.
 
 A JSCPD clone between a spec and its source is unfixable here: deduping breaks
-the spec ([test-conventions.md](test-conventions.md#relaxations-in-test-files)),
-and widening `jscpd.ignore` is a scope decision for a person. Carry it with the
+the spec, since a pinned expected value stays a literal, and widening `jscpd.ignore` is a scope decision for a person. Carry it with the
 missing glob as the reason.
 
 An unfixable finding is **never retried**. It stays in the digest — the check

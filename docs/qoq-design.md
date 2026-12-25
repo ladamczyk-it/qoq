@@ -2228,15 +2228,19 @@ restatement, never a fact.
 
 ## Test conventions
 
-**Why [`tdd`](https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd) is the base and `test-conventions.md` only the layer on top.** What
+**Why [`tdd`](https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd) is the base.** What
 a good test is, where seams go, when to mock and the anti-patterns are not
 QoQ-specific, and a maintained skill states them better than a second copy here
-would; the copy also went stale on its own, independently of the original. What
-stays in this skill is what no general TDD skill can know: React Testing Library
-and MSW conventions, the lint rules QoQ's own ESLint configs enforce on specs,
-and which TypeScript rules those configs switch off. Precedence runs one way —
-`tdd` < `test-conventions.md` < the project's own file — so every layer only
-has to state where it differs.
+would; the copy also went stale on its own, independently of the original.
+
+**Why the house rules are `.claude/rules/` files, not skill text (2026-12-25).**
+A test written outside a `qoq` run needs the same rules, and a skill reference
+only reaches the agents a run dispatches. Path-scoped rules load in any session,
+custom subagents included, when a matching file is read or written.
+`test-conventions.md` keeps what needs the skill: the `tdd` base and the stderr
+baseline, whose script lives in the skill. The enforced lint items were dropped,
+because the gate reports them. The accepted cost: a project with the skill and
+without the rules has only `tdd`.
 
 **Why UI specs select by `data-testid`, against Testing Library's own advice.**
 Testing Library ranks role queries first, so that a test doubles as an
