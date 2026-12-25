@@ -68,9 +68,7 @@ second stale trigger blurb in every session's context.
 
 ## Testing
 
-`packages/*/src/**/*.spec.{ts,js}` and `tests/{site,skills}/**/*.spec.ts`, Vitest across all projects (`packages/*`, `site`, `skill`).
-
-The repo- and skill-script specs live outside `skills/` under `tests/skills/` and `tests/site/` (TypeScript Vitest specs) so shipped plugin skill directories never carry `vitest` imports or `*.spec.*` files that a host project's default Vitest `include` would pick up when copied into `.claude/skills/`. `npm run test:skill` and `npm run test:site` run them via `--project`, and `npm test` (used by CI and `husky:pre-push`) runs every project together while preserving `npm test Name`.
+Vitest runs across all projects (`packages/*`, `site`, `skill`). `npm run test:skill` and `npm run test:site` run the `tests/skills/` and `tests/site/` specs via `--project`, and `npm test` (used by CI and `husky:pre-push`) runs every project together while preserving `npm test Name`.
 
 `npm run config:diff` compares what ESLint actually resolves (via `calculateConfigForFile`)
 for every `eslint-v9-*` package against a git ref, defaulting to `master` — it checks the ref
@@ -82,7 +80,7 @@ The website's Playwright specs (`website/e2e/`, `npm run test:site:e2e`) that dr
 must assert a pre-action state that differs from the end state, or they stay green when the feature
 does nothing. Call `page.clock.install()`, then `pauseAt`, and advance only with `runFor` (one
 interval per step), or real time fires the interval while `toHaveCount` retries. Show the spec red
-once, e.g. by disabling the action. Worked example: `website/e2e/playback.spec.ts`.
+once, e.g. by disabling the action. Worked example: `website/e2e/playback.test.ts`.
 
 An eslint/stylelint disable takes a `@todo <reason>` comment on the line above the directive, never an
 inline `-- reason`; justify-disable rejects the latter:

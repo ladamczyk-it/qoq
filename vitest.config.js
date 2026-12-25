@@ -5,6 +5,10 @@ import { defineConfig } from 'vitest/config';
 // projects, and the glob would resolve against the package directory.
 export const commonConfig = {
   test: {
+    reporters: [
+      'default',
+      ['@ladamczyk/vitest-stderr-digest', { outputFile: 'coverage/stderr-digest.json' }],
+    ],
     coverage: {
       include: [
         '**/src/**',
@@ -13,12 +17,14 @@ export const commonConfig = {
         'skills/*/scripts/**/*.{js,mjs}',
       ],
       exclude: [
+        '**/evals/**',
         '**/__tests__/**',
         '**/lib/**',
-        '**/*.spec.[jt]s',
+        '**/*.test.[jt]s',
         '**/*.mock-*.mjs',
         '**/types.ts',
         '**/*.d.ts',
+        '**/*.css',
         '**/bin.{ts,js}',
       ],
     },
@@ -33,13 +39,13 @@ export default defineConfig({
       {
         test: {
           name: 'site',
-          include: ['tests/site/**/*.spec.ts'],
+          include: ['tests/site/**/*.test.ts'],
         },
       },
       {
         test: {
           name: 'skill',
-          include: ['tests/skills/**/*.spec.ts'],
+          include: ['tests/skills/**/*.test.ts'],
         },
       },
     ],

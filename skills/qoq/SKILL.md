@@ -121,17 +121,6 @@ are wider than its contract, `scripts/agent-guard.mjs` closes the gap as a
 `qoq-tester`. A hand-back that quotes the guard is a contract question for the
 user, never a reason to re-dispatch as `general-purpose`.
 
-**Never buy green.** No `.skip`, no loosened assertion, no narrowed ticket, no
-weakened gate. If the bar can't be met, that's a report, not something to route
-around.
-
-**The gate is the project's `qoq:check`, the fix its `qoq:fix`**, run verbatim
-through the forms in `references/cli.yaml`. Discovery asks to add a missing one.
-Nothing derives the CLI's flags. Whoever needs it reads `references/cli.yaml` at
-the moment they need it. What stays with `fix` is the
-_verdict_ — it owns the check/fix loop and the one PASS/FAIL line its callers
-read.
-
 ## Agents
 
 Thirteen, in `agents/`. Each one's model is in its own frontmatter, so pass none

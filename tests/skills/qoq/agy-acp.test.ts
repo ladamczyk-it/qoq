@@ -1,5 +1,5 @@
 // The ACP transport against the fake agy's `acp` mode. Each scenario must give
-// the envelope agy-bridge.spec.ts pins for the IPC bridge: agy.md's verdict
+// the envelope agy-bridge.test.ts pins for the IPC bridge: agy.md's verdict
 // table routes on it without knowing which transport ran.
 
 import { execFileSync } from 'node:child_process';

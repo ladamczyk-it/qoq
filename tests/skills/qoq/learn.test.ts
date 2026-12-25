@@ -1,4 +1,4 @@
-// Same rule as stats.spec.ts: every case resolves to `declined`, `ask`,
+// Same rule as stats.test.ts: every case resolves to `declined`, `ask`,
 // `refused` or a usage error, because a case that resolved to `sent` would post
 // to the real sink every time the suite runs. What's tested is the decision
 // whether to send at all, and that both consents share one fallback file
