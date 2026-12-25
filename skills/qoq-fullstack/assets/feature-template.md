@@ -5,9 +5,9 @@ A feature sits in an unversioned parent folder that holds the repos it spans:
 ```
 <project>/
   feature.json                 # the repos — written once, reused by every feature
-  feature/<slug>/brd.md        # one per feature: the master plan
+  .qoq/feature/<slug>/brd.md        # one per feature: the master plan
   contracts/<name>.md          # written by the providing repo's session
-  <repo>/  <repo>/  …          # independent git repos, each with its own plans/
+  <repo>/  <repo>/  …          # independent git repos, each with its own .qoq/plans/
 ```
 
 `qoq`'s `scripts/feature-state.mjs` parses both files below by their table headers, so
@@ -40,7 +40,7 @@ keep the column names exactly as written.
 - **`integration`**: named checks, each one an `npm run <script>` in one repo. Master
   milestones list them by name.
 
-## `feature/<slug>/brd.md`
+## `.qoq/feature/<slug>/brd.md`
 
 ```markdown
 # <Feature Name> — BRD
@@ -75,10 +75,10 @@ keep the column names exactly as written.
 
 ## Repo plans
 
-| Repo      | Plan                      |
-| --------- | ------------------------- |
-| telemetry | none                      |
-| be        | `plans/2026-11-18-<slug>` |
+| Repo      | Plan                           |
+| --------- | ------------------------------ |
+| telemetry | none                           |
+| be        | `.qoq/plans/2026-11-18-<slug>` |
 ```
 
 **Status** uses the same values as a plan's milestone rows, starting at `todo`. Only the chief of staff

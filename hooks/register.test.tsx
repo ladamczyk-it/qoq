@@ -31,15 +31,15 @@ const engine = (on: Parameters<TestBody>[1]) => {
 
 test('nothing draws until the session touches an active plan', async ($, on) => {
   engine(on);
-  const index = FILES['/repo/plans/p/index.md'] ?? '';
+  const index = FILES['/repo/.qoq/plans/p/index.md'] ?? '';
   on(
     'fs.read',
-    served({ ...FILES, '/repo/plans/p/index.md': index.replace('in-progress', 'draft') })
+    served({ ...FILES, '/repo/.qoq/plans/p/index.md': index.replace('in-progress', 'draft') })
   );
 
   await $.tool.call({ tool: 'Bash', command: 'ls' });
-  await $.tool.call({ tool: 'Read', file_path: '/repo/plans/p/index.md' });
-  await $.tool.call({ tool: 'Read', file_path: '/repo/plans/old.md' });
+  await $.tool.call({ tool: 'Read', file_path: '/repo/.qoq/plans/p/index.md' });
+  await $.tool.call({ tool: 'Read', file_path: '/repo/.qoq/plans/old.md' });
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' });
 
   expect((await ui.find({ type: 'Text' }))?.text).toBe('engine');
@@ -51,7 +51,7 @@ test('the compact band shows tickets done and the share; Details lists each tick
   on('fs.read', served(FILES));
 
   // Touching a milestone file is enough: the band reads the whole directory.
-  await $.tool.call({ tool: 'Read', file_path: '/repo/plans/p/m2-live.md' });
+  await $.tool.call({ tool: 'Read', file_path: '/repo/.qoq/plans/p/m2-live.md' });
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface });
@@ -80,8 +80,8 @@ test('later tool calls reread the plan, so the band follows it', async ($, on) =
   const files = { ...FILES };
   on('fs.read', served(files));
 
-  await $.tool.call({ tool: 'Read', file_path: '/repo/plans/p/index.md' });
-  files['/repo/plans/p/m2-live.md'] = (files['/repo/plans/p/m2-live.md'] ?? '').replace(
+  await $.tool.call({ tool: 'Read', file_path: '/repo/.qoq/plans/p/index.md' });
+  files['/repo/.qoq/plans/p/m2-live.md'] = (files['/repo/.qoq/plans/p/m2-live.md'] ?? '').replace(
     '- **Status:** in-progress',
     '- **Status:** done'
   );

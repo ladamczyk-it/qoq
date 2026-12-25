@@ -164,10 +164,13 @@ describe('feature-status', () => {
       master: [['M1', 'todo', 'none']],
       be: index('approved', [['M1', 'todo', 'none', 'M1']]),
     });
-    const brd = join(root, 'feature', 'track-io', 'brd.md');
+    const brd = join(root, '.qoq', 'feature', 'track-io', 'brd.md');
     writeFileSync(
       brd,
-      readFileSync(brd, 'utf8').replace('| ui   | `plans/2026-11-19-track-io` |', '| ui   | none |')
+      readFileSync(brd, 'utf8').replace(
+        '| ui   | `.qoq/plans/2026-11-19-track-io` |',
+        '| ui   | none |'
+      )
     );
     const report = run(root);
 

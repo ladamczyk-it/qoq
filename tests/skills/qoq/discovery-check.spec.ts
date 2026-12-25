@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 const SCRIPT = fileURLToPath(
   new URL('../../../skills/qoq/scripts/discovery-check.mjs', import.meta.url)
 );
-const RECORD_DIR = ['node_modules', '@ladamczyk', 'qoq-cli', 'bin'] as const;
+const RECORD_DIR = ['.qoq'] as const;
 
 interface IRunResult {
   status: number | null;
@@ -53,10 +53,10 @@ const fixture = ({
   const project = mkdtempSync(join(tmpdir(), 'discovery-check-'));
   writeFileSync(join(project, 'package.json'), manifest);
   writeFileSync(join(project, 'package-lock.json'), lock);
-  mkdirSync(join(project, 'node_modules', '@ladamczyk', 'qoq-cli'), { recursive: true });
+  mkdirSync(join(project, ...RECORD_DIR), { recursive: true });
   if (record !== undefined) {
     mkdirSync(join(project, ...RECORD_DIR), { recursive: true });
-    writeFileSync(join(project, ...RECORD_DIR, 'qoq-skill-discovery.json'), record);
+    writeFileSync(join(project, ...RECORD_DIR, 'discovery.json'), record);
   }
   return project;
 };

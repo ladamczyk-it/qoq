@@ -1,6 +1,6 @@
 # `qoq replan` — an existing plan, reshaped against what's been learned
 
-`qoq replan plans/<plan>/` re-runs [`plan.md`](plan.md)'s three phases over a
+`qoq replan .qoq/plans/<plan>/` re-runs [`plan.md`](plan.md)'s three phases over a
 plan that already exists, so a decomposition written before anyone had tried it
 can be brought forward.
 
@@ -10,7 +10,7 @@ stops.
 
 ## Frozen and live
 
-Split the plan before anything else. A bare `plans/<name>.md` is the
+Split the plan before anything else. A bare `.qoq/plans/<name>.md` is the
 single-file layout from before this version and isn't replanned: say so, and
 offer `qoq plan` over what's left of it. This split is what makes replanning a
 half-executed plan safe, and it decides every other question below.
@@ -119,6 +119,6 @@ frozen milestones stay as they were approved.
 
 ## Calibration is untouched
 
-Do nothing to `.claude/qoq-estimator.json`. A recorded outcome means "this shape
+Do nothing to `.qoq/estimator.json`. A recorded outcome means "this shape
 of work at this tier went this way", which stays true however the plan is now
 shaped. Stated here so nobody adds the work.

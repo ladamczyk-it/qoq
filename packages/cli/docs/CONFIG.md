@@ -326,7 +326,7 @@ where:
 qoq scan [--json] [--output <path>] [--timeout <ms>] [--production] [--graph] [--silent]
 ```
 
-- `--json` writes `scan-report.json` (`{ status, reason?, adapter, findings[] }`) to `--output`, default `bin/report`. qoq adds two fields from `package-lock.json` to each finding, overwriting anything the adapter set:
+- `--json` writes `scan-report.json` (`{ status, reason?, adapter, findings[] }`) to `--output`, default `.qoq/reports`. qoq adds two fields from `package-lock.json` to each finding, overwriting anything the adapter set:
   - `dev`: `true` when every installed copy is dev-only.
   - `via`: one `{ manifest, direct, parent? }` per distinct way the package is installed. `manifest` is the `package.json` (root or workspace) that declares `direct`, and `parent` is the package that requires the vulnerable one. `parent` is omitted when the vulnerable package is itself `direct`. These are the same chains `--graph` draws, as data.
 - `--timeout` overrides `scan.timeout`.

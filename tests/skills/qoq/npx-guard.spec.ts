@@ -55,7 +55,7 @@ describe('npx-guard', () => {
     'npm run test:execute -- src/a.spec.ts',
     'echo npxfoo',
     'npm exec -- qoq staged --json src/a.ts',
-    'node /skill/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report',
+    'node /skill/scripts/check.mjs .qoq/reports',
     'npm run qoq:fix',
     'git commit -m "x" && npm run qoq:checker',
     'node /skill/scripts/entry.mjs --project . --command fix',

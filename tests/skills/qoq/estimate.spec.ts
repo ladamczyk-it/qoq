@@ -114,7 +114,7 @@ describe('estimate', () => {
     const w = world();
 
     expect(w.landed('haiku', 1).status).toBe(0);
-    expect(existsSync(join(w.root, '.claude', 'qoq-estimator.json'))).toBe(true);
+    expect(existsSync(join(w.root, '.qoq', 'estimator.json'))).toBe(true);
     expect(json(w.estimate('haiku')).attempts).toBe(1);
   });
 
@@ -317,7 +317,7 @@ describe('estimate buckets and lessons', () => {
     const w = world();
 
     w.landed('haiku', 1);
-    writeFileSync(join(w.root, '.claude', 'qoq-estimator.json'), 'not json');
+    writeFileSync(join(w.root, '.qoq', 'estimator.json'), 'not json');
 
     const result = w.estimate('haiku');
 

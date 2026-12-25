@@ -7,6 +7,7 @@ import { stripVTControlCharacters } from 'util';
 import { EExitCode, getRelativePath, resolveCwdPath } from '@ladamczyk/qoq-utils';
 import c from 'picocolors';
 
+import { QOQ_DIR } from '../../helpers/constants.ts';
 import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
@@ -81,7 +82,7 @@ export class JscpdExecutor extends AbstractApiExecutor {
           String(threshold),
           '--no-tips',
           // One flag per pattern: v5 splits a single value on commas.
-          ...(ignore ?? []).flatMap((pattern) => ['--ignore', pattern]),
+          ...[...(ignore ?? []), `**/${QOQ_DIR}/**`].flatMap((pattern) => ['--ignore', pattern]),
           '--reporters',
           'console,json',
           '--output',

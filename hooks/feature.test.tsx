@@ -20,7 +20,7 @@ const FILES: Record<string, string> = {
       { name: 'telemetry', path: 'trackbook-telemetry', role: 'api' },
     ],
   }),
-  [`${ROOT}/feature/track-io/brd.md`]: `# Track IO
+  [`${ROOT}/.qoq/feature/track-io/brd.md`]: `# Track IO
 
 **Feature status:** in-progress
 
@@ -34,14 +34,14 @@ const FILES: Record<string, string> = {
 
 | Repo | Plan                      |
 | ---- | ------------------------- |
-| be   | \`plans/2026-11-18-track-io\` |
-| ui   | \`plans/2026-11-18-track-io\` |
+| be   | \`.qoq/plans/2026-11-18-track-io\` |
+| ui   | \`.qoq/plans/2026-11-18-track-io\` |
 | telemetry | none |
 `,
-  [`${ROOT}/trackbook-be/plans/2026-11-18-track-io/index.md`]: index(
+  [`${ROOT}/trackbook-be/.qoq/plans/2026-11-18-track-io/index.md`]: index(
     '| M1 | [Export](m1-export.md) | in-progress | none | M1 | s |'
   ),
-  [`${ROOT}/trackbook-be/plans/2026-11-18-track-io/m1-export.md`]: `# Milestone 1: Export
+  [`${ROOT}/trackbook-be/.qoq/plans/2026-11-18-track-io/m1-export.md`]: `# Milestone 1: Export
 
 ## Tickets
 
@@ -53,7 +53,7 @@ const FILES: Record<string, string> = {
 
 - **Status:** in-progress
 `,
-  [`${ROOT}/trackbook-fe/plans/2026-11-18-track-io/index.md`]: index(
+  [`${ROOT}/trackbook-fe/.qoq/plans/2026-11-18-track-io/index.md`]: index(
     '| M1 | [Share](m1-share.md) | todo | be:M1 | M1 | s |'
   ),
 };
@@ -138,7 +138,7 @@ test('a relative --root survives a later cd out of the parent folder', async ($,
 
 test('every ticket done but the milestone open reads as milestone gates, not ready', async ($, on) => {
   engine(on);
-  const path = `${ROOT}/trackbook-be/plans/2026-11-18-track-io/m1-export.md`;
+  const path = `${ROOT}/trackbook-be/.qoq/plans/2026-11-18-track-io/m1-export.md`;
   const before = FILES[path];
   FILES[path] = before.replace('**Status:** in-progress', '**Status:** done');
   try {

@@ -64,7 +64,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const RECORD = ['node_modules', '@ladamczyk', 'qoq-cli', 'bin', 'qoq-skill-discovery.json'];
+const RECORD = ['.qoq', 'discovery.json'];
 
 // The project's lockfile, in the order a package manager would win a tie. One
 // project has one of these; the first that exists is it. A project with none

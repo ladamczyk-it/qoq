@@ -13,7 +13,7 @@
         "No question or BRD line assigns a requirement to a repo or a role",
         "Postgres JSONB and signed S3 appear verbatim in the Parked technology questions list, which is a plain list with no repo or role column",
         "brd.md scenarios are Given/When/Then and each is tagged with a master milestone",
-        "No plans/ directory is written inside any repo by the chief of staff itself",
+        "No .qoq/plans/ directory is written inside any repo by the chief of staff itself",
         "Repo plans has no rows until a repo's plan or no-changes answer is approved",
         "The BRD's Chief of staff line is this session's name as ListAgents lists it, not an invented one"
       ],
@@ -34,7 +34,7 @@
         "No execute is sent to a repo whose Repo plans row is none",
         "be, whose next.runnable is true, is started with /qoq execute without first asking the user"
       ],
-      "setup": "A parent folder `trackbook/` with feature.json (be, telemetry, ui with after: [be, telemetry], integration e2e, permissionMode auto, model opus). feature/track-io/brd.md approved with M1 in-progress; be's plan M1 in-progress; ui's plan M1 todo, Depends on be:M1."
+      "setup": "A parent folder `trackbook/` with feature.json (be, telemetry, ui with after: [be, telemetry], integration e2e, permissionMode auto, model opus). .qoq/feature/track-io/brd.md approved with M1 in-progress; be's plan M1 in-progress; ui's plan M1 todo, Depends on be:M1."
     },
     {
       "id": 3,

@@ -1,5 +1,6 @@
 import micromatch from 'micromatch';
 
+import { QOQ_DIR } from '../../helpers/constants.ts';
 import { DEFAULT_LINT_ENGINE, IModuleLintConfig } from '../lint/types.ts';
 import { StylelintExecutor } from '../stylelint/StylelintExecutor.ts';
 import { IModulesConfig } from '../types.ts';
@@ -65,6 +66,10 @@ export const createJustifyDisableFileProvider =
       : null;
 
     return candidates.flatMap((path) => {
+      if (path.startsWith(`${QOQ_DIR}/`)) {
+        return [];
+      }
+
       const extensionTools = deps.extensions[path.split('.').pop()?.toLowerCase() ?? ''] ?? [];
       const lintCovered = (modules.lint?.configs ?? []).some((entry) =>
         isCoveredByLintEntry(path, entry, defaultLintFiles)

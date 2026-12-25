@@ -1,6 +1,6 @@
 # Plan template
 
-A plan is a directory, `./plans/<YYYY-MM-DD-feature>/`: one `index.md` and one
+A plan is a directory, `./.qoq/plans/<YYYY-MM-DD-feature>/`: one `index.md` and one
 `m<N>-<slug>.md` per milestone. The index is what a person opens and what a
 resume reads first. A milestone file holds everything one milestone's run
 needs, so `qoq execute` loads the index plus the one milestone it is working
@@ -389,10 +389,10 @@ ticket was raised as; absent otherwise>
 ## A repo's share of a feature
 
 The repo sits in a parent folder with its sibling repos, next to `feature.json`,
-`feature/<slug>/brd.md` and `contracts/`. That folder belongs to the chief of
+`.qoq/feature/<slug>/brd.md` and `contracts/`. That folder belongs to the chief of
 staff. This plan touches only its own repo and `contracts/`.
 
-- **Header:** `**Feature:** <slug> · ../feature/<slug>/brd.md`, below **Tool**.
+- **Header:** `**Feature:** <slug> · ../.qoq/feature/<slug>/brd.md`, below **Tool**.
 - **Milestones table:** a **Serves** column after **Depends on**, naming the
   master milestones from the BRD that the row serves (`M1`, `M1, M2`). The
   **Depends on** cell may name another repo's milestone as `<repo>:M<N>`, using

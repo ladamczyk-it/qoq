@@ -9,7 +9,7 @@ beats that cross the line between a plan and Jira, Linear or Trello:
   into a plan directory, so a run can start from work that was raised there.
 
 **The plan directory is the source of truth in both directions.** `qoq execute`
-runs off `./plans/<plan>/` and nothing else — the import beat's only job is to produce
+runs off `./.qoq/plans/<plan>/` and nothing else — the import beat's only job is to produce
 one, and everything after it is the ordinary loop. Nothing here is a sync: qoq
 moves a ticket through `todo → done` in minutes, so a tracker qoq wrote once and
 never revisited is confidently stale within the hour. Export raises items,
@@ -80,7 +80,7 @@ not updated. If the user wants it re-raised, they clear the field.
 ## In: `qoq execute --source` — running a milestone out of a tracker
 
 `--source local` is the default and is today's behaviour whole: a plan
-directory, or the one approved plan under `./plans/`. The three tracker values
+directory, or the one approved plan under `./.qoq/plans/`. The three tracker values
 change only what happens _before_ the loop starts. They materialise a plan
 directory and hand over to it, so nothing downstream ever knows where the
 tickets came from — resume, the usage gate, the estimate loopback, the milestone
@@ -98,7 +98,7 @@ A bare ticket would give a run with no milestone gate — the only scope where
 cross-ticket findings are visible at all. A board would import work nobody
 agreed to start.
 
-### Read it, then write `./plans/<milestone-slug>/`
+### Read it, then write `./.qoq/plans/<milestone-slug>/`
 
 Read the mapping table above backwards, into the plan template
 ([../assets/plan-template.md](../assets/plan-template.md)): an `index.md` with
@@ -173,7 +173,7 @@ guessed at.
 change this command can't make and shouldn't try to. Say so plainly, and say
 that the plan is fine:
 
-> The plan is approved and saved at `./plans/<plan>/`. I can't raise the
+> The plan is approved and saved at `./.qoq/plans/<plan>/`. I can't raise the
 > tickets in Jira: no Jira MCP tool is available in this session, and connecting
 > one is outside what this command does. Nothing is lost — the plan is
 > complete and `qoq execute` runs from it as-is. Once a Jira MCP server is

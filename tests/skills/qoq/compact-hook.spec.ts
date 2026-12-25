@@ -24,8 +24,8 @@ const SCRIPT = fileURLToPath(
 
 const project = (status = 'in-progress'): string => {
   const cwd = mkdtempSync(join(tmpdir(), 'compact-'));
-  mkdirSync(join(cwd, 'plans', 'p'), { recursive: true });
-  writeFileSync(join(cwd, 'plans', 'p', 'index.md'), `# P\n\n**Plan status:** ${status}\n`);
+  mkdirSync(join(cwd, '.qoq', 'plans', 'p'), { recursive: true });
+  writeFileSync(join(cwd, '.qoq', 'plans', 'p', 'index.md'), `# P\n\n**Plan status:** ${status}\n`);
   return cwd;
 };
 

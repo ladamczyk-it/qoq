@@ -13,7 +13,7 @@ dirty tree. This isn't a warning to proceed past.
 ## The plan is an impact analysis, not a patch set
 
 The planning phase **writes nothing** — not the tree, not a patch file. It works
-out what's outdated with `npx qoq outdated --json` (a named periodic tool runs
+out what's outdated with `npx qoq outdated --json --output <reports>` (a named periodic tool runs
 whatever `periodic.tools` says, ignores the period and leaves the lock
 untouched), reads it through cli.yaml's `drill` form as `--only outdated`
 (one line per package that isn't `ok`, with every version field below; never
@@ -46,7 +46,7 @@ scan off — run with --scan or set future.unstable_skill_bump_with_scan`, so th
 plan is never read as clean. Everything below that names the scan applies only
 when it's on.
 
-With it on, `npx qoq scan --json` writes `scan-report.json` to the same
+With it on, cli.yaml's `scan` form writes `scan-report.json` to the same
 directory: known vulnerabilities in the lockfile, from OSV. Exit `1` only means a
 finding reached `scan.failOn`, so read the `drill` form's `--only scan` lines, not
 the exit code: its first line is the status, then one line per finding with its
@@ -253,7 +253,7 @@ new change and needs its own yes.
 
 ## One re-scan at the end _(scan on)_
 
-After the last patch, `npx qoq scan --json` once more. Report each finding that
+After the last patch, cli.yaml's `scan` form once more. Report each finding that
 was planned for and is still there. A suggested override whose version turns out
 to have its own advisory comes back to the user; never step it up to the next
 version unasked.

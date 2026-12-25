@@ -41,7 +41,7 @@ const MIN_STACK = '0.3.0';
 const TARGET = 1000;
 
 const EXCLUDE = [
-  'plans',
+  '.qoq',
   'package-lock.json',
   '**/package-lock.json',
   '**/npm-shrinkwrap.json',

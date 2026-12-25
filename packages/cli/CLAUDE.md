@@ -78,4 +78,4 @@ Run logs land in `bin/logs/`, written by the log store in `runner/logStore.ts`. 
 
 ## JSON reporting (`--json`)
 
-Each tool writes its output to `bin/report/` (or `--output <path>`); `src/index.ts` creates the directory before tools run. A `--json` run prints nothing except one `<Name> crashed: <reason>` line on stderr per crashed tool: the silent reporter (`createSilentReporter` in `runner/plainReporter.ts`) drops every tool's captured output. Under `--json` every tool also produces its readable output, which goes to `bin/logs/<tool>.log` and not the terminal; `qoq logs <tool>` prints it back.
+Each tool writes its output to `.qoq/reports/` (or `--output <path>`); `src/index.ts` creates the directory before tools run. A `--json` run prints nothing except one `<Name> crashed: <reason>` line on stderr per crashed tool: the silent reporter (`createSilentReporter` in `runner/plainReporter.ts`) drops every tool's captured output. Under `--json` every tool also produces its readable output, which goes to `bin/logs/<tool>.log` and not the terminal; `qoq logs <tool>` prints it back.

@@ -10,7 +10,7 @@
 //            delivery), when context has reached 70% of the auto-compact window,
 //            tell the session to offer the user a /compact at this boundary.
 //
-// Both print nothing unless a plan under <cwd>/plans/ is in progress, so a
+// Both print nothing unless a plan under <cwd>/.qoq/plans/ is in progress, so a
 // session that isn't executing a plan never sees them. Anything this can't
 // determine (no usage yet, an unknown model) is silence too: a missed offer
 // costs nothing, auto-compact still runs, and the compact hook still recovers.
@@ -38,7 +38,7 @@ const read = (path) => {
 
 // Plans whose index says `Plan status: in-progress`.
 export const inProgressPlans = (cwd) => {
-  const root = join(cwd, 'plans');
+  const root = join(cwd, '.qoq', 'plans');
   if (!existsSync(root)) {
     return [];
   }

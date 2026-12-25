@@ -115,7 +115,7 @@ describe('check', () => {
     const dir = project({ qoqCheck: 'qoq --check --skip-outdated' });
     const { status, stdout } = check(dir);
     expect(status).toBe(0);
-    expect(calls(dir)).toStrictEqual(['--check --skip-outdated --json']);
+    expect(calls(dir)).toStrictEqual(['--check --skip-outdated --json --output reports']);
     expect(stdout).toMatch(/gate: qoq:check → qoq --check --skip-outdated\n/);
     expect(stdout).toMatch(/No findings/);
   });
@@ -141,7 +141,7 @@ describe('check', () => {
     check(dir);
     check(dir, '--skip-knip');
     expect(calls(dir), 'ticket after full').toHaveLength(2);
-    expect(calls(dir)[1]).toBe('staged --json --skip-knip src');
+    expect(calls(dir)[1]).toBe('staged --json --skip-knip --output reports src');
 
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>;
@@ -170,13 +170,15 @@ describe('check', () => {
   it('ticket form forces only --json and --skip-knip', () => {
     const dir = project();
     check(dir, '--skip-knip');
-    expect(calls(dir)).toStrictEqual(['staged --json --skip-knip src']);
+    expect(calls(dir)).toStrictEqual(['staged --json --skip-knip --output reports src']);
   });
 
   it('forwards --skip-outdated', () => {
     const dir = project({ qoqCheck: 'qoq --check --skip-outdated' });
     check(dir, '--skip-knip');
-    expect(calls(dir)).toStrictEqual(['staged --json --skip-knip --skip-outdated src']);
+    expect(calls(dir)).toStrictEqual([
+      'staged --json --skip-knip --skip-outdated --output reports src',
+    ]);
   });
 
   it('relays the CLI stderr when it exits 2', () => {
@@ -192,7 +194,7 @@ describe('check', () => {
     const { status } = check(dir, '--skip-knip');
     expect(status).toBe(0);
     expect(calls(dir)).toStrictEqual([
-      'staged --json --skip-knip --skip-jscpd --concurrency=auto src',
+      'staged --json --skip-knip --skip-jscpd --concurrency=auto --output reports src',
     ]);
   });
 
@@ -261,7 +263,7 @@ describe('check', () => {
     const dir = project();
     const bare = spawnSync(process.execPath, [SCRIPT, REPORTS], { cwd: dir, encoding: 'utf8' });
     expect(bare.status).toBe(0);
-    expect(calls(dir)).toStrictEqual(['--check --json']);
+    expect(calls(dir)).toStrictEqual(['--check --json --output reports']);
   });
 
   it('--baseline-init records the findings, and --baseline then shows only new ones', () => {

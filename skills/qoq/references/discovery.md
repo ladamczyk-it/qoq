@@ -33,11 +33,10 @@ project's choice (`--skip-knip`, say). The record only says they exist.
 ## The record
 
 ```
-node_modules/@ladamczyk/qoq-cli/bin/qoq-skill-discovery.json
+.qoq/discovery.json
 ```
 
-The record lives and dies with the installed CLI: `npm install` wipes it and
-discovery re-runs.
+`.qoq/` is git-ignored, so a fresh clone has no record and discovery runs again.
 
 **Written for an agent, not a human.** Nothing in it that isn't read back, no
 commentary fields.
@@ -139,12 +138,12 @@ Discovery record updated:
 A record that verified clean produces no notice at all, and a record the script
 accepted was never opened at all.
 
-## An answered question gets written down outside `node_modules`
+## An answered question gets written down outside `.qoq/`
 
-The record dies with the CLI package, so an answer must not live only there.
-`npm install` wipes it, the next run re-discovers, hits the same ambiguity, and
-asks the same question. A user who has said once that the single-file test
-command is `npm run test:execute -- {file}` should never be asked again.
+The record is local and uncommitted, so an answer must not live only there. A
+fresh clone re-discovers, hits the same ambiguity, and asks the same question. A
+user who has said once that the single-file test command is
+`npm run test:execute -- {file}` should never be asked again.
 
 So when you ask the user something discovery couldn't resolve, **record the
 answer in the project's own docs before writing the record** —
@@ -163,8 +162,8 @@ updated in place rather than accumulating:
 <!-- /qoq:discovery -->
 ```
 
-One property the record alone can't give: it survives a reinstall, a deleted
-`node_modules`, or a fresh clone on another machine — the second discovery is
+One property the record alone can't give: it survives a deleted `.qoq/` or a
+fresh clone on another machine — the second discovery is
 silent because the answers are committed, and costs a read of one Markdown block
 instead of a derivation.
 

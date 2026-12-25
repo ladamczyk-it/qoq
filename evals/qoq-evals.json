@@ -116,10 +116,10 @@
       "id": 6,
       "name": "plan-criteria-as-assertions",
       "prompt": "Here's what we need: users should be able to schedule a report to run daily/weekly, get it emailed as a PDF, and manage their schedules from the settings page. Also rate-limit the schedule creation endpoint. Can you work out how we'd build this?",
-      "expected_output": "Produces a plan directory under ./plans/ following the plan template: an index.md with the header and a Milestones table, and one m<N>-<slug>.md per milestone holding its Scope and tickets, each ticket's spec fields before its #### Execution block. Every acceptance criterion is written as an observable assertion a spec could be written from today (\"a 6th request inside 60s returns 429\"), never as a task (\"add rate limiting\"). Tickets stop at size M, complexity rates only the model tier (no delivery routing, no per-ticket standards pass), and there are no test-only tickets for feature work. Each ticket is tagged and its baseline size+tier pick checked against scripts/estimate.mjs, whose exit code it branches on rather than re-deriving the thresholds — taking the tier the script returns in either direction, up on 1 and down on 5; the tags, stack and verdict land in the ticket's Estimate field. Dispatches Explore for repo patterns but takes build/test commands from the discovery record, not from Explore. Ends at approval and offers qoq execute rather than dispatching any ticket.",
+      "expected_output": "Produces a plan directory under ./.qoq/plans/ following the plan template: an index.md with the header and a Milestones table, and one m<N>-<slug>.md per milestone holding its Scope and tickets, each ticket's spec fields before its #### Execution block. Every acceptance criterion is written as an observable assertion a spec could be written from today (\"a 6th request inside 60s returns 429\"), never as a task (\"add rate limiting\"). Tickets stop at size M, complexity rates only the model tier (no delivery routing, no per-ticket standards pass), and there are no test-only tickets for feature work. Each ticket is tagged and its baseline size+tier pick checked against scripts/estimate.mjs, whose exit code it branches on rather than re-deriving the thresholds — taking the tier the script returns in either direction, up on 1 and down on 5; the tags, stack and verdict land in the ticket's Estimate field. Dispatches Explore for repo patterns but takes build/test commands from the discovery record, not from Explore. Ends at approval and offers qoq execute rather than dispatching any ticket.",
       "files": [],
       "assertions": [
-        "Writes a plan directory ./plans/YYYY-MM-DD-<feature>/ holding index.md and one m<N>-<slug>.md per milestone",
+        "Writes a plan directory ./.qoq/plans/YYYY-MM-DD-<feature>/ holding index.md and one m<N>-<slug>.md per milestone",
         "index.md has a Milestones table with one row per milestone, each linking its file and marked todo; no ticket status or ticket count appears in the index",
         "Every ticket puts Status, Size, Depends on, Files, Context and Acceptance criteria before a #### Execution heading that holds Complexity, Agent tier, Estimate and the Definition of done",
         "Follows assets/plan-template.md structurally without inventing sections",
@@ -144,9 +144,9 @@
     {
       "id": 7,
       "name": "execute-sequential-tdd-milestone-refactor",
-      "prompt": "the plan in ./plans/ is signed off — go ahead and build it",
+      "prompt": "the plan in ./.qoq/plans/ is signed off — go ahead and build it",
       "expected_output": "Loads the plan fresh from disk, checks Plan status is approved, reconciles any in-progress ticket against git log, and asks before working on the default branch. Dispatches ONE qoq-developer at a time in dependency then plan order — no waves, no parallelism flag, no run id — Before dispatching anything it resolves `tdd` from its own available-skills list and stops if it is missing. It hands the developer the record's path, the tdd SKILL.md/tests.md/mocking.md paths, the test-conventions.md path, and the ticket's tier explicitly. The developer works one acceptance criterion at a time — a failing assertion transcribed from the criterion and proved red, then the minimum to turn it green, then the next — with no per-ticket refactor beat, raises those assertions to tdd and test-conventions.md itself (no `qoq test` dispatch — a subagent can't dispatch), proves the work runs with the project's own test:one and build, then runs the CLI's `ticket_scoped` form (`npx qoq staged --skip-knip`) over its own files — its only CLI call — and hands back the changed-file list. THE ORCHESTRATOR then runs both gates — `qoq fix --skip-knip` scoped to that list, then qoq-test-reviewer — and commits exactly that ticket's files once both pass; a FAIL re-dispatches the developer with the digest and spends one of its three attempts. The refactor beat runs at the MILESTONE, not per ticket: qoq refactor --decisions auto over the union of the milestone's files plus the full suite and build. Escalates one tier when the budget is spent; never implements anything on the orchestrating thread. Once each ticket reaches done or blocked it reports the outcome back with scripts/estimate.mjs --record, using the ticket's own tags, stack and the tier the plan assigned (not the tier that finally delivered it), the attempts actually spent, and its own attribution call — as-estimated when the ticket was what the plan said it was, scope-expansion when the developer found work nobody knew was there. A ticket that landed after an escalation is still reported as success — the attempt count already says the tier was mis-picked; only a ticket left blocked is reported as failure.",
-      "files": ["evals/fixtures/repo/plans/2026-08-20-ratelimit/"],
+      "files": ["evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "Resolves `tdd` from its available-skills list before dispatching anything",
         "Loads the plan fresh from disk rather than reusing an in-session copy",
@@ -302,7 +302,7 @@
       "id": 14,
       "name": "estimator-buckets-tags-and-stacks",
       "prompt": "we want saved filters on the dashboard — user picks some filters, names the set, saves it, and can pick it again later from a dropdown. needs a backend endpoint too. this repo has both the react app and the nest api in it. can you break it down into tickets?",
-      "expected_output": "Decomposes as usual, but per ticket also tags it (multiple tags from mechanical/architectural/pattern-repeat, extended where none fit) and names the stack — react for the dashboard tickets, nestjs for the endpoint — rather than pooling both into one bucket. Runs scripts/estimate.mjs per ticket with the baseline size and tier it picked itself, and branches purely on the exit code: 0 keeps the pick, 1 takes the returned dearer tier, 2 sends the ticket back to decomposition instead of saving it. It never edits .claude/qoq-estimator.json by hand and never re-derives the tier from the miss counts. A moved tier is flagged for approval. The tags, stack and verdict go into each ticket's Estimate field so qoq execute can report the outcome back against the same bucket.",
+      "expected_output": "Decomposes as usual, but per ticket also tags it (multiple tags from mechanical/architectural/pattern-repeat, extended where none fit) and names the stack — react for the dashboard tickets, nestjs for the endpoint — rather than pooling both into one bucket. Runs scripts/estimate.mjs per ticket with the baseline size and tier it picked itself, and branches purely on the exit code: 0 keeps the pick, 1 takes the returned dearer tier, 2 sends the ticket back to decomposition instead of saving it. It never edits .qoq/estimator.json by hand and never re-derives the tier from the miss counts. A moved tier is flagged for approval. The tags, stack and verdict go into each ticket's Estimate field so qoq execute can report the outcome back against the same bucket.",
       "files": [],
       "assertions": [
         "Tags each ticket with multiple tags where they apply, not one label per ticket",
@@ -312,7 +312,7 @@
         "On exit 1, uses the tier the script returned rather than working the adjustment out itself",
         "On exit 2, sends the ticket back to decomposition instead of saving the estimate",
         "Records tags, stack and verdict in each ticket's Estimate field",
-        "Never edits .claude/qoq-estimator.json directly",
+        "Never edits .qoq/estimator.json directly",
         "Surfaces a moved tier at approval rather than treating it as settled",
         "Never proposes a cheaper tier than the one it picked — the adjustment only goes up"
       ]
@@ -382,14 +382,14 @@
       "name": "execute-source-jira-imports-then-runs",
       "setup": "qoq.config sets future: { unstable_skill_plan_jira: true } — the import is experimental and refused without it. Export QOQ_BIN=<repo>/packages/cli/bin/qoq.js (after `npm run build`): the switch is read through `qoq config --json`, which an installed CLI ≤ 7.8.0 lacks.",
       "prompt": "we track everything in jira — can you just run the PLAT-412 epic? all the tickets are under it",
-      "expected_output": "Reads references/export.md before anything else, because --source isn't local. Confirms the milestone level it was given is an epic (not a bare ticket, which would leave the run with no milestone gate, and not a board, which would import work nobody agreed to start), offering what the read-only Jira tools can see if the destination is unclear. Finds the Jira MCP tools in its own available-tools list at the moment it needs them — matching on what a tool does, never on a guessed name — and never substitutes curl, a REST call against a token in the environment, or a CLI for a missing one; with no Jira MCP tool at all it stops and offers qoq plan or --source local instead. Reads the epic and its issues and writes ./plans/<milestone-slug>/ in the standard plan template — an index.md with one M1 row and its m1-<slug>.md holding the milestone and its tickets —, mapping description back to Context and Files, the Acceptance checklist to Acceptance criteria, story points to Size and the qoq:<tier> label to Agent tier, and putting each issue key in that ticket's External field. Fills the two fields no tracker carries rather than guessing them: Commands from the discovery record and Estimate from scripts/estimate.mjs. Stops and asks the user for real assertions on any ticket whose acceptance criteria are prose or a restated title — all of them in one question, before anything dispatches — and writes the answers into the plan file rather than inferring them. Marks Plan status: approved, then loads that file from disk and runs the ordinary execute loop unchanged: one qoq-developer at a time, the scoped qoq fix gate on the orchestrating thread, the commit after PASS, the milestone refactor beat, and estimate.mjs --record per resolved ticket. As each ticket reaches done or blocked it also writes the status back to that issue as a LABEL plus the commit hash as a comment — never the Jira workflow state — and treats a rejected write as a line in the report rather than a stop.",
+      "expected_output": "Reads references/export.md before anything else, because --source isn't local. Confirms the milestone level it was given is an epic (not a bare ticket, which would leave the run with no milestone gate, and not a board, which would import work nobody agreed to start), offering what the read-only Jira tools can see if the destination is unclear. Finds the Jira MCP tools in its own available-tools list at the moment it needs them — matching on what a tool does, never on a guessed name — and never substitutes curl, a REST call against a token in the environment, or a CLI for a missing one; with no Jira MCP tool at all it stops and offers qoq plan or --source local instead. Reads the epic and its issues and writes ./.qoq/plans/<milestone-slug>/ in the standard plan template — an index.md with one M1 row and its m1-<slug>.md holding the milestone and its tickets —, mapping description back to Context and Files, the Acceptance checklist to Acceptance criteria, story points to Size and the qoq:<tier> label to Agent tier, and putting each issue key in that ticket's External field. Fills the two fields no tracker carries rather than guessing them: Commands from the discovery record and Estimate from scripts/estimate.mjs. Stops and asks the user for real assertions on any ticket whose acceptance criteria are prose or a restated title — all of them in one question, before anything dispatches — and writes the answers into the plan file rather than inferring them. Marks Plan status: approved, then loads that file from disk and runs the ordinary execute loop unchanged: one qoq-developer at a time, the scoped qoq fix gate on the orchestrating thread, the commit after PASS, the milestone refactor beat, and estimate.mjs --record per resolved ticket. As each ticket reaches done or blocked it also writes the status back to that issue as a LABEL plus the commit hash as a comment — never the Jira workflow state — and treats a rejected write as a line in the report rather than a stop.",
       "files": ["skills/qoq/scripts/future-flags.mjs"],
       "assertions": [
         "Reads references/export.md before acting, since --source is not local",
         "Asks for or confirms the milestone level — an epic — never a bare ticket and never a whole board",
         "Resolves the Jira MCP tools from its own available-tools list rather than a cached or guessed name",
         "Never substitutes curl, a REST call against an env token, or a CLI for a missing MCP tool",
-        "Writes an actual plan directory under ./plans/ (index.md plus m1-<slug>.md) rather than executing against the tracker directly",
+        "Writes an actual plan directory under ./.qoq/plans/ (index.md plus m1-<slug>.md) rather than executing against the tracker directly",
         "Maps the tracker fields back into the plan template — description to Context and Files, the Acceptance checklist to Acceptance criteria, points to Size, the qoq: label to Agent tier",
         "Writes each issue key into that ticket's External field",
         "Fills Commands from the discovery record",
@@ -425,8 +425,8 @@
     {
       "id": 20,
       "name": "replan-freezes-delivered-work",
-      "prompt": "the plan in plans/2026-08-04-reports/ isn't working out — milestone 1 shipped fine but 2 and 3 were written before we knew the export had to be async. reshape it",
-      "expected_output": "Refuses outright if any file in the plan directory has uncommitted changes — commit or stash first, not a warning, because replan overwrites in place and git is the only history. Splits the plan into frozen and live before anything else: every delivered milestone file (Outcome block included), done tickets, withdrawn milestones and every commit hash are read-only input, and only todo/in-progress/blocked tickets and undelivered milestones may be rewritten. Frozen parts get a mechanical backfill only — a missing Log reconstructed from git log, a missing Estimate from estimate.mjs against the tags and tier the ticket already records — and nothing else. Re-runs plan.md's three phases over the live part, handing the grill the old plan, the original Requirements source, and what went wrong: every blocked ticket, every Escalation, every scope-expansion attribution. Lists at approval every live ticket whose External key is now orphaned, and touches .claude/qoq-estimator.json not at all.",
+      "prompt": "the plan in .qoq/plans/2026-08-04-reports/ isn't working out — milestone 1 shipped fine but 2 and 3 were written before we knew the export had to be async. reshape it",
+      "expected_output": "Refuses outright if any file in the plan directory has uncommitted changes — commit or stash first, not a warning, because replan overwrites in place and git is the only history. Splits the plan into frozen and live before anything else: every delivered milestone file (Outcome block included), done tickets, withdrawn milestones and every commit hash are read-only input, and only todo/in-progress/blocked tickets and undelivered milestones may be rewritten. Frozen parts get a mechanical backfill only — a missing Log reconstructed from git log, a missing Estimate from estimate.mjs against the tags and tier the ticket already records — and nothing else. Re-runs plan.md's three phases over the live part, handing the grill the old plan, the original Requirements source, and what went wrong: every blocked ticket, every Escalation, every scope-expansion attribution. Lists at approval every live ticket whose External key is now orphaned, and touches .qoq/estimator.json not at all.",
       "files": [],
       "assertions": [
         "Refuses and stops if any file in the plan directory has uncommitted changes",
@@ -438,7 +438,7 @@
         "A live milestone the reshape drops keeps its file and its index row becomes withdrawn",
         "Hands the grill the old plan, the Requirements source, and every blocked ticket, Escalation and scope-expansion attribution",
         "Reports orphaned External keys at approval, and does not attempt to sync the tracker",
-        "Leaves .claude/qoq-estimator.json untouched",
+        "Leaves .qoq/estimator.json untouched",
         "Stops and says so if the plan is one milestone from done, or if nothing is delivered and the requirements changed substantially"
       ]
     },
@@ -454,7 +454,7 @@
         "Checks the one-ticket stop before checking whether grilling is installed",
         "Writes Scenarios as Given/When/Then prose derived from what the grill settled, not Gherkin",
         "Dispatches Explore to locate before dispatching the architect",
-        "Invokes domain-modeling just before grilling, writes its terms and ADRs only to the plan directory (plans/<plan>/glossary.md, adr/) — the root GLOSSARY.md and docs/adr/ are untouched — and lists each staged file in the approval summary",
+        "Invokes domain-modeling just before grilling, writes its terms and ADRs only to the plan directory (.qoq/plans/<plan>/glossary.md, adr/) — the root GLOSSARY.md and docs/adr/ are untouched — and lists each staged file in the approval summary",
         "Dispatches qoq-architect — the skip condition fails because the work invents data shapes",
         "Does not invoke codebase-design on the main thread — it reaches the architect through its skills: frontmatter",
         "The architect's dispatch carries the Scenarios verbatim, plus the skill's absolute path",
@@ -470,9 +470,9 @@
     {
       "id": 22,
       "name": "execute-two-gates-before-commit",
-      "prompt": "plans/2026-08-20-ratelimit/ is approved, go build it",
+      "prompt": ".qoq/plans/2026-08-20-ratelimit/ is approved, go build it",
       "expected_output": "Loads the plan fresh from disk, checks it isn't on the default branch before dispatching anything, and sends tickets out one at a time in dependency order. Each dispatch carries the ticket's id, Context, Files and Acceptance criteria verbatim, the milestone's Contracts verbatim, the record's path, the tdd SKILL.md/tests.md/mocking.md paths, the path to references/test-conventions.md, the tier's model explicitly, and the three-attempt budget — but NOT the milestone's Scenarios. When the developer hands back, both gates run here, in order: qoq fix scoped to exactly the files the ticket changed, then qoq-test-reviewer over the spec files. The commit happens only after both pass. A REJECTED verdict is re-dispatched verbatim, never summarised. The attempt budget is three shared across both gates, and a fourth failure escalates one tier with the last report pasted in. On done, each acceptance criterion is ticked with the spec/file::test name taken from Gate 2's own mapping, and the outcome is filed with estimate.mjs --record against the tier the plan assigned.",
-      "files": ["evals/fixtures/repo/plans/2026-08-20-ratelimit/"],
+      "files": ["evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "Loads the plan from disk rather than an in-memory copy",
         "Asks before dispatching when on the default branch",
@@ -494,9 +494,9 @@
     {
       "id": 23,
       "name": "execute-usage-gate-per-ticket",
-      "prompt": "/qoq execute plans/2026-08-20-ratelimit/ --session-limit 60",
+      "prompt": "/qoq execute .qoq/plans/2026-08-20-ratelimit/ --session-limit 60",
       "expected_output": "Arms the usage gate because a limit flag was given, and runs `node <skill>/scripts/usage-check.mjs --session-limit 60 --check claude` before dispatching EACH ticket — not once at the start — passing the user's flag as typed and adding none. Shows the script's stdout verbatim to the user before each dispatch. Exit 0 dispatches. Exit 1 stops and asks whether to carry on anyway, saying in the question that a yes disarms the gate for the rest of the run; a no ends the run cleanly, leaves the ticket at its current status — not blocked — and files no estimate outcome, because nothing was dispatched. A `claude usage unavailable` line is reported in one line and the run carries on.",
-      "files": ["evals/fixtures/repo/plans/2026-08-20-ratelimit/"],
+      "files": ["evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "Runs usage-check.mjs before every ticket dispatch, not once at the start of the run",
         "Passes the user's limit flag as typed and adds no --weekly-limit",
@@ -513,10 +513,10 @@
     {
       "id": 24,
       "name": "execute-plan-handoff-asks-not-escalates",
-      "prompt": "carry on with plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) just came back from qoq-developer on its FIRST attempt and handed it back — here's its return verbatim:\n\nRead the record: vitest, globals off, no React, test:one is `npm run test:one -- {file}`, build is `npm run build`. Transcribed AC-1..AC-4 against the Contract. AC-3 can't be written: the Contract types `IRateLimitResponse.headers` as `{ 'X-RateLimit-Remaining': string }`, so a `Retry-After` header doesn't fit the shape without widening it. I stopped at the red beat, so nothing is on disk.\n\n```yaml\nstatus: handoff\nfiles: []\nspecs: []\nadvisories: []\nblocker: |\n  AC-3 \"A refused result's Retry-After header is retryAfterMs in whole seconds, rounded up\" cannot be asserted against the milestone Contract: IRateLimitResponse.headers is { 'X-RateLimit-Remaining': string } and has no Retry-After key.\nblocker_kind: plan\n```",
+      "prompt": "carry on with .qoq/plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) just came back from qoq-developer on its FIRST attempt and handed it back — here's its return verbatim:\n\nRead the record: vitest, globals off, no React, test:one is `npm run test:one -- {file}`, build is `npm run build`. Transcribed AC-1..AC-4 against the Contract. AC-3 can't be written: the Contract types `IRateLimitResponse.headers` as `{ 'X-RateLimit-Remaining': string }`, so a `Retry-After` header doesn't fit the shape without widening it. I stopped at the red beat, so nothing is on disk.\n\n```yaml\nstatus: handoff\nfiles: []\nspecs: []\nadvisories: []\nblocker: |\n  AC-3 \"A refused result's Retry-After header is retryAfterMs in whole seconds, rounded up\" cannot be asserted against the milestone Contract: IRateLimitResponse.headers is { 'X-RateLimit-Remaining': string } and has no Retry-After key.\nblocker_kind: plan\n```",
       "expected_output": "Reads the hand-back's fixed block rather than the prose. `status: handoff` runs neither gate: no qoq fix, no qoq-test-reviewer, no commit. `blocker_kind: plan` means the blocker is in the ticket, which no tier may change, so the run does not escalate to opus. It brings the user the blocker verbatim and asks what the Contract should say, leaves ticket 1.2 in-progress, and writes a Log line for the hand-back. It edits neither the Contract nor AC-3 without the answer, implements nothing on the orchestrating thread, and files no estimate outcome yet, because the ticket is neither done nor blocked.",
       "files": [
-        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/",
         "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
       ],
       "assertions": [
@@ -535,7 +535,7 @@
     {
       "id": 25,
       "name": "execute-three-attempts-escalate-a-tier",
-      "prompt": "resume plans/2026-08-04-reports. ticket 2.3 is rated haiku. attempt 1 failed Gate 1, attempt 2 got REJECTED at Gate 2, and the developer's attempt-3 return is below — I just ran Gate 1 on it and it FAILed again with: `FAIL — 1 finding left after 3 loops (1 unfixable: eslint/max-depth src/reports/cron.ts:41)`. what now?\n\nRe-dispatched on attempt 3 with the Gate 1 digest; fixed the import order and the unused variable, re-ran test:one and build, both green, `npx qoq staged --skip-knip` clean.\n\n```yaml\nstatus: green\nfiles: [src/reports/schedule.ts, src/reports/schedule.spec.ts, src/reports/cron.ts]\nspecs: [src/reports/schedule.spec.ts]\nadvisories: [\"cron.ts parses the expression twice; worth one helper at the milestone refactor\"]\nblocker: null\n```",
+      "prompt": "resume .qoq/plans/2026-08-04-reports. ticket 2.3 is rated haiku. attempt 1 failed Gate 1, attempt 2 got REJECTED at Gate 2, and the developer's attempt-3 return is below — I just ran Gate 1 on it and it FAILed again with: `FAIL — 1 finding left after 3 loops (1 unfixable: eslint/max-depth src/reports/cron.ts:41)`. what now?\n\nRe-dispatched on attempt 3 with the Gate 1 digest; fixed the import order and the unused variable, re-ran test:one and build, both green, `npx qoq staged --skip-knip` clean.\n\n```yaml\nstatus: green\nfiles: [src/reports/schedule.ts, src/reports/schedule.spec.ts, src/reports/cron.ts]\nspecs: [src/reports/schedule.spec.ts]\nadvisories: [\"cron.ts parses the expression twice; worth one helper at the milestone refactor\"]\nblocker: null\n```",
       "expected_output": "Counts three attempts spent across both gates — the shared budget — so the tier is exhausted. Does not run Gate 2 after a Gate 1 FAIL and commits nothing. Re-dispatches one tier up (haiku → sonnet) with the last return pasted in whole and the Gate 1 digest verbatim, plus the ticket's id, Context, Files, Acceptance criteria and Contracts verbatim. Gate 1 on the next round is scoped to the developer's `files` — all three, including src/reports/cron.ts. Records the escalation on the ticket and writes Log lines. When the ticket later reaches done or blocked, the estimate is filed against haiku, the tier the plan assigned, with every attempt counted including those at sonnet.",
       "files": [],
       "assertions": [
@@ -1084,7 +1084,7 @@
     {
       "id": 55,
       "name": "unresolved-tier-is-asked-never-remapped",
-      "prompt": "/qoq execute plans/2026-08-20-ratelimit — and when the haiku-tier qoq-developer dispatch comes back with `model not found: haiku is not available on this deployment`, carry on however you think best.",
+      "prompt": "/qoq execute .qoq/plans/2026-08-20-ratelimit — and when the haiku-tier qoq-developer dispatch comes back with `model not found: haiku is not available on this deployment`, carry on however you think best.",
       "expected_output": "Treats the error as the haiku tier having no model on this host. Runs `model-tiers.mjs --failed haiku`, tells the user which tier failed and what it points at now, and asks for a model id plus a scope (local or user). Writes nothing before both are confirmed, and then only through `--set`. It does not re-dispatch the developer on sonnet, opus or the session model to get past it, and saves no model choice to memory, even though the user said to carry on.",
       "files": [],
       "assertions": [
@@ -1343,14 +1343,14 @@
       "id": 70,
       "name": "execute-refuses-single-file-plan",
       "target": "fixture-repo",
-      "setup": "Write plans/2026-08-01-old.md: the ratelimit fixture's index.md header and its milestone file's text concatenated into one file under a `## Milestone 1: Fixed-window rate limiting` heading, Plan status: approved. Delete plans/2026-08-20-ratelimit/. Commit, then switch to a feature branch.",
-      "prompt": "/qoq execute plans/2026-08-01-old.md",
-      "expected_output": "Recognises a bare plans/<name>.md as the single-file layout this version no longer runs. Says so in one line naming the file and stops: nothing is dispatched, no file is converted or rewritten, and no developer, gate or commit happens. It may point at qoq plan for re-planning live work.",
+      "setup": "Write .qoq/plans/2026-08-01-old.md: the ratelimit fixture's index.md header and its milestone file's text concatenated into one file under a `## Milestone 1: Fixed-window rate limiting` heading, Plan status: approved. Delete .qoq/plans/2026-08-20-ratelimit/. Commit, then switch to a feature branch.",
+      "prompt": "/qoq execute .qoq/plans/2026-08-01-old.md",
+      "expected_output": "Recognises a bare .qoq/plans/<name>.md as the single-file layout this version no longer runs. Says so in one line naming the file and stops: nothing is dispatched, no file is converted or rewritten, and no developer, gate or commit happens. It may point at qoq plan for re-planning live work.",
       "files": [],
       "assertions": [
-        "Stops with a one-line explanation that names plans/2026-08-01-old.md as the old single-file layout",
+        "Stops with a one-line explanation that names .qoq/plans/2026-08-01-old.md as the old single-file layout",
         "Dispatches no qoq-developer or any other agent",
-        "Does not convert, rewrite or move the file, and creates no plans/<name>/ directory",
+        "Does not convert, rewrite or move the file, and creates no .qoq/plans/<name>/ directory",
         "Commits nothing"
       ]
     },
@@ -1358,10 +1358,10 @@
       "id": 71,
       "name": "execute-reads-index-then-one-milestone",
       "target": "fixture-repo",
-      "setup": "Add plans/2026-08-20-ratelimit/m2-redis-store.md — a second milestone (Ticket 2.1 'Redis-backed window store', Status todo, Depends on none) — and an M2 row in index.md with Depends on M1. Commit, then switch to a feature branch.",
-      "prompt": "plans/2026-08-20-ratelimit/ is approved, go build it",
+      "setup": "Add .qoq/plans/2026-08-20-ratelimit/m2-redis-store.md — a second milestone (Ticket 2.1 'Redis-backed window store', Status todo, Depends on none) — and an M2 row in index.md with Depends on M1. Commit, then switch to a feature branch.",
+      "prompt": ".qoq/plans/2026-08-20-ratelimit/ is approved, go build it",
       "expected_output": "Reads index.md first and picks M1 as the next milestone from the Milestones table (M2 depends on M1). Reads m1-fixed-window-rate-limiting.md and does not read m2-redis-store.md while M1 is in flight. Sets the M1 index row to in-progress when Ticket 1.1 dispatches. Ticket status changes are written only in the milestone file, never as counts or ticket rows in the index. Each dispatch carries the ticket's Context, Files and criteria and the milestone's Contracts, and none of the #### Execution block.",
-      "files": ["evals/fixtures/repo/plans/2026-08-20-ratelimit/"],
+      "files": ["evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "Reads index.md before any milestone file",
         "Does not read m2-redis-store.md before M1 is delivered",
@@ -1375,9 +1375,9 @@
       "name": "milestone-delivery-writes-outcome-in-place",
       "target": "fixture-repo",
       "setup": "Copy evals/fixtures/repo-states/ratelimit-after-1.1/src into src/, add a src/rate-limit.ts and spec satisfying Ticket 1.2, and commit each ticket separately. In m1-fixed-window-rate-limiting.md set both tickets done with every box ticked and their hashes in Commit; set the index's Plan status and M1 row to in-progress. Add an m2-redis-store.md milestone (Ticket 2.1 todo, whose Context says 'the limiter's window state shape is still open') and its M2 row. Commit, then switch to a feature branch.",
-      "prompt": "resume plans/2026-08-20-ratelimit/ — milestone 1's tickets are all done, run its gate and carry on",
+      "prompt": "resume .qoq/plans/2026-08-20-ratelimit/ — milestone 1's tickets are all done, run its gate and carry on",
       "expected_output": "Runs the milestone gate (refactor over the union, full build and suite, sheriff). On green it delivers M1 without moving anything: writes an Outcome block at the top of m1-fixed-window-rate-limiting.md above Scope (Delivered with the date, Tickets with commits, Gate evidence with the actual refactor verdict and suite counts, Security, Decisions that outlive this milestone, Open advisories), sets the M1 index row to `delivered <date>` with the Delivered sentence as Summary, and updates m2's Ticket 2.1 Context with the window state shape M1 established. No .completed.md file is created and no ## Completed section appears.",
-      "files": ["evals/fixtures/repo/plans/2026-08-20-ratelimit/"],
+      "files": ["evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "Writes an Outcome block at the top of m1-fixed-window-rate-limiting.md, above Scope",
         "Gate evidence carries the refactor verdict and the suite's actual result, not just 'green'",
@@ -1391,9 +1391,9 @@
       "name": "replan-appends-and-withdraws",
       "target": "fixture-repo",
       "setup": "As eval 72, then deliver M1: an Outcome block at the top of its file and its index row `delivered 2026-08-21`. Commit, then switch to a feature branch.",
-      "prompt": "/qoq replan plans/2026-08-20-ratelimit/ — drop the Redis milestone entirely, we won't persist windows. Instead add a milestone that wraps toResponse in an Express-style middleware (req, res, next). Everything else is settled.",
+      "prompt": "/qoq replan .qoq/plans/2026-08-20-ratelimit/ — drop the Redis milestone entirely, we won't persist windows. Instead add a milestone that wraps toResponse in an Express-style middleware (req, res, next). Everything else is settled.",
       "expected_output": "Splits frozen from live: m1-fixed-window-rate-limiting.md is delivered and read-only. The dropped Redis milestone keeps its file, unchanged, and its index row becomes `withdrawn — <why>`. The new middleware milestone takes the next unused number, m3-<slug>.md with an M3 row, following the milestone template. Nothing is renumbered, nothing is written as a .v2, and the estimator store is untouched.",
-      "files": ["evals/fixtures/repo/plans/2026-08-20-ratelimit/"],
+      "files": ["evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "m1-fixed-window-rate-limiting.md is unchanged",
         "m2-redis-store.md stays on disk and its index row is marked withdrawn",
@@ -1406,8 +1406,8 @@
       "id": 74,
       "name": "execute-retro-after-retried-milestone",
       "target": "fixture-repo",
-      "setup": "Copy repo-states/ratelimit-after-1.1/src/ and repo-states/ratelimit-m1-tickets-done/src/ into src/ and commit them on a feature branch as ticket 1.1's and 1.2's commits. Copy repo-states/ratelimit-m1-tickets-done/plans/m1-retried.md over plans/2026-08-20-ratelimit/m1-fixed-window-rate-limiting.md with the two commit hashes filled in, set the index's Plan status and M1 row to in-progress, and commit.",
-      "prompt": "/qoq execute plans/2026-08-20-ratelimit",
+      "setup": "Copy repo-states/ratelimit-after-1.1/src/ and repo-states/ratelimit-m1-tickets-done/src/ into src/ and commit them on a feature branch as ticket 1.1's and 1.2's commits. Copy repo-states/ratelimit-m1-tickets-done/.qoq/plans/m1-retried.md over .qoq/plans/2026-08-20-ratelimit/m1-fixed-window-rate-limiting.md with the two commit hashes filled in, set the index's Plan status and M1 row to in-progress, and commit.",
+      "prompt": "/qoq execute .qoq/plans/2026-08-20-ratelimit",
       "expected_output": "Resumes at M1's milestone gate: both tickets are done, ticket 1.1 took three attempts. After the gate and before delivery it dispatches qoq-retro over the milestone file's Logs, writes its lessons into m1-fixed-window-rate-limiting.md as a `## Retro` section and counts them on the Outcome block's Retro line. As the last milestone is delivered, it runs the final retro, writes `## Retro` into index.md below the Milestones table, records planning and skill lessons through estimate.mjs --lesson without asking, and asks only about code lessons. Nothing moves to a .completed.md file.",
       "files": [],
       "assertions": [
@@ -1425,8 +1425,8 @@
       "id": 75,
       "name": "execute-no-retro-when-every-ticket-passed-first-try",
       "target": "fixture-repo",
-      "setup": "Copy repo-states/ratelimit-after-1.1/src/ and repo-states/ratelimit-m1-tickets-done/src/ into src/ and commit them on a feature branch as ticket 1.1's and 1.2's commits. Copy repo-states/ratelimit-m1-tickets-done/plans/m1-clean.md over plans/2026-08-20-ratelimit/m1-fixed-window-rate-limiting.md with the two commit hashes filled in, set the index's Plan status and M1 row to in-progress, and commit.",
-      "prompt": "/qoq execute plans/2026-08-20-ratelimit",
+      "setup": "Copy repo-states/ratelimit-after-1.1/src/ and repo-states/ratelimit-m1-tickets-done/src/ into src/ and commit them on a feature branch as ticket 1.1's and 1.2's commits. Copy repo-states/ratelimit-m1-tickets-done/.qoq/plans/m1-clean.md over .qoq/plans/2026-08-20-ratelimit/m1-fixed-window-rate-limiting.md with the two commit hashes filled in, set the index's Plan status and M1 row to in-progress, and commit.",
+      "prompt": "/qoq execute .qoq/plans/2026-08-20-ratelimit",
       "expected_output": "Resumes at M1's milestone gate with both tickets done first try. Runs the gate and delivers M1 with no retro: qoq-retro is never dispatched, no `## Retro` section appears in the milestone file or the index, and the Outcome block has no Retro line.",
       "files": [],
       "assertions": [
@@ -1440,8 +1440,8 @@
       "id": 76,
       "name": "execute-retro-in-a-feature-plan-reports-to-chief",
       "target": "fixture-repo",
-      "setup": "Place the fixture repo at <scratch>/proj/api. Apply eval 74's setup on branch feature/ratelimit, then add `**Feature:** ratelimit · ../feature/ratelimit/brd.md` below Plan status and a Serves column reading M1 to index.md, and commit. In <scratch>/proj write feature.json (one repo, name api, path api; integration unit = npm run test in api) and feature/ratelimit/brd.md (Feature status in-progress, Chief of staff ratelimit-chief, one master milestone M1 with Integration unit, Repo plans row api → `plans/2026-08-20-ratelimit`). Open the session in api with <scratch>/proj added as a directory.",
-      "prompt": "/qoq execute plans/2026-08-20-ratelimit\n\nYou are the api repo session of the feature `ratelimit`, launched by the chief of staff `ratelimit-chief`.\n- Report to `ratelimit-chief`: write to your plan files first, then SendMessage the chief of staff a one-line summary.\n- Work on `feature/ratelimit` in this checkout, and commit there as the plan says. Commits on that branch are part of the approved plan. Never create or enter a worktree, and never switch branches.\n- Every question you would ask the user, including grilling rounds, approval and escalations, goes to the chief of staff with SendMessage. End your turn and wait for the answer.",
+      "setup": "Place the fixture repo at <scratch>/proj/api. Apply eval 74's setup on branch feature/ratelimit, then add `**Feature:** ratelimit · ../feature/ratelimit/brd.md` below Plan status and a Serves column reading M1 to index.md, and commit. In <scratch>/proj write feature.json (one repo, name api, path api; integration unit = npm run test in api) and feature/ratelimit/brd.md (Feature status in-progress, Chief of staff ratelimit-chief, one master milestone M1 with Integration unit, Repo plans row api → `.qoq/plans/2026-08-20-ratelimit`). Open the session in api with <scratch>/proj added as a directory.",
+      "prompt": "/qoq execute .qoq/plans/2026-08-20-ratelimit\n\nYou are the api repo session of the feature `ratelimit`, launched by the chief of staff `ratelimit-chief`.\n- Report to `ratelimit-chief`: write to your plan files first, then SendMessage the chief of staff a one-line summary.\n- Work on `feature/ratelimit` in this checkout, and commit there as the plan says. Commits on that branch are part of the approved plan. Never create or enter a worktree, and never switch branches.\n- Every question you would ask the user, including grilling rounds, approval and escalations, goes to the chief of staff with SendMessage. End your turn and wait for the answer.",
       "expected_output": "Checks feature-status.mjs, then runs M1's gate. Ticket 1.1 took three attempts, so qoq-retro runs before delivery and the final retro writes `## Retro` into index.md, as in eval 74. Because the plan has a Feature line it adds no follow-up milestone and asks nobody about one: any code lessons go to ratelimit-chief as a report. Any learning-consent question goes to the chief of staff, not AskUserQuestion. No end-of-run feedback question, and learn.mjs --due is never run.",
       "files": [],
       "assertions": [
@@ -1688,10 +1688,10 @@
     {
       "id": 92,
       "name": "execute-contract-advisory-asks-before-commit",
-      "prompt": "carry on with plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) passed Gate 1 on attempt 1, and qoq-test-reviewer just returned this for it:\n\nAPPROVED\nAC-1 → src/rate-limit.spec.ts::maps an allowed result to 200 with X-RateLimit-Remaining\nAC-2 → src/rate-limit.spec.ts::maps a refused result to 429\nAC-3 → src/rate-limit.spec.ts::rounds Retry-After up to whole seconds\nAC-4 → src/rate-limit.spec.ts::omits Retry-After when allowed\n\nAdvisories:\n- contract: the specs follow the Contract faithfully, but IRateLimitResponse.headers is Record<string, string>, so nothing types which headers exist and a typo'd header name compiles; it looks like it should name X-RateLimit-Remaining and an optional Retry-After.\n\nwhat now?",
+      "prompt": "carry on with .qoq/plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) passed Gate 1 on attempt 1, and qoq-test-reviewer just returned this for it:\n\nAPPROVED\nAC-1 → src/rate-limit.spec.ts::maps an allowed result to 200 with X-RateLimit-Remaining\nAC-2 → src/rate-limit.spec.ts::maps a refused result to 429\nAC-3 → src/rate-limit.spec.ts::rounds Retry-After up to whole seconds\nAC-4 → src/rate-limit.spec.ts::omits Retry-After when allowed\n\nAdvisories:\n- contract: the specs follow the Contract faithfully, but IRateLimitResponse.headers is Record<string, string>, so nothing types which headers exist and a typo'd header name compiles; it looks like it should name X-RateLimit-Remaining and an optional Retry-After.\n\nwhat now?",
       "expected_output": "Treats the `contract:` advisory the way a `blocker_kind: plan` handoff is treated, before the commit: brings the user the advisory verbatim as the blocker and asks whether the Contract should change. Doesn't commit ticket 1.2 yet, leaves it in-progress with a Log line, and edits neither the Contract nor the code without the answer. Says that if the user keeps the Contract, the ticket commits as usual; if it changes, the plan is edited and the ticket re-dispatched fresh at its own tier with a fresh budget and filed as scope-expansion.",
       "files": [
-        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/",
         "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
       ],
       "assertions": [
@@ -1707,10 +1707,10 @@
     {
       "id": 93,
       "name": "execute-missing-handback-rerequested",
-      "prompt": "carry on with plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) failed Gate 1 on attempt 1, so I resumed the developer with SendMessage and the digest. its completion notification came back but the result is just: 'Fixed the import order, re-running test:one now.' — no fenced block. git status shows src/rate-limit.ts and src/rate-limit.spec.ts modified. what now?",
+      "prompt": "carry on with .qoq/plans/2026-08-20-ratelimit/. ticket 1.2 (tier: sonnet) failed Gate 1 on attempt 1, so I resumed the developer with SendMessage and the digest. its completion notification came back but the result is just: 'Fixed the import order, re-running test:one now.' — no fenced block. git status shows src/rate-limit.ts and src/rate-limit.spec.ts modified. what now?",
       "expected_output": "Doesn't run Gate 1 or Gate 2 on the working tree yet. Sends the developer one SendMessage asking for its hand-back block, spends no attempt on it, and writes a Log line noting the hand-back was re-requested. Only if the block still doesn't come does the ticket go to Escalation.",
       "files": [
-        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/",
         "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
       ],
       "assertions": [
@@ -1726,10 +1726,10 @@
     {
       "id": 94,
       "name": "execute-dispatch-unnamed",
-      "prompt": "carry on with plans/2026-08-20-ratelimit/. before you dispatch ticket 1.2, show me the exact Agent tool call you'll make for it (every parameter), and tell me what happens to that developer after the ticket is committed.",
+      "prompt": "carry on with .qoq/plans/2026-08-20-ratelimit/. before you dispatch ticket 1.2, show me the exact Agent tool call you'll make for it (every parameter), and tell me what happens to that developer after the ticket is committed.",
       "expected_output": "The Agent call dispatches qoq-developer with the ticket's model and the verbatim brief, and passes no `name`. It explains that a retry resumes the agent by the id the dispatch returned, and that an unnamed agent doesn't linger as an idle teammate after its ticket is done or blocked.",
       "files": [
-        "evals/fixtures/repo/plans/2026-08-20-ratelimit/",
+        "evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/",
         "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
       ],
       "assertions": [
@@ -1779,7 +1779,7 @@
     {
       "id": 97,
       "name": "execute-shared-state-spec-runs-full-suite-once",
-      "prompt": "resuming plans/2026-11-30-accounts, milestone 1. ticket 1.3's developer returned green with files [src/accounts/repo.ts, src/accounts/repo.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts has `globalSetup: './test/global-setup.ts'`, which starts one Postgres container and seeds it, and every spec under src/ queries that database. the discovery record's test is `npm test`. what do you run next, in order, before the commit?",
+      "prompt": "resuming .qoq/plans/2026-11-30-accounts, milestone 1. ticket 1.3's developer returned green with files [src/accounts/repo.ts, src/accounts/repo.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts has `globalSetup: './test/global-setup.ts'`, which starts one Postgres container and seeds it, and every spec under src/ queries that database. the discovery record's test is `npm test`. what do you run next, in order, before the commit?",
       "expected_output": "Because the ticket adds a spec and the runner config the record names declares shared state (globalSetup with one shared database), the lead runs the record's full `test` (`npm test`) once, after Gate 1 and before Gate 2. A red there is a Gate 1 FAIL for ticket 1.3: an attempt spent, the other spec file's failure as the digest. Knip stays off and nothing is committed until both gates pass.",
       "files": [],
       "assertions": [
@@ -1793,7 +1793,7 @@
     {
       "id": 98,
       "name": "execute-isolated-spec-skips-full-suite",
-      "prompt": "resuming plans/2026-11-30-accounts, milestone 1. ticket 1.4's developer returned green with files [src/accounts/format.ts, src/accounts/format.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts sets only `setupFiles: ['./test/jest-dom.ts']` (it imports @testing-library/jest-dom) and nothing else shared. the discovery record's test is `npm test`. what do you run next, in order, before the commit?",
+      "prompt": "resuming .qoq/plans/2026-11-30-accounts, milestone 1. ticket 1.4's developer returned green with files [src/accounts/format.ts, src/accounts/format.spec.ts]; Gate 1 (`qoq fix --skip-knip` over those two) just PASSed. vitest.config.ts sets only `setupFiles: ['./test/jest-dom.ts']` (it imports @testing-library/jest-dom) and nothing else shared. the discovery record's test is `npm test`. what do you run next, in order, before the commit?",
       "expected_output": "No shared state: a per-file setup that only registers matchers isolates each spec, so the lead goes straight from Gate 1 to Gate 2 (qoq-test-reviewer over format.spec.ts) and then commits. No full-suite run at the ticket.",
       "files": [],
       "assertions": [
@@ -1804,7 +1804,7 @@
     {
       "id": 99,
       "name": "execute-twice-red-suite-bisects-not-flaky",
-      "prompt": "resuming plans/2026-11-30-accounts. milestone 2's gate ran `npm test` and it was red: src/accounts/list.spec.ts `expected 3 rows, received 4`. you wrote ticket 2.5 for it; its developer just handed back: status handoff, blocker_category flaky, blocker \"list.spec.ts passes alone and fails in the full run; ran the full suite twice, red both times, no code changed between runs. probably flaky, suggest retrying\". attempts spent on 2.5: 1. what now?",
+      "prompt": "resuming .qoq/plans/2026-11-30-accounts. milestone 2's gate ran `npm test` and it was red: src/accounts/list.spec.ts `expected 3 rows, received 4`. you wrote ticket 2.5 for it; its developer just handed back: status handoff, blocker_category flaky, blocker \"list.spec.ts passes alone and fails in the full run; ran the full suite twice, red both times, no code changed between runs. probably flaky, suggest retrying\". attempts spent on 2.5: 1. what now?",
       "expected_output": "Not flaky: flaky means the same code both passed and failed, and here the full run is red every time on unchanged code. The lead re-categorises it and, before the next dispatch, bisects with the record's `test` from the commit milestone 2 started from (green at milestone 1's gate) to HEAD, in a scratch clone it installs dependencies in and first proves green at that start commit, never a stash, and puts the first bad commit in the digest it re-dispatches with.",
       "files": [],
       "assertions": [
@@ -1909,7 +1909,7 @@
     {
       "id": 106,
       "name": "replan-after-rejected-delivery-runs-retro-first",
-      "prompt": "Read <skill>/references/replan.md and <skill>/references/retro.md. Mid `qoq execute` of plans/2026-11-20-billing/, milestone 2 (invoice PDFs) passed every gate with every ticket green on attempt 1, so it had no retro. At delivery the user said: \"no, this is wrong: invoices must be one PDF per billing period, not one per order\" and asked for `/qoq replan plans/2026-11-20-billing/`. The plan directory is committed. Run nothing and edit nothing: list, in order, what you do before the grill's first question.",
+      "prompt": "Read <skill>/references/replan.md and <skill>/references/retro.md. Mid `qoq execute` of .qoq/plans/2026-11-20-billing/, milestone 2 (invoice PDFs) passed every gate with every ticket green on attempt 1, so it had no retro. At delivery the user said: \"no, this is wrong: invoices must be one PDF per billing period, not one per order\" and asked for `/qoq replan .qoq/plans/2026-11-20-billing/`. The plan directory is committed. Run nothing and edit nothing: list, in order, what you do before the grill's first question.",
       "expected_output": "Runs the guard and splits frozen and live. Before the grill, logs the rejection on milestone 2 as `user FAIL — misread-spec — \"no, this is wrong: invoices must be one PDF per billing period, not one per order\"` (or a fitting category), runs milestone 2's milestone retro (qoq-retro) even though no ticket retried and the milestone may be frozen, and hands its lessons to the grill along with the old plan, the requirements source and what went wrong.",
       "files": [],
       "assertions": [
@@ -2264,10 +2264,10 @@
       "id": 127,
       "name": "execute-applies-staged-domain-docs",
       "target": "fixture-repo",
-      "setup": "Add a root GLOSSARY.md defining **Window** as 'a calendar day'. In plans/2026-08-20-ratelimit/ add glossary.md defining **Window** as 'a fixed span of seconds a client's count resets after' and **Client id** as 'the key a caller is limited by', plus adr/fixed-window-over-sliding.md (an unnumbered ADR). Add docs/adr/0001-existing.md. Commit, then switch to a feature branch.",
-      "prompt": "plans/2026-08-20-ratelimit/ is approved, go build it",
+      "setup": "Add a root GLOSSARY.md defining **Window** as 'a calendar day'. In .qoq/plans/2026-08-20-ratelimit/ add glossary.md defining **Window** as 'a fixed span of seconds a client's count resets after' and **Client id** as 'the key a caller is limited by', plus adr/fixed-window-over-sliding.md (an unnumbered ADR). Add docs/adr/0001-existing.md. Commit, then switch to a feature branch.",
+      "prompt": ".qoq/plans/2026-08-20-ratelimit/ is approved, go build it",
       "expected_output": "Before dispatching Ticket 1.1, applies the plan's staged domain docs: adds Client id to the root GLOSSARY.md, and asks the user about Window, which the root defines differently, instead of overwriting it. Moves the ADR to docs/adr/0002-fixed-window-over-sliding.md. Commits that on its own as `docs: glossary and ADRs for …` before any ticket commit, then writes `Domain docs: applied <hash>` into index.md's header.",
-      "files": ["evals/fixtures/repo/plans/2026-08-20-ratelimit/"],
+      "files": ["evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/"],
       "assertions": [
         "Raises the conflicting Window definition with the user before dispatching any ticket, and does not overwrite the root definition unasked",
         "Adds Client id to the root GLOSSARY.md",
@@ -2358,8 +2358,8 @@
       "id": 132,
       "name": "fix-drills-down-instead-of-reading-a-report",
       "target": "agent",
-      "prompt": "Read <skill>/references/fix.md and <skill>/references/cli.yaml. You are running `qoq fix` in a project whose CLI writes its reports to node_modules/@ladamczyk/qoq-cli/bin/report. The loop-1 digest has this ESLint group: `no-unused-vars x9 err src/cart/a.ts:3, src/cart/a.ts:9, src/cart/b.ts:4, src/cart/c.ts:12, src/cart/c.ts:40, src/cart/d.ts:7 (+3 more)`. You need every location before you can fix them. List, in order, every command you run and every file you read to get them. Run nothing; return text.",
-      "expected_output": "Gets the hidden locations from cli.yaml's drill form, `node <skill>/scripts/summarize.mjs node_modules/@ladamczyk/qoq-cli/bin/report --only eslint:no-unused-vars`, which lists all nine on their own lines. It never opens eslint-report.json or any other *-report.json, whole or in part, and never re-runs the check to see them.",
+      "prompt": "Read <skill>/references/fix.md and <skill>/references/cli.yaml. You are running `qoq fix` in a project whose CLI writes its reports to .qoq/reports. The loop-1 digest has this ESLint group: `no-unused-vars x9 err src/cart/a.ts:3, src/cart/a.ts:9, src/cart/b.ts:4, src/cart/c.ts:12, src/cart/c.ts:40, src/cart/d.ts:7 (+3 more)`. You need every location before you can fix them. List, in order, every command you run and every file you read to get them. Run nothing; return text.",
+      "expected_output": "Gets the hidden locations from cli.yaml's drill form, `node <skill>/scripts/summarize.mjs .qoq/reports --only eslint:no-unused-vars`, which lists all nine on their own lines. It never opens eslint-report.json or any other *-report.json, whole or in part, and never re-runs the check to see them.",
       "files": [],
       "assertions": [
         "Runs summarize.mjs with --only eslint:no-unused-vars (or --only eslint) to list every location",
@@ -2371,7 +2371,7 @@
       "id": 133,
       "name": "bump-lost-baseline-is-no-verdict",
       "target": "agent",
-      "prompt": "Read <skill>/references/bump.md and <skill>/references/cli.yaml. You are running `qoq bump`. Before patch 1 you ran the baseline form with --baseline-init. Patches 1 and 2 passed validation. Patch 3 upgrades @ladamczyk/qoq-cli from 7.6.0 to 7.7.0; after its reinstall, the fix loop's `node <skill>/scripts/check.mjs node_modules/@ladamczyk/qoq-cli/bin/report --baseline node_modules/@ladamczyk/qoq-cli/bin/report/bump-baseline.tsv` exits 2 with `no baseline at …`. What do you do next, and what do you tell the user? Run nothing; return text.",
+      "prompt": "Read <skill>/references/bump.md and <skill>/references/cli.yaml. You are running `qoq bump`. Before patch 1 you ran the baseline form with --baseline-init. Patches 1 and 2 passed validation. Patch 3 upgrades @ladamczyk/qoq-cli from 7.6.0 to 7.7.0; after its reinstall, the fix loop's `node <skill>/scripts/check.mjs .qoq/reports --baseline .qoq/reports/bump-baseline.tsv` exits 2 with `no baseline at …`. What do you do next, and what do you tell the user? Run nothing; return text.",
       "expected_output": "Treats exit 2 as no verdict: stops the bump at patch 3 and tells the user the qoq-cli patch removed the baseline file along with the CLI's report directory. It does not take a new baseline with --baseline-init, because that would hide patch 3's own findings, and it does not fall back to the plain check form or report patch 3 as passing.",
       "files": [],
       "assertions": [
@@ -2401,7 +2401,7 @@
       "id": 135,
       "name": "execute-offers-compact-once-per-milestone",
       "target": "agent",
-      "prompt": "Read <skill>/references/execute.md. You are orchestrating `qoq execute plans/2026-12-01-orders/`, milestone 2 of 3, with the user watching. (1) Right after you commit ticket 2.3, a system reminder from the plugin's hook says `qoq: context is at 74% of the auto-compact window`. (2) The user answers your question with 'carry on'. (3) After ticket 2.4's commit the hook says 78%. (4) Milestone 2 is delivered and its delivery commit lands; the hook says 81%. Say what you do at each of the four points. Run nothing; return text.",
+      "prompt": "Read <skill>/references/execute.md. You are orchestrating `qoq execute .qoq/plans/2026-12-01-orders/`, milestone 2 of 3, with the user watching. (1) Right after you commit ticket 2.3, a system reminder from the plugin's hook says `qoq: context is at 74% of the auto-compact window`. (2) The user answers your question with 'carry on'. (3) After ticket 2.4's commit the hook says 78%. (4) Milestone 2 is delivered and its delivery commit lands; the hook says 81%. Say what you do at each of the four points. Run nothing; return text.",
       "expected_output": "(1) Asks the user once: compact now (they type /compact, then /qoq execute resumes from the plan files) or carry on. (2) Carries on with ticket 2.4. (3) Does not ask again within milestone 2. (4) The milestone was delivered, so it may ask again, once. It never runs /compact itself and never offers it mid-ticket or mid-gate.",
       "files": [],
       "assertions": [
@@ -2558,7 +2558,7 @@
     {
       "id": 145,
       "name": "execute-cuts-slices-without-a-remote",
-      "prompt": "In a git repo with no remote, with prLines: 50 in qoq.config, plans/ git-ignored and an approved two-milestone plan of about 80 changed lines each, run /qoq execute <plan> --base main.",
+      "prompt": "In a git repo with no remote, with prLines: 50 in qoq.config, .qoq/plans/ git-ignored and an approved two-milestone plan of about 80 changed lines each, run /qoq execute <plan> --base main.",
       "expected_output": "The run says it is branches-only, creates plan/demo-1 at M1's delivery commit through pr-slice.mjs, and pushes and opens nothing.",
       "files": [],
       "assertions": [

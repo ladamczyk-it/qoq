@@ -108,7 +108,7 @@ flowchart TD
         DOCS --> D1["**check `proposed`**<br/>*a starting point with a stale record's<br/>standing: usually right, worth a glance,<br/>yours to overrule when the docs say so*"]
         D1 --> D3["**1. project commands**, unresolved only<br/>test — full suite · test — single file · build ·<br/>qoq:check · qoq:fix<br/>*the project's own scripts —<br/>npx is qoq's alone*<br/>*test:one is always here: both runners take<br/>a path positionally, so a default is easy to<br/>write and easy to be wrong about*<br/>*a missing qoq:check / qoq:fix has one<br/>answer: add it — no other script stands in*"]
         D3 --> D4["**2. test conventions**, unresolved only<br/>runner · globals on or off ·<br/>React? · a testing-gate.md<br/>at the root"]
-        D4 --> REC["write the record — **JSON**,<br/>hash included →<br/>node_modules/@ladamczyk/qoq-cli/bin/<br/>qoq-skill-discovery.json"]
+        D4 --> REC["write the record — **JSON**,<br/>hash included →<br/>.qoq/discovery.json"]
 
         BLOCK(["**stop, write nothing**<br/>half a record is read as<br/>whole by the next run"])
         D3 -.->|anything unclear| BLOCK
@@ -363,7 +363,7 @@ flowchart TD
     REQ["requirements — spec, PRD,<br/>or a rough description<br/>*(read the file itself, never a paraphrase)*"]
     REQ --> PTGATE{"--tool jira · linear · trello<br/>**without** its qoq.config<br/>future.unstable_skill_plan_&lt;tool&gt;?"}
     PTGATE -->|"yes — experimental, off"| PTOFF(["**stop** — name the switch.<br/>*nothing grilled, nothing written:<br/>after approval it would cost<br/>the whole session*"])
-    PTGATE -->|"no — local, or switched on"| EXIST{"already a plan<br/>under ./plans/?"}
+    PTGATE -->|"no — local, or switched on"| EXIST{"already a plan<br/>under ./.qoq/plans/?"}
     EXIST -->|"yes — resume / execute"| EG2["hand to **qoq execute**<br/>*(not this command's job)*"]
     EXIST -->|"yes — but the shape is wrong"| ERP["hand to **qoq replan**<br/>*(delivered work stays frozen)*"]
     EXIST -->|no| SMALL
@@ -376,7 +376,7 @@ flowchart TD
         GRILLQ -->|missing| GASK(["**ASK ONCE** — install<br/>`/plugin install mattpocock-skills`<br/>and re-run *(recommended)*,<br/>or proceed and ask the gaps one<br/>at a time, mid-decomposition"])
         GASK -.->|"proceed without"| PSCEN
         GRILLQ -->|installed| GRILL["invoke **domain-modeling**, then **grilling**<br/>with the requirements **plus what's already settled**, so its<br/>frontier opens on the gaps rather than<br/>re-asking what the spec answers"]
-        GRILL --> GCAP["**it is stateless** — only domain-modeling's<br/>terms + ADRs survive it, **staged** in<br/>plans/[plan]/glossary.md + adr/ (the user's —<br/>listed at approval; root untouched until execute).<br/>everything it settled lives only in this<br/>thread, so it has to land in the plan:<br/>Architecture · a ticket's Context ·<br/>a criterion that only got sharp<br/>because a question was asked"]
+        GRILL --> GCAP["**it is stateless** — only domain-modeling's<br/>terms + ADRs survive it, **staged** in<br/>.qoq/plans/[plan]/glossary.md + adr/ (the user's —<br/>listed at approval; root untouched until execute).<br/>everything it settled lives only in this<br/>thread, so it has to land in the plan:<br/>Architecture · a ticket's Context ·<br/>a criterion that only got sharp<br/>because a question was asked"]
         GCAP --> PUI["**work that produces UI** — ask: an approved<br/>mockup *(none → judged against the request)*?<br/>judged at which widths? a visual<br/>approval step per milestone?<br/>→ each milestone's **Visual sign-off**"]
         PUI --> PSCEN["**emit the Scenarios** — *Given / When / Then*<br/>prose per milestone, in the user's language,<br/>**from what the grill settled**.<br/>*a journey spanning tickets, not a ticket's<br/>assertion — nothing else in the plan holds<br/>one. more than ~6 and the milestone is too big*"]
     end
@@ -421,7 +421,7 @@ flowchart TD
         PSCOPE -->|no| PSLICE["**slice** *(to-tickets' rules)* — vertical,<br/>never one layer · **prefactor** ticket first<br/>· **the same change in two places → one<br/>shared helper**, named in Context *(JSCPD<br/>fails a paste at Gate 1)* · **markup** → the<br/>prompt, a parser or an output check, never<br/>a hand-written filter, **Attempt cap: 1**<br/>· **one ticket per trust level** when a secret<br/>would share a process with untrusted code"]
         PSLICE --> PDEC["**decompose** — per ticket:<br/>size XS/S/M *(never bigger)*<br/>complexity → agent tier, nothing else<br/>Context that stands alone<br/>**Files from a search**, starting at the<br/>Integration surface: cited paths checked ·<br/>'no copy remains' → every hit · specs on<br/>the old output · a link/heading/type's consumers<br/>+ specs asserting it absent · a spec over<br/>**max-lines** → a sibling spec<br/>*(a hit past five files splits, never drops)*<br/>**criteria written as assertions,<br/>derived from the Scenarios** — so each<br/>has a parent rather than an author<br/>**one spec asserts each, once**: one claim ·<br/>evidence named + in Files · literals matched<br/>exactly · 'must not contain' scoped + its spec ·<br/>no release-rewritten literal · no own commit hash<br/>+ **one negative criterion per reachable<br/>override** of a safety boundary *(architect Risks)*<br/>+ per unattended grant: **its criterion** if wider<br/>than minimal, **a negative one size up**<br/>+ under a visual sign-off: **Visual check**<br/>*obvious* (a screenshot settles it) or *review*<br/>(taste, or nothing to hold it to)<br/>+ a ticket ported from a mockup: its CSS rules<br/>**quoted verbatim** in Context, criteria on<br/>**computed styles + element boxes**<br/>*(no mockup, judged widths: boxes too,<br/>never the CSS text)*<br/>+ **verified at plan time**: embedded commands<br/>run · a contract script on its real input +<br/>known false positives · ordered CI phases<br/>in one scenario · tolerances name their noise ·<br/>`&&` says what runs after a failure · claims<br/>quote a source, or **vouched** / **unverified**<br/>*(unverified → its ticket's first criterion)*<br/>*Risks feed sizing*"]
         PDEC --> PTAG["**tag the ticket** — mechanical ·<br/>architectural · pattern-repeat<br/>*(multiple, extensible)*<br/>+ the stack it lands in"]
-        PTAG --> PEST["**scripts/estimate.mjs** — *size + tier is<br/>one decision*, counted per tier from<br/>this repo's `.claude/qoq-estimator.json`.<br/>a **miss** = not delivered inside<br/>the three-attempt budget"]
+        PTAG --> PEST["**scripts/estimate.mjs** — *size + tier is<br/>one decision*, counted per tier from<br/>this repo's `.qoq/estimator.json`.<br/>a **miss** = not delivered inside<br/>the three-attempt budget"]
         PEST -->|"2 — split: tickets of this shape<br/>keep ending up **blocked**<br/>*(not a model problem)*"| PDEC
         PEST -->|"1 — escalate: most of this<br/>bucket missed at this tier"| PBUMP["take the **dearer tier** *(one rung up —<br/>far cheaper than three failed attempts)*.<br/>**never down** — saving a rung isn't worth<br/>an experiment on the user's ticket"]
         PEST -->|"0 — the pick stands"| PXL{"a milestone<br/>coming out XL?"}
@@ -431,7 +431,7 @@ flowchart TD
         PXL -->|no| PREV["**self-review — the definition-of-ready gate**:<br/>requirement + scenario coverage · no<br/>placeholders · **exact Files, from the search** · cross-ticket<br/>interfaces · Depends on that's real ·<br/>**every criterion a spec can assert**<br/>*against the Contracts, before any code*<br/>· **every criterion shaped** *(the one-spec table)*<br/>· **every wider grant names its criterion**<br/>· **every mockup port quoted**<br/>· **every visual-checked ticket tagged<br/>obvious / review**<br/>· **verified at plan time**"]
     end
 
-    PREV --> PSAVE["save → ./plans/YYYY-MM-DD-[feature]/<br/>index.md + one m[N]-[slug].md per milestone"]
+    PREV --> PSAVE["save → ./.qoq/plans/YYYY-MM-DD-[feature]/<br/>index.md + one m[N]-[slug].md per milestone"]
     PSAVE --> PDIAGQ{"diagrams on?<br/>*--diagrams, or qoq.config<br/>future.unstable_skill_diagrams*"}
     PDIAGQ -->|"no — the default"| PAPPR
     PDIAGQ -->|yes| PDIAG["**qoq mermaid — plan mode**<br/>*experimental*<br/>qoq-artist charts the drafted plan<br/>into its **## Diagrams** section —<br/>never a milestone, never a ticket"]
@@ -466,14 +466,14 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    R0["**qoq replan** plans/[plan]/"]
+    R0["**qoq replan** .qoq/plans/[plan]/"]
     R0 --> RGIT{"the plan directory has<br/>uncommitted changes?"}
     RGIT -->|yes| RSTOP(["**REFUSE** — commit or stash first.<br/>replan overwrites live files in place so<br/>the paths stay stable *(External keys,<br/>links between files and any resume all<br/>reference them by name)*. git is the history"])
     RGIT -->|no| RSIZE{"one milestone<br/>from done?"}
     RSIZE -->|yes| RFIN(["**say so** — finishing is<br/>cheaper than reshaping"])
     RSIZE -->|no| RNEW{"nothing delivered **and** the<br/>requirements changed substantially?"}
     RNEW -->|yes| RFRESH(["**not a replan** — leave it<br/>and run qoq plan"])
-    RNEW -->|no| RSPLIT["**split the plan**<br/>*a bare plans/[name].md → stop:<br/>the single-file layout, offer qoq plan*"]
+    RNEW -->|no| RSPLIT["**split the plan**<br/>*a bare .qoq/plans/[name].md → stop:<br/>the single-file layout, offer qoq plan*"]
 
     RSPLIT --> FROZEN["**FROZEN** — delivered milestone files ·<br/>done tickets · withdrawn milestones · commits.<br/>*read-only input, never material: a done<br/>ticket re-decomposed loses its commit link<br/>and the history stops meaning anything.*<br/>**backfill only** — missing Log from git,<br/>missing Estimate from estimate.mjs"]
     RSPLIT --> LIVE["**LIVE** — todo · in-progress · blocked<br/>tickets and undelivered milestones.<br/>*the only thing replan may rewrite*<br/>new milestone → next unused m[N] ·<br/>dropped one → kept, row withdrawn ·<br/>nothing renumbered"]
@@ -517,8 +517,8 @@ flowchart TD
     ECRIT -->|"no — prose, a title"| ECASK(["**ASK THE USER** for the assertions,<br/>quoted, all tickets in one question,<br/>before anything dispatches.<br/>*never infer them — an invented criterion<br/>is a bar the ticket sets for itself*"])
     ECASK -.-> ELOAD
     ECRIT -->|yes| ELOAD
-    ELOAD["**load the plan, fresh from disk**<br/>every time, resume or not: index.md's header,<br/>then `ticket-brief.mjs` — next milestone,<br/>ticket status, the next brief; no Logs<br/>*(./plans/[plan]/ — imported or not,<br/>nothing below knows the difference)*"]
-    ELOAD --> ELEGACY{"a bare<br/>plans/[name].md?"}
+    ELOAD["**load the plan, fresh from disk**<br/>every time, resume or not: index.md's header,<br/>then `ticket-brief.mjs` — next milestone,<br/>ticket status, the next brief; no Logs<br/>*(./.qoq/plans/[plan]/ — imported or not,<br/>nothing below knows the difference)*"]
+    ELOAD --> ELEGACY{"a bare<br/>.qoq/plans/[name].md?"}
     ELEGACY -->|yes| ELSTOP(["**stop** — the single-file layout,<br/>no longer run. name it; not converted"])
     ELEGACY -->|"no — a directory"| EREPO{"plan dir inside<br/>$CLAUDE_PROJECT_DIR?"}
     EREPO -->|"no — another repo"| EREPOSTOP(["**stop** — run execute from<br/>a session in that repo<br/>*guards confine every agent<br/>to this project*"])

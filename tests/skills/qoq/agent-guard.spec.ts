@@ -35,9 +35,7 @@ const hook = (role: string, command: string) =>
 
 describe('agent-guard', () => {
   it('node runs only scripts outside the code under test, never inline code', () => {
-    expect(
-      bash('qoq-tester', `node ${SCRIPTS}summarize.mjs node_modules/@ladamczyk/qoq-cli/bin/report`)
-    ).toBeNull();
+    expect(bash('qoq-tester', `node ${SCRIPTS}summarize.mjs .qoq/reports`)).toBeNull();
     expect(bash('qoq-tester', 'node /work/app/tests/scripts/x.mjs')).not.toBeNull();
     // Through a symlink, the way a checkout keeps the skill at .claude/skills/qoq.
     const link = join(mkdtempSync(join(tmpdir(), 'agent-guard-')), 'scripts');

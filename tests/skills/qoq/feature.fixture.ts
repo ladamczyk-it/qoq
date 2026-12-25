@@ -41,7 +41,7 @@ export const parent = ({ master, be, ui }: IParentOptions): string => {
     })
   );
   write(
-    join(root, 'feature', 'track-io', 'brd.md'),
+    join(root, '.qoq', 'feature', 'track-io', 'brd.md'),
     `# Track IO
 
 **Feature status:** approved
@@ -56,15 +56,15 @@ ${master.map(([id, st, deps]) => `| ${id} | Name | ${st} | ${deps} | api, ui | e
 
 | Repo | Plan |
 | ---- | ---- |
-| be   | \`plans/2026-11-18-track-io\` |
-| ui   | \`plans/2026-11-19-track-io\` |
+| be   | \`.qoq/plans/2026-11-18-track-io\` |
+| ui   | \`.qoq/plans/2026-11-19-track-io\` |
 `
   );
   if (be) {
-    write(join(root, 'trackbook-be', 'plans', '2026-11-18-track-io', 'index.md'), be);
+    write(join(root, 'trackbook-be', '.qoq', 'plans', '2026-11-18-track-io', 'index.md'), be);
   }
   if (ui) {
-    write(join(root, 'trackbook-fe', 'plans', '2026-11-19-track-io', 'index.md'), ui);
+    write(join(root, 'trackbook-fe', '.qoq', 'plans', '2026-11-19-track-io', 'index.md'), ui);
   }
   return root;
 };

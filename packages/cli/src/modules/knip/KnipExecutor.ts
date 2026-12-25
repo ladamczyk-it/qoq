@@ -4,7 +4,8 @@ import { getKnipConfig } from '@ladamczyk/qoq-knip';
 import { EExitCode } from '@ladamczyk/qoq-utils';
 
 import { formatCode } from '../../helpers/formatCode.ts';
-import { resolveCliPackagePath, resolveCliRelativePath } from '../../helpers/paths.ts';
+import { QOQ_DIR } from '../../helpers/constants.ts';
+import { resolveCliPackagePath } from '../../helpers/paths.ts';
 import { EConfigType } from '../../helpers/types.ts';
 import { AbstractApiExecutor } from '../abstract/AbstractApiExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
@@ -22,7 +23,7 @@ interface IKnipContext {
 }
 
 export class KnipExecutor extends AbstractApiExecutor<IKnipContext> {
-  static readonly CACHE_PATH = resolveCliRelativePath('/bin/.knipcache');
+  static readonly CACHE_PATH = `${QOQ_DIR}/cache/.knipcache`;
 
   protected getCommandName(): string {
     return 'knip';

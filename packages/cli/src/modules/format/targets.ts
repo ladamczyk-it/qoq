@@ -1,10 +1,11 @@
 import { lstatSync } from 'fs';
 import { relative, resolve } from 'path';
 
+import { QOQ_DIR } from '../../helpers/constants.ts';
 import { toPosix } from '../../helpers/paths.ts';
 
-// Directories prettier's CLI always prunes during pattern expansion.
-const IGNORED_DIRECTORIES = ['.git', '.sl', '.svn', '.hg', '.jj', 'node_modules'];
+// Directories prettier's CLI always prunes during pattern expansion, plus qoq's own.
+const IGNORED_DIRECTORIES = ['.git', '.sl', '.svn', '.hg', '.jj', 'node_modules', QOQ_DIR];
 
 // Mirrors prettier's CLI pattern expansion: explicit files pass through, a
 // directory expands to `<dir>/**/*`, and anything else is treated as a glob.

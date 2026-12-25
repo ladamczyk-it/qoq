@@ -3,9 +3,9 @@ import { relative } from 'path';
 
 import { EExitCode, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 
-import { GITIGNORE_FILE_PATH } from '../../helpers/constants.ts';
+import { GITIGNORE_FILE_PATH, QOQ_DIR } from '../../helpers/constants.ts';
 import { formatCode } from '../../helpers/formatCode.ts';
-import { resolveCliPackagePath, resolveCliRelativePath, toPosix } from '../../helpers/paths.ts';
+import { resolveCliPackagePath, toPosix } from '../../helpers/paths.ts';
 import { suggestSkill } from '../../helpers/skillHint.ts';
 import { EConfigType } from '../../helpers/types.ts';
 import {
@@ -39,7 +39,7 @@ interface IEslintContext {
 }
 
 export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintContext> {
-  static readonly CACHE_PATH = resolveCliRelativePath('/bin/.eslintcache');
+  static readonly CACHE_PATH = `${QOQ_DIR}/cache/.eslintcache`;
 
   protected getCommandName(): string {
     return 'lint';
@@ -244,8 +244,8 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
     }, []);
 
     const mergeConfigsInitialArray = existsSync(GITIGNORE_FILE_PATH)
-      ? `[includeIgnoreFile('${GITIGNORE_FILE_PATH.replaceAll('\\', '\\\\')}')]`
-      : '[]';
+      ? `[{ ignores: ['${QOQ_DIR}/**'] }, includeIgnoreFile('${GITIGNORE_FILE_PATH.replaceAll('\\', '\\\\')}')]`
+      : `[{ ignores: ['${QOQ_DIR}/**'] }]`;
 
     const exports = `${mergeConfigsInitialArray}${lintConfigs
       .map((_, index) => `.concat(config${index})`)
