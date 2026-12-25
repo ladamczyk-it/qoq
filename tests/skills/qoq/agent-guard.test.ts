@@ -28,8 +28,12 @@ const blocks = (role: string, command: string): void => {
 };
 
 const hook = (role: string, command: string) =>
-  spawnSync(process.execPath, [SCRIPT, role], {
-    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+  spawnSync(process.execPath, [SCRIPT], {
+    input: JSON.stringify({
+      agent_type: `qoq:${role}`,
+      tool_name: 'Bash',
+      tool_input: { command },
+    }),
     encoding: 'utf8',
   });
 
@@ -140,8 +144,9 @@ describe('agent-guard', () => {
   it('run through a symlinked skill directory, the hook still blocks', () => {
     const link = join(mkdtempSync(join(tmpdir(), 'agent-guard-')), 'scripts');
     symlinkSync(SCRIPTS, link);
-    const { status } = spawnSync(process.execPath, [`${link}/agent-guard.mjs`, 'qoq-tester'], {
+    const { status } = spawnSync(process.execPath, [`${link}/agent-guard.mjs`], {
       input: JSON.stringify({
+        agent_type: 'qoq:qoq-tester',
         tool_name: 'Write',
         tool_input: { file_path: '/work/app/src/a.ts' },
       }),
@@ -160,11 +165,24 @@ describe('agent-guard', () => {
     expect(no.stderr).toMatch(/Hand back to your caller/);
 
     expect(
-      spawnSync(process.execPath, [SCRIPT, 'qoq-sheriff'], {
+      spawnSync(process.execPath, [SCRIPT], {
         input: 'not json',
         encoding: 'utf8',
       }).status
     ).toBe(2);
+  });
+
+  it('as a hook: lets every agent without a role through, the main thread included', () => {
+    for (const agent of ['qoq:qoq-developer', 'general-purpose', 'other:qoq-x', undefined]) {
+      const { status } = spawnSync(process.execPath, [SCRIPT], {
+        input: JSON.stringify({
+          agent_type: agent,
+          tool_name: 'Bash',
+          tool_input: { command: 'rm -rf src' },
+        }),
+      });
+      expect(status).toBe(0);
+    }
   });
 });
 

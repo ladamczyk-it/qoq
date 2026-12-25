@@ -60,26 +60,21 @@ flowchart TD
     ENTRY --> CMD{"$0 a known<br/>command?"}
     CMD -->|"no — empty or unknown"| CASK(["**one `command` section, exit 0**<br/>ASK which command, then run the<br/>entry.mjs line it prints<br/>*a non-zero exit would abort the skill;<br/>nothing else runs, stats least of all*"])
     CMD -->|yes| FROOT{"feature.json at<br/>--project?"}
-    FROOT -->|"yes — a feature's parent<br/>folder, not a repo"| FSTOP(["**one `project` section, exit 0**<br/>STOP — nothing runs, nothing is written;<br/>tell the chief of staff (or the user)<br/>to relaunch from inside the repo<br/>*a session launched before its `cd`<br/>would copy the agents here and read<br/>the wrong CLAUDE.md and qoq.config*"])
-    FROOT -->|no| SYNC
+    FROOT -->|"yes — a feature's parent<br/>folder, not a repo"| FSTOP(["**one `project` section, exit 0**<br/>STOP — nothing runs, nothing is written;<br/>tell the chief of staff (or the user)<br/>to relaunch from inside the repo<br/>*a session launched before its `cd`<br/>would read<br/>the wrong CLAUDE.md and qoq.config*"])
+    FROOT -->|no| MODELS
 
     subgraph HEAD["what entry.mjs runs, in order"]
         direction TB
-        SYNC["**1. sync-agents.mjs** —<br/>copy the skill's agent files into<br/>&lt;root&gt;/.claude/agents<br/>*an agent inside a skill is registered<br/>by nothing; symlinked ones are left alone*<br/>*did the SKILL move? — a separate<br/>question from the hash's did the<br/>PROJECT move, so it gets its own check*<br/>*tracks what it wrote in .qoq-agents.json:<br/>a body that isn't the one it installed is<br/>the user's, and is kept, never reverted*<br/>*deletes the copies of agents the skill<br/>stopped shipping — same proof, plus any<br/>symlink with nothing behind it*"]
-        SYNC --> MODELS
-        MODELS["**2. model-tiers.mjs** —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/>*prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case*"]
+        MODELS["**1. model-tiers.mjs** —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/>*prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case*"]
         MODELS --> ENG
-        ENG["**3. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
+        ENG["**2. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
         ENG --> DOC
-        DOC["**doctor.mjs needsDoctor** —<br/>old-layout files, a missing rule or an<br/>old rule hash → a one-line `doctor`<br/>section. *a hint only, skipped for doctor and init*"]
+        DOC["**doctor.mjs needsDoctor** —<br/>old-layout files, copied agents,<br/>a missing rule or an old rule hash → a one-line `doctor`<br/>section. *a hint only, skipped for doctor and init*"]
         DOC --> STATSN
-        STATSN["**4. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
+        STATSN["**3. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
     end
 
     HEAD --> SECT["**stdout: one section per check**"]
-
-    SECT -.->|"line is `agents installed:` **and** the command is<br/>test / execute / document / sheriff / review"| AASK
-    AASK(["**caller ASKS THE USER**<br/>continue now on the general-purpose<br/>fallback, or exit and re-run with them<br/>registered?<br/>*those five dispatch a pinned agent<br/>inside the pickup window — and for<br/>qoq-tester the fallback is its<br/>restriction gone*<br/>*fix dispatches no agent: its gate<br/>is check.mjs*"])
 
     SECT -.->|"an engines section is present"| EAGY(["**references/agy.md** — hold the map<br/>for the run · a failed probe is one<br/>printed line, never a question"])
 
@@ -105,20 +100,13 @@ flowchart TD
     OPT -->|test| RTEST["**qoq test**<br/>coverage for code that exists"]
     OPT -->|compress| RCOMP["**qoq compress**"]
 
-    RFIX --> NOTE
-    RREF --> NOTE
-    RBUMP --> NOTE
-    RPLAN --> NOTE
-    REXEC --> NOTE
-    RTEST --> NOTE
-    RCOMP --> NOTE
-    NOTE(["**end of run: notice to user**<br/>any agents entry installed,<br/>removed, or kept because they<br/>were edited here"])
+
 
     classDef command fill:#f59e0b1a,stroke:#f59e0b,stroke-width:2px,stroke-dasharray:4 3
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
 
     class RFIX,RREF,RBUMP,RPLAN,REXEC,RTEST,RCOMP command
-    class ASK,OASK,SASK,AASK,MWARN,NOTE user
+    class ASK,OASK,SASK,MWARN user
 ```
 
 ---
@@ -1077,7 +1065,7 @@ flowchart TD
     DINIT -->|no| DDIRTY
     DDIRTY -->|yes| DASKD(["**ASK** carry on?"])
     DDIRTY -->|no| DCHECK
-    DASKD -->|yes| DCHECK["**doctor.mjs check** — writes nothing:<br/>.gitignore · settings.json · moves into<br/>.qoq/ · missing and changed rules<br/>*in a feature's parent folder: feature/ only*"]
+    DASKD -->|yes| DCHECK["**doctor.mjs check** — writes nothing:<br/>unedited agent copies · .gitignore · settings.json · moves into<br/>.qoq/ · missing and changed rules<br/>*in a feature's parent folder: feature/ only*"]
     DCHECK --> DOK(["**SHOW and ASK once**<br/>plus one question per `Ask the user.` line"])
     DOK -->|yes| DAPPLY["**doctor.mjs apply** —<br/>never overwrites a file"]
     DAPPLY --> DRULES["**rules** — `current`: nothing.<br/>`changed` / `no footer`: propose what to<br/>adopt · TS prefixes · merge the project's<br/>own rules · draft qoq-structure.md and<br/>qoq-scripts.md"]

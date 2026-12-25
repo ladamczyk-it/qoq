@@ -1,24 +1,15 @@
 #!/usr/bin/env node
-// The head of every top-level qoq run: agents, model tiers,
-// usage stats.
+// The head of every top-level qoq run: model tiers, usage stats.
 //
-// Four scripts already own those answers. This runs them in the one order that
+// Three scripts already own those answers. This runs them in the one order that
 // works and prints what the caller should do about each, so the branching lives
 // here rather than in SKILL.md, which is loaded on every run of every command
 // and was carrying two exit-code tables and a consent procedure to say it.
 //
 // It composes; it decides nothing they decide. Each child keeps its own
-// contract and its own spec, and this file holds only the two rules that are
-// genuinely about the sequence — both of which were previously stated in more
-// than one prose file and had already drifted apart:
+// contract and its own spec, and this file holds only the one rule that is
+// genuinely about the sequence:
 //
-//   - a fresh agent install is a question for `test`, `execute`, `document`,
-//     `sheriff` and `review`, and a line in the end-of-run notice for everything
-//     else. Those five dispatch an agent inside the window before Claude Code registers the
-//     directory, so their first dispatch can land on the `general-purpose`
-//     fallback — and for an agent whose contract is a restriction, the fallback
-//     is the restriction gone. `fix` dispatches no agent (its gate is
-//     check.mjs), so it only reports the install.
 //   - a project holding feature.json is a feature's parent folder, not a repo:
 //     one `project` section, and nothing runs.
 //
@@ -58,8 +49,6 @@ const COMMANDS = [
   'feedback',
   'doctor',
 ];
-const ASKS_ON_INSTALL = ['test', 'execute', 'document', 'sheriff', 'review'];
-
 const args = process.argv.slice(2);
 const flag = (name) => {
   const index = args.indexOf(`--${name}`);
@@ -86,8 +75,8 @@ if (!COMMANDS.includes(command)) {
 }
 
 // A feature's parent folder holds feature.json and the repos, but it is not a
-// repo: a run here would copy the agents into it and read the wrong CLAUDE.md
-// and qoq.config. It happens when a repo session is launched before its `cd`.
+// repo: a run here would read the wrong CLAUDE.md and
+// qoq.config. It happens when a repo session is launched before its `cd`.
 // Stop before anything writes.
 if (existsSync(join(project, 'feature.json'))) {
   if (command === 'doctor') {
@@ -122,27 +111,7 @@ const run = (name, ...extra) =>
 const out = [];
 const section = (title, ...body) => out.push(`## ${title}`, ...body, '');
 
-// 1. Agents. First, because it is the only thing that notices a skill upgrade,
-// and because whether to ask about one changes what the rest of the run does.
-const agents = run('sync-agents.mjs');
-const agentLines = agents.stdout.trim().split('\n').filter(Boolean);
-const freshInstall = agentLines.some((line) => line.startsWith('agents installed:'));
-
-const agentAction = () => {
-  if (!freshInstall) {
-    return 'ACTION: nothing.';
-  }
-
-  if (!ASKS_ON_INSTALL.includes(command)) {
-    return 'ACTION: nothing now — report the install in the end-of-run notice.';
-  }
-
-  return 'ACTION: ask the user before carrying on — continue (every dispatch until Claude Code picks the directory up, about a minute, takes the general-purpose fallback printed in the agents section above), or exit and re-run with the agents registered. If they exit, stop here rather than running half the command.';
-};
-
-section('agents', ...agentLines, agentAction());
-
-// 2. Models. Silent unless a tier is mapped to a dearer family: zero config
+// 1. Models. Silent unless a tier is mapped to a dearer family: zero config
 // means zero noise, and a deliberate mapping still gets its one line per run.
 const models = run('model-tiers.mjs').stdout.trim();
 
@@ -150,7 +119,7 @@ if (models) {
   section('models', models, 'ACTION: show these lines to the user once, as they are.');
 }
 
-// 3. Engines. Silent unless an agy role is on, like models.
+// 2. Engines. Silent unless an agy role is on, like models.
 const engineLines = engines({ project, command, agy });
 
 if (engineLines) {
@@ -167,7 +136,7 @@ if (!['doctor', 'init'].includes(command) && needsDoctor(project)) {
   );
 }
 
-// 4. Stats. Last, so a run that stops earlier is not counted. Exactly
+// 3. Stats. Last, so a run that stops earlier is not counted. Exactly
 // one invocation: stats.mjs posts as a side effect of being asked, so calling it
 // twice to read its answer twice would double every count it exists to keep.
 // Inner commands (a `fix` inside `execute`) make their own single call, per

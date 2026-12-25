@@ -14,14 +14,16 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  lstatSync,
   renameSync,
   rmdirSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const IGNORE = ['.claude/skills', '.claude/agents', '*.local.json', '*.local.md', '.qoq'];
+const IGNORE = ['.claude/skills', '*.local.json', '*.local.md', '.qoq'];
 const MARKETPLACE = {
   source: { source: 'github', repo: 'ladamczyk-it/qoq' },
   autoUpdate: true,
@@ -159,7 +161,68 @@ const rules = (project) => {
 };
 
 /** True when another command should point the user at `qoq doctor`. */
+const AGENTS = '.claude/agents';
+// What qoq wrote when it copied its agents into projects: file → digest.
+const COPIES = `${AGENTS}/.qoq-agents.json`;
+
+// Copies from before the plugin registered the agents. A copy is removed only
+// while it's byte-for-byte what qoq wrote; an edited or symlinked one is the user's.
+const agentCopies = (project) => {
+  const manifest = join(project, COPIES);
+  if (!existsSync(manifest)) {
+    return undefined;
+  }
+
+  let written = {};
+  try {
+    written = JSON.parse(readFileSync(manifest, 'utf8'));
+  } catch {
+    // Nothing provably ours, so nothing is removed.
+  }
+
+  const remove = [];
+  const keep = [];
+  for (const [name, digest] of Object.entries(written)) {
+    const path = join(project, AGENTS, name);
+    const found = lstatSync(path, { throwIfNoEntry: false });
+    if (basename(name) !== name || !found?.isFile()) {
+      continue;
+    }
+    const current = createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 16);
+    (current === digest ? remove : keep).push(name);
+  }
+  return { remove, keep };
+};
+
+const runAgents = (project, applying) => {
+  const copies = agentCopies(project);
+  if (!copies) {
+    return ['nothing'];
+  }
+
+  if (applying) {
+    for (const name of copies.remove) {
+      rmSync(join(project, AGENTS, name));
+    }
+    rmSync(join(project, COPIES));
+  }
+
+  return [
+    ...[...copies.remove.map((name) => `${AGENTS}/${name}`), COPIES].map(
+      (path) => `${applying ? 'removed' : 'remove'} ${path}`
+    ),
+    ...copies.keep.map(
+      (name) =>
+        `kept (edited here): ${AGENTS}/${name} — it stays registered next to qoq:${name.slice(0, -3)}`
+    ),
+  ];
+};
+
 export const needsDoctor = (project) => {
+  if (existsSync(join(project, COPIES))) {
+    return true;
+  }
+
   const { examples, drafted } = rules(project);
 
   return (
@@ -249,6 +312,7 @@ const report = (project, applying) => {
   const section = (title, lines) =>
     out.push(`## ${title}`, ...(lines.length ? lines : ['nothing to do']), '');
 
+  section('agents', runAgents(project, applying));
   section('moves', runMoves(project, applying));
 
   // A feature's parent folder is not a repo: only its feature/ folder is qoq's.

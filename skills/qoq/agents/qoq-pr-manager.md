@@ -5,12 +5,6 @@ model: sonnet
 tools: Read, Write, Grep, Glob, Bash
 skills:
   - mattpocock-skills:pr
-hooks:
-  PreToolUse:
-    - matcher: Bash|Write
-      hooks:
-        - type: command
-          command: node "$CLAUDE_PROJECT_DIR/.claude/skills/qoq/scripts/agent-guard.mjs" qoq-pr-manager || exit 2
 ---
 
 # qoq-pr-manager

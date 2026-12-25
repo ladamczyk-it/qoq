@@ -24,7 +24,34 @@
       "source": "./",
       "strict": false,
       "skills": ["./skills/qoq"],
+      "agents": [
+        "./skills/qoq/agents/qoq-architect.md",
+        "./skills/qoq/agents/qoq-artist.md",
+        "./skills/qoq/agents/qoq-bumper.md",
+        "./skills/qoq/agents/qoq-designer.md",
+        "./skills/qoq/agents/qoq-developer.md",
+        "./skills/qoq/agents/qoq-migrator.md",
+        "./skills/qoq/agents/qoq-pr-manager.md",
+        "./skills/qoq/agents/qoq-refactorer.md",
+        "./skills/qoq/agents/qoq-retro.md",
+        "./skills/qoq/agents/qoq-reviewer.md",
+        "./skills/qoq/agents/qoq-scribe.md",
+        "./skills/qoq/agents/qoq-sheriff.md",
+        "./skills/qoq/agents/qoq-test-reviewer.md",
+        "./skills/qoq/agents/qoq-tester.md"
+      ],
       "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "p=$(cat); case \"$p\" in *'\"agent_type\":\"qoq:qoq-'*) printf '%s' \"$p\" | node \"${CLAUDE_PLUGIN_ROOT}/skills/qoq/scripts/agent-guard.mjs\" || exit 2;; esac"
+              }
+            ]
+          }
+        ],
         "SessionStart": [
           {
             "matcher": "compact",

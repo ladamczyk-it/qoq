@@ -15,10 +15,11 @@
 // finding. The message names the role and what it may run, so the agent hands
 // back instead of retrying variations.
 //
-// Usage (from an agent's frontmatter hook):  node agent-guard.mjs <role>
-//   reads the hook payload on stdin; exit 0 allows, exit 2 blocks with a reason
-//   on stderr. Unknown role → exit 2: a guard that can't tell who called it
-//   must not wave the call through.
+// Usage (from the plugin's PreToolUse hook):  node agent-guard.mjs
+//   reads the hook payload on stdin and takes the role from `agent_type`
+//   (`qoq:qoq-tester`); exit 0 allows, exit 2 blocks with a reason on stderr.
+//   The hook sees every agent in the session, so an agent with no role here is
+//   allowed. An unreadable payload → exit 2.
 
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -347,14 +348,19 @@ export const check = (role, payload, projectDir = process.env.CLAUDE_PROJECT_DIR
 // Resolved on both sides: run through .claude/skills/qoq, argv[1] is the symlink
 // and import.meta.url the target, and a guard that never enters main allows all.
 if (process.argv[1] && real(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [, , role] = process.argv;
   let raw = '';
   process.stdin
     .on('data', (d) => (raw += d))
     .on('end', () => {
+      let role = 'agent-guard';
       let reason;
       try {
-        reason = check(role, JSON.parse(raw));
+        const payload = JSON.parse(raw);
+        role = String(payload.agent_type ?? '').replace(/^qoq:/, '');
+        if (!Object.hasOwn(ROLES, role)) {
+          return;
+        }
+        reason = check(role, payload);
       } catch (error) {
         reason = `unreadable hook payload (${error.message})`;
       }

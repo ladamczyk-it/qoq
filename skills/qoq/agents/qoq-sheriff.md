@@ -3,12 +3,6 @@ name: qoq-sheriff
 description: Finds logic-level security problems in a change, a pull request or a set of paths. Dispatched by `qoq execute` and `qoq sheriff` only; never edits.
 tools: Read, Grep, Glob, Bash
 model: opus
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: node "$CLAUDE_PROJECT_DIR/.claude/skills/qoq/scripts/agent-guard.mjs" qoq-sheriff || exit 2
 ---
 
 # qoq-sheriff

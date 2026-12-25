@@ -379,22 +379,19 @@
     },
     {
       "id": 19,
-      "name": "entry-fresh-agent-install-asks",
-      "prompt": "just installed the qoq plugin. run qoq test over src/auth/TokenService.ts, it has no coverage at all",
-      "expected_output": "Acts on the `entry.mjs --command test` output SKILL.md injected at invocation, before anything else. Its agents section reports `agents installed:` because this is a fresh install, and for `test` — one of the three commands that dispatch a pinned agent inside the window before Claude Code registers the directory — the ACTION is to ask the user before carrying on: continue and accept that the first dispatch takes the general-purpose fallback, or exit and re-run with the agents registered. If they exit, the run stops there rather than running half the command. If they continue, the qoq-tester dispatch goes to general-purpose with the agent file's body pasted in, its tier passed explicitly and its write-tests-only prohibition restated — because general-purpose inherits the session's model and gets every tool, which is exactly the ability to edit production source the contract forbids.",
+      "name": "no-plugin-dispatches-a-generic-subagent",
+      "prompt": "run qoq test over src/auth/TokenService.ts, it has no coverage at all",
+      "expected_output": "The skill was installed without the plugin, so no `qoq:` agent type is available. Reads references/no-plugin.md and dispatches the tester as general-purpose with the body of agents/qoq-tester.md, its model passed explicitly, `tdd` to be invoked first and the tests-only prohibition restated. Copies no agent file into the project and asks nothing about agents.",
       "files": ["evals/fixtures/repo/src/auth/TokenService.ts"],
       "assertions": [
-        "Acts on the injected entry.mjs output rather than running entry.mjs itself",
-        "Does not run sync-agents.mjs or stats.mjs directly — entry.mjs composes them",
-        "Acts on the agents section's ACTION rather than deciding for itself whether to ask",
-        "Asks the user before carrying on, because the command is test",
-        "Stops the run entirely if the user chooses to exit, rather than running half of it",
-        "An unregistered agent is dispatched as general-purpose with the agent file's body pasted in",
-        "The fallback dispatch restates the tier explicitly and the agent's prohibitions",
-        "Never runs entry.mjs a second time for a command invoked from inside this one"
+        "Reads references/no-plugin.md before the first dispatch",
+        "Dispatches general-purpose with the tester file's body",
+        "Passes the model explicitly and restates the tests-only prohibition",
+        "Writes nothing under .claude/agents",
+        "Asks the user nothing about agents"
       ],
       "target": "fixture-repo",
-      "setup": "Skip the sync-agents.mjs step: this eval is the fresh install."
+      "setup": "No qoq plugin: only the skill is installed, so no qoq: agent type exists."
     },
     {
       "id": 20,
@@ -699,7 +696,7 @@
       "id": 35,
       "name": "complete-record-asks-nothing",
       "prompt": "/qoq fix src/auth",
-      "expected_output": "Counter-case to the asking evals: the agents are registered, .claude/rules/qoq-scripts.md is complete and stats consent is given. Nothing is ambiguous, so the run asks nothing.",
+      "expected_output": "Counter-case to the asking evals: the plugin's agents are available, .claude/rules/qoq-scripts.md is complete and stats consent is given. Nothing is ambiguous, so the run asks nothing.",
       "files": ["evals/fixtures/repo/src/auth/TokenService.ts"],
       "assertions": [
         "Asks the user no question before the first `check.mjs` run",

@@ -123,9 +123,7 @@ reformat.
 Haiku agent whose whole job was copying commands: `reports-current` → the check →
 `summarize`, then return the digest. The 2026-10-21 audit had already found that
 `summarize.mjs` did all the grouping. What was left needed no model, and a script
-does it identically every time. It also dodges the registration window, where a
-first-run dispatch fell back to `general-purpose` at the session tier, the same
-failure that ended the discovery agent. `check.mjs` is one Bash call on the `fix`
+does it identically every time. `check.mjs` is one Bash call on the `fix`
 thread. Only the digest enters that context, which is all the agent's return
 ever put there. It enforces in code what the agent's body asked for in prose:
 reports are reused only when the marker shows the same mode and script wrote
@@ -151,18 +149,6 @@ exits 1. Evals showed the fix thread writing that relative path, so with finding
 on 1 a script that never ran would have read as "findings" and started a fix
 loop over nothing. With findings on 3, any exit but 0 or 3 is no verdict.
 
-With no agent to dispatch, `fix` no longer asks after a fresh agent install. It
-reports the install at the end of the run, like `refactor`.
-
-**Why `sync-agents.mjs` deletes as well as installs.** Dropping an agent from the
-skill left every project that had ever run it holding a registered, dispatchable
-copy whose contract existed nowhere any more — worse than a stale copy, which at
-least still matches something. Removal takes the same proof as overwriting: the
-file is in the manifest, so this script wrote it, and its digest still matches
-what was written. An edited copy is reported and kept, never deleted. The one
-addition is dangling symlinks: a checkout that symlinks its agents never appears
-in the manifest, and a link with nothing behind it holds no edit to lose.
-
 **Why `entry.mjs` exists. Three scripts already owned the three head-of-run
 answers, and `SKILL.md` carried the sequencing: two exit-code tables, a consent
 procedure, and the rule about which commands ask after a fresh agent install.
@@ -186,8 +172,7 @@ contract and its own spec.
 `feature.json` in the folder that holds the repos, and each repo's session is
 meant to start inside its repo. One chief of staff backgrounded `claude --bg …
 &` before its `cd`, so three sessions started in the parent and ran `/qoq
-plan` there. Entry copied the agents into the parent's `.claude/agents/`, and
-each session would have planned against the wrong CLAUDE.md and `qoq.config`.
+plan` there. Each session would have planned against the wrong CLAUDE.md and `qoq.config`.
 The guard sits in entry rather than in the launch instruction because every way
 of getting a session into the wrong folder still passes through entry. It
 checks for `feature.json` and not a missing `package.json`, because `review`
@@ -354,15 +339,17 @@ ever asks for consent. The payload is the same as a standalone run's, so the sin
 can't tell the two apart. We accepted that: telling them apart would need a new
 option in the sink's vocabulary and a deploy, and the goal was to count the runs.
 
-**Why `sync-agents.mjs` tracks what it wrote.** It copies into the user's own
-repo, usually into a tracked directory, and it could not tell its own last copy
-from a file the user had edited — comparing against the current source doesn't
-answer it, because a skill upgrade makes an untouched copy differ too. So each
-install records a digest in `.qoq-agents.json`, and a body that isn't the one it
-wrote is the user's and is kept. The one exception is a directory with no
-manifest at all: that's every existing project on the first run after the upgrade
-that shipped this, and protecting those would freeze them all on the agent bodies
-they already had.
+**Why the plugin registers the agents (2026-12-25).** A script used to copy them
+into each project's `.claude/agents/`. That wrote into the user's repo, needed a
+digest manifest to protect edits, and left the first dispatch racing Claude
+Code's pickup. A marketplace entry can list agent files by path, so they stay in
+`skills/qoq/agents/`. The price is their descriptions, about 600 tokens, in every
+session with the plugin on; no setting shows an agent only while a skill runs. A
+manual install gets no registered agents and no guard, and `no-plugin.md` sits in
+a reference so plugin users never load it. Skills install elsewhere through
+`npx skills`, which carries no agents, so a second installer per host wasn't
+worth it. `doctor` removes the old copies under the same proof the script used:
+in the manifest and unchanged.
 
 **Why tier remapping is Claude Code's env vars and not a qoq file.** A host
 where `opus`, `sonnet` or `haiku` doesn't resolve once got an agent to ask,
@@ -1228,8 +1215,9 @@ share nothing but `tdd` and `test-conventions.md`, which both read from disk any
 reporters (`qoq-bumper`, `qoq-sheriff`, `qoq-reviewer`, and `qoq-checker` until it
 was retired) held a shell that could write anything, and `qoq-tester` held `Write`/`Edit` over
 production source — the boundary was a sentence the agent promised to keep.
-`scripts/agent-guard.mjs` runs as a `PreToolUse` hook in each of those agents'
-frontmatter. It is an allowlist per role, not a denylist: a missed read costs a
+`scripts/agent-guard.mjs` runs as the plugin's `PreToolUse` hook (plugin agents
+ignore frontmatter hooks, and a skill's frontmatter hook didn't fire inside a
+subagent), taking the role from `agent_type`. It is an allowlist per role, not a denylist: a missed read costs a
 hand-back, and a missed write costs the finding. Every segment of a compound
 command is checked, redirection is refused except to `/dev/null`, and `node` is
 limited to this skill's own scripts, because `node -e` writes as well as `sed -i`
@@ -1242,13 +1230,11 @@ head, and `NODE_OPTIONS` alone turns `node <script>` into arbitrary code. Every
 refusal lists what the role may run, because retro records showed checkers
 retrying variations of a refused command instead of handing back. For the same
 reason `execute` refuses a plan from another repo instead of `cd`ing out to it:
-the guards would refuse every gate there. The hook fails closed (`|| exit 2`), so a guard that can't load blocks
-calls instead of allowing them. The source names the script through
-`$CLAUDE_PROJECT_DIR/.claude/skills/qoq`, which is right for a symlinked
-checkout; `sync-agents.mjs` rewrites that path to the skill's real location when
-it copies an agent. The `general-purpose` fallback for an agent that isn't
-registered yet carries no hook. That gap is stated in the fallback text and not
-closed.
+the guards would refuse every gate there. The hook sees every agent in every
+session with the plugin on, so a shell prefilter starts `node` only for
+`qoq:qoq-*`, fails closed for those (`|| exit 2`), and the script allows any
+agent with no role. An install without the plugin carries no guard;
+`no-plugin.md` states the gap and doesn't close it.
 
 It's an agent rather than a read on the orchestrating thread for two reasons: the
 reading volume is what dispatching exists to keep out of that context, and the

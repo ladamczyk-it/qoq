@@ -1,6 +1,7 @@
 // Driven as a subprocess: the contract is stdout, the exit code and what ends up
 // on disk in a throwaway project.
 
+import { createHash } from 'node:crypto';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -79,7 +80,6 @@ describe('doctor apply', () => {
     expect(read(root, '.gitignore').split('\n').filter(Boolean)).toStrictEqual([
       '/.claude/skills/',
       '**/*.local.md',
-      '.claude/agents',
       '*.local.json',
       '.qoq',
     ]);
@@ -162,5 +162,39 @@ describe('doctor in a feature parent folder', () => {
     expect(read(root, '.qoq/feature/pay/brd.md')).toBe('brd');
     expect(existsSync(join(root, '.gitignore'))).toBe(false);
     expect(existsSync(join(root, '.claude'))).toBe(false);
+  });
+});
+
+describe('doctor agents', () => {
+  const sha = (text: string): string =>
+    createHash('sha256').update(text).digest('hex').slice(0, 16);
+  const copies = () =>
+    project({
+      '.claude/agents/qoq-a.md': 'ours',
+      '.claude/agents/qoq-b.md': 'edited',
+      '.claude/agents/mine.md': 'mine',
+      '.claude/agents/.qoq-agents.json': JSON.stringify({
+        'qoq-a.md': sha('ours'),
+        'qoq-b.md': sha('as written'),
+      }),
+    });
+
+  it('removes only the copies that are still what qoq wrote', () => {
+    const root = copies();
+
+    const result = run('apply', root);
+
+    expect(existsSync(join(root, '.claude/agents/qoq-a.md'))).toBe(false);
+    expect(existsSync(join(root, '.claude/agents/.qoq-agents.json'))).toBe(false);
+    expect(read(root, '.claude/agents/qoq-b.md')).toBe('edited');
+    expect(read(root, '.claude/agents/mine.md')).toBe('mine');
+    expect(result.stdout).toContain('kept (edited here): .claude/agents/qoq-b.md');
+  });
+
+  it('check only lists them', () => {
+    const root = copies();
+
+    expect(run('check', root).stdout).toContain('remove .claude/agents/qoq-a.md');
+    expect(read(root, '.claude/agents/qoq-a.md')).toBe('ours');
   });
 });
