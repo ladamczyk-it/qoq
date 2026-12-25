@@ -1787,9 +1787,9 @@ input line, and the agent count stays where the docs and the plugin list it.
 
 **Why Standards reads the rules, not the repo.** The base looks for every
 style document in the repo. qoq already has a source for that: the project's
-`CLAUDE.md` and `.claude/rules/`, with `code-conventions.md` under them. A
+`CLAUDE.md` and `.claude/rules/`. A
 second search would find a different set of files each run. In `pr` mode those
-describe another project, so the clone's code and the house file stand in.
+describe another project, so the clone's code stands in.
 
 **Why Standards is never `high`, and every smell is `judgment`.** This extends
 the maintainability cap below. A broken naming rule costs the next change, not
@@ -2207,9 +2207,15 @@ hold: decisions, edge cases, constraints. That's also why the scribe's docs can
 stay short.
 
 **Why the principle and not a rulebook.** Casing, allowed abbreviations and name
-length are mechanics, and mechanics belong to ESLint, where they're checked on
-every run instead of re-read by every agent. The skill states the intent and lets
-the project's config own the details.
+length are mechanics, and mechanics belong to the linter, where they're checked
+on every run. The one exception is the TypeScript prefixes, which Oxlint can't
+check, so `code-ts.md` states them.
+
+**Why the rules are `.claude/rules/` files, not skill text (2026-12-25).** Code
+written outside a `qoq` run needs them too, and a path-scoped rule loads in any
+session. `code-conventions.md` keeps what needs a run: recording a removed comment
+and the unattended guard. The accepted cost: a project with the skill and without
+the rules has no test for when an old comment may go.
 
 **Why an old comment is evidence.** The commit, ticket or conversation that
 explains a decision is often gone by the time someone reads the code, and the
