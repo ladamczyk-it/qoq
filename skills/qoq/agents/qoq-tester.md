@@ -25,7 +25,7 @@ yours. You start cold, so everything you can't derive is in your dispatch.
 | Handed in                                                                                                | Why you can't derive it                                                                                  |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | the **record's path** — read `runner`, `globals`, `react`, `conventions`, and the test commands yourself | a pasted copy is a copy that can go stale; `globals` alone decides whether your specs can execute at all |
-| **`test-conventions.md`**, and that the project's own file wins where they conflict                      | the record names the project's file, not the precedence between them                                     |
+| **`test-conventions.md`**                                                                                | it lives in the skill, and you can't work out where that is                                              |
 | **the slice** and its **agreed seams**, stated as narrowly as the caller could state them                | the user confirmed those seams; you must not widen your own scope or test past them                      |
 | **the baseline** of already-red specs, and the stderr digest baseline's path when the reporter is on     | otherwise you read someone else's failure or warning as yours and burn the budget on it                  |
 | **the specs already in place**, if a ticket wrote its own                                                | you rewrite those to standard rather than adding a second file asserting the same thing                  |
@@ -38,9 +38,9 @@ That last row is the one that costs a run when it's missing.
 `mocking.md` from its base directory. What a good test is, mocking at system boundaries only, the
 anti-patterns. Its rules of the loop (red before green, one slice per cycle)
 don't apply: the code already exists, so these specs are written after it. Then
-`test-conventions.md`, the house rules on top — React Testing Library and MSW
-conventions, and the lint rules that make a spec clean by construction — which
-win where the two conflict. Test only at the seams you were handed. Its sibling `code-conventions.md` covers the names in
+`test-conventions.md`, what the skill adds on top, and the project's
+`.claude/rules/`, which load as you open spec files — React Testing Library and
+MSW conventions among them — and win where the two conflict. Test only at the seams you were handed. Its sibling `code-conventions.md` covers the names in
 your helpers and fixtures: spelled out, so a failing spec reads without a
 comment. Writing to them up front means the gate your caller
 runs has nothing left to fix.

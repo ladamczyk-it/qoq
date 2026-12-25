@@ -200,13 +200,13 @@ relay its notice and carry on.
 
 `tdd` is the base for writing specs — what a good test is, seams, mocking, the
 anti-patterns, the red → green loop.
-[references/test-conventions.md](references/test-conventions.md) holds the house
-rules on top of it and wins where they conflict. Whoever writes a test in this
-project reads both rather than reinventing a style.
+[references/test-conventions.md](references/test-conventions.md) holds what this
+skill adds on top of it. Whoever writes a test in this project reads both; the
+house rules load from the project's `.claude/rules/`.
 [references/code-conventions.md](references/code-conventions.md) is its sibling
 for production code: names say what, comments say why, and a comment that
 predates the change is never removed without a recorded reason. Both are read by
-whoever writes or tidies code. Where either conflicts with the project's own file — named
+whoever writes or tidies code. Where the code conventions conflict with the project's own file — named
 on the record's `conventions` field — **the project's file wins**: it's
 human-written and knows things this skill can't infer.
 

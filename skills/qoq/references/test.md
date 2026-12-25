@@ -145,12 +145,3 @@ useful thing to ask for is fewer cases or one behaviour at a time. The agent
 can't ask, so it returns `status: handoff`; ask with its `blocker` quoted
 verbatim. A narrowed slice resets the counter; a no ends the run with the blocker
 reported and the handoff's `files` removed — nothing half-written left behind.
-
-## Conventions
-
-`tdd` is the base — what a good test is, seams, mocking, the anti-patterns.
-[test-conventions.md](test-conventions.md) is the house rulebook on top of it —
-React Testing Library, MSW, and the lint rules that make a spec clean by
-construction — and wins where the two conflict. The project's own file, named on
-the record's `conventions` field, wins over both: it's human-written and knows
-things this skill can't infer.
