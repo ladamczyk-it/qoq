@@ -140,7 +140,9 @@ does it identically every time. `check.mjs` is one Bash call on the `fix`
 thread. Only the digest enters that context, which is all the agent's return
 ever put there. It enforces in code what the agent's body asked for in prose:
 reports are reused only when the marker shows the same mode and script wrote
-them, so a ticket run's missing Knip report can't back a full verdict; the report
+them, so a ticket run's missing Knip report can't back a full verdict, and a
+ticket run's only for the files they were written over, or one ticket's gate
+passes on another's reports; the report
 files are emptied before a run, so a tool the project's script skips can't
 reappear from an old report; the CLI is built first when it's a workspace
 symlink. The guard hook, which existed to stop a reporter from editing, has
@@ -151,6 +153,13 @@ and writes no report for it, so a crashed tool used to read as a clean one.
 Without the agent there's nobody to say "the CLI errored", so `check.mjs` says
 it: a partial digest under a `⚠` header and exit 2, which `fix` reports as no
 verdict. A stderr tail wouldn't help, since all it would say is `Unknown error!`.
+
+A ticket that only deletes files, or only touches docs, has nothing for any tool
+to report, and "no reports" would read as no verdict forever. So the ticket form
+alone takes it as exit 0 and says so. `staged` itself drops deleted paths and
+skips lint when nothing is lintable, because the developer calls it directly; a
+full run that finds nothing to lint still crashes, since that means a broken
+config.
 
 An unparsable report is exit 2 for the same reason, even beside real findings: a
 tool whose report can't be read has no verdict, so neither does the run. It also
@@ -222,9 +231,11 @@ fails closed: if Claude Code ever changes that variable, every Bash call is
 refused with node's "cannot find module", and that's loud. Until then it was
 inline `node -e`, which needed no variable but couldn't be read or linted as
 code. `tests/skills/qoq/npx-guard.test.ts` runs the command exactly as the frontmatter ships
-it, under both layouts. It matches `npx` anywhere
-in the command string, so a commit message quoting `npx vitest` is blocked too;
-rare, and the message says why. It has no exception for an `npx` the project's
+it, under both layouts. It judges the commands
+that run, not the text that mentions them, because a commit message quoting
+`npx vitest` was blocked (learning record #80): quoted arguments, comments and
+heredoc bodies are skipped, and what a shell would execute out of them isn't. It
+splits commands with `agent-guard.mjs`'s own function. It has no exception for an `npx` the project's
 docs give, either. An `npx` answer written down would be
 one the hook never lets run, so it asks for a script that wraps it.
 
@@ -1111,6 +1122,15 @@ this tier went this way", which stays true regardless of how the plan is now
 shaped. Stated explicitly so nobody adds the work.
 
 ## `execute`
+
+**Why the gate waits for every `todo` ticket, and dependencies cross
+milestones.** `ticket-brief.mjs` once looked for dependencies in the current
+milestone only, so a ticket depending on a delivered one read as unrunnable and
+the run was told to gate a milestone with open tickets (learning records #61,
+#81).
+
+**Why a reviewer waits for its evidence.** One dispatched before what it reads
+was written judges the previous state (learning record #80).
 
 **Why progress is a plugin band and nothing in the skill.** A first version had
 the agent run a board script at each ticket and milestone. Eval runs showed it
@@ -2144,6 +2164,10 @@ nothing compared against a baseline, so a change could add warnings and still
 pass the gate. The rule sits in the always-loaded `qoq.md` because a
 path-scoped test rule never loads for a source-only change. It is prose because
 a copied rule has no stable path to `stderr-new.mjs`.
+
+**Why new stderr ignores numbers, hex ids and paths.** The digest groups that
+way and keeps the first message it saw, so an exact match read a changed request
+duration as a new message and stopped the run (learning record #133).
 
 **Why UI specs select by `data-testid`, against Testing Library's own advice.**
 Testing Library ranks role queries first, so that a test doubles as an

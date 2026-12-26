@@ -121,7 +121,9 @@ flowchart TD
         direction TB
         C00{"package.json has<br/>a qoq:check script?"}
         C00 -->|no| NOV
-        C00 -->|yes| C0{"reports current, **and** the marker<br/>says the same mode + script<br/>wrote them?"}
+        C00 -->|yes| CDEL{"--skip-knip and<br/>no file left on disk?"}
+        CDEL -->|yes| NONE(["**exit 0** — nothing to check,<br/>said in one line<br/>*also a ticket run where<br/>every tool skipped*"])
+        CDEL -->|no| C0{"reports current, **and** the marker<br/>says the same mode + script<br/>(ticket: + these files) wrote them?"}
         C0 -->|"no"| RUN["empty the report files<br/>*a tool the script skips leaves no<br/>stale report behind*<br/>build first if the CLI is a symlink<br/>then `npm run qoq:check -- --json`<br/>*the project's flags hold*<br/>**with --skip-knip:** `npx qoq staged<br/>--json --skip-knip<br/>&lt;its flags&gt; &lt;files&gt;` instead<br/>*a ticket pays for its files only;<br/>qoq-cli below 6.4.1 → no verdict, upgrade*"]
         C0 -->|"yes"| DIG
         RUN -->|"exit 0 or 1"| DIG["the digest, first line quoting<br/>the script that ran<br/>*never the raw reports — a capped group<br/>or a line number comes from<br/>`summarize.mjs --only` / `--file`*"]
@@ -567,6 +569,7 @@ flowchart TD
     EBLOCK -->|"**failure** — nothing delivered it<br/>*(the only thing that earns a split)*"| EREC
     EREC --> EMORE{"tickets left in<br/>the milestone?"}
     EMORE -->|yes| EWAVE
+    EMORE -->|"yes, but none can run"| EWAIT(["**stop** — report what each<br/>todo ticket waits on"])
     EMORE -->|no| EMGATE["**milestone 1 — qoq refactor --decisions auto**<br/>over the union of every ticket's files<br/>*(`ticket-brief.mjs --union`, from the commits)* —<br/>**the whole refactor.md run**: green base,<br/>A1–A4, qoq-designer dispatched. *reading<br/>the union yourself is a skipped gate.*<br/>Gate evidence records each assessment.<br/>*the specs are in that union, so cross-ticket<br/>setup duplication and one boundary mocked<br/>three ways are already A2–A4's job<br/>(JSCPD skips specs) — no third gate*<br/>**its green base is a full qoq fix — knip on.**<br/>*first moment every consumer exists, so the<br/>first moment a dead-code finding is true*"]
     EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**<br/>*digest on: `stderr-new.mjs --accepted`<br/>against `baseline-m‹N›.json` (one full run before<br/>the first ticket); a NEW line is red,<br/>ACCEPTED ones go on Gate evidence*"]
     EMSUITE -->|red| ENEW

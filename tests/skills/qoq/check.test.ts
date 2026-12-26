@@ -102,6 +102,58 @@ const rerunWith = (dir: string, fake: Record<string, unknown>): void => {
   utimesSync(join(dir, 'src', 'a.ts'), new Date(), new Date());
 };
 
+describe('check over a ticket', () => {
+  it('ticket reports are reused only for files they were written over', () => {
+    const dir = project();
+    writeFileSync(join(dir, 'src', 'b.ts'), 'export const b = 1;\n');
+    utimesSync(join(dir, 'src', 'b.ts'), new Date(2000, 0, 1), new Date(2000, 0, 1));
+    const ticket = (...files: string[]) =>
+      spawnSync(process.execPath, [SCRIPT, REPORTS, '--skip-knip', ...files], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+    ticket('src/a.ts');
+    ticket('src/b.ts');
+    expect(calls(dir), "another ticket's files").toHaveLength(2);
+    ticket('src/a.ts', 'src/b.ts');
+    expect(calls(dir), 'a wider scope').toHaveLength(3);
+    expect(ticket('./src/b.ts').stdout, 'a narrower one').toMatch(/reports reused/);
+    expect(calls(dir)).toHaveLength(3);
+  });
+
+  it('a ticket marker that names no files is stale', () => {
+    const dir = project();
+    check(dir, '--skip-knip');
+    writeFileSync(
+      join(dir, REPORTS, '.qoq-check.json'),
+      JSON.stringify({ mode: 'ticket', script: 'qoq --check' })
+    );
+    check(dir, '--skip-knip');
+    expect(calls(dir)).toHaveLength(2);
+  });
+
+  it('a ticket that only deleted files passes, saying so, without a run', () => {
+    const dir = project();
+    const { status, stdout } = spawnSync(
+      process.execPath,
+      [SCRIPT, REPORTS, '--skip-knip', 'src/gone.ts'],
+      { cwd: dir, encoding: 'utf8' }
+    );
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/none of the files exist.*src\/gone\.ts/);
+    expect(calls(dir)).toStrictEqual([]);
+  });
+
+  it('a ticket run where every tool skipped passes, saying so; a full one is no verdict', () => {
+    const dir = project({ fake: {} });
+    const { status, stdout } = check(dir, '--skip-knip');
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/every tool skipped/);
+    expect(check(project({ fake: {} })).status).toBe(2);
+    expect(check(project({ fake: { exit: 1 } }), '--skip-knip').status).toBe(2);
+  });
+});
+
 describe('check', () => {
   it('no qoq:check script is no verdict, and says what to add', () => {
     const dir = project({ qoqCheck: null, scripts: { lint: 'qoq --check' } });

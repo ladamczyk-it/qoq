@@ -16,7 +16,8 @@
 // local Depends on rows are delivered. A cross-repo `<repo>:M<N>` dependency is
 // feature-status.mjs's to judge; it's listed, not judged. Next ticket: an
 // `in-progress` one first (a run that died mid-flight), then the first `todo`
-// whose dependencies are `done`.
+// whose dependencies, in any milestone, are `done` or delivered. None runnable
+// with work left prints what each ticket waits on.
 //
 // Exit code: 0 printed, 2 a usage error or an unreadable plan.
 
@@ -59,31 +60,35 @@ if (!next) {
   process.exit(0);
 }
 
-const file = next.Milestone.match(/\]\(([^)]+)\)/)?.[1];
+const fileOf = (row) => row.Milestone.match(/\]\(([^)]+)\)/)?.[1];
+const file = fileOf(next);
 if (!file || !existsSync(join(dir, file))) {
   fail(`milestone ${next['#']} links no file in ${dir}`);
 }
 const text = readFileSync(join(dir, file), 'utf8');
 
 // `### Ticket 1.2: Title` up to the next ticket; the spec ends where Execution starts.
-const tickets = text
-  .split(/^(?=### Ticket )/m)
-  .slice(1)
-  .map((block) => {
-    const heading = block.slice(0, block.indexOf('\n')).replace(/^### Ticket /, '');
-    const id = heading.slice(0, heading.indexOf(':'));
-    const title = heading.slice(heading.indexOf(':') + 1).trim();
-    const field = (name) =>
-      block.match(new RegExp(`^- \\*\\*${name}:\\*\\*\\s*(.*)$`, 'm'))?.[1]?.trim() ?? '';
-    return {
-      id,
-      title,
-      status: field('Status'),
-      dependsOn: list(field('Depends on')).map((d) => d.replace(/^Ticket\s+/i, '')),
-      spec: block.split(/^#### Execution/m)[0].trimEnd(),
-      commit: block.match(/^\*\*Commit:\*\*.*?\b([0-9a-f]{7,40})\b/m)?.[1],
-    };
-  });
+const parseTickets = (markdown) =>
+  markdown
+    .split(/^(?=### Ticket )/m)
+    .slice(1)
+    .map((block) => {
+      const heading = block.slice(0, block.indexOf('\n')).replace(/^### Ticket /, '');
+      const id = heading.slice(0, heading.indexOf(':'));
+      const title = heading.slice(heading.indexOf(':') + 1).trim();
+      const field = (name) =>
+        block.match(new RegExp(`^- \\*\\*${name}:\\*\\*\\s*(.*)$`, 'm'))?.[1]?.trim() ?? '';
+      return {
+        id,
+        title,
+        status: field('Status'),
+        dependsOn: list(field('Depends on')).map((d) => d.replace(/^Ticket\s+/i, '')),
+        spec: block.split(/^#### Execution/m)[0].trimEnd(),
+        commit: block.match(/^\*\*Commit:\*\*.*?\b([0-9a-f]{7,40})\b/m)?.[1],
+      };
+    });
+
+const tickets = parseTickets(text);
 
 if (union) {
   const files = new Set();
@@ -112,16 +117,36 @@ const out = [
   ...tickets.map((t) => `  ${t.id} ${t.status} ${t.title}`),
 ];
 
-const done = new Set(tickets.filter((t) => t.status === 'done').map((t) => t.id));
+// A dependency may point into any milestone: met when its ticket is `done`, or its
+// milestone (`1.x` is M1's) is delivered.
+const statuses = new Map(
+  rows
+    .map(fileOf)
+    .filter((f) => f && existsSync(join(dir, f)))
+    .flatMap((f) => parseTickets(readFileSync(join(dir, f), 'utf8')))
+    .map((t) => [t.id, t.status])
+);
+const met = (d) =>
+  statuses.get(d) === 'done' || delivered(byId.get(`M${d.split('.')[0]}`)?.Status ?? '');
 const ticket =
   tickets.find((t) => t.status === 'in-progress') ??
-  tickets.find((t) => t.status === 'todo' && t.dependsOn.every((d) => done.has(d)));
+  tickets.find((t) => t.status === 'todo' && t.dependsOn.every(met));
 
-if (!ticket) {
+if (!ticket && tickets.every((t) => ['done', 'blocked'].includes(t.status))) {
   out.push(
     '',
     'no runnable ticket: every ticket is done or blocked, so the milestone gate is next'
   );
+} else if (!ticket) {
+  out.push('', 'no runnable ticket, and the milestone is not ready for its gate:');
+  for (const t of tickets.filter((t) => !['done', 'blocked'].includes(t.status))) {
+    const waits = t.dependsOn
+      .filter((d) => !met(d))
+      .map((d) => `${d} (${statuses.get(d) ?? 'no such ticket'})`);
+    out.push(
+      waits.length ? `  ${t.id} waits on ${waits.join(', ')}` : `  ${t.id} has status ${t.status}`
+    );
+  }
 } else {
   const contracts = text.match(
     /^\*\*Contracts:\*\*([\s\S]*?)(?=^\*\*(Visual sign-off|Scenarios|External):\*\*|^## )/m

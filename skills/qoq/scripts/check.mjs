@@ -23,7 +23,8 @@
 //   - reuse: skips the run when the reports are newer than the scope, and the
 //     marker says the same mode and script body wrote them. A ticket run leaves
 //     no knip report, so a full verdict must never be built on it, and the other
-//     way round. An unparsable report drops the marker, so the next run redoes it
+//     way round. A ticket run also records its files, and is reused only for
+//     files among them. An unparsable report drops the marker, so the next run redoes it
 //   - empties the report files before a run. A tool the script skips writes no
 //     report, and a leftover from an earlier run would put its stale findings
 //     back in the digest
@@ -46,6 +47,9 @@
 //               never wrong, just re-runs more often. In the ticket form it is
 //               what `staged` checks, and it is required.
 //
+// A ticket whose files are all deleted, or that every tool skipped, is exit 0
+// with a line saying so.
+//
 // Exit code: 0 no findings, 3 findings, 2 no verdict (no `qoq:check`, a failed
 // build, a CLI crash, no reports at all, or an unparsable report). Findings are 3, not 1, because 1 is
 // what node exits with when it can't start this script at all (a wrong path, a
@@ -53,7 +57,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { reportsCurrent } from './reports-current.mjs';
@@ -163,6 +167,14 @@ if (skipKnip) {
 if (skipKnip && !given.length) {
   fail("the ticket form needs the ticket's files: check.mjs <report-dir> --skip-knip <file...>");
 }
+// Nothing left to check is a verdict: without this a deletion-only ticket reads as no reports.
+if (skipKnip && !given.some((f) => existsSync(f))) {
+  process.stdout.write(
+    `gate: qoq:check → ${script} (ticket)\nnone of the files exist, so only deletions are left: nothing to check: ${given.join(', ')}\n`
+  );
+  process.exit(0);
+}
+
 const markerPath = join(reportDir, MARKER);
 const readMarker = () => {
   try {
@@ -173,9 +185,18 @@ const readMarker = () => {
 };
 
 const marker = readMarker();
-const reuse =
-  marker?.mode === mode && marker?.script === script && reportsCurrent(reportDir, scope).current;
 
+// Ticket reports cover only the files they were written over, and a deleted file
+// leaves no mtime to go stale by.
+const files = skipKnip ? given.map((f) => resolve(f)) : undefined;
+const covered = !files || files.every((f) => existsSync(f) && marker?.files?.includes(f) === true);
+const reuse =
+  marker?.mode === mode &&
+  marker?.script === script &&
+  covered &&
+  reportsCurrent(reportDir, scope).current;
+
+let runStatus;
 let crashed;
 let crashedStderr = [];
 
@@ -210,11 +231,12 @@ if (!reuse) {
         ['run', '-s', 'qoq:check', '--', '--json', '--output', reportDir],
         spawnOptions
       );
+  runStatus = run.status;
   if (run.status !== 0 && run.status !== 1) {
     crashed = run.status ?? run.signal;
     crashedStderr = (run.stderr ?? '').trim().split('\n').filter(Boolean).slice(-20);
   } else if (existsSync(reportDir)) {
-    writeFileSync(markerPath, `${JSON.stringify({ mode, script })}\n`);
+    writeFileSync(markerPath, `${JSON.stringify({ mode, script, files })}\n`);
   }
 }
 
@@ -223,6 +245,14 @@ const header = `gate: qoq:check → ${script}${
 }${reuse ? ' (reports reused)' : ''}\n`;
 // Spawned, not imported: summarize.mjs is a top-level script, and its exit code
 // (0 none, 1 findings, 2 no reports) is the verdict.
+// A clean `staged` run that wrote nothing skipped every tool: a docs-only ticket.
+const hasReports =
+  existsSync(reportDir) && readdirSync(reportDir).some((n) => n.endsWith('-report.json'));
+if (skipKnip && !reuse && runStatus === 0 && !hasReports) {
+  process.stdout.write(`${header}every tool skipped: nothing to check in these files\n`);
+  process.exit(0);
+}
+
 const digest = spawnSync(process.execPath, [SUMMARIZE, reportDir], { encoding: 'utf8' });
 const text = `${digest.stdout}${digest.stderr}`;
 const code = digest.status;

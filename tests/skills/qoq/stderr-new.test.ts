@@ -78,6 +78,34 @@ describe('stderr-new', () => {
     );
   });
 
+  it('ignores numbers, hex ids and absolute paths, as the digest groups, and prints the original', () => {
+    const at = (ms: string, id: string, root: string): IStderrEntry => ({
+      message: `request ${id} to ${root}/src/a.ts took ${ms}ms`,
+      files: ['a.test.ts'],
+      count: 1,
+    });
+    const same = run({
+      baseline: [at('12', '0x1f', '/home/a')],
+      report: [at('48', '0x9c', '/ci/b')],
+    });
+    expect(same.status).toBe(0);
+    const added = run({ report: [at('48', '0x9c', '/ci/b')] });
+    expect(added.stdout).toMatch(/^NEW request 0x9c to \/ci\/b\/src\/a\.ts took 48ms — /m);
+  });
+
+  it('merges the files of baseline entries that now share a key', () => {
+    const took = (ms: number, file: string): IStderrEntry => ({
+      message: `took ${ms}ms`,
+      files: [file],
+      count: 1,
+    });
+    const { status } = run({
+      baseline: [took(1, 'a.test.ts'), took(2, 'b.test.ts')],
+      report: [{ ...took(3, 'a.test.ts'), files: ['a.test.ts', 'b.test.ts'] }],
+    });
+    expect(status).toBe(0);
+  });
+
   it('returns no verdict when the report is missing', () => {
     const { status } = spawnSync(process.execPath, [
       SCRIPT,
