@@ -1,3 +1,26 @@
+# [8.4.0](https://github.com/ladamczyk-it/qoq/compare/v8.3.0...v8.4.0) (2026-12-26)
+
+
+### Bug Fixes
+
+* bump packages ([48149bf](https://github.com/ladamczyk-it/qoq/commit/48149bfc2169264cef228e5ac1e0d10caccc1aa5))
+* **cli:** skip lint when a staged list has nothing to lint ([3f90bad](https://github.com/ladamczyk-it/qoq/commit/3f90badbc5aa00ed7da24cf62ede4c43743c7c84))
+* ship bundled type declarations instead of the tsc output tree ([4bd8413](https://github.com/ladamczyk-it/qoq/commit/4bd8413047648f9eacac453631587b47ed2ddd18))
+* **skill:** check contracts against reality before approval ([d9b6ca2](https://github.com/ladamczyk-it/qoq/commit/d9b6ca2ab77c58c9a470d70d2773ae3d7c81b995))
+* **skill:** close five holes in the gate and helper scripts ([9705d63](https://github.com/ladamczyk-it/qoq/commit/9705d63d7e4fdc0b597b78158e20c21fcd3e7e9e))
+* **skill:** close gaps in execute and the retro categories ([2ceca90](https://github.com/ladamczyk-it/qoq/commit/2ceca9043e55d207605fc476e59a84b062969e40))
+* **skill:** find every file a ticket reaches ([5b980b5](https://github.com/ladamczyk-it/qoq/commit/5b980b547bf7324bc72af2afd2497483b0eb6a9e))
+* **skill:** make plan criteria cover every choice ([9e63501](https://github.com/ladamczyk-it/qoq/commit/9e635019baf5556fbef0688b0104c17dc9336d8d))
+* **skill:** make plan write criteria that can fail ([e1a71aa](https://github.com/ladamczyk-it/qoq/commit/e1a71aa3bba91bf1062336379eed9f32abf663ac))
+* **skill:** make the developer prove its tests and reject what stays green ([5d9b035](https://github.com/ladamczyk-it/qoq/commit/5d9b0359932d7f378f803f8f6389ce91e144eda6))
+* **skill:** make the doctor diagram render ([dd417e3](https://github.com/ladamczyk-it/qoq/commit/dd417e39a94f314e7848d54358d04b635d6da026))
+* **skill:** record what happened, and report every experimental problem ([16264b1](https://github.com/ladamczyk-it/qoq/commit/16264b1fe82ce35ba5fe719aa2864321f525fb9c))
+
+
+### Features
+
+* block new stderr-digest entries in the qoq rule and support Jest ([bcd86ad](https://github.com/ladamczyk-it/qoq/commit/bcd86add4d6d6cdb06abfa84458c40b1f2504f6a))
+
 # [8.3.0](https://github.com/ladamczyk-it/qoq/compare/v8.2.0...v8.3.0) (2026-12-25)
 
 

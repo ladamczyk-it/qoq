@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-eslint-v9-ts-jest",
-  "version": "8.3.0",
+  "version": "8.4.0",
   "description": "Eslint flat config template for TS + Jest",
   "keywords": [
     "eslint TypeScript + Jest template",
@@ -43,10 +43,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ladamczyk/qoq-eslint-v9-js": "^8.3.0",
-    "@ladamczyk/qoq-eslint-v9-js-jest": "^8.3.0",
-    "@ladamczyk/qoq-eslint-v9-ts": "^8.3.0",
-    "@ladamczyk/qoq-utils": "^8.3.0"
+    "@ladamczyk/qoq-eslint-v9-js": "^8.4.0",
+    "@ladamczyk/qoq-eslint-v9-js-jest": "^8.4.0",
+    "@ladamczyk/qoq-eslint-v9-ts": "^8.4.0",
+    "@ladamczyk/qoq-utils": "^8.4.0"
   },
   "devDependencies": {
     "rimraf": "6.1.6",

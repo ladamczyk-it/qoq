@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-oxlint-js",
-  "version": "8.3.0",
+  "version": "8.4.0",
   "description": "Oxlint JavaScript base layer for QoQ (core + import + sonarjs via jsPlugins)",
   "homepage": "https://github.com/ladamczyk-it/qoq/tree/master/packages/oxlint-js",
   "bugs": {
@@ -33,7 +33,7 @@
   "dependencies": {
     "oxlint": "1.99.0",
     "eslint-plugin-sonarjs": "4.2.3",
-    "@ladamczyk/qoq-utils": "^8.3.0"
+    "@ladamczyk/qoq-utils": "^8.4.0"
   },
   "devDependencies": {
     "rimraf": "6.1.6",
