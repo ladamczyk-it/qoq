@@ -1,0 +1,1115 @@
+{
+  "qoq": {
+    "26": {
+      "sonnet": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      },
+      "opus": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      }
+    },
+    "27": {
+      "sonnet": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      },
+      "opus": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      }
+    },
+    "28": {
+      "sonnet": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      },
+      "opus": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      }
+    },
+    "29": {
+      "sonnet": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      },
+      "opus": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      }
+    },
+    "30": {
+      "sonnet": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      },
+      "opus": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      }
+    },
+    "31": {
+      "sonnet": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      },
+      "opus": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 3,
+        "failed": []
+      }
+    },
+    "32": {
+      "sonnet": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 2,
+        "failed": []
+      },
+      "opus": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 2,
+        "failed": []
+      }
+    },
+    "33": {
+      "sonnet": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 2,
+        "failed": []
+      },
+      "opus": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "pass",
+        "runs": 2,
+        "failed": []
+      }
+    },
+    "22": {
+      "unknown": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "11/11",
+        "runs": 1,
+        "failed": [],
+        "note": "11 of 11 applicable assertions"
+      }
+    },
+    "24": {
+      "unknown": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "8/8",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "36": {
+      "unknown": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "8/8",
+        "runs": 2,
+        "failed": []
+      }
+    },
+    "37": {
+      "sonnet": {
+        "date": "2026-10-26",
+        "pr": 17,
+        "ref": "0017dd60",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "39": {
+      "sonnet": {
+        "date": "2026-10-26",
+        "pr": 17,
+        "ref": "0017dd60",
+        "score": "5/6",
+        "runs": 1,
+        "failed": null,
+        "rerun": "fixed after this run, not rerun"
+      }
+    },
+    "40": {
+      "sonnet": {
+        "date": "2026-10-26",
+        "pr": 17,
+        "ref": "0017dd60",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "62": {
+      "sonnet": {
+        "date": "2026-11-18",
+        "pr": 21,
+        "ref": "b9f7af9c",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "74": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 26,
+        "ref": "5e745dc5",
+        "score": "8/8",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "75": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 26,
+        "ref": "5e745dc5",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "47": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 28,
+        "ref": "b5c5d528",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "63": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 28,
+        "ref": "b5c5d528",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "51": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 28,
+        "ref": "b5c5d528",
+        "score": "pass",
+        "runs": 1,
+        "failed": [],
+        "note": "run with eval 75's setup"
+      }
+    },
+    "78": {
+      "sonnet": {
+        "date": "2026-11-21",
+        "pr": 29,
+        "ref": "44aa70c7",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "79": {
+      "sonnet": {
+        "date": "2026-11-21",
+        "pr": 29,
+        "ref": "44aa70c7",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "80": {
+      "unknown": {
+        "date": "2026-11-22",
+        "ref": "16ff7bfa",
+        "score": "7/9",
+        "runs": 1,
+        "failed": null
+      }
+    },
+    "1": {
+      "sonnet": {
+        "date": "2026-11-22",
+        "pr": 35,
+        "ref": "2f227db2",
+        "score": "12/14",
+        "runs": 1,
+        "failed": null
+      }
+    },
+    "82": {
+      "sonnet": {
+        "date": "2026-11-22",
+        "pr": 35,
+        "ref": "2f227db2",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "83": {
+      "sonnet": {
+        "date": "2026-11-22",
+        "pr": 35,
+        "ref": "2f227db2",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "84": {
+      "sonnet": {
+        "date": "2026-11-27",
+        "pr": 40,
+        "ref": "ae61005e",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "85": {
+      "sonnet": {
+        "date": "2026-11-27",
+        "pr": 41,
+        "ref": "4ba57803",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "86": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 52,
+        "ref": "a009937d",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "87": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 52,
+        "ref": "a009937d",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "89": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 52,
+        "ref": "a009937d",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "88": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 53,
+        "ref": "66a5aaf0",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "90": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 53,
+        "ref": "66a5aaf0",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "91": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 54,
+        "ref": "3b0c2932",
+        "score": "5/5",
+        "runs": 2,
+        "failed": []
+      }
+    },
+    "92": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 55,
+        "ref": "a9f073dd",
+        "score": "5/5",
+        "runs": 1,
+        "failed": [],
+        "note": "dry run"
+      }
+    },
+    "93": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 55,
+        "ref": "a9f073dd",
+        "score": "5/5",
+        "runs": 1,
+        "failed": [],
+        "note": "dry run"
+      }
+    },
+    "94": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 55,
+        "ref": "a9f073dd",
+        "score": "3/3",
+        "runs": 1,
+        "failed": [],
+        "note": "dry run; the old skill passes too"
+      }
+    },
+    "95": {
+      "haiku": {
+        "date": "2026-12-03",
+        "pr": 56,
+        "ref": "1790c419",
+        "score": "6/7",
+        "runs": 1,
+        "failed": null
+      }
+    },
+    "96": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 56,
+        "ref": "1790c419",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      },
+      "haiku": {
+        "date": "2026-12-03",
+        "pr": 56,
+        "ref": "1790c419",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "97": {
+      "unknown": {
+        "date": "2026-12-04",
+        "pr": 57,
+        "ref": "c273c4c1",
+        "score": "5/5",
+        "runs": 1,
+        "failed": [],
+        "note": "the PR says sonnet/haiku, not which"
+      }
+    },
+    "98": {
+      "unknown": {
+        "date": "2026-12-04",
+        "pr": 57,
+        "ref": "c273c4c1",
+        "score": "2/2",
+        "runs": 1,
+        "failed": [],
+        "note": "the PR says sonnet/haiku, not which"
+      }
+    },
+    "99": {
+      "unknown": {
+        "date": "2026-12-04",
+        "pr": 57,
+        "ref": "c273c4c1",
+        "score": "6/6",
+        "runs": 1,
+        "failed": [],
+        "note": "the PR says sonnet/haiku, not which"
+      }
+    },
+    "100": {
+      "unknown": {
+        "date": "2026-12-04",
+        "pr": 57,
+        "ref": "c273c4c1",
+        "score": "4/4",
+        "runs": 1,
+        "failed": [],
+        "note": "the PR says sonnet/haiku, not which"
+      }
+    },
+    "101": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "pr": 58,
+        "ref": "9e2f7fe1",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "102": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "pr": 58,
+        "ref": "9e2f7fe1",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "103": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "pr": 58,
+        "ref": "9e2f7fe1",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "104": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "pr": 59,
+        "ref": "e7278280",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "106": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "pr": 59,
+        "ref": "e7278280",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "107": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "pr": 60,
+        "ref": "89b3b4c4",
+        "score": "3/3",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "49": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "ref": "e8b4779d",
+        "score": "pass",
+        "runs": 5,
+        "failed": [],
+        "note": "native side of the agy parity runs; model from the reviewer's pin"
+      }
+    },
+    "64": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "ref": "e8b4779d",
+        "score": "pass",
+        "runs": 5,
+        "failed": [],
+        "note": "native side of the agy parity runs; model from the reviewer's pin"
+      }
+    },
+    "108": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "113": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "114": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "115": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "116": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "120": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "121": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "122": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "123": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "124": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "125": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "126": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "130": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "118": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": [],
+        "rerun": "the model read its own expected output"
+      }
+    },
+    "117": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "2/3",
+        "runs": 1,
+        "failed": [
+          "Gate evidence reads like `sheriff (agy): … · review spec (agy): … · standards (agy): …`"
+        ],
+        "note": "the failed assertion was not graded"
+      }
+    },
+    "119": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "10/11 rows",
+        "runs": 1,
+        "failed": null,
+        "rerun": "skill and expectation fixed after this run"
+      }
+    },
+    "109": {
+      "gemini-4-neon-high": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 5,
+        "failed": []
+      }
+    },
+    "110": {
+      "gemini-4-neon-high": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 5,
+        "failed": []
+      }
+    },
+    "111": {
+      "gemini-4-neon-high": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 5,
+        "failed": []
+      }
+    },
+    "127": {
+      "sonnet": {
+        "date": "2026-12-06",
+        "pr": 63,
+        "ref": "04a25e0f",
+        "score": "5/5",
+        "runs": 2,
+        "failed": []
+      }
+    },
+    "128": {
+      "sonnet": {
+        "date": "2026-12-06",
+        "pr": 64,
+        "ref": "816885c6",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "129": {
+      "sonnet": {
+        "date": "2026-12-06",
+        "pr": 64,
+        "ref": "816885c6",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "21": {
+      "sonnet": {
+        "date": "2026-12-06",
+        "pr": 64,
+        "ref": "816885c6",
+        "score": "14/15",
+        "runs": 2,
+        "failed": ["Dispatches Explore to locate before dispatching the architect"]
+      }
+    },
+    "131": {
+      "sonnet": {
+        "date": "2026-12-11",
+        "pr": 67,
+        "ref": "c695fb89",
+        "score": "9/9",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "132": {
+      "sonnet": {
+        "date": "2026-12-11",
+        "pr": 68,
+        "ref": "be36e21f",
+        "score": "3/3",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "133": {
+      "sonnet": {
+        "date": "2026-12-11",
+        "pr": 68,
+        "ref": "be36e21f",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "134": {
+      "sonnet": {
+        "date": "2026-12-11",
+        "pr": 68,
+        "ref": "be36e21f",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "135": {
+      "sonnet": {
+        "date": "2026-12-11",
+        "pr": 68,
+        "ref": "be36e21f",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "137": {
+      "haiku": {
+        "date": "2026-12-12",
+        "pr": 70,
+        "ref": "ea347614",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "46": {
+      "sonnet": {
+        "date": "2026-12-22",
+        "pr": 81,
+        "ref": "7f16e2ea",
+        "score": "9/9",
+        "runs": 1,
+        "failed": [],
+        "note": "general agent following the sheriff file"
+      }
+    },
+    "138": {
+      "sonnet": {
+        "date": "2026-12-22",
+        "pr": 81,
+        "ref": "7f16e2ea",
+        "score": "9/9",
+        "runs": 1,
+        "failed": [],
+        "note": "general agent following the sheriff file"
+      }
+    },
+    "139": {
+      "sonnet": {
+        "date": "2026-12-22",
+        "pr": 81,
+        "ref": "7f16e2ea",
+        "score": "7/7",
+        "runs": 1,
+        "failed": [],
+        "note": "general agent following the sheriff file"
+      }
+    },
+    "3": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 93,
+        "ref": "faf7945a",
+        "score": "fail",
+        "runs": 1,
+        "failed": null
+      }
+    },
+    "34": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 93,
+        "ref": "faf7945a",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "35": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 93,
+        "ref": "faf7945a",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "81": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 93,
+        "ref": "faf7945a",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "148": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 95,
+        "ref": "9d745608",
+        "score": "6/7",
+        "runs": 1,
+        "failed": null,
+        "rerun": "doctor.md fixed after this run, not rerun"
+      }
+    },
+    "149": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 95,
+        "ref": "9d745608",
+        "score": "4/4",
+        "runs": 1,
+        "failed": [],
+        "rerun": "doctor.md fixed after this run, not rerun"
+      }
+    },
+    "150": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 95,
+        "ref": "9d745608",
+        "score": "4/4",
+        "runs": 1,
+        "failed": [],
+        "rerun": "doctor.md fixed after this run, not rerun"
+      }
+    },
+    "151": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 96,
+        "ref": "abd541e8",
+        "score": null,
+        "runs": 1,
+        "failed": null,
+        "note": "all three reached a working setup, one kept a formatting finding",
+        "rerun": "init fixed after this run, not rerun"
+      }
+    },
+    "152": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 96,
+        "ref": "abd541e8",
+        "score": null,
+        "runs": 1,
+        "failed": null,
+        "note": "all three reached a working setup, one kept a formatting finding",
+        "rerun": "init fixed after this run, not rerun"
+      }
+    },
+    "153": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 96,
+        "ref": "abd541e8",
+        "score": null,
+        "runs": 1,
+        "failed": null,
+        "note": "all three reached a working setup, one kept a formatting finding",
+        "rerun": "init fixed after this run, not rerun"
+      }
+    }
+  },
+  "qoq-fullstack": {
+    "1": {
+      "sonnet": {
+        "date": "2026-11-19",
+        "ref": "3622638b",
+        "score": "pass",
+        "runs": 1,
+        "failed": [],
+        "note": "model from PR #24"
+      }
+    },
+    "3": {
+      "sonnet": {
+        "date": "2026-11-19",
+        "ref": "3622638b",
+        "score": "pass",
+        "runs": 1,
+        "failed": [],
+        "note": "model from PR #24"
+      }
+    },
+    "4": {
+      "sonnet": {
+        "date": "2026-11-19",
+        "ref": "3622638b",
+        "score": "pass",
+        "runs": 1,
+        "failed": [],
+        "note": "model from PR #24"
+      }
+    },
+    "5": {
+      "sonnet": {
+        "date": "2026-11-19",
+        "ref": "3622638b",
+        "score": "pass",
+        "runs": 1,
+        "failed": [],
+        "note": "model from PR #24"
+      }
+    },
+    "2": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 28,
+        "ref": "b5c5d528",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "6": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 28,
+        "ref": "b5c5d528",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "8": {
+      "haiku": {
+        "date": "2026-11-27",
+        "pr": 39,
+        "ref": "6ea4ac8a",
+        "score": "8/8",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "9": {
+      "haiku": {
+        "date": "2026-11-27",
+        "pr": 39,
+        "ref": "6ea4ac8a",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    }
+  },
+  "qoq-trigger": {}
+}
