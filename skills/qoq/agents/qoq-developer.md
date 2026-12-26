@@ -63,7 +63,9 @@ slice, each criterion a tracer bullet for the next:
 
 1. **Red.** Transcribe the criterion into a failing assertion, plain and direct;
    the criteria were written to be transcribed, not interpreted. "A 6th request
-   inside 60s returns 429" becomes exactly that assertion and nothing more. Where
+   inside 60s returns 429" becomes exactly that assertion and nothing more. The
+   test starts at the input the criterion names and asserts at its output, not at
+   a helper partway between. Where
    a `Contracts` shape exists, assert against **it** rather than against whatever
    your implementation will end up returning. Write it in the project's dialect,
    per `runner` and `globals`. Run it: it must fail, and for the right reason — because
@@ -90,6 +92,9 @@ commented — within the limits of `.claude/rules/`, never an interface change. 
 comment that predates this ticket goes only for a reason those rules accept, and
 every one that goes is listed in `comments_removed`.
 
+A workaround that changes an argument, a global or a resource the caller owns is
+not a fix. Hand it back as a blocker.
+
 ## After green: add, never weaken
 
 Now that the code exists you can see what a first pass missed. You may **add**
@@ -102,7 +107,14 @@ in context, the assertion disagrees with it, and the cheap move is to edit the
 assertion. An assertion you believe is genuinely wrong is a **hand-back with the
 criterion quoted**, same as a criterion you couldn't assert at all.
 
-**The one exception is a Gate 2 rejection.** If you were re-dispatched carrying a
+**There are two exceptions.** The first is a behaviour the ticket removes. Tests
+asserting its absence (`not.toHaveBeenCalled`, an empty result) can no longer
+fail. Find them and list each in `proof`, with a break that still turns it red,
+or rewrite it to assert what happens instead and prove that by a break. Rewrite
+only in a file your **Files** list names; one that needs it elsewhere is a
+hand-back with the test quoted (`blocker_kind: plan`, `wrong-files`).
+
+**The second is a Gate 2 rejection.** If you were re-dispatched carrying a
 `REJECTED` verdict from `qoq-test-reviewer`, you may change **exactly the
 assertions that verdict cites** — an external reader, without your implementation
 in context, named them as defective, which is the opposite of the situation the
@@ -115,6 +127,18 @@ You do all of this yourself. You can't dispatch a subagent, so there's no `qoq
 test` to call — and you don't need one: that command earns its agent by slicing a
 scope nobody has read yet, while your slice is the ticket and its implementation
 is already in front of you.
+
+## Break it, then restore it
+
+Before your first hand-back, take each condition the ticket adds or changes, and
+for a criterion that adds none, the line that delivers it. Break it, run
+`test:one`, see a test fail, restore the code. A break every test survives is a
+missing case: add it. Each break is a `proof` line. After a re-dispatch, redo the
+breaks your change touched and carry the other lines over.
+
+A spec no agent may run (the project's rules forbid it, or it needs something no
+agent is given) has no red run and no break. For each of its assertions, write a
+`proof` line saying which wrong behaviour would fail it, starting `not run:`.
 
 ## Prove it's green, then hand back
 
@@ -144,9 +168,12 @@ skips it on the gate too, and the milestone gate — once every ticket exists �
 runs it in full, which is the first moment its answer is true.
 
 It costs seconds and catches the format and lint mistakes that would otherwise
-cost a whole dispatch-and-gate round. Non-zero means findings; read all of what
-it printed, not its tail: findings print per tool, and the closing summary
-doesn't repeat them. Fix them before you hand back.
+cost a whole dispatch-and-gate round. Read all of what it printed, not its tail,
+whatever the exit code: findings print per tool, the closing summary doesn't
+repeat them, and JSCPD exits 0 under its threshold while Gate 1 still counts the
+clone. A clone touching your files is a finding. Fix findings before you hand
+back, except format-only ones: Gate 1 fixes those, so they don't block, and you
+never write a script of your own to format.
 
 It is not a gate, and can't be: it writes no reports, so there's no digest to
 return, only what the console said. The forms outside your `may_run` are excluded
@@ -207,6 +234,8 @@ got to. The next tier is briefed from it. Then end on exactly this block:
 status: green # or handoff — nothing else
 files: [src/rate-limit.ts, src/rate-limit.spec.ts]
 specs: [src/rate-limit.spec.ts]
+proof: # one line or more per criterion
+  - 'AC-1: `>=` to `>` at src/rate-limit.ts:14, red: returns 429 on the 6th request'
 comments_removed: []
 advisories: []
 blocker: null
@@ -216,9 +245,10 @@ blocker_category: null # on a handoff, one category from the list below
 
 | Field              | What                                                                                                                                                                                                                                                                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`           | `green` once both commands and `ticket_scoped` pass; `handoff` for every other way you stop                                                                                                                                                                                                                                               |
+| `status`           | `green` once both commands pass and `ticket_scoped` shows at most format findings; else `handoff`                                                                                                                                                                                                                                         |
 | `files`            | every file you changed, spec and source both — Gate 1's scope and the commit; on a handoff, what's on disk                                                                                                                                                                                                                                |
 | `specs`            | the spec files among `files` — Gate 2's scope                                                                                                                                                                                                                                                                                             |
+| `proof`            | per criterion, each break and the test that went red, or the `not run:` statement; plus the removed-behaviour tests                                                                                                                                                                                                                       |
 | `comments_removed` | each pre-existing comment you deleted or rewrote: `file:line`, the text **verbatim**, and the reason — it goes into the commit body, the only place the text survives                                                                                                                                                                     |
 | `advisories`       | one string each; they outlive you only from here                                                                                                                                                                                                                                                                                          |
 | `blocker`          | `null` when green; on a handoff the failure, criterion or contract problem **verbatim** — never a summary                                                                                                                                                                                                                                 |

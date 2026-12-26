@@ -67,7 +67,8 @@ carries the qoq skill's absolute path; the invocation and everything around it i
 
 It's the cheapest way to find the formatting and lint mistakes that would
 otherwise come back to you as a gate FAIL and cost one of your three rewrites.
-Non-zero means findings; fix them in your specs before handing back.
+Read all of its output whatever the exit code (JSCPD exits 0 under its threshold),
+and fix the findings in your specs before handing back.
 
 It writes no reports, so you have no digest to return, only what the console
 said. And it is not the gate: `qoq fix` is, your caller runs it over the files

@@ -37,3 +37,10 @@ prints only the new entries, exit 3 when there are any. Run it rather than
 reading the two reports: both are whole-run JSON, and the diff is mechanical. A new entry means the work
 isn't done: fix it before you report green, and if you can't, hand back with
 the entry quoted verbatim.
+
+## Refusal tests
+
+A test that asserts a refusal also shows an allowed caller succeeding on the same
+record, or it passes when the route or record is unreachable. Its fake holds
+everything the success path would read, so only the guard under test can cause
+the refusal.

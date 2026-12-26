@@ -50,6 +50,7 @@ facts:
   - the digest's first line quotes the script that ran
   - positional args are tool names, never paths
   - staged is the only path-scoped form
+  - a staged run can exit 0 and still print findings (jscpd under its threshold), so read all of its output; a clone touching your files is a finding
   - staged takes no --fix; only the ticket form passes it --json, which is what gives it reports
   - no --json, no reports, no digest
   - never pass --output beyond what a form here or a reference writes; check passes it itself

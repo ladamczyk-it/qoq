@@ -1394,6 +1394,36 @@ rather than a worktree also leaves nothing registered in the user's repo.
 tool and closes on a summary without them; a developer that read the tail
 missed one and paid a gate round (#47).
 
+**Why the hand-back names a break per criterion.** A developer told to see each
+requirement fail before it passes still skipped that step, and extra cases after
+green were optional, so nothing asked which wrong code would stay green (#77,
+#103). A required field can be checked without reading a spec, so its absence
+costs a message and no attempt. The reviewer doesn't get the breaks: it reads
+cold, and they would be the developer's case for its own tests. The exception is
+a spec no agent may run, where there was no red run to assume and the stated
+wrong behaviour is the only thing to judge (#110).
+
+**Why a mutant that stays green is a rejection.** The reviewer filed them as
+advisories, which nothing acts on, including a double that ignored the argument
+under test (#100). It lists all of them at once because the three attempts are
+shared with Gate 1. A refusal test needs an allowed caller and a complete fake
+for the same reason: a refusal alone passes when the record is unreachable
+(#101, #118). Tests stopped partway to the criterion's output (#92), and tests
+asserting the absence of removed behaviour (#78), stay green the same way. The
+second may be rewritten without a rejection, but only inside the ticket's Files,
+so the licence can't reach another ticket's specs.
+
+**Why a workaround on the caller's property is a blocker.** It turns the
+criterion green by changing something the ticket doesn't own (#79).
+
+**Why formatting doesn't block a hand-back.** Gate 1's fix loop rewrites it
+anyway. A developer with no command that formats given files wrote its own
+script to get clean (#82). `qoq staged --fix` was not added for this.
+
+**Why output is read at exit 0.** JSCPD exits 0 under its threshold while the
+gate's digest counts every clone, so a clone the developer had seen cost a gate
+round (#102).
+
 **Why the commit happens after the gate rather than inside the agent.** It falls
 out of the gate living with the caller — the only thread that has a digest and
 can re-dispatch — and it's the better place regardless: nothing reaches history
