@@ -27,6 +27,7 @@ them the other way. It's simply absent on a plan that never met a tracker.
 **Commands:** build `<full build command>` · test `<full test command>`
 **Tool:** local | jira | linear | trello · <destination — project key, team, or
 board; omit the whole field on a local plan>
+**Planned with:** qoq <what `node <skill>/scripts/learn.mjs --version` prints>
 **Plan status:** draft | approved | in-progress | complete
 **Base branch:** <absent until `execute` asks or is told> <branch>
 **Docs conventions:** <absent until a `qoq-scribe` question is answered>
@@ -233,7 +234,7 @@ ticket was raised as; absent otherwise>
 
 <!-- Absent unless the retro ran. qoq-retro's lessons, verbatim. -->
 
-- L1 · <code | planning | skill> · <category> — <lesson> — from <ticket>
+- L1 · <code | planning | skill> · <category> · <coverage> — <what happened> — from <ticket>
   attempt <n>: <the Log line> → <the change it proposes>
 ```
 

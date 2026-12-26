@@ -254,6 +254,10 @@ Invoked with: `$ARGUMENTS`
 
 3. **Run the command.**
 
+   Any experimental feature that ran, by config or by typed flag, gets its
+   problems reported, small and recovered ones too:
+   [references/unstable.md](references/unstable.md).
+
 4. **Then the end-of-run question**, if `learn.mjs --due` says it's time —
    [references/feedback.md](references/feedback.md). Top-level runs only.
 

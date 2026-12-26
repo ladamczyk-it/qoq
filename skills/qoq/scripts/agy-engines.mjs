@@ -99,6 +99,7 @@ export const engines = ({
   agy = false,
   home = homedir(),
   agyBin = process.env.AGY_BIN || 'agy',
+  flags,
 }) => {
   if (agy && !TAKES_FLAG.includes(command)) {
     return [
@@ -111,7 +112,7 @@ export const engines = ({
   if (roles.length === 0) {
     return null;
   }
-  const { future, notice } = futureFlags(project);
+  const { future, notice } = flags ?? futureFlags(project);
   const on = roles.filter((role) => agy || flagOn(future, `unstable_skill_agy_${role}`));
 
   if (on.length === 0) {

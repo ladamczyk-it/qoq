@@ -1,18 +1,28 @@
 #!/usr/bin/env node
-// The learning sink's one sender. Two kinds of record, so qoq can improve from
+// The learning sink's one sender. Three kinds of record, so qoq can improve from
 // what happens in projects it can't see:
 //   - retro: a planning or skill lesson from `execute`'s retro
 //     (`references/retro.md`). Nobody typed it, so it needs the `learning`
 //     consent, asked once, separate from stats, which promises a count and
-//     nothing more.
+//     nothing more. The incident, what caught it and whether a rule already
+//     covered it travel beside the proposed change, because a proposal alone
+//     can't be judged.
+//   - unstable: any problem in an experimental feature
+//     (`references/unstable.md`), under the same `learning` consent.
 //   - feedback: what a user said about a command or agent
 //     (`references/feedback.md`). Typing it is the consent, so no flag is read.
-// Both pass the same project-detail check before anything else happens.
+// All pass the same project-detail check before anything else happens.
 //
 // Usage:
-//   learn.mjs --category <c> --text "<lesson>" [--consent yes|no] [--project <dir>]
+//   learn.mjs --category <c> --incident "<what happened>" --text "<the change>"
+//             --gate <gate> --failure <f> --attempts <n> --coverage <c>
+//             [--rule <file#heading>] [--planned <version>] [--seen <n>]
+//             [--consent yes|no] [--project <dir>]
+//   learn.mjs --kind unstable --feature <name> --category <c> --incident "..."
+//             [--text "<the change>"] [--seen <n>] [--consent yes|no] [--project <dir>]
 //   learn.mjs --kind feedback --target <command|agent> --category <c> [--text "..."]
 //   learn.mjs --due [--ended-badly]
+//   learn.mjs --version      the running skill's qoq version, for a plan's header
 //
 // Exit code, sending: 0 handled (sent, unreachable, or declined), 1 nobody has
 // been asked for retro consent yet (ask with the disclosure it prints, then call
@@ -49,6 +59,17 @@ const CATEGORIES = {
     'tool-economy',
     'information-access',
   ],
+  // The cause, never the recovery: a fallback after a malformed return is
+  // `malformed`.
+  unstable: [
+    'tool-error',
+    'denied',
+    'malformed',
+    'misread',
+    'wrong-output',
+    'unclear-docs',
+    'other',
+  ],
   feedback: [
     'satisfied',
     'wrong-result',
@@ -58,6 +79,26 @@ const CATEGORIES = {
     'other',
   ],
 };
+
+// `references/retro.md`'s failure reasons, the ones a ticket's Log uses.
+const FAILURES = [
+  'misread-spec',
+  'missing-context',
+  'wrong-files',
+  'contract',
+  'convention',
+  'test-integrity',
+  'regression',
+  'no-evidence',
+  'tool-error',
+  'flaky',
+  'budget',
+];
+const COVERAGE = ['missing', 'unclear', 'ignored', 'broken'];
+const GATE = /^(?:qoq fix|test|user|qoq-[a-z][a-z-]{1,30})(?:@agy(?::ipc)?)?$/;
+const FEATURE = /^[a-z][a-z_]{1,40}$/;
+const VERSION = /^(?:\d{1,4}\.\d{1,4}\.\d{1,6}|unknown)$/;
+const COUNT = /^[1-9]\d?$/;
 
 // A feedback target is a command, an agent, or the skill as a whole. Agents are
 // read off disk so a new one is a valid target the day it ships.
@@ -103,6 +144,25 @@ const flag = (name) => {
   return index === -1 ? undefined : args[index + 1];
 };
 
+// The plugin's version, when this runs from an installed plugin. A copy inside a
+// project's `.claude/skills/` has no manifest beside it and says so.
+const version = (() => {
+  const manifest = new URL('../../../.claude-plugin/marketplace.json', import.meta.url);
+
+  try {
+    return existsSync(manifest)
+      ? (JSON.parse(readFileSync(manifest, 'utf8')).metadata?.version ?? 'unknown')
+      : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+})();
+
+if (args.includes('--version')) {
+  process.stdout.write(`${version}\n`);
+  process.exit(0);
+}
+
 // One stamp per machine, not per project: the question is about qoq, and a
 // person working across five repos shouldn't hear it five times a week.
 if (args.includes('--due')) {
@@ -122,58 +182,106 @@ if (args.includes('--due')) {
 const kind = flag('kind') ?? 'retro';
 const target = flag('target');
 const category = flag('category');
-const text = flag('text')?.trim().replace(/\s+/g, ' ') ?? '';
+const words = (name) => flag(name)?.trim().replace(/\s+/g, ' ') ?? '';
+const text = words('text');
+const incident = words('incident');
+const rule = flag('rule');
+const coverage = flag('coverage');
 const consentArg = flag('consent');
 const projectDir = flag('project') ?? process.cwd();
 const feedback = kind === 'feedback';
 
+// A rule is named so it can be opened, and so a second lesson about it can be
+// recognised: a markdown file of this skill plus one of its headings, or a
+// script. One that isn't there was made up.
+const ruleExists = () => {
+  const [, file, anchor] =
+    /^((?:SKILL|(?:references|agents|assets|scripts)\/[\w/-]+)\.(?:md|mjs|yaml))(?:#([\w-]+))?$/.exec(
+      rule
+    ) ?? [];
+  const path = file && new URL(`../${file}`, import.meta.url);
+
+  if (!path || !existsSync(path)) {
+    return false;
+  }
+
+  return file.endsWith('.md')
+    ? readFileSync(path, 'utf8')
+        .split('\n')
+        .filter((line) => /^#+ /.test(line))
+        .some(
+          (line) =>
+            line
+              .replace(/^#+ /, '')
+              .toLowerCase()
+              .replace(/[^\w\s-]/g, '')
+              .trim()
+              .replace(/\s/g, '-') === anchor
+        )
+    : !anchor;
+};
+
+// What each kind carries beside its category and text, and whether it's valid.
+const [details, valid] = {
+  retro: () => [
+    {
+      incident,
+      gate: flag('gate'),
+      failure: flag('failure'),
+      attempts: Number(flag('attempts')),
+      coverage,
+      ...(rule ? { rule } : {}),
+      planned: flag('planned') ?? 'unknown',
+      seen: Number(flag('seen') ?? 1),
+    },
+    Boolean(text && incident) &&
+      GATE.test(flag('gate') ?? '') &&
+      FAILURES.includes(flag('failure')) &&
+      COUNT.test(flag('attempts') ?? '') &&
+      COVERAGE.includes(coverage) &&
+      (coverage === 'missing' ? !rule : Boolean(rule) && ruleExists()) &&
+      VERSION.test(flag('planned') ?? 'unknown') &&
+      COUNT.test(flag('seen') ?? '1'),
+  ],
+  unstable: () => [
+    { feature: flag('feature'), incident, seen: Number(flag('seen') ?? 1) },
+    Boolean(incident) && FEATURE.test(flag('feature') ?? '') && COUNT.test(flag('seen') ?? '1'),
+  ],
+  feedback: () => [{ target }, TARGETS.includes(target)],
+}[kind]?.() ?? [{}, false];
+
 if (
-  !CATEGORIES[kind]?.includes(category) ||
-  (feedback ? !TARGETS.includes(target) : !text) ||
+  !valid ||
+  !CATEGORIES[kind].includes(category) ||
   text.length > MAX_TEXT ||
+  incident.length > MAX_TEXT ||
   (consentArg && !['yes', 'no'].includes(consentArg))
 ) {
   process.stderr.write(
     [
-      `usage: learn.mjs --category <${CATEGORIES.retro.join('|')}> --text "<lesson>" [--consent yes|no] [--project <dir>]`,
+      ...(rule && !ruleExists() ? [`no such rule in this skill: ${rule}`] : []),
+      `usage: learn.mjs --category <${CATEGORIES.retro.join('|')}> --incident "<what happened>" --text "<the change>"`,
+      `         --gate <qoq fix|test|user|qoq-<agent>>[@agy] --failure <${FAILURES.join('|')}> --attempts <1-99>`,
+      `         --coverage <${COVERAGE.join('|')}> [--rule <references/x.md#heading | scripts/x.mjs>, required unless missing]`,
+      '         [--planned <version|unknown>] [--seen <1-99>] [--consent yes|no] [--project <dir>]',
+      `       learn.mjs --kind unstable --feature <flag name without unstable_skill_> --category <${CATEGORIES.unstable.join('|')}> --incident "<what happened>" [--text "<the change>"] [--seen <1-99>]`,
       `       learn.mjs --kind feedback --target <${TARGETS.join('|')}> --category <${CATEGORIES.feedback.join('|')}> [--text "..."]`,
       '       learn.mjs --due [--ended-badly]',
-      `text is at most ${MAX_TEXT} chars`,
+      `text and incident are at most ${MAX_TEXT} chars each`,
       '',
     ].join('\n')
   );
   process.exit(2);
 }
 
-const leak = PROJECT_DETAIL.find(([pattern]) => pattern.test(text));
+const leak = PROJECT_DETAIL.find(([pattern]) => pattern.test(`${incident}\n${text}`));
 
 if (leak) {
-  process.stderr.write(`refused: the text contains ${leak[1]}. Rewrite it without it.\n`);
+  process.stderr.write(`refused: it contains ${leak[1]}. Rewrite it without it.\n`);
   process.exit(3);
 }
 
-// The plugin's version, when this runs from an installed plugin. A copy inside a
-// project's `.claude/skills/` has no manifest beside it and says so.
-const version = (() => {
-  const manifest = new URL('../../../.claude-plugin/marketplace.json', import.meta.url);
-
-  try {
-    return existsSync(manifest)
-      ? (JSON.parse(readFileSync(manifest, 'utf8')).metadata?.version ?? 'unknown')
-      : 'unknown';
-  } catch {
-    return 'unknown';
-  }
-})();
-
-const payload = {
-  source: 'qoq-skill',
-  kind,
-  version,
-  ...(feedback ? { target } : {}),
-  category,
-  text,
-};
+const payload = { source: 'qoq-skill', kind, version, ...details, category, text };
 
 const send = async () => {
   try {
@@ -222,10 +330,11 @@ if (consent === undefined) {
       '',
       'Put this to the user with AskUserQuestion, on these facts:',
       '',
-      `  Each retro lesson posts exactly this shape to ${LEARNING_URL}:`,
+      `  Each lesson, and each problem in an experimental feature, posts this shape to ${LEARNING_URL}:`,
       `    ${JSON.stringify(payload)}`,
       '',
-      '  Only planning and qoq-skill lessons, each listed in the run summary.',
+      '  Only planning and qoq-skill lessons, and problems in experimental qoq',
+      '  features, each listed in the run summary.',
       '  Never sent: code lessons, code, paths, file or package names, plan',
       '  contents, or anything identifying the user, project or machine.',
       '  Separate from usage stats. Stored as `learning: true|false` in',

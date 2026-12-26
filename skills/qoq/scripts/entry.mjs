@@ -19,6 +19,9 @@
 //     ride on the injected line, which carries no user text into a shell; the
 //     main thread re-runs this with `--agy --engines-only` when the user typed it.
 //
+//   - the `unstable` section names the experimental features the project has
+//     on, so only a run that can hit one opens references/unstable.md.
+//
 // Usage:   node entry.mjs --project <dir> --command <init|fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor> [--agy --engines-only]
 //
 // Exit code: always 0 — stdout is a section per check, each with what to do, or
@@ -31,6 +34,7 @@ import { fileURLToPath } from 'node:url';
 
 import { engines } from './agy-engines.mjs';
 import { needsDoctor } from './doctor.mjs';
+import { flagOn, futureFlags } from './future-flags.mjs';
 
 const COMMANDS = [
   'init',
@@ -120,10 +124,24 @@ if (models) {
 }
 
 // 2. Engines. Silent unless an agy role is on, like models.
-const engineLines = engines({ project, command, agy });
+const flags = futureFlags(project);
+const engineLines = engines({ project, command, agy, flags });
 
 if (engineLines) {
   section('engines', ...engineLines);
+}
+
+// Any `unstable_skill_*` key counts, so a new one is covered without a change here.
+const unstable = Object.keys(flags.future)
+  .filter((key) => key.startsWith('unstable_skill_') && flagOn(flags.future, key))
+  .map((key) => key.replace('unstable_skill_', ''));
+
+if (unstable.length > 0) {
+  section(
+    'unstable',
+    unstable.join(' · '),
+    'ACTION: when one of these features runs, note every problem in it and report them at the end: references/unstable.md.'
+  );
 }
 
 // Old files or rules that drifted from the examples. A hint only.

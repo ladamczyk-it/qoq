@@ -154,6 +154,25 @@ describe('entry', () => {
 
   // A repo session launched before its `cd` lands in the feature's parent folder.
   // Nothing may be written there: no record, no stats.
+  it('names the experimental features that are on, and only those', () => {
+    const project = fixture();
+    const config = (future: string): void =>
+      writeFileSync(
+        join(project, 'qoq.config.js'),
+        `export default { stats: false, future: { ${future} } };\n`
+      );
+
+    config(
+      'unstable_skill_docs: true, unstable_skill_brand_new: true, unstable_skill_diagrams: false'
+    );
+    expect(run(project, 'fix').stdout).toMatch(
+      /## unstable\ndocs · brand_new\nACTION: .*unstable\.md/
+    );
+
+    config('unstable_skill_docs: false');
+    expect(run(project, 'fix').stdout).not.toMatch(/## unstable/);
+  });
+
   it('stops the run and writes nothing in a feature parent folder', () => {
     const project = fixture();
     writeFileSync(join(project, 'feature.json'), '{"repos":[]}');
