@@ -136,13 +136,16 @@ const isTestPath = (path) => TEST_FILE.test(path) || TEST_DIR.test(path);
 
 // Split on ; && || | and newlines, outside quotes. Good enough for the
 // commands these agents are told to run; anything cleverer is refused below.
-const segments = (command) => {
+export const segments = (command) => {
   const out = [];
   let cur = '';
   let quote = null;
   for (let i = 0; i < command.length; i++) {
     const c = command[i];
-    if (quote) {
+    // An escaped quote opens and closes nothing; only single quotes take `\` literally.
+    if (c === '\\' && quote !== "'") {
+      cur += c + (command[++i] ?? '');
+    } else if (quote) {
       if (c === quote) {
         quote = null;
       }

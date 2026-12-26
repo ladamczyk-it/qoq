@@ -45,7 +45,8 @@ facts:
   - the ticket form runs qoq staged over its files instead, with qoq:check's flags forwarded; a flag staged lacks, or a qoq-cli below 6.4.1 (no staged --json), is no verdict
   - each must be a single qoq command, because check appends -- --json
   - check exit is 0 clean, 3 findings, anything else no verdict (2 is a missing script, failed build, CLI crash or unparsable report; 1 is node failing to start check.mjs at all); no verdict is never PASS
-  - check reuses reports only when they are current and the same mode and script wrote them (never after an unparsable report), empties them before a run, and builds first when the CLI is symlinked
+  - a ticket run whose files are all deleted, or that every tool skipped, is exit 0 with a line saying so
+  - check reuses reports only when they are current and the same mode and script wrote them, over the ticket's files in the ticket form (never after an unparsable report), empties them before a run, and builds first when the CLI is symlinked
   - the digest's first line quotes the script that ran
   - positional args are tool names, never paths
   - staged is the only path-scoped form

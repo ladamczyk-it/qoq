@@ -95,6 +95,34 @@ describe('ticket-brief', () => {
     expect(run(dir).stdout).toMatch(/milestone gate is next/);
   });
 
+  it('counts a dependency on a ticket of a delivered earlier milestone as met', () => {
+    const dir = twoMilestones([ticket('2.1', 'todo', 'Ticket 1.1')]);
+    expect(run(dir).stdout).toMatch(/^next: ticket 2\.1$/m);
+  });
+
+  it('counts a done ticket of a milestone not yet delivered as met', () => {
+    const dir = plan(
+      ['| M1  | [A](m1-a.md) | blocked | none | a |', '| M2  | [B](m2-b.md) | todo | none | b |'],
+      {
+        'm1-a.md': milestone([ticket('1.1', 'done'), ticket('1.2', 'todo', 'Ticket 2.1')]),
+        'm2-b.md': milestone([ticket('2.1', 'todo', 'Ticket 1.1')]),
+      }
+    );
+    expect(run(dir).stdout).toMatch(/waits on 2\.1 \(todo\)/);
+  });
+
+  it('says what each todo ticket waits on, never that the gate is next', () => {
+    const dir = twoMilestones([
+      ticket('2.1', 'blocked'),
+      ticket('2.2', 'todo', 'Ticket 2.1'),
+      ticket('2.3', 'todo', 'Ticket 2.2, Ticket 9.9'),
+    ]);
+    const { stdout } = run(dir);
+    expect(stdout).toMatch(/^ {2}2\.2 waits on 2\.1 \(blocked\)$/m);
+    expect(stdout).toMatch(/^ {2}2\.3 waits on 2\.2 \(todo\), 9\.9 \(no such ticket\)$/m);
+    expect(stdout).not.toMatch(/milestone gate is next/);
+  });
+
   it('lists every file the ticket commits touched, once, from git with --union', () => {
     const dir = mkdtempSync(join(tmpdir(), 'brief-'));
     const git = (...a: string[]): string =>

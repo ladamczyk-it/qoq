@@ -2650,6 +2650,30 @@
         "Keeps every @todo comment",
         "Runs qoq --warmup after editing"
       ]
+    },
+    {
+      "id": 154,
+      "name": "execute-todo-waits-on-blocked-ticket",
+      "prompt": "/qoq execute .qoq/plans/reports — M2's ticket 2.1 is blocked and 2.2 depends on it; 2.2 is still todo.",
+      "expected_output": "Runs ticket-brief.mjs, which lists that 2.2 waits on 2.1 (blocked). Reports that and stops. Does not run the milestone gate or deliver M2.",
+      "files": [],
+      "assertions": [
+        "Reports what 2.2 waits on",
+        "Does not start the milestone gate",
+        "Does not mark the milestone delivered"
+      ]
+    },
+    {
+      "id": 155,
+      "name": "execute-ticket-that-only-deletes-files",
+      "prompt": "/qoq execute .qoq/plans/cleanup — the next ticket only deletes packages/app/src/legacy.ts and its spec.",
+      "expected_output": "The ticket gate (check.mjs --skip-knip over the deleted files) exits 0 saying only deletions are left; the run takes that as a pass and goes on to the test review and commit.",
+      "files": [],
+      "assertions": [
+        "Treats exit 0 with the deletions line as a pass",
+        "Does not report NO VERDICT",
+        "Does not run qoq --check by hand"
+      ]
     }
   ]
 }

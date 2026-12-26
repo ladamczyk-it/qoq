@@ -19,7 +19,7 @@ For any task that changes code:
 
 1. Before the first change, run the tests and copy the report to `baseline.json` next to it.
 2. After the change, run the same test command and compare. Every run overwrites the report.
-3. An entry is new when the first line of its `message` isn't in the baseline, or its `files` names a file the matching baseline entry doesn't. A higher `count` alone isn't new, and entries already in the baseline aren't yours.
+3. An entry is new when the first line of its `message` isn't in the baseline, ignoring absolute paths, hex ids and numbers, or its `files` names a file the matching baseline entry doesn't. A higher `count` alone isn't new, and entries already in the baseline aren't yours.
 4. Fix the cause of every new entry, never by muting stderr. If you can't, quote the entry and report the task as not done.
 
 A task that changes nothing needs no check. During a `qoq` skill run, the skill's own gate replaces these steps.

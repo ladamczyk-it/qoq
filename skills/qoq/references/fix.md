@@ -62,7 +62,8 @@ qoq:check` by hand: they skip the reuse rules and the stale-report cleanup, and
 print thousands of report lines instead of a digest.
 
 **Exit 0 is clean, exit 3 is findings, and anything else is no verdict**, never
-PASS. 2 means the project has no `qoq:check`, the build failed, the CLI
+PASS. A `ticket` run whose files are all deleted, or that every tool skipped,
+is 0 with a line saying so. 2 means the project has no `qoq:check`, the build failed, the CLI
 crashed, a report is unparsable, or (the `ticket` form) the CLI is older than 6.4.1 and can't scope:
 bring the user the upgrade line it prints. 1 means node couldn't start the script at all: a wrong path or a wrong
 directory. A crash prints a partial digest under a `⚠` header,

@@ -3,8 +3,8 @@
 // "new is what blocks" rule as a script, so no agent reads two reports and diffs
 // them in its head.
 //
-// An entry is new when the first line of its `message` isn't in the baseline, or
-// when its `files` names a file the matching baseline entry doesn't. A higher
+// An entry is new when the first line of its `message` isn't in the baseline,
+// ignoring absolute paths, hex ids and numbers as the digest does, or when its `files` names a file the matching baseline entry doesn't. A higher
 // `count` alone isn't new: more tests legitimately print more.
 //
 // Usage:   node stderr-new.mjs <baseline.json> <report.json> [--accepted]
@@ -48,15 +48,22 @@ const entriesOf = (path, optional) => {
 };
 
 const firstLine = (entry) => String(entry.message ?? '').split('\n')[0];
-const baseline = new Map(
-  entriesOf(baselinePath, true).map((e) => [firstLine(e), new Set(e.files ?? [])])
-);
+// The digest reporters' own grouping (`normalize` in vitest- and jest-stderr-digest).
+const keyOf = (entry) =>
+  firstLine(entry)
+    .replaceAll(/(?:\/[\w.@-]+){2,}/g, '<path>')
+    .replaceAll(/0x[\da-f]+|\d+/gi, '#');
+const baseline = new Map();
+for (const entry of entriesOf(baselinePath, true)) {
+  const key = keyOf(entry);
+  baseline.set(key, new Set([...(baseline.get(key) ?? []), ...(entry.files ?? [])]));
+}
 const report = entriesOf(reportPath, false);
 
 const fresh = [];
 const kept = [];
 for (const entry of report) {
-  const known = baseline.get(firstLine(entry));
+  const known = baseline.get(keyOf(entry));
   const newFiles = (entry.files ?? []).filter((f) => !known?.has(f));
   (known && !newFiles.length ? kept : fresh).push({
     entry,

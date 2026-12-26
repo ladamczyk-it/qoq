@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { dummyModulesConfig } from '../../__tests__/common.ts';
 import { EConfigType } from '../../helpers/types.ts';
+import { IToolOutcome } from '../runner/types.ts';
 
 import {
   buildLintReportFromOxlint,
@@ -157,5 +158,46 @@ describe('OxlintExecutor (real oxlint binary)', { timeout: 30_000 }, () => {
     } finally {
       process.chdir(prevCwd);
     }
+  });
+});
+
+describe('OxlintExecutor with nothing to lint', { timeout: 30_000 }, () => {
+  const runIn = async (files?: string[]): Promise<IToolOutcome> => {
+    const dir = makeTempDir();
+    mkdirSync(join(dir, 'bin'), { recursive: true });
+    writeFileSync(join(dir, 'oxlint.config.json'), '{"ignorePatterns":["**/*"]}');
+    writeFileSync(join(dir, 'README.md'), '# x\n');
+
+    const executor = new OxlintExecutor(
+      {
+        ...dummyModulesConfig,
+        configType: EConfigType.ESM,
+        configPaths: { ...dummyModulesConfig.configPaths, lint: '/oxlint.config.json' },
+        modules: { lint: { engine: 'oxlint', configs: [] } },
+      },
+      true
+    );
+    const prevCwd = process.cwd();
+    process.chdir(dir);
+    try {
+      return await executor.runTool(
+        { fix: false, disableCache: true, concurrency: 'off', output: dir },
+        files,
+        { onOutput: () => undefined, onProgress: () => undefined } as never
+      );
+    } finally {
+      process.chdir(prevCwd);
+    }
+  };
+
+  it.each([['README.md'], ['gone.ts']])('skips a staged run over %s', async (file) => {
+    await expect(runIn([file])).resolves.toMatchObject({
+      status: 'skipped',
+      reason: 'no matching files',
+    });
+  });
+
+  it('keeps a full run that finds nothing as a crash', async () => {
+    await expect(runIn()).resolves.toMatchObject({ status: 'crashed' });
   });
 });

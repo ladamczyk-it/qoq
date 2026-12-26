@@ -16,6 +16,7 @@ import {
 } from '../abstract/AbstractApiWithProgressExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
+import { assertLinted, lintTargets } from './targets.ts';
 import { EModulesEslint, IModuleLintConfig } from './types.ts';
 
 import type { ESLint, Linter, Rule } from 'eslint';
@@ -36,6 +37,7 @@ export type TLintReport = { filePath: string; messages: ILintReportMessage[] }[]
 interface IEslintContext {
   targets: string[];
   configFile: string;
+  isStaged: boolean;
 }
 
 export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintContext> {
@@ -52,7 +54,7 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
   protected async execute(
     _args: string[],
     options: IExecutorOptions,
-    { targets, configFile }: IEslintContext
+    { targets, configFile, isStaged }: IEslintContext
   ): Promise<string | EExitCode> {
     // Resolved from the consumer's on-demand install (via the @ladamczyk/qoq-eslint-v9-*
     // templates that bring in `eslint`); kept external in rolldown.config.js.
@@ -74,10 +76,14 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
       // An explicit file the config ignores, or that no `files` block matches,
       // would otherwise come back as a warning and fail --max-warnings 0.
       warnIgnored: false,
+      // A staged directory with nothing to lint is a skip, not a throw.
+      ...(isStaged ? { errorOnUnmatchedPattern: false } : {}),
       ...(showProgress ? { overrideConfig: this.getProgressOverrideConfig(progressedFiles) } : {}),
     });
 
     const results = await eslint.lintFiles(targets);
+
+    assertLinted(results.length, isStaged);
 
     if (options.fix) {
       await ESLint.outputFixes(results);
@@ -140,6 +146,7 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
         configType,
         configPaths: { lint: configPath },
       } = this.modulesConfig;
+      const targets = lintTargets(files);
       const configFilePath = resolveCliPackagePath(
         `/bin/eslint.config.${configType === EConfigType.ESM ? 'm' : 'c'}js`
       );
@@ -150,7 +157,8 @@ export class EslintExecutor extends AbstractApiWithProgressExecutor<IEslintConte
         configFile: resolveCwdRelativePath(configPath),
         // No explicit files: mirror the CLI's no-pattern default of linting the cwd
         // and letting the flat config's own `files`/`ignores` decide the scope.
-        targets: files.length > 0 ? files : ['.'],
+        targets,
+        isStaged: files.length > 0,
       });
     } catch (e) {
       return this.handlePrepareError(e);

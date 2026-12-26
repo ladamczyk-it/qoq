@@ -107,6 +107,40 @@ describe('npx-guard', () => {
     expect(stderr).toMatch(/check\.mjs/);
   });
 
+  it.each([
+    'git commit -m "docs: say npx vitest is refused"',
+    "git commit -m 'fix: npm run qoq:check is refused; node -e too'",
+    "git commit -m \"$(cat <<'EOF'\nfix: the guard\n\nnpx vitest is refused, don't run it)\nEOF\n)\"",
+    "git commit -F - <<'EOF'\nnpx vitest\nEOF",
+    'echo "say \\"npx vitest\\"" && npm test',
+    "grep -rn 'x; npx tsc' src",
+    "ls # don't run npx vitest",
+  ])('lets a command that only mentions npx through: %s', (command) => {
+    expect(guard(command).status).toBe(0);
+  });
+
+  it.each([
+    'npm test && npx vitest',
+    'npm test; npx vitest',
+    'npm test | npx vitest',
+    'npm test & npx vitest',
+    'echo $(npx vitest)',
+    'echo "$(npx vitest)"',
+    'echo `npx vitest`',
+    'bash -c "npx vitest"',
+    "sh -lc 'cd a && npx vitest'",
+    'bash -c "bash -c \'npx vitest\'"',
+    "bash <<'EOF'\nnpx vitest\nEOF",
+    "cat <<'EOF' | sh\nnpx vitest\nEOF",
+    'cat <<EOF\n$(npx vitest)\nEOF',
+    'eval "npx vitest"',
+    'npx "vitest"',
+    "# it's fine\nnpx vitest",
+    'echo \\" ; npx vitest',
+  ])('still blocks npx that runs: %s', (command) => {
+    expect(guard(command).status).toBe(2);
+  });
+
   it('passes a payload with no command', () => {
     expect(runHook(LAYOUTS.plugin, '{"tool_input":{}}').status).toBe(0);
   });

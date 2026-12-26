@@ -58,7 +58,9 @@ Read `index.md`'s header once per run. Then, before every ticket, run
 `node <skill>/scripts/ticket-brief.mjs .qoq/plans/<plan>/`. It prints which milestone
 is next (the first row neither `delivered` nor `withdrawn` whose **Depends on**
 rows are all `delivered`), its tickets' status, and the next ticket's spec and
-the milestone's **Contracts**, as the plan has them. It never prints Logs or
+the milestone's **Contracts**, as the plan has them. When it lists what `todo`
+tickets wait on instead, the milestone gate isn't next: report the waits and
+stop. It never prints Logs or
 Execution blocks, which grow with every transition and aren't dispatch
 material. Read the milestone file itself only to write to it, and **nothing
 else of the plan**. A delivered milestone's file is history, and a later
@@ -187,6 +189,9 @@ one run identical steps at different tiers.
 ```
 developer hands back → qoq fix --skip-knip (scoped) → qoq-test-reviewer → commit
 ```
+
+Dispatch a reviewer, at any gate, only once what it reads is confirmed written:
+the return, the report file, the commit.
 
 Read the block the developer's return ends on (`agents/qoq-developer.md`).
 `status: handoff` runs neither gate. With `blocker_kind: model` it goes straight
