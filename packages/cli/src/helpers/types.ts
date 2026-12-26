@@ -24,8 +24,9 @@ export interface QoqConfig {
   // interactive run prompts once and writes the answer back here.
   stats?: boolean;
   // Consent for the qoq skill to send its retro's planning and skill lessons
-  // (never code) to the learning sink. Separate from `stats`, which promises a
-  // count and nothing more. The CLI reads it not at all.
+  // (never code), and problems in experimental skill features, to the learning
+  // sink. Separate from `stats`, which promises a count and nothing more. The CLI
+  // reads it not at all.
   learning?: boolean;
   // Changed lines per stacked pull request `qoq execute` opens (default 1000);
   // `false` turns the pull requests off. The CLI reads it not at all.

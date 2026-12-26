@@ -106,6 +106,9 @@ The grill's `domain-modeling` writes where the plan stands. With no
 directory ([plan.md](plan.md)). With the header set, delivery has started, so it
 edits the root `GLOSSARY.md` and `docs/adr/` on the plan's branch.
 
+Set the index's **Planned with** to the running version: the live tickets are
+written under its rules now.
+
 ## Report the tracker orphans at approval
 
 Any **live** ticket carrying an `External` key loses it when it's re-decomposed,

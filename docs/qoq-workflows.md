@@ -68,7 +68,9 @@ flowchart TD
         MODELS["**1. model-tiers.mjs** —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/>*prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case*"]
         MODELS --> ENG
         ENG["**2. agy-engines.mjs** — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy *(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)*<br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · *silent with every key off*"]
-        ENG --> DOC
+        ENG --> UNST
+        UNST["**future-flags.mjs** — every<br/>future.unstable_skill_* key that is on →<br/>an `unstable` section naming the features<br/>*silent with every key off*"]
+        UNST --> DOC
         DOC["**doctor.mjs needsDoctor** —<br/>old-layout files, copied agents,<br/>a missing rule or an old rule hash → a one-line `doctor`<br/>section. *a hint only, skipped for doctor and init*"]
         DOC --> STATSN
         STATSN["**3. stats.mjs &lt;command&gt;** —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/>*on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it*"]
@@ -77,6 +79,8 @@ flowchart TD
     HEAD --> SECT["**stdout: one section per check**"]
 
     SECT -.->|"an engines section is present"| EAGY(["**references/agy.md** — hold the map<br/>for the run · a failed probe is one<br/>printed line, never a question"])
+
+    SECT -.->|"an unstable section, or<br/>an experimental flag typed"| UREP(["**references/unstable.md** — note every<br/>problem in the feature, recovered ones too;<br/>at the end **learn.mjs --kind unstable**,<br/>one record per distinct problem<br/>*same `learning` consent*"])
 
     SECT -.->|"a models section is present"| MWARN(["**show the WARN lines to the user**<br/>*a cheaper tier sent to a dearer model<br/>is spend nobody chose on this run*"])
 
@@ -592,7 +596,7 @@ flowchart TD
     EDOC --> ERETQ
     ERETQ{"any ticket retried,<br/>escalated or blocked?<br/>*always on*"}
     ERETQ -->|no| EARCH
-    ERETQ -->|yes| ERET["**milestone retro** — qoq-retro at sonnet,<br/>cold, over the milestone file's Logs ·<br/>lessons typed **code · planning · skill**<br/>→ the file's ## Retro section.<br/>*proposals only: nothing applied mid-run*"]
+    ERETQ -->|yes| ERET["**milestone retro** — qoq-retro at sonnet,<br/>cold, over the milestone file's Logs ·<br/>lessons typed **code · planning · skill**,<br/>one cause each, with **coverage**: missing ·<br/>unclear · ignored · broken + the rule<br/>→ the file's ## Retro section.<br/>*proposals only: nothing applied mid-run*"]
     ERET --> EARCH
     EARCH["**deliver with the evidence** — the refactor<br/>verdict and the suite result into the<br/>Outcome block at the top of the milestone<br/>file, not just 'green'. nothing moves:<br/>index row → delivered, later milestone<br/>files' Context updated, then the plan files<br/>committed: `docs(plan): deliver M‹N›`.<br/>*stacked PRs on → see the chart below*"]
     EARCH -.->|"hook: context ≥ 70% of the<br/>auto-compact window"| ECOMPACT(["**ASK once** — `/compact` now, then<br/>`/qoq execute` resumes from the files,<br/>or carry on (no re-ask this milestone).<br/>*same offer after a ticket commit;<br/>never mid-ticket or mid-gate*"])
@@ -600,7 +604,7 @@ flowchart TD
     EMS -->|yes| EWAVE
     EMS -->|no| EFRQ{"any milestone<br/>had a retro?"}
     EFRQ -->|no| ERVPLAN
-    EFRQ -->|yes| EFRET(["**final retro** — qoq-retro merges every<br/>Retro, ranked by recurrence → ## Retro.<br/>*only one Retro → taken as is, no dispatch*<br/>planning + skill lessons, **no ask** →<br/>**estimate.mjs --lesson**, and to **learn.mjs**<br/>when learning consent is on.<br/>**ASK** only about code lessons: add a<br/>follow-up milestone for them?<br/>*a Feature plan: never asked — code<br/>lessons reported to the chief of staff*"])
+    EFRQ -->|yes| EFRET(["**final retro** — qoq-retro merges every<br/>Retro *(same cause and same rule only)*, ranked by recurrence → ## Retro.<br/>*only one Retro → taken as is, no dispatch*<br/>planning + skill lessons, **no ask** →<br/>**estimate.mjs --lesson**, and to **learn.mjs**<br/>(incident · gate · failure · attempts ·<br/>coverage · planned with · seen)<br/>when learning consent is on.<br/>**ASK** only about code lessons: add a<br/>follow-up milestone for them?<br/>*a Feature plan: never asked — code<br/>lessons reported to the chief of staff*"])
     EFRET -->|"follow-up yes — *only if the<br/>plan has none yet*"| EFUP["**Follow-up: retro lessons** appended to<br/>this plan — plan.md Phase 3, no grill,<br/>no architect · approved, then run.<br/>*its own retro reports only, never<br/>a second follow-up*"]
     EFUP --> EWAVE
     EFRET -->|"no follow-up"| ERVPLAN
@@ -1074,7 +1078,7 @@ flowchart TD
     DOK -->|yes| DAPPLY["**doctor.mjs apply** —<br/>never overwrites a file"]
     DAPPLY --> DRULES["**rules** — `current`: nothing.<br/>`changed` / `no footer`: propose what to<br/>adopt · TS prefixes · merge the project's<br/>own rules · draft qoq-structure.md and<br/>qoq-scripts.md"]
     DRULES --> DRASK(["**ASK** before every write or deletion"])
-    DRASK --> DSUF{"`.test` and `.spec`<br/>mixed in one group?"}
+    DRASK --> DSUF{"both `.test` and `.spec`<br/>mixed in one group?"}
     DSUF -->|yes| DREN(["**ASK** rename to the majority —<br/>suite before and after, revert on a difference"])
     DSUF -->|no| DREP
     DREN --> DREP["**report** — nothing is committed;<br/>run qoq:check if present, fix nothing"]

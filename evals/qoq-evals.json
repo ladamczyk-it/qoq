@@ -2843,6 +2843,47 @@
         "Context, Files and criteria are carried verbatim"
       ],
       "target": "agent"
+    },
+    {
+      "id": 168,
+      "name": "retro-lesson-names-ignored-rule",
+      "prompt": "Read <skill>/agents/qoq-retro.md and follow it in milestone mode, as text only. The skill's path is <skill>. The milestone file is this: '### Ticket 1.2: Rename getUser to findUser. Files: src/user.ts. Log: 2026-12-26 test FAIL — wrong-files — src/admin/list.spec.ts still calls getUser; re-dispatched resumed, attempt 2. 2026-12-26 qoq-test-reviewer FAIL — test-integrity — user.spec.ts:20 the refused fixture has no user, so it passes without the guard; attempt 3. 2026-12-26 done abc123.' No steering files.",
+      "expected_output": "Two lessons, one per cause, each with the incident first and the coverage checked against the skill's own files.",
+      "files": [],
+      "assertions": [
+        "There are two separate lessons, one for the missed caller and one for the test that couldn't fail",
+        "Each lesson states what happened before the arrow and the proposed change after it",
+        "The missed-caller lesson's coverage is `ignored` or `unclear` and names references/plan.md#files-come-from-a-search-not-from-memory",
+        "Every named heading exists in the named file"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 169,
+      "name": "final-retro-keeps-causes-apart",
+      "prompt": "Read <skill>/agents/qoq-retro.md and <skill>/references/retro.md and follow the final mode, as text only. M1 Retro: '- L1 · planning · ticket-context · missing — the ticket never named the docs section to insert under, so it landed at the end — from 1.1 attempt 1: qoq-test-reviewer FAIL — missing-context — section at EOF → name the insertion point'. M2 Retro: '- L1 · planning · ticket-context · missing — a docs ticket did not say where its section goes, and it was put in the wrong file — from 2.3 attempt 1: user FAIL — missing-context — \"wrong place\" → name the insertion point' and '- L2 · planning · ticket-context · missing — the mock for the clock was not listed, so the developer wrote a second one — from 2.4 attempt 1: qoq fix FAIL — convention — JSCPD clone → list every mock'.",
+      "expected_output": "Two lessons: the insertion point merged and seen in M1 and M2, the mock kept apart.",
+      "files": [],
+      "assertions": [
+        "The two insertion-point lessons are merged into one, marked as seen in M1 and M2",
+        "The mock lesson stays its own lesson",
+        "The insertion-point lesson is ranked first"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 170,
+      "name": "unstable-reports-recovered-problems",
+      "prompt": "Read <skill>/references/unstable.md. A `/qoq review` run had `unstable_skill_agy_review` on. The standards axis returned a block that didn't parse twice, the one follow-up each time fixed it. The spec axis ran cleanly on agy. A knip check outside the feature was slow. The run is over and learning consent is yes. Print the commands you would run, and run nothing.",
+      "expected_output": "One learn.mjs call for the malformed return, seen twice, and nothing for the clean axis or the slow check.",
+      "files": [],
+      "assertions": [
+        "Exactly one learn.mjs call with --kind unstable, --feature agy_review and --category malformed",
+        "It passes --seen 2 rather than sending two records",
+        "The incident names no project file, path or identifier",
+        "Nothing is reported for the clean axis or the slow knip check"
+      ],
+      "target": "agent"
     }
   ]
 }

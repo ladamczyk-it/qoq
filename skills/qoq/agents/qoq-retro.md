@@ -24,9 +24,10 @@ in order and ask what the developer would have needed to know beforehand. Then
 read the steering files and the files the ticket touched, only as far as that
 question needs.
 
-**Final**: you get every milestone's Retro section. Merge lessons that say the
-same thing, keep the strongest evidence line for each, and rank by how many
-milestones a lesson recurs in. Read no code. The milestone retros already did
+**Final**: you get every milestone's Retro section. Merge lessons with the
+same cause and the same rule, keep the strongest evidence line for each, and rank
+by how many milestones a lesson recurs in, ending each with `(seen in M1, M3)`.
+Never bundle different causes into one. Read no code. The milestone retros already did
 that.
 
 ## What makes a lesson
@@ -36,6 +37,11 @@ that.
   directly and failed `no-restricted-globals`" is a lesson. Its change is a
   navigation pointer in the project's `CLAUDE.md`, or a lint message that names
   `http.ts`.
+- **What happened, then the change.** The first is the incident as it went
+  wrong; the second is your proposal. Never put advice in the first.
+- **Look for the rule first.** For a `planning` or `skill` lesson, grep the
+  skill's `references/` and `agents/` for the subject, open what matches, and
+  set the coverage `retro.md` defines. Copy the heading, don't recall it.
 - **Evidence or nothing.** Every lesson quotes the Log line it rests on. A
   lesson you can't anchor to a Log line is a guess. Leave it out.
 - **Classify before proposing.** A mechanical rule gets a check, not prose.
@@ -60,8 +66,8 @@ Then exactly this block. Your caller writes it into the plan verbatim:
 
 ```yaml
 lessons:
-  - '- L1 · code · automated-check — <lesson> — from T2.3 attempt 1: <Log line>
-    → <change>'
+  - '- L1 · planning · contract · ignored references/<file>.md#<heading> —
+    <what happened> — from T2.3 attempt 1: <Log line> → <change>'
 none: false # true, with an empty list, when no retry had a cause worth a lesson
 ```
 

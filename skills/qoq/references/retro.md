@@ -23,7 +23,7 @@ parts, never fewer:
 <gate or agent> FAIL — <category> — <evidence>
 ```
 
-- **gate or agent**: `qoq fix`, `qoq-test-reviewer`, `qoq-sheriff`,
+- **gate or agent**: `qoq fix`, `test` for a suite, `qoq-test-reviewer`, `qoq-sheriff`,
   `qoq-developer` for a handoff, or `user` for a delivery they rejected. When
   `agy` ran that agent, it's written `<agent>@agy` ([agy.md](agy.md))
 - **category**: exactly one of the list below
@@ -90,9 +90,33 @@ is applied on the strength of one milestone. Lessons wait for the final retro.
 Each lesson is one line:
 
 ```
-- L<n> · <kind> · <category> — <lesson> — from <ticket> attempt <n>: <the Log line it rests on>
+- L<n> · <kind> · <category> · <coverage> — <what happened> — from <ticket> attempt <n>: <the Log line it rests on>
   → <the concrete change it proposes>
 ```
+
+**One cause per lesson.** Two causes are two lessons, even from one ticket: a
+bundle can only be fixed or closed whole.
+
+**What happened comes before the change.** State the incident, not advice: "the
+refused fixture could never have run, so the test passed without the guard", not
+"name a fixture that would run". The change is one reading of the incident, and
+whoever fixes it needs the incident to find a better one.
+
+**Coverage** says whether this skill already had a rule for it. `planning` and
+`skill` lessons only; a `code` lesson leaves it out. Search `references/` and
+`agents/` for the subject before deciding:
+
+| Coverage                 | Means                                                    |
+| ------------------------ | -------------------------------------------------------- |
+| `missing`                | no rule covers it                                        |
+| `unclear <file#heading>` | a rule covers it, and can be read the way that failed    |
+| `ignored <file#heading>` | a rule covers it plainly, and it wasn't followed         |
+| `broken scripts/<name>`  | one of this skill's scripts or gates did the wrong thing |
+
+`<file#heading>` is the path from the skill's root and the heading as a link
+anchor: `references/plan.md#acceptance-criteria-are-assertions`. A rule that was
+ignored needs enforcing, not writing again, so calling it `missing` gets the
+wrong fix.
 
 The quoted Log line keeps its `@agy`, so a lesson shows which engine ran the
 agent it's about. Whether that engine is doing well is the user's call.
@@ -128,9 +152,10 @@ lessons, since a skill is steering too.
 
 First beat once the last milestone is delivered, and only if a milestone had a
 Retro. Dispatch `qoq-retro` once more with every milestone file's `## Retro`
-section and the index's header. It merges lessons that say the
-same thing and ranks them by how many milestones they recur in. A lesson seen in
-three milestones is a pattern. Seen once, it may be an accident.
+section and the index's header. It merges lessons only when both the cause and
+the coverage's rule are the same, and ranks them by how many milestones they
+recur in. A lesson seen in three milestones is a pattern. Seen once, it may be
+an accident. Lessons that share a subject but not a cause stay apart.
 
 When only one milestone had a Retro, there is nothing to merge: skip the
 dispatch and take that milestone's lessons as the summary. Everything below
@@ -184,7 +209,7 @@ machine, so there is nothing to consent to:
 ```bash
 node <skill>/scripts/estimate.mjs --lesson --kind planning|skill \
   --tags <the ticket's tags> --stack <the ticket's stack> \
-  --category <category> --text "<lesson>"
+  --category <category> --text "<the change>"
 ```
 
 `qoq plan` reads them all back, for the architect and for every ticket's
@@ -194,18 +219,27 @@ short, so it can write the missing piece into the ticket's Context instead.
 **Planning and skill lessons → the learning sink**, only with consent:
 
 ```bash
-node <skill>/scripts/learn.mjs --project <root> --category <category> --text "<lesson>"
+node <skill>/scripts/learn.mjs --project <root> --category <category> \
+  --incident "<what happened>" --text "<the change>" \
+  --gate "<gate or agent>" --failure <the Log line's category> --attempts <the ticket's total> \
+  --coverage <coverage> [--rule <file#heading or script>] \
+  --planned <the index's Planned with version> --seen <milestones it recurs in>
 ```
 
-Exit 3 means the text still names something from this project. Rewrite it and
+One call per lesson. `--rule` goes with every coverage but `missing`. A Log line
+whose category isn't in the table above is refiled under the one that fits
+first. An index without **Planned with** → `--planned unknown`.
+
+Exit 2 is a bad call, and says so when the rule doesn't exist. Exit 3 means the
+incident or the change still names something from this project. Rewrite it and
 call again. Exit 1 means nobody has been asked yet. Put the disclosure it prints
 to the user with AskUserQuestion, then call again with `--consent yes|no`. That
 consent is asked once, ever, and is separate from stats, because stats promises a
 count and nothing more.
 
-Before sending, rewrite each lesson so it names no path, identifier, package,
+Before sending, rewrite both sentences so they name no path, identifier, package,
 project or line of code. The script refuses what it can detect, but a lesson
 about "the `useRateLimit` hook" is project detail that no pattern catches. The
-summary lists the exact text that was sent.
+summary lists the exact record that was sent.
 
 Code lessons are never sent.

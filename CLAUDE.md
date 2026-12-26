@@ -103,6 +103,11 @@ the matching diagram and any design note that argues for it. Its evals are
 `evals/qoq-fullstack-evals.json`. A diagram → update the reference file
 its header table names.
 
+A lesson from the learning sink says whether a rule already covered it. `missing`
+gets a rule. `ignored` gets a script check, a gate change or a rewording of that
+rule, never another paragraph. `plan.md` is capped by `tests/skills/qoq/plan-size.test.ts`:
+cut or merge before adding, and don't raise the cap to fit a batch.
+
 Prose wins on a disagreement. But a stale diagram or a design note for a rule
 that no longer exists is worse than none: it's what a person reaches for, and
 they have no reason to doubt it. Landing on one side only isn't finished.

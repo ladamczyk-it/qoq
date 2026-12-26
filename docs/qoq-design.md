@@ -1598,6 +1598,43 @@ service, and there's no pixel fallback because a GET would put the sentence in
 an access log. Code lessons never leave the machine. Planning and skill lessons
 are about qoq's process, and those are the ones another project can learn from.
 
+**Why a lesson carries its incident and its coverage.** The first 134 records
+held only advice ("when X, do Y"), so whoever fixed one had to trust the
+proposal. Several bundled about five causes under one id (#86, #87), and one `done`
+flag closed them all. Some had come back after a release that fixed them: the
+`Files` search shipped in 7.5.0, and #53, #64, #68, #76, #84 and #88 asked for it
+again. Nothing said whether the rule was unknown, unclear or skipped, and those
+need three different fixes. The rule's file and heading also show a repeat
+without a second taxonomy to maintain. `learn.mjs` checks that the heading
+exists, because a made-up one would group nothing. `broken` is there because
+script defects (#61, #74, #80, #119, #133) had no rule to point at, and the
+project-detail check strips the script's name from the text.
+
+**Why the plan records the version that wrote it.** A retro runs under the
+version that executed the plan. Without the planning version, a rule that shipped
+between the two reads as `ignored`.
+
+**Why the wider record asks no new consent.** The disclosure's limits are
+unchanged: no code, paths, names, plan contents or identity. The new fields are
+fixed lists, counts, qoq's own versions and headings, and one more sentence
+under the same project-detail check. Anyone asked from now on sees the new shape.
+The sink takes the new fields as optional, so older versions keep working, and has to be
+deployed first, because it refuses a field it doesn't know.
+
+**Why experimental features report every problem.** A retro needs a retry, runs
+only in `execute`, and asks for a cause. A fallback that worked, a malformed
+return fixed by a follow-up or a misread line in `plan` or `review` met none of
+those, so the features meant to become stable were the ones nobody heard about.
+The rule is in the skill and not in a project rule, because project rules load
+in every session and these features only run inside qoq. `entry.mjs` names the
+features that are on by key prefix, so a new flag is covered with no change and a
+removed one stops by itself. Only problems are sent, so the records show what to
+fix and never a failure rate.
+
+**Why `plan.md` has a word cap.** It went from 3,429 words to 7,666 in under
+four months, mostly from lessons, while covered lessons kept coming back. A
+spec holds it at that size, so the next batch merges or cuts before it adds.
+
 **Why the consent key is written in Prettier's shape.** Both keys are patched
 into the project's `qoq.config.*` as source text, so a careless insert leaves
 the file unformatted. The next gate then fails on a file the running ticket never
@@ -2141,7 +2178,8 @@ Whether `agy` holds up in a role is the user's judgment, and numbers would
 dress it up as a verdict nobody had agreed thresholds for. What the retro needs
 is attribution: every Log line and advisory from an `agy`-run agent says
 `<agent>@agy`, a lesson quotes its Log line, and the user reads which engine was
-behind it.
+behind it. The problems `unstable.md` reports are for fixing the transport and
+the prompts. They carry no count of clean runs, so they aren't a score either.
 
 **Why ACP is the default and the bridge an opt-out.** `agy acp` speaks the
 Agent Client Protocol (JSON-RPC over stdio). It replaced `agy -p` behind the

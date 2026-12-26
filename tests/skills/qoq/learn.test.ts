@@ -30,7 +30,38 @@ const run = (
     env: { ...process.env, HOME: home, QOQ_BIN: MOCK_QOQ },
   });
 
-const LESSON = ['--category', 'ticket-context', '--text', 'name the migration a ticket depends on'];
+const RULE = 'references/plan.md#files-come-from-a-search-not-from-memory';
+const LESSON = [
+  '--category',
+  'ticket-context',
+  '--incident',
+  'the ticket ran before the migration it needed',
+  '--text',
+  'name the migration a ticket depends on',
+  '--gate',
+  'qoq-test-reviewer@agy',
+  '--failure',
+  'missing-context',
+  '--attempts',
+  '2',
+  '--coverage',
+  'missing',
+];
+const lessonWith = (changes: Record<string, string>): string[] => {
+  const args = [...LESSON];
+
+  for (const [name, value] of Object.entries(changes)) {
+    const index = args.indexOf(`--${name}`);
+
+    if (index === -1) {
+      args.push(`--${name}`, value);
+    } else {
+      args[index + 1] = value;
+    }
+  }
+
+  return args;
+};
 const learn = (root: string, home: string, ...args: string[]): SpawnSyncReturns<string> =>
   run('learn.mjs', root, home, ...LESSON, ...args);
 
@@ -40,6 +71,81 @@ describe('learn', () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toMatch(/"source":"qoq-skill","kind":"retro"/);
+    expect(result.stdout).toMatch(
+      /"gate":"qoq-test-reviewer@agy","failure":"missing-context","attempts":2,"coverage":"missing","planned":"unknown","seen":1/
+    );
+  });
+
+  it.each([
+    { coverage: 'ignored', rule: RULE },
+    { coverage: 'broken', rule: 'scripts/check.mjs' },
+    { gate: 'qoq fix', failure: 'convention' },
+    { planned: '8.3.0', seen: '3' },
+  ])('accepts a lesson with %o', (changes: Record<string, string>) => {
+    const result = run(
+      'learn.mjs',
+      dir('qoq-learn-'),
+      dir('qoq-home-'),
+      ...lessonWith(changes),
+      '--consent',
+      'no'
+    );
+
+    expect(result.stdout).toBe('declined\n');
+  });
+
+  it.each([
+    { coverage: 'ignored' },
+    { coverage: 'missing', rule: RULE },
+    { coverage: 'ignored', rule: 'references/plan.md#a-heading-nobody-wrote' },
+    { coverage: 'ignored', rule: 'references/plan.md' },
+    { coverage: 'broken', rule: 'scripts/nope.mjs' },
+    { coverage: 'broken', rule: 'scripts/../../../package.json' },
+    { failure: 'test-quality' },
+    { gate: 'reviewer' },
+    { attempts: '0' },
+    { planned: 'latest' },
+    { incident: ' ' },
+  ])('refuses a lesson with %o', (changes: Record<string, string>) => {
+    const result = run(
+      'learn.mjs',
+      dir('qoq-learn-'),
+      dir('qoq-home-'),
+      ...lessonWith(changes),
+      '--consent',
+      'no'
+    );
+
+    expect(result.status).toBe(2);
+  });
+
+  it('refuses project detail in the incident as well as in the text', () => {
+    const args = lessonWith({ incident: 'useRateLimit was missed' });
+
+    expect(run('learn.mjs', dir('qoq-learn-'), dir('qoq-home-'), ...args).status).toBe(3);
+  });
+
+  it('takes a problem in an experimental feature without a proposed change, under learning consent', () => {
+    const root = dir('qoq-learn-');
+    const home = dir('qoq-home-');
+    const unstable = (...args: string[]): SpawnSyncReturns<string> =>
+      run('learn.mjs', root, home, '--kind', 'unstable', '--category', 'malformed', ...args);
+    const incident = ['--incident', 'the return had no closing fence'];
+
+    const asked = unstable('--feature', 'agy_review', ...incident, '--seen', '2');
+    expect(asked.status).toBe(1);
+    expect(asked.stdout).toMatch(/"kind":"unstable".*"feature":"agy_review".*"seen":2/);
+
+    expect(unstable('--feature', 'agy_review').status).toBe(2);
+    expect(unstable('--feature', 'Agy Review', ...incident).status).toBe(2);
+    expect(unstable('--feature', 'docs', '--incident', 'it broke src/a').status).toBe(3);
+    expect(unstable('--feature', 'docs', ...incident, '--consent', 'no').stdout).toBe('declined\n');
+  });
+
+  it('prints the version a plan records as its author', () => {
+    const result = run('learn.mjs', dir('qoq-learn-'), dir('qoq-home-'), '--version');
+
+    expect(result.stdout).toMatch(/^(\d+\.\d+\.\d+|unknown)\n$/);
   });
 
   it('does not treat a stats yes as a learning yes', () => {
@@ -81,7 +187,7 @@ describe('learn', () => {
   ])('refuses project detail before checking consent: %s', (text) => {
     const root = dir('qoq-learn-');
     const home = dir('qoq-home-');
-    const result = run('learn.mjs', root, home, '--category', 'contract', '--text', text);
+    const result = run('learn.mjs', root, home, ...lessonWith({ text }));
 
     expect(result.status).toBe(3);
   });
@@ -89,12 +195,12 @@ describe('learn', () => {
   it('treats an unknown category, empty text, or oversized text as a usage error', () => {
     const root = dir('qoq-learn-');
     const home = dir('qoq-home-');
-    const usage = (...args: string[]): number | null =>
-      run('learn.mjs', root, home, ...args).status;
+    const usage = (changes: Record<string, string>): number | null =>
+      run('learn.mjs', root, home, ...lessonWith(changes)).status;
 
-    expect(usage('--category', 'vibes', '--text', 'x')).toBe(2);
-    expect(usage('--category', 'contract', '--text', '  ')).toBe(2);
-    expect(usage('--category', 'contract', '--text', 'a'.repeat(501))).toBe(2);
+    expect(usage({ category: 'vibes' })).toBe(2);
+    expect(usage({ text: '  ' })).toBe(2);
+    expect(usage({ text: 'a'.repeat(501) })).toBe(2);
   });
 
   // Feedback is never tested through to a send, for the same reason nothing here
