@@ -104,7 +104,8 @@ describe('npx-guard', () => {
   ])('blocks the check run by hand, pointing at check.mjs: %s', (command) => {
     const { status, stderr } = guard(command);
     expect(status).toBe(2);
-    expect(stderr).toMatch(/check\.mjs/);
+    expect(stderr).toContain('nothing in this call ran');
+    expect(stderr).toContain(`node "${join(SKILL, 'scripts', 'check.mjs')}" .qoq/reports`);
   });
 
   it.each([

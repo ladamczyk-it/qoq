@@ -261,6 +261,14 @@ Refusing the substitute is one regex in `npx-guard.mjs` and leaves `check.mjs`
 the only runner. `check.mjs` spawns `npm run qoq:check` itself, outside the
 Bash tool, so the hook never sees it.
 
+By 2026-12-26 the hook had refused a check in 24 sessions over five projects,
+often with the plan reads chained to it. The project rule `qoq.md` asked for that
+very command and exempted a `qoq` run only in its last line, so the exemption now
+comes first. It names the whole session because the hook outlives the run. The
+message prints the path it wants used and says nothing ran, because one `Bash`
+call is refused whole. Rewriting the command instead was turned down: the hook
+can't tell the full form from the `ticket` form.
+
 **Why `allowed-tools` leaves some git and npm commands to prompt.** It
 pre-approves what the commands run constantly. `git checkout` and `git restore`
 aren't on it, because either one throws away uncommitted work with no undo, and
@@ -1547,6 +1555,13 @@ list or the spec's assertions, when the thing that failed was the code.
 **Why the orchestrator adds no limit at dispatch.** A limit invented there was
 never checked against the lint gate, so the developer can be left unable to
 satisfy both (#121).
+
+**Why `execute` checks the gate before a milestone's first ticket.** The project
+rule asks for a check before the first change and `execute` had no such step, so
+runs improvised one the hook refused, and a finding already on the branch was
+charged to the first ticket. It runs only at a milestone's start because Knip
+is wrong in the middle of one. `plan` has no such check: it changes no code, and
+the tree can move before the plan runs.
 
 **Why the browser suite has its own baseline.** The starting run covered only
 the unit suite, so a browser failure already on the branch turned the
