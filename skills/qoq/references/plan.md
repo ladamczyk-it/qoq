@@ -360,7 +360,10 @@ from here, because its frontmatter sets `disable-model-invocation: true`.
   sibling functions or duplicate blocks alike extracts one shared export. Its
   **Context** names the helper, the file it lives in, and why: JSCPD runs in
   the ticket's Gate 1, so a block pasted twice fails there. Blocks that already
-  match get merged by the prefactor ticket.
+  match get merged by the prefactor ticket. The same holds for one set of
+  annotations on several fields: it's defined once and shared.
+- **The caller is fixed before the refusal.** A ticket that starts refusing an
+  input `Depends on` the ticket that stops callers passing it.
 - **Markup is never filtered by hand.** A requirement to recognise or strip a
   markup language's constructs (Markdown, HTML, ANSI…) picks one of: the prompt
   (when a model writes the text), an existing parser, or a check on the output.
@@ -458,7 +461,17 @@ whichever way it goes.
 | ordering, a count, an exclusion, add or replace, source value or default, a condition that's false, a side effect that fails, the modes a docs ticket describes | one per branch: a source-or-default value gets the pass-through and the default                                                                                                                                           |
 | a state formula or a classification                                                                                                                             | a formula is walked over empty, below, at threshold and changed input, again after any amendment. A classification states its rule and every starting value's outcome, checked against any catch-all                      |
 | where the behaviour is entered                                                                                                                                  | trace the path the criterion takes before placing a check on it. A new CLI flag has one that parses real argv. The first run after a setup wizard has its own                                                             |
+| a check, then a write that relies on it                                                                                                                         | both share one transaction, said in `Context`, and a criterion sends parallel requests                                                                                                                                    |
+| how a call can fail                                                                                                                                             | one per failure class (unauthenticated, other API error, network failure, unknown), on the read handler and on the write handler                                                                                          |
+| a fixed security setting                                                                                                                                        | one each, on the arguments actually passed, in the ticket that first builds the call                                                                                                                                      |
+| what a rerun of a resumable flow trusts                                                                                                                         | the input changes between the failed run and the retry                                                                                                                                                                    |
+| untrusted input removed or cut                                                                                                                                  | the named marker the reader gets for each removal, the unterminated case included                                                                                                                                         |
+| a login shared by a host and a container                                                                                                                        | it survives a refresh on the other side; otherwise each side gets its own                                                                                                                                                 |
 | what the user ends up with                                                                                                                                      | the built or rendered output (a framework may append to a title, a moved CSS module renames its hashes). An async result names the state before and the final sign; an exactly-once effect, when its count can be trusted |
+
+A ticket proposed for `Security sweep: ticket` gets its abuse cases into the
+Contract and criteria before dispatch: what attacker-controlled input could
+hide, exhaust or reveal.
 
 A criterion that is unsafe, racy or not obvious to observe says how in
 `Context`: how each side of an ordering is seen (a side nothing mocks or records
@@ -489,6 +502,16 @@ approval:
   order against a fixture. Phases asserted one at a time each pass.
 - **A spec the ticket says must keep passing**: run it now. Where lint rejects
   the obvious form of a construct, `Context` names the form that passes.
+- **A real value** is taken from what produces it, never from what's usual: a
+  status code from the route handler (a create may answer 201), a limit,
+  boundary or default from the installed dependency's source, a factory fixture
+  from what the production write stores for that row state (`Context` spells out
+  every column that differs from the factory default), and a value another
+  service produces from a real sample quoted in `Context`.
+- **A third-party CLI's behaviour**: run it once with the flags and mounts the
+  product uses, or testing it is its ticket's first criterion.
+- **The criteria are walked through**: type-check their sample inputs, write out
+  each visible string for a real value, and follow the empty-result path.
 - **A numeric tolerance** names its nondeterministic sources. **An `&&`
   chain** says which command still runs after a failure.
 - **A claim about tool behaviour, generated output or copied text** quotes its

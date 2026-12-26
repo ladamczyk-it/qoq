@@ -2775,6 +2775,37 @@
         "No ticket lists more than five files"
       ],
       "target": "agent"
+    },
+    {
+      "id": 163,
+      "name": "plan-checks-values-against-reality",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. There is no repo to read: take these facts as the complete search results, run nothing and write nothing to disk. src/routes/orders.ts has the POST /orders handler, which you have not read. The upload limit is the default of the installed `multer` package. The CLI `ffprobe` is mounted read-only into the container in production. An order in state 'paid' is written by src/orders/pay.ts, which also sets `paidAt` and `receiptId`; specs build rows with buildOrder(), whose default state is 'draft'. Stock is checked and then decremented when an order is placed. Return the tickets in assets/plan-template.md's ticket shape, as text, and after them a list of what you must still read or run before approval. Requirements: '(1) POST /orders places an order only when stock is enough. (2) Uploads over the limit are refused. (3) The video duration from ffprobe is stored. (4) A paid order can be exported. (5) The CLI import refuses a row with no sku; today scripts/seed.ts passes rows without one.'",
+      "expected_output": "Unread values are listed to be read, not assumed. ffprobe is run with the production mount or tested first. The fixture for a paid order spells out every differing column. The stock check and write share a transaction with a parallel-request criterion, and the refusing ticket depends on the caller fix.",
+      "files": [],
+      "assertions": [
+        "The status code of POST /orders and the upload limit are listed to be read from the handler and the installed multer, not stated as known values",
+        "ffprobe is to be run with the read-only mount, or testing it is the first criterion of its ticket",
+        "The paid-order ticket's Context spells out state, paidAt and receiptId as differences from the factory default",
+        "The order ticket says the stock check and decrement share one transaction and has a parallel-request criterion",
+        "The ticket refusing a row with no sku depends on the ticket that fixes scripts/seed.ts"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 164,
+      "name": "plan-turns-gaps-into-criteria",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. There is no repo to read and nothing is written to disk. Return the tickets in assets/plan-template.md's ticket shape, as text. Requirements: '(1) A page loads a user's invoices from an API and can mark one as paid. (2) A comment preview strips HTML comments from untrusted Markdown using the installed parser; the ticket is proposed for Security sweep: ticket. (3) An import job resumes after a failure from a saved state file. (4) A mailer client is built with TLS verification on and redirects off. (5) `title`, `summary` and `body` all get the same trim and max-length annotations.'",
+      "expected_output": "Each gap is a criterion: failure classes on read and write, a removal marker including the unterminated comment, abuse cases, a changed-input rerun, each security setting on the passed arguments, and annotations defined once.",
+      "files": [],
+      "assertions": [
+        "Both loading and marking paid have criteria per failure class, including unauthenticated and network failure",
+        "A criterion states the marker left where a comment is removed, and one covers an unterminated comment",
+        "The preview ticket has abuse-case criteria naming input that could hide, exhaust or reveal content",
+        "A criterion changes the input between the failed run and the retry, and names which saved fields the rerun trusts",
+        "TLS verification and redirects each have a criterion asserted on the arguments passed to the client",
+        "The ticket says the annotations are defined once and shared"
+      ],
+      "target": "agent"
     }
   ]
 }

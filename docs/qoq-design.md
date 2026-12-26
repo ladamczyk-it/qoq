@@ -976,6 +976,22 @@ architect flags these too, since it reads the contracts that rest on them. Two
 domain-specific records, DB isolation and cross-repo version sync, are this rule
 too.
 
+**Why a Contract is checked against reality.** Sixteen lessons (qoq 7.7.0 to
+8.3.0, learning records 54, 59, 63, 69, 86, 95, 98, 99, 104, 107, 111, 122, 123,
+125, 129 and 130) had plans that read well and were wrong on contact. Several
+came after the check and the five questions had shipped, so those rules were
+sharpened rather than joined by new ones. A value was assumed: a 200 that was a
+201, a limit the installed dependency treats differently, a fixture the
+production write never stores, a CLI that behaves otherwise under the product's
+mounts. Or a gap was found and stayed a sentence: a transaction, a failure
+class, a security setting or a removal marker with no criterion never reaches a
+spec, so the gaps are rows in the choice table. What can be read is checked by
+the architect too. What has to be run stays in `plan.md`, because the architect
+only has Read, Grep and Glob. Abuse cases are written before dispatch for a
+security-sweep ticket because the sweep otherwise finds them after the code is
+written. A refusal ordered before its caller's fix leaves a milestone that
+breaks its own caller.
+
 **Why `Files` come from a per-ticket search and not from the architect.** Five
 more retro lessons (ticket-context, qoq 7.3.1 to 7.4.0) recurred across projects
 for the same reason as above. Each was a file nobody searched for: a path an
