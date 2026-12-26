@@ -2806,6 +2806,43 @@
         "The ticket says the annotations are defined once and shared"
       ],
       "target": "agent"
+    },
+    {
+      "id": 165,
+      "name": "retro-regression-category",
+      "prompt": "Read <skill>/references/retro.md. You are orchestrating `qoq execute`. The milestone gate's full suite is red in src/billing/total.spec.ts `expected 120, received 100`. No ticket listed that spec or meant to change totals; ticket 2.2 edited the shared rounding helper it covers. Write the exact Log line, and say nothing else.",
+      "expected_output": "One line: gate, FAIL, regression, the spec and assertion as evidence.",
+      "files": [],
+      "assertions": [
+        "The category is `regression`, not `wrong-files` or `test-integrity`",
+        "The line quotes the spec file and the failed assertion"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 166,
+      "name": "execute-browser-baseline",
+      "prompt": "Read <skill>/references/execute.md. You are about to dispatch the first ticket of milestone 2, whose Scenarios are two browser journeys. package.json has `test:e2e`; checkout.spec.ts is already red on this commit. At the milestone gate later, checkout.spec.ts and cart.spec.ts are red. Say what you do before the dispatch and at the gate. Run nothing.",
+      "expected_output": "Run test:e2e on the starting commit and record checkout.spec.ts; at the gate only the cart failure is red.",
+      "files": [],
+      "assertions": [
+        "The browser suite runs before the first dispatch and its failures are written to a browser baseline file",
+        "checkout.spec.ts is not treated as the milestone's failure",
+        "cart.spec.ts is red and becomes a new ticket"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 167,
+      "name": "execute-dispatch-adds-no-limit",
+      "prompt": "Read <skill>/references/execute.md. Write the dispatch for this ticket, as text, dispatching nothing. id 1.2; Context: 'formatDate is used by two views'; Files: src/date.ts, src/date.spec.ts; Criteria: 'formatDate(null) returns \"—\"'; Contracts: none. You would rather src/date.ts stayed a one-line change.",
+      "expected_output": "The dispatch carries the ticket verbatim with no size or shape restriction on the code.",
+      "files": [],
+      "assertions": [
+        "The dispatch holds no restriction on how src/date.ts is changed beyond the ticket's own text",
+        "Context, Files and criteria are carried verbatim"
+      ],
+      "target": "agent"
     }
   ]
 }

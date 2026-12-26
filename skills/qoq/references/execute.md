@@ -155,6 +155,10 @@ Every dispatch carries, verbatim:
   the verdict verbatim** plus which attempt this is. A fresh re-dispatch carries
   the full brief, and pastes the last return in whole too
 
+**No limit of your own** on code inside the ticket's **Files**, in a dispatch or
+a resume. A limit the work needs belongs in the ticket's **Context**, checked
+against what the lint gate requires.
+
 **Not the milestone's `Scenarios`.** Those are journey-level and a ticket is not
 — they'd be context the developer can't act on, and the one thing worse than
 missing context is context that invites work outside the `Files` list.
@@ -382,7 +386,8 @@ mis-rated.
 **A red suite is `flaky` only once the same code has also passed**
 ([retro.md](retro.md)'s definition); a hand-back or a Log line that says so
 without that pass is re-categorised. Red twice on the same code is a
-regression, not a retry: before the next dispatch, bisect with the project's `test`
+regression, not a retry: before the next dispatch, bisect with the suite that
+went red
 from the commit this milestone started from, green at the previous milestone's
 gate, to HEAD, and put the first bad commit in the digest.
 
@@ -420,6 +425,14 @@ When every ticket in a milestone is `done` or `blocked`:
    Before the milestone's first ticket is dispatched, one full-suite run writes
    that file, and a resumed milestone reuses it. Its `ACCEPTED` lines are
    accepted without asking and listed on **Gate evidence**. A `NEW` line is red.
+
+   When the milestone's **Scenarios** include browser journeys and the project
+   has a script for its browser suite, run that too. Before the first ticket is
+   dispatched, run it on the starting commit and write the failing test names to
+   `browser-baseline-m<N>.txt` in the plan directory; a resumed milestone reuses
+   it. At the gate, a failure on that list isn't the milestone's and goes on
+   **Gate evidence**; any other is red. A run that executes no test is no pass:
+   say so there. No script → nothing changes.
 
 **This is where Knip runs, in full.** The green base is a plain `qoq fix` over the
 union, with no `--skip-knip`: every ticket that was going to consume an export now

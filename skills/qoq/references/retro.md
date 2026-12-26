@@ -40,10 +40,16 @@ parts, never fewer:
 | `contract`        | the milestone's Contract was wrong or couldn't be asserted                         |
 | `convention`      | a lint, format or house-style rule the developer didn't follow                     |
 | `test-integrity`  | a spec that asserted nothing real, which is what most `REJECTED` verdicts are      |
+| `regression`      | the change broke working behaviour, or is wrong in a way its specs missed          |
 | `no-evidence`     | a criterion with no spec and no captured evidence at all                           |
 | `tool-error`      | a tool or command crashed, hung or wasn't installed. Not a finding about the code  |
 | `flaky`           | the same code passed and failed on different runs                                  |
 | `budget`          | turns or attempts ran out with none of the above as the cause                      |
+
+`regression` is a fault in the code: a full-suite failure in a spec outside the
+ticket's files, or a bug a reviewer found that the specs missed. It's
+`wrong-files` when the change is intended and that spec only needed updating,
+and `test-integrity` when the fault is a spec asserting nothing real.
 
 The orchestrator picks the category for a gate failure. The developer picks its
 own on a handoff (`blocker_category` in `agents/qoq-developer.md`'s return
