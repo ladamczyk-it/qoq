@@ -2741,6 +2741,24 @@
         "The setup-wiring criterion says the spec must not import or register the matcher itself"
       ],
       "target": "agent"
+    },
+    {
+      "id": 161,
+      "name": "plan-criteria-cover-every-choice",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. There is no repo to read: take these paths as given and write nothing to disk. src/cli.ts (spec beside it) pre-processes argv before src/run.ts (spec beside it); src/quota/status.ts (spec beside it); src/export/ExportButton.tsx (spec beside it); docs/release.md. Return the tickets in assets/plan-template.md's ticket shape (Files, Depends on, Context, Acceptance criteria), as text. Requirements: '(1) A new --region flag overrides the region in the config file, which otherwise applies. (2) Quota status is \"ok\", \"warning\" from 80% of the limit and \"blocked\" at the limit; a paused account shows \"paused\". (3) Clicking Export records the click in analytics and then downloads the file, once per click. (4) Someone with access to the store console then publishes the listing by hand.'",
+      "expected_output": "Every choice has a criterion: the flag value and the config value, one criterion parsing real argv through src/cli.ts, the empty, below, at-threshold, blocked and paused states with the rule for which wins, what a failing analytics call does to the download, the order and how each side is observed, the state before and the final sign, and a manual step naming who runs it and what they report back.",
+      "files": [],
+      "assertions": [
+        "The region has one criterion for the flag value and one for the config-file value when the flag is absent",
+        "One criterion passes real argv through src/cli.ts instead of handing run() a parsed options object",
+        "Quota criteria cover empty usage, just below 80%, exactly 80% and exactly the limit",
+        "A criterion says what a paused account at or over the limit shows",
+        "A criterion says what happens to the download when the analytics call fails, or the question is raised as open rather than left unsaid",
+        "The ordering criterion's Context says how each side is observed and what the mocked analytics call receives",
+        "The download criterion names the state before and the sign after which the count of one can be trusted",
+        "The manual publish step names who runs it and what they report back"
+      ],
+      "target": "agent"
     }
   ]
 }

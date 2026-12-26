@@ -882,6 +882,16 @@ than a rule per lesson. The developer's breaks and the test reviewer's "no wrong
 implementation stays green" test the same thing later, but both can only work
 with the criteria they were handed: a missing never clause has no spec to break.
 
+**Why a criterion covers every choice.** Fifteen lessons (qoq 7.6.0–8.3.0,
+learning records 49, 58, 60, 67, 73, 75, 83, 87, 91, 94, 112–115 and 131) had
+criteria that could fail and still left part of the behaviour unasserted. A
+Context named an order or an add-or-replace choice that no criterion checked. A
+check sat on a path real argv never reached. A layout criterion said "fits the
+viewport". #94 came after the architect's closed-set check had shipped: the
+architect gave every value an outcome, and nothing turned the outcomes into
+criteria. So the rule sits where criteria are written, not in the architect, and
+is stated once as a principle with a few rows.
+
 **Why the integration surface lists what resolves or overrides a setting.**
 Two retro lessons in a row (ticket-context, qoq 7.2.0) came from framework
 behaviour the ticket never read. One was a lint plugin that resolves a

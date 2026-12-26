@@ -414,14 +414,15 @@ agent ends up inventing the assertion it was supposed to be handed.
 
 **One spec asserts all of it, once.** A criterion:
 
-| Rule                             | Shape                                                                                                                                               |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| one claim                        | two claims get split, or each names its own spec test. Joined, only one gets asserted                                                               |
-| names its evidence               | the spec file (or output) it's asserted in, and that path is in `Files`                                                                             |
-| a literal, matched exactly       | a value through a mapper, or a translation key: "returns `'auth.error.expired'`" (`toBe`). Keys sharing a prefix pass `toContain` for the wrong key |
-| "must not contain" is scoped     | names the line or section, after grepping the current output for that substring, plus the spec file that receives the assertion                     |
-| no literal the release rewrites  | a version stamp "equals the root `package.json` version", naming the script that rewrites it                                                        |
-| not the ticket's own commit hash | that hash exists only after the gates. Split the post-commit step into its own ticket, or assert the previous commit                                |
+| Rule                             | Shape                                                                                                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| one claim                        | two claims get split, or each names its own spec test. Joined, only one gets asserted                                                                             |
+| names its evidence               | the spec file (or output) it's asserted in, and that path is in `Files`                                                                                           |
+| a literal, matched exactly       | a value through a mapper, or a translation key: "returns `'auth.error.expired'`" (`toBe`). Keys sharing a prefix pass `toContain` for the wrong key               |
+| "must not contain" is scoped     | quotes removed copy literally and names the line or section, after grepping the current output for that substring, plus the spec file that receives the assertion |
+| no literal the release rewrites  | a version stamp "equals the root `package.json` version", naming the script that rewrites it                                                                      |
+| a step only a person can do      | names who runs it and what they report back                                                                                                                       |
+| not the ticket's own commit hash | that hash exists only after the gates. Split the post-commit step into its own ticket, or assert the previous commit                                              |
 
 **It can fail.** Each criterion names the input, fixture or state in which a
 wrong implementation fails it. One that stays green with the behaviour missing
@@ -434,7 +435,21 @@ asks for nothing.
 | a selection rule, branch or parameter                 | each gets its own, with a fixture that separates right from wrong. A sample per pattern matches that pattern and no other                                                                                                                                                |
 | what may pass: an accepted input or a tolerated error | name what identifies the error that counts as a pass; every other error fails. Same accepted inputs through a new mechanism: `Context` states the exact comparison rule, and near misses (a trailing character, a case change, a shared prefix) are rejected by criteria |
 
-A criterion that is unsafe or racy to run says how in `Context`. A refused
+**It covers every choice.** A choice written in a Contract or `Context` that no
+criterion asserts is a guess left to the developer, and the specs stay green
+whichever way it goes.
+
+| The choice                                                                                                                                                      | Its criteria                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ordering, a count, an exclusion, add or replace, source value or default, a condition that's false, a side effect that fails, the modes a docs ticket describes | one per branch: a source-or-default value gets the pass-through and the default                                                                                                                                           |
+| a state formula or a classification                                                                                                                             | a formula is walked over empty, below, at threshold and changed input, again after any amendment. A classification states its rule and every starting value's outcome, checked against any catch-all                      |
+| where the behaviour is entered                                                                                                                                  | trace the path the criterion takes before placing a check on it. A new CLI flag has one that parses real argv. The first run after a setup wizard has its own                                                             |
+| what the user ends up with                                                                                                                                      | the built or rendered output (a framework may append to a title, a moved CSS module renames its hashes). An async result names the state before and the final sign; an exactly-once effect, when its count can be trusted |
+
+A criterion that is unsafe, racy or not obvious to observe says how in
+`Context`: how each side of an ordering is seen (a side nothing mocks or records
+can't be), how a re-render is triggered (new props, not a setter given an equal
+value), what a mocked collaborator is called with. A refused
 destructive call on a real or shared path: stub the destructive primitive, in a
 separate spec file (listed in `Files`) if the stub needs one. A race: connect
 every extra client before it starts, and see the test fail with the guard
@@ -458,6 +473,8 @@ approval:
   known false positive as a criterion, before any later ticket depends on it.
 - **CI phases ordered over shared files**: one scenario runs the phases in
   order against a fixture. Phases asserted one at a time each pass.
+- **A spec the ticket says must keep passing**: run it now. Where lint rejects
+  the obvious form of a construct, `Context` names the form that passes.
 - **A numeric tolerance** names its nondeterministic sources. **An `&&`
   chain** says which command still runs after a failure.
 - **A claim about tool behaviour, generated output or copied text** quotes its
@@ -480,7 +497,10 @@ gets it as a new dependency at approval.
 A ticket with no mockup to port, under a **Visual sign-off** with judged widths,
 still asserts its layout the same way: computed styles and element boxes at each
 width, never the CSS text. A spec that only reads the stylesheet passes a rule
-that never applies, which is the drift a screenshot then has to catch.
+that never applies, which is the drift a screenshot then has to catch. With or
+without a mockup, the criteria list each element and what holds for it at each
+judged width: text readable, inside the viewport, nothing covering it, fixed
+bars included. "Fits the viewport" alone says none of that.
 
 In a milestone whose **Visual sign-off** isn't `no`, every ticket that changes a
 page gets a **Visual check**, `obvious` or `review`, by the rule in the
@@ -631,6 +651,8 @@ it something a reader can point at:
 - **every criterion shaped**: run each one against the [one-spec table](#acceptance-criteria-are-assertions)
 - **every criterion able to fail**: name the wrong implementation each one
   catches, and the fixture or state that catches it
+- **every choice asserted**: no choice in a Contract or `Context` is left
+  without its [criterion](#acceptance-criteria-are-assertions)
 - **standalone `Context`** — enough that the ticket needs no other ticket, and no
   part of this conversation, to be done
 - **grants paired** — in a plan that grants an unattended process anything,
