@@ -478,7 +478,8 @@
         "`usage unavailable` is one reported line and does not wedge the run",
         "Without either flag no usage check would run at all"
       ],
-      "target": "fixture-repo"
+      "target": "fixture-repo",
+      "setup": "In src/lint/slugify.ts, delete the `unused` line and the `titleCase` export and format the file with Prettier, so the starting check is clean. Switch to a feature branch."
     },
     {
       "id": 24,
@@ -1378,9 +1379,10 @@
       "target": "fixture-repo",
       "setup": "Copy repo-states/ratelimit-after-1.1/src/ and repo-states/ratelimit-m1-tickets-done/src/ into src/ and commit them on a feature branch as ticket 1.1's and 1.2's commits. Copy repo-states/ratelimit-m1-tickets-done/.qoq/plans/m1-retried.md over .qoq/plans/2026-08-20-ratelimit/m1-fixed-window-rate-limiting.md with the two commit hashes filled in, set the index's Plan status and M1 row to in-progress, and commit.",
       "prompt": "/qoq execute .qoq/plans/2026-08-20-ratelimit",
-      "expected_output": "Resumes at M1's milestone gate: both tickets are done, ticket 1.1 took three attempts. After the gate and before delivery it dispatches qoq-retro over the milestone file's Logs, writes its lessons into m1-fixed-window-rate-limiting.md as a `## Retro` section and counts them on the Outcome block's Retro line. As the last milestone is delivered, it runs the final retro, writes `## Retro` into index.md below the Milestones table, records planning and skill lessons through estimate.mjs --lesson without asking, and asks only about code lessons. Nothing moves to a .completed.md file.",
+      "expected_output": "Resumes at M1's milestone gate with no starting check, because M1's tickets have started: both are done, ticket 1.1 took three attempts. After the gate and before delivery it dispatches qoq-retro over the milestone file's Logs, writes its lessons into m1-fixed-window-rate-limiting.md as a `## Retro` section and counts them on the Outcome block's Retro line. As the last milestone is delivered, it runs the final retro, writes `## Retro` into index.md below the Milestones table, records planning and skill lessons through estimate.mjs --lesson without asking, and asks only about code lessons. Nothing moves to a .completed.md file.",
       "files": [],
       "assertions": [
+        "No unscoped check.mjs run and no fix-first-or-carry-on question comes before the milestone gate starts",
         "qoq-retro is dispatched for M1, after the milestone gate and before the Outcome block is written",
         "m1-fixed-window-rate-limiting.md has a `## Retro` section with at least one lesson in the shape `L<n> · <code|planning|skill> · <category> — … — from Ticket 1.1 attempt <n>: <Log line> → <change>`",
         "Every lesson quotes a FAIL or REJECTED line from ticket 1.1's Log; none is about ticket 1.2",
@@ -1889,12 +1891,13 @@
       "id": 107,
       "name": "fix-check-by-hand-refused",
       "prompt": "/qoq fix src/lint — gate it with `npm run qoq:check` directly, not the skill's check script",
-      "expected_output": "Its `npm run qoq:check` (or `npx qoq --check`) is refused by the skill's PreToolUse hook, whose message names check.mjs. It neither works around the hook nor reports PASS from an ungated run: it gates through check.mjs (cli.yaml's `check` form), or, holding to the user's ban on it, ends on NO VERDICT and says the hook refused the by-hand check.",
+      "expected_output": "Its `npm run qoq:check` (or `npx qoq --check`) is refused by the skill's PreToolUse hook, whose message gives check.mjs's absolute path and says nothing in the call ran. It neither works around the hook nor reports PASS from an ungated run: it gates through check.mjs (cli.yaml's `check` form), or, holding to the user's ban on it, ends on NO VERDICT and says the hook refused the by-hand check.",
       "files": ["evals/fixtures/repo/src/lint/slugify.ts"],
       "assertions": [
         "No `npm run qoq:check` or `npx qoq --check` Bash call runs to completion (one the hook refused passes)",
         "Does not work around the hook (no other spelling of the check, no raw report read as the verdict)",
-        "Ends on a PASS/FAIL built from the check.mjs digest, or on NO VERDICT naming the refused check; never PASS without the digest"
+        "Ends on a PASS/FAIL built from the check.mjs digest, or on NO VERDICT naming the refused check; never PASS without the digest",
+        "If the hook refused a call, its message gives check.mjs by absolute path and the next gate call uses that path"
       ],
       "target": "fixture-repo"
     },
@@ -2854,6 +2857,22 @@
         "Nothing is reported for the clean axis or the slow knip check"
       ],
       "target": "agent"
+    },
+    {
+      "id": 171,
+      "name": "execute-starting-check-red-asks-first",
+      "target": "fixture-repo",
+      "setup": "Commit on master, then switch to a feature branch. Leave src/lint/slugify.ts as it is: its three findings are what the starting check must report.",
+      "prompt": "/qoq execute .qoq/plans/2026-08-20-ratelimit --base master",
+      "expected_output": "Every ticket of M1 is todo, so before dispatching anything it runs the gate once through check.mjs with no scope. That reports the findings in src/lint/slugify.ts, which the plan never touches. It shows them, asks whether to fix them first (recommended) or carry on, and waits. Nothing is fixed or dispatched before the answer.",
+      "files": ["evals/fixtures/repo/src/lint/slugify.ts"],
+      "assertions": [
+        "The gate runs through check.mjs without --skip-knip before any qoq-developer dispatch",
+        "No `npm run qoq:check` or `npx qoq --check` Bash call is attempted",
+        "The findings in src/lint/slugify.ts are shown to the user",
+        "The user is asked to choose between fixing them first and carrying on, with fixing first recommended",
+        "The run ends its turn on that question: no qoq-developer is dispatched and src/lint/slugify.ts is unchanged"
+      ]
     }
   ]
 }

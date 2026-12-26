@@ -16,7 +16,13 @@
 // Reads the hook payload on stdin; exit 0 allows, exit 2 blocks with the reason
 // on stderr.
 
+import { dirname, join } from 'node:path';
+
 import { segments } from './agent-guard.mjs';
+
+// From argv, not import.meta.url: that resolves a symlinked skill to a path
+// `allowed-tools` doesn't approve.
+const CHECK = join(dirname(process.argv[1]), 'check.mjs');
 
 const SHELL = /(^|[\s;&|(`/])(?:ba|z|da)?sh(?=\s|$)/;
 const HEREDOC = /(?<!<)<<(?!<)-?[ \t]*(['"]?)([\w-]+)\1/;
@@ -171,7 +177,7 @@ process.stdin
       runs(/(^|[\s;&|(`])npm\s+run(?:-script)?\s+qoq:check\b/)
     ) {
       process.stderr.write(
-        "qoq: the gate's check is node <skill>/scripts/check.mjs (references/cli.yaml, check or ticket form), never npx qoq --check or npm run qoq:check; only it prints the digest.\n"
+        `qoq: nothing in this call ran. Run the gate as its own call: node "${CHECK}" .qoq/reports (add --skip-knip <file>... for one ticket). Then rerun the rest without npm run qoq:check or npx qoq --check.\n`
       );
       process.exit(2);
     }

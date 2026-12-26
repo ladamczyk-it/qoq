@@ -495,8 +495,18 @@ flowchart TD
     EBRANCH -->|no| EDOM
     EDOM{"staged glossary.md / adr/<br/>and no **Domain docs** header?"}
     EDOM -->|yes| EDAPPLY["**apply** — merge terms into GLOSSARY.md<br/>(a clash → **ASK**), ADRs → docs/adr/<br/>at the next free number.<br/>own `docs:` commit, then header<br/>`Domain docs: applied [hash]`"]
-    EDOM -->|"no — none, or already applied"| ETDD
-    EDAPPLY --> ETDD
+    EDOM -->|"no — none, or already applied"| ESTART
+    EDAPPLY --> ESTART
+    ESTART{"every ticket of the next<br/>milestone still todo?<br/>*asked at each milestone's start*"}
+    ESTART -->|"no — mid-milestone:<br/>say it's skipped"| ETDD
+    ESTART -->|yes| ESCHECK{"**starting check** —<br/>check.mjs, no scope"}
+    ESCHECK -->|"clean, or all in<br/>**Starting findings**"| ETDD
+    ESCHECK -->|"no verdict"| ESSTOP(["**stop** — report it"])
+    ESCHECK -->|findings| ESASK(["**ASK THE USER**<br/>fix first *(recommended)* or carry on?"])
+    ESASK -->|"fix first"| ESFIX["**qoq fix**, own `chore:` commit"]
+    ESASK -->|"carry on"| ESLIST["list them in the header's<br/>**Starting findings** — no gate loosened"]
+    ESFIX --> ETDD
+    ESLIST --> ETDD
     ETDD{"**1.** is **tdd** in your own<br/>available-skills list?<br/>*exact listed name — bare or<br/>mattpocock-skills: prefixed.<br/>files on disk don't count:<br/>a disabled plugin stays cached*"}
     ETDD -->|"missing"| ETDDSTOP(["**stop** — no proceed-without.<br/>`/plugin install mattpocock-skills`,<br/>then qoq execute again<br/>*normally a plugin dependency*"])
     ETDD -->|"listed — preloaded into the<br/>developer and test-reviewer<br/>by their skills: frontmatter"| EWAVE
