@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 
 import { EExitCode, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
 
+import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { resolveCliPackagePath } from '../../helpers/paths.ts';
 import { suggestSkill } from '../../helpers/skillHint.ts';
 import { EConfigType } from '../../helpers/types.ts';
@@ -12,6 +13,7 @@ import { AbstractApiWithProgressExecutor } from '../abstract/AbstractApiWithProg
 import { IExecutorOptions } from '../types.ts';
 
 import { buildOxlintConfigSource } from './oxlintConfig.ts';
+import { lintTargets } from './targets.ts';
 
 import type { TLintReport } from './EslintExecutor.ts';
 
@@ -37,6 +39,7 @@ interface IOxlintJsonOutput {
 interface IOxlintContext {
   targets: string[];
   configFile: string;
+  isStaged: boolean;
 }
 
 // Normalizes oxlint's `plugin(rule)` diagnostic code to ESLint's `plugin/rule`
@@ -132,6 +135,7 @@ export class OxlintExecutor extends AbstractApiWithProgressExecutor<IOxlintConte
         configType,
         configPaths: { lint: configPath },
       } = this.modulesConfig;
+      const targets = lintTargets(files);
       const generatedPath = resolveCliPackagePath(
         `/bin/oxlint.config.${configType === EConfigType.ESM ? 'm' : 'c'}js`
       );
@@ -140,7 +144,8 @@ export class OxlintExecutor extends AbstractApiWithProgressExecutor<IOxlintConte
 
       return Promise.resolve({
         configFile: resolveCwdRelativePath(configPath),
-        targets: files.length > 0 ? files : ['.'],
+        targets,
+        isStaged: files.length > 0,
       });
     } catch (e) {
       return this.handlePrepareError(e);
@@ -150,7 +155,7 @@ export class OxlintExecutor extends AbstractApiWithProgressExecutor<IOxlintConte
   protected async execute(
     _args: string[],
     options: IExecutorOptions,
-    { targets, configFile }: IOxlintContext
+    { targets, configFile, isStaged }: IOxlintContext
   ): Promise<EExitCode> {
     let oxlintBin: string;
 
@@ -173,6 +178,11 @@ export class OxlintExecutor extends AbstractApiWithProgressExecutor<IOxlintConte
     ];
 
     const { stdout, stderr, exitCode } = await this.runOxlintProcess(cliArgs);
+
+    // Printed ahead of the JSON when every file passed is ignored or of another language.
+    if (isStaged && stdout.startsWith('No files found to lint')) {
+      throw new TerminateExecutorGracefully('no matching files');
+    }
 
     const parsed = this.parseOutput(stdout, stderr, exitCode);
     const diagnostics = parsed.diagnostics ?? [];

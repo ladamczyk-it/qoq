@@ -210,9 +210,9 @@ describe('EslintExecutor', () => {
     it('should lint caller-supplied files as given and let eslint drop the ignored ones silently', async () => {
       const executor = new EslintExecutor(configWithEslint, true, true);
 
-      await executor.run(baseOptions, ['src/index.ts', 'README.md']);
+      await executor.run(baseOptions, ['package.json', 'README.md']);
 
-      expect(lintFiles).toHaveBeenCalledWith(['src/index.ts', 'README.md']);
+      expect(lintFiles).toHaveBeenCalledWith(['package.json', 'README.md']);
       expect(getOptions().warnIgnored).toBe(false);
     });
 
@@ -445,5 +445,38 @@ describe('EslintExecutor generated config', () => {
       expect(writtenConfig()).toContain('const config0 = [{"files":["**/*.md"]}]');
       expect(writtenConfig()).not.toContain('configs0');
     });
+  });
+});
+
+describe('EslintExecutor with nothing to lint', () => {
+  beforeEach(() => {
+    setupMocks();
+  });
+
+  const runStaged = (files: string[]) =>
+    new EslintExecutor(configWithEslint, true).runTool(baseOptions, files);
+
+  it('drops staged paths that no longer exist', async () => {
+    await runStaged(['package.json', 'gone.ts']);
+
+    expect(lintFiles).toHaveBeenCalledWith(['package.json']);
+  });
+
+  it('skips when every staged path is gone, without linting the whole cwd', async () => {
+    await expect(runStaged(['gone.ts'])).resolves.toMatchObject({
+      status: 'skipped',
+      reason: 'no matching files',
+    });
+    expect(lintFiles).not.toHaveBeenCalled();
+  });
+
+  it('skips when no staged path is one the config lints', async () => {
+    lintFiles.mockResolvedValue([]);
+
+    await expect(runStaged(['package.json'])).resolves.toMatchObject({
+      status: 'skipped',
+      reason: 'no matching files',
+    });
+    expect(getOptions().errorOnUnmatchedPattern).toBe(false);
   });
 });
