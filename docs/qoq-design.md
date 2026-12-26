@@ -264,7 +264,10 @@ Bash tool, so the hook never sees it.
 By 2026-12-26 the hook had refused a check in 24 sessions over five projects,
 often with the plan reads chained to it. The project rule `qoq.md` asked for that
 very command and exempted a `qoq` run only in its last line, so the exemption now
-comes first. It names the whole session because the hook outlives the run. The
+comes first. It covers only the two check steps: `fix`, `refactor` and `bump`
+make no stderr comparison of their own, and the ban on weakening the gate always
+holds. The rule also says the hook outlives the run, and that `check.mjs` runs
+the same `qoq:check`, or the refusal reads as a second definition of the gate. The
 message prints the path it wants used and says nothing ran, because one `Bash`
 call is refused whole. Rewriting the command instead was turned down: the hook
 can't tell the full form from the `ticket` form.

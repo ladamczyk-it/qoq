@@ -5,7 +5,9 @@ This project checks quality with the `qoq` CLI, configured in `qoq.config.*`:
 - `npm run qoq:check` reports findings and changes nothing.
 - `npm run qoq:fix` applies the automatic fixes.
 
-Once the `qoq` skill has loaded in a session, `npm run qoq:check` is refused until the session ends. During a `qoq` run, skip this file: the skill's own gate replaces it. For work after the run, follow it with `node <skill>/scripts/check.mjs .qoq/reports` in place of `npm run qoq:check`, where `<skill>` is the skill's absolute path.
+During a `qoq` skill run, the skill's own gate replaces steps 1 and 2 below. It runs this same `qoq:check` through the skill's `check.mjs`, which prints a short digest. Everything else here still applies; where the skill makes its own stderr comparison, that one counts.
+
+The skill's hook stays on after the run. If it refuses `npm run qoq:check`, use the `check.mjs` command it prints, which runs the same script.
 
 For any task that changes the project:
 
@@ -26,4 +28,4 @@ For any task that changes code:
 
 A task that changes nothing needs no check.
 
-<!-- qoq asset e62bf96 -->
+<!-- qoq asset 9c24013 -->
