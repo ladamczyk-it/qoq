@@ -90,6 +90,8 @@ a `.proto`, or a zod schema. The one rule: it must be something a spec can
 assert against, because acceptance criteria will be written against it and a
 developer will transcribe those into assertions before writing any code.
 `none` is a real and common answer — say it rather than inventing a schema.
+Where ids must be exact, each method returning one from a write names where it
+reads it.
 Every name a Contract fixes becomes an exported name that nobody renames later,
 so it follows the project's `.claude/rules/`: spelled out, saying what it means.
 
@@ -151,6 +153,9 @@ isn't in your context:
   Contracts, down to which fields are optional and what each case returns.
 - **Today's code**: it agrees with the current types and with what existing specs
   assert. A changed type breaks fixtures too: count them in the surface.
+- **Real values**: a status code, limit or default is read from the handler or
+  the installed dependency, and a value another service produces from a sample in
+  the repo. One you can't read is a Risk marked **unverified**.
 - **Closed sets**: where it branches on a union, enum or status, every value of
   the source type has an outcome.
 - **Exports**: each names the milestone that first imports it. Until something
@@ -163,10 +168,15 @@ Correct your own mistakes in the Contract itself, not with a note beside it.
 **Then look for what's missing.** Nobody notices an absent Contract until a ticket
 needs it. For each thing the work calls, writes or ships, ask:
 
-- **Failure**: what does the caller get, and what is left half-done?
+- **Failure**: what does the caller get for each class of failure, on reads and
+  writes, and what is left half-done? A resumable flow names which saved fields a
+  rerun trusts before the first completed step.
 - **Concurrency**: what if two callers, a retry or a late callback touch the same
-  data, or it changed since it was read?
-- **Security**: who may call this, and which input does it trust?
+  data, or it changed since it was read? A check and the write that relies on it
+  share one transaction.
+- **Security**: who may call this, and which input does it trust? What could
+  that input hide, exhaust or reveal, and what marker does the reader get where
+  it's removed or cut?
 - **Rollout**: what must exist before the deploy, and how is it undone?
 - **Visibility**: how does anyone learn that it broke?
 
