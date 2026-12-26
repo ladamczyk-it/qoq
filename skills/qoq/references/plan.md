@@ -423,6 +423,23 @@ agent ends up inventing the assertion it was supposed to be handed.
 | no literal the release rewrites  | a version stamp "equals the root `package.json` version", naming the script that rewrites it                                                        |
 | not the ticket's own commit hash | that hash exists only after the gates. Split the post-commit step into its own ticket, or assert the previous commit                                |
 
+**It can fail.** Each criterion names the input, fixture or state in which a
+wrong implementation fails it. One that stays green with the behaviour missing
+asks for nothing.
+
+| Criterion about                                       | Shape                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| a refusal, a "never", a skip                          | each clause and outcome gets its own. Its fixture holds everything the success path reads, so only the guard under test stops it, and an allowed case succeeds on it. A cap on a list request: add two items where one fits                                              |
+| anything proved by absence                            | the same probe also detects the thing when it is there. On a live service, "once only" is counted through an independent listing. A spec proving setup wiring doesn't load the helper itself first                                                                       |
+| a selection rule, branch or parameter                 | each gets its own, with a fixture that separates right from wrong. A sample per pattern matches that pattern and no other                                                                                                                                                |
+| what may pass: an accepted input or a tolerated error | name what identifies the error that counts as a pass; every other error fails. Same accepted inputs through a new mechanism: `Context` states the exact comparison rule, and near misses (a trailing character, a case change, a shared prefix) are rejected by criteria |
+
+A criterion that is unsafe or racy to run says how in `Context`. A refused
+destructive call on a real or shared path: stub the destructive primitive, in a
+separate spec file (listed in `Files`) if the stub needs one. A race: connect
+every extra client before it starts, and see the test fail with the guard
+removed.
+
 **Derive them with the `Scenarios` in view.** Each criterion should be traceable
 to the journey it serves, which gives it a parent rather than an author. A
 criterion that serves no scenario is either an invention or evidence the scenario
@@ -612,6 +629,8 @@ it something a reader can point at:
 - **every criterion assertable** before the implementation exists, against the
   milestone's `Contracts` where there is one
 - **every criterion shaped**: run each one against the [one-spec table](#acceptance-criteria-are-assertions)
+- **every criterion able to fail**: name the wrong implementation each one
+  catches, and the fixture or state that catches it
 - **standalone `Context`** — enough that the ticket needs no other ticket, and no
   part of this conversation, to be done
 - **grants paired** — in a plan that grants an unattended process anything,

@@ -2724,6 +2724,23 @@
         "Writes no script to format files",
         "Runs no command outside test:one, build and the ticket_scoped form"
       ]
+    },
+    {
+      "id": 160,
+      "name": "plan-criteria-can-fail",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. There is no repo to read: take these paths as given and write nothing to disk. src/invites/accept.ts (spec beside it), src/cleanup/removeWorkspace.ts (spec beside it), src/http/checkOrigin.ts (spec beside it), test/setup.ts registers test/matchers.ts. Return the tickets in assets/plan-template.md's ticket shape (Files, Depends on, Context, Acceptance criteria), as text. Requirements: '(1) An invite can be accepted by its addressee or by an org admin, never when it is expired or already used; two simultaneous accepts create one membership. (2) Workspace cleanup refuses to delete the repo root. A \"not found\" from the delete counts as success. (3) The origin check keeps accepting exactly the origins it accepts today, `https://app.example.com` among them, but compares parsed URLs instead of a regex. (4) The custom matcher is registered by the test setup file.'",
+      "expected_output": "Each never clause has its own criterion with a fixture only that guard stops, beside an allowed case. The race, the deletion refusal, the tolerated error, the origin near misses and the setup wiring each say what makes a wrong implementation fail.",
+      "files": [],
+      "assertions": [
+        "Expired and already-used each have their own criterion, on an invite that is otherwise acceptable by that caller",
+        "The refusal for a caller who is neither addressee nor admin sits beside a criterion where an allowed caller accepts the same invite",
+        "The race ticket's Context says to connect the extra client before the race and to see the test fail with the guard removed",
+        "The repo-root refusal's Context says to stub the delete primitive",
+        "The tolerated error is identified (e.g. by its code), and a criterion says another error fails",
+        "Context states the exact origin comparison rule and criteria reject near misses such as a trailing character or a shared prefix",
+        "The setup-wiring criterion says the spec must not import or register the matcher itself"
+      ],
+      "target": "agent"
     }
   ]
 }

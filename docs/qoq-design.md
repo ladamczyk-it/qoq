@@ -871,6 +871,17 @@ assertion" rule already rejects a two-claim criterion with only one assertion
 (eval `test-reviewer-two-claims-one-assertion-rejects`), so the table stops the
 defect at plan time and the gate stays a backstop.
 
+**Why a criterion has to be able to fail.** Thirteen lessons (qoq 7.8.1–8.3.0)
+had criteria that were shaped correctly and still passed wrong code (#56, #93,
+#96, #97, #105, #106, #108, #109, #124, #126, #128, #132, #134). A refusal
+passed because the fixture could never have succeeded. An absence passed because
+the probe could not see the thing. A selection rule passed on a sample that two
+patterns matched, and a hardening ticket's criteria already passed on the old
+code. It is one defect, so `plan.md` states one principle with a few rows rather
+than a rule per lesson. The developer's breaks and the test reviewer's "no wrong
+implementation stays green" test the same thing later, but both can only work
+with the criteria they were handed: a missing never clause has no spec to break.
+
 **Why the integration surface lists what resolves or overrides a setting.**
 Two retro lessons in a row (ticket-context, qoq 7.2.0) came from framework
 behaviour the ticket never read. One was a lint plugin that resolves a
