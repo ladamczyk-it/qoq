@@ -1078,7 +1078,7 @@ flowchart TD
     DOK -->|yes| DAPPLY["**doctor.mjs apply** —<br/>never overwrites a file"]
     DAPPLY --> DRULES["**rules** — `current`: nothing.<br/>`changed` / `no footer`: propose what to<br/>adopt · TS prefixes · merge the project's<br/>own rules · draft qoq-structure.md and<br/>qoq-scripts.md"]
     DRULES --> DRASK(["**ASK** before every write or deletion"])
-    DRASK --> DSUF{"`.test` and `.spec`<br/>mixed in one group?"}
+    DRASK --> DSUF{"both `.test` and `.spec`<br/>mixed in one group?"}
     DSUF -->|yes| DREN(["**ASK** rename to the majority —<br/>suite before and after, revert on a difference"])
     DSUF -->|no| DREP
     DREN --> DREP["**report** — nothing is committed;<br/>run qoq:check if present, fix nothing"]
