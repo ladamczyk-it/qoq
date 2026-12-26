@@ -29,6 +29,7 @@ Structurelint, Skillslint and Justify-disable are the separate
 | `npm test Name`         | to run specific test                                                             |
 | `npm run test:skill`    | the skill's own scripts (`tests/skills/`, Vitest)                                |
 | `npm run test:site`     | site/repo script tests (`tests/site/`, Vitest)                                   |
+| `npm run evals:status`  | which skill evals need a run; `evals:record` stores an accepted one              |
 | `npm run oxlint:parity` | checks `packages/oxlint-*` parity and version pin against `packages/eslint-v9-*` |
 | `npm run qoq:check`     | full quality check — this is what CI and pre-push run                            |
 | `npm run qoq:fix`       | auto-fix                                                                         |
@@ -115,6 +116,13 @@ they have no reason to doubt it. Landing on one side only isn't finished.
 The marketing flows in `website/src/flows/*.ts` (rendered on `/`, `/delivery`, `/fullstack`) show each skill's stable concepts, with no counts; a change to a skill's flow updates the matching file in the same commit.
 
 <!-- docs-site -->
+
+## Skill evals
+
+Create, edit and run evals through the `ladamczyk-skill-creator` skill, never
+skill-creator alone, and read `evals/README.md` first. Without that skill, still
+edit a similar eval before adding one, run only the evals a change affects, and
+record the accepted run in `evals/runs.json`.
 
 ## Docs site
 
