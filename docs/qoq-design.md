@@ -1539,6 +1539,21 @@ orchestrators guess, and a guessed category groups nothing. Failure categories
 stay local to the Log, so the learning sink's allowlist, which holds lesson
 categories, doesn't change.
 
+**Why `regression` is its own category.** A full-suite failure outside the
+ticket's files and a bug the specs missed had no row (#55, #57), so the Log
+line got `wrong-files` or `test-integrity`. Those send the fix to the **Files**
+list or the spec's assertions, when the thing that failed was the code.
+
+**Why the orchestrator adds no limit at dispatch.** A limit invented there was
+never checked against the lint gate, so the developer can be left unable to
+satisfy both (#121).
+
+**Why the browser suite has its own baseline.** The starting run covered only
+the unit suite, so a browser failure already on the branch turned the
+milestone gate red and became a ticket the milestone didn't owe (#120). The
+list is in the plan directory because a resume can't rerun the starting commit
+from a tree that holds the milestone's work.
+
 **Why a contradiction in the ticket is `misread-spec` with both sentences.**
 The developer who flags it did the right thing, and the resume it costs is the
 plan's. Quoting both sentences is the only evidence a retro can act on: it says

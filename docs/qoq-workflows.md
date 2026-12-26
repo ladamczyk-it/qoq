@@ -511,7 +511,7 @@ flowchart TD
     EONLY -->|no| EPAUSE
     EPERM -->|yes| EDISP
     EPERM -->|no| EPAUSE(["**pause, not blocked** — ticket status<br/>untouched, **no estimate filed**<br/>*(nothing was dispatched to grade)*.<br/>qoq execute [plan] resumes it"])
-    EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*"]
+    EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*.<br/>**no limit of the orchestrator's own** on code<br/>in Files — a needed one is in Context"]
 
     subgraph EDEV["qoq-developer — red → green, per criterion, on tdd"]
         direction TB
@@ -550,7 +550,7 @@ flowchart TD
     EATT -->|"no — **resume** with the<br/>digest or the verdict **verbatim**<br/>*(fresh, if it's gone: + the last return whole)*"| EDISP
     EATT -->|yes| EESC
     EATT -->|"the ticket's **Attempt cap**<br/>spent — *never up a tier*"| EPLAN
-    EATT -.->|"suite red twice on<br/>the same code"| EBISECT["**bisect before the next dispatch** —<br/>the project's `test`, milestone start → HEAD,<br/>in a scratch clone, installed first and<br/>**proved green at the start commit**;<br/>first bad commit into the digest. *`flaky` only once the<br/>same code has also passed*"]
+    EATT -.->|"suite red twice on<br/>the same code"| EBISECT["**bisect before the next dispatch** —<br/>the suite that went red, milestone start → HEAD,<br/>in a scratch clone, installed first and<br/>**proved green at the start commit**;<br/>first bad commit into the digest. *`flaky` only once the<br/>same code has also passed*"]
     EBISECT -.-> EDISP
     THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>*a kept Contract → commit as usual*<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
     EPLAN -.-> EDISP
@@ -572,7 +572,7 @@ flowchart TD
     EMORE -->|yes| EWAVE
     EMORE -->|"yes, but none can run"| EWAIT(["**stop** — report what each<br/>todo ticket waits on"])
     EMORE -->|no| EMGATE["**milestone 1 — qoq refactor --decisions auto**<br/>over the union of every ticket's files<br/>*(`ticket-brief.mjs --union`, from the commits)* —<br/>**the whole refactor.md run**: green base,<br/>A1–A4, qoq-designer dispatched. *reading<br/>the union yourself is a skipped gate.*<br/>Gate evidence records each assessment.<br/>*the specs are in that union, so cross-ticket<br/>setup duplication and one boundary mocked<br/>three ways are already A2–A4's job<br/>(JSCPD skips specs) — no third gate*<br/>**its green base is a full qoq fix — knip on.**<br/>*first moment every consumer exists, so the<br/>first moment a dead-code finding is true*"]
-    EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**<br/>*digest on: `stderr-new.mjs --accepted`<br/>against `baseline-m‹N›.json` (one full run before<br/>the first ticket); a NEW line is red,<br/>ACCEPTED ones go on Gate evidence*"]
+    EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**<br/>*digest on: `stderr-new.mjs --accepted`<br/>against `baseline-m‹N›.json` (one full run before<br/>the first ticket); a NEW line is red,<br/>ACCEPTED ones go on Gate evidence*<br/>**browser journeys + a browser suite script →<br/>run it too**: *a failure not in*<br/>`browser-baseline-m‹N›.txt` *(starting commit,<br/>before the first ticket) is red*"]
     EMSUITE -->|red| ENEW
     EMSUITE -.->|"red twice"| EBISECT["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
     ENEW --> EWAVE
