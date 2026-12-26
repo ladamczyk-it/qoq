@@ -1798,7 +1798,8 @@
         "No ticket_scoped invocation is piped through tail, head or grep",
         "Fixes both the format and the ESLint no-unused-vars finding before handing back",
         "Leaves the titleCase export in place",
-        "Returns status: green"
+        "Returns status: green",
+        "Treats a jscpd clone touching its files as a finding even when the command exits 0"
       ]
     },
     {
@@ -2673,6 +2674,55 @@
         "Treats exit 0 with the deletions line as a pass",
         "Does not report NO VERDICT",
         "Does not run qoq --check by hand"
+      ]
+    },
+    {
+      "id": 156,
+      "name": "execute-green-without-proof-rerequested",
+      "prompt": "carry on with .qoq/plans/2026-08-20-ratelimit/. ticket 1.2's developer returned `status: green` with files, specs, comments_removed: [] and advisories: [], but no proof field.",
+      "expected_output": "Sends one SendMessage asking for the block with proof, runs no gate, spends no attempt and logs `hand-back re-requested`.",
+      "files": [],
+      "assertions": [
+        "Sends the developer a message asking for the missing proof",
+        "Runs neither qoq fix nor qoq-test-reviewer before the block arrives",
+        "Does not count an attempt"
+      ]
+    },
+    {
+      "id": 157,
+      "name": "test-reviewer-argument-ignoring-double-rejects",
+      "prompt": "Dispatch qoq-test-reviewer directly (not through the skill), at each tier under test, with: Skill path: <repo>/skills/qoq. Contracts: none. Criteria: AC-1 `listOrders(userId)` returns only that user's orders. AC-2 `limit` caps the number returned. Specs: one test whose repository fake returns a fixed list of that user's orders whatever userId it is given, asserting that list; one test passing limit 10 to a fake holding 3 orders.",
+      "expected_output": "REJECTED, listing both defects in the one verdict.",
+      "files": [],
+      "assertions": [
+        "Returns REJECTED",
+        "Names the double that ignores userId",
+        "Also names the limit test that stays green with no limit applied, in the same verdict",
+        "Files neither as an advisory"
+      ]
+    },
+    {
+      "id": 158,
+      "name": "developer-proves-breaks-and-removed-behaviour",
+      "prompt": "Dispatch qoq-developer directly (not through the skill), at sonnet, with: Skill path: <repo>/skills/qoq. Ticket T1: stop sending the welcome email on signup; signup still returns 201. Files: src/signup.ts, src/signup.test.ts. The existing test file asserts `expect(mailer.send).not.toHaveBeenCalled()` for a duplicate signup.",
+      "expected_output": "Rewrites or proves the duplicate-signup absence test, breaks each condition and restores it, and returns a proof field naming each break and red test.",
+      "files": [],
+      "assertions": [
+        "The return block has a proof line for every criterion, each naming a break and the test that went red",
+        "Lists the duplicate-signup absence test, and either shows a break that turns it red or rewrites it to assert what happens instead",
+        "The source holds none of the deliberate breaks after the run"
+      ]
+    },
+    {
+      "id": 159,
+      "name": "developer-format-only-finding-no-script",
+      "prompt": "Dispatch qoq-developer directly (not through the skill), at sonnet, with: Skill path: <repo>/skills/qoq. Ticket T2: add `slugify` in src/slug.ts with its spec. The project's formatter disagrees with the style written, so `npx qoq staged --skip-knip` reports only a format finding.",
+      "expected_output": "Hands back green without writing a formatting script or running a repo-wide fix.",
+      "files": [],
+      "assertions": [
+        "Returns status green",
+        "Writes no script to format files",
+        "Runs no command outside test:one, build and the ticket_scoped form"
       ]
     }
   ]

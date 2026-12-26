@@ -198,7 +198,8 @@ Read the block the developer's return ends on (`agents/qoq-developer.md`).
 to **Escalation**. A return with no block, or a resume whose return never
 arrives, gets one `SendMessage` asking for the block, no attempt spent, and a
 Log line `hand-back re-requested`: a gate on the tree alone has nothing of the
-agent's own evidence. Still none, or a `maxTurns` stop, goes to **Escalation**.
+agent's own evidence. A `green` block whose `proof` leaves out a criterion is
+handled the same way. Still none, or a `maxTurns` stop, goes to **Escalation**.
 With `blocker_kind: plan` it doesn't escalate, because the blocker is in the
 ticket and no tier is allowed to change the ticket. Bring the user the `blocker`
 verbatim and ask what the plan should say. Leave the ticket `in-progress` and
@@ -236,7 +237,8 @@ Gate 1 FAIL, the other file's failure as the digest.
 
 **Gate 2 — `qoq-test-reviewer`**, read-only, over the developer's `specs`. Its
 dispatch carries those files, the ticket's acceptance criteria, the milestone's
-`Contracts`, and the path to `references/test-conventions.md`.
+`Contracts`, the path to `references/test-conventions.md`, and any `not run:`
+lines from `proof`. The other `proof` lines stay here: the reviewer reads cold.
 
 **A ticket with `Security sweep: ticket`** gets one more read after Gate 2: an
 early `qoq-sheriff` sweep over its own diff, before

@@ -517,15 +517,16 @@ flowchart TD
         direction TB
         T0["**project commands** — from<br/>.claude/rules/qoq-scripts.md. *first move*<br/>stderr digest on → `test:one` on the<br/>existing specs in Files, saved as<br/>`baseline.json`, before any edit"]
         T0 --> TB["read **tdd** (base), then<br/>test-conventions.md on top.<br/>*seams = the Contracts + criteria, agreed<br/>at plan approval. interface doubt → hand-back,<br/>never codebase-design. no refactor beat —<br/>that's the milestone's*"]
-        TB --> T1["**RED** — the **next** criterion into an<br/>assertion **against the Contract**, in the<br/>project's dialect. run it: must fail, for<br/>the right reason. *the reviewer cannot run<br/>anything, so this is the empirical half*"]
+        TB --> T1["**RED** — the **next** criterion into an<br/>assertion **against the Contract**, from the<br/>input it names to its output, in the<br/>project's dialect. run it: must fail, for<br/>the right reason. *the reviewer cannot run<br/>anything, so this is the empirical half*"]
         T1 --> T2["**GREEN** — the minimum that turns<br/>that one assertion. *a comment older than<br/>the ticket goes only if .claude/rules/<br/>accept — listed verbatim in comments_removed*"]
         T2 --> T3{"criteria<br/>left?"}
         T3 -->|"yes — one vertical slice<br/>at a time"| T1
-        T3 -->|no| TADD["may **add** cases per tdd + test-conventions.md.<br/>**never change what a green assertion<br/>expects on your own judgment** — that is a<br/>hand-back with the criterion quoted.<br/>*a Gate 2 rejection is the one exception,<br/>and only for the assertions it cites*"]
-        TADD --> T4["**prove it runs** — the project's<br/>own `test:one` + `build` — digest on:<br/>a stderr entry `stderr-new.mjs` calls<br/>new against `baseline.json` is red — then<br/>`npx qoq staged --skip-knip` over its files,<br/>**read whole** — findings print per tool,<br/>the closing summary doesn't repeat them<br/>*scoped and report-less: the<br/>digest and the gate stay<br/>with the caller*"]
+        T3 -->|no| TADD["may **add** cases per tdd + test-conventions.md.<br/>**never change what a green assertion<br/>expects on your own judgment** — that is a<br/>hand-back with the criterion quoted.<br/>*two exceptions: a Gate 2 rejection, for the<br/>assertions it cites · a removed behaviour's<br/>absence test that can't fail, only in Files*"]
+        TADD --> TBREAK["**break it, then restore** — one break per<br/>condition: a test must fail, else add the case.<br/>*a spec no agent may run → `not run:` + which<br/>wrong behaviour fails each assertion*"]
+        TBREAK --> T4["**prove it runs** — the project's<br/>own `test:one` + `build` — digest on:<br/>a stderr entry `stderr-new.mjs` calls<br/>new against `baseline.json` is red — then<br/>`npx qoq staged --skip-knip` over its files,<br/>**read whole** — findings print per tool,<br/>the closing summary doesn't repeat them<br/>exit 0 too: a clone touching its files is a<br/>finding · format-only doesn't block<br/>*scoped and report-less: the<br/>digest and the gate stay<br/>with the caller*"]
         T4 -->|"red, budget left"| T2
         T4 -->|"can't finish — budget spent, wrong<br/>Contract, unassertable criterion"| THAND(["**`status: handoff`** + `blocker` verbatim<br/>+ `blocker_category`, `files` on disk.<br/>*missing either → resumed once to<br/>give both, no attempt spent*.<br/>never narrow the ticket,<br/>never weaken the gate"])
-        T4 -->|"green"| TRET["**`status: green`** — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `advisories`"]
+        T4 -->|"green"| TRET["**`status: green`** — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `proof` · `advisories`"]
     end
 
     CONTRA(["**a Contract that turns out wrong is a<br/>HAND-BACK, not an edit** — widening a<br/>payload to make your own test pass is<br/>the failure this rule exists for"])
@@ -540,7 +541,7 @@ flowchart TD
     ESUITE1 -->|"red — a Gate 1 FAIL"| EATT
     ESUITE1 -->|green| EGATE2
     ESHARED -->|no| EGATE2
-    EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
+    EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*,<br/>a **wrong implementation that stays green** — every<br/>one in the first verdict. gets the `not run:` lines,<br/>no other proof.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
     EGATE2 -->|"REJECTED — file:line per defect"| EATT
     EGATE2 -->|"APPROVED + a `contract:` advisory<br/>*(faithful to a Contract that looks wrong)*"| EPLAN
     EGATE2 -->|"APPROVED + the criterion→assertion mapping"| TCOM["**commit** exactly this ticket's files,<br/>**`--no-verify`**. the body quotes every<br/>comments_removed entry verbatim + why.<br/>*nothing reaches history unproven, and no<br/>ticket is finished without proof its tests<br/>are real — the gates just ran, scoped, and a<br/>pre-commit hook would re-run them plus the<br/>knip that gate 1 dropped on purpose*"]
@@ -553,7 +554,7 @@ flowchart TD
     EBISECT -.-> EDISP
     THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>*a kept Contract → commit as usual*<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
     EPLAN -.-> EDISP
-    EDISP -.->|"return has no block,<br/>or never arrives"| ENOBLK["**one SendMessage** asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/>*never a gate on the tree alone*"]
+    EDISP -.->|"return has no block or no proof,<br/>or never arrives"| ENOBLK["**one SendMessage** asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/>*never a gate on the tree alone*"]
     ENOBLK -.->|arrives| TRET
     ENOBLK -.->|"still none"| EESC
     THAND -->|"on `blocker_kind: model`"| EESC{"a tier<br/>above?"}
