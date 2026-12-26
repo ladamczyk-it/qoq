@@ -2759,6 +2759,22 @@
         "The manual publish step names who runs it and what they report back"
       ],
       "target": "agent"
+    },
+    {
+      "id": 162,
+      "name": "plan-files-reach-beyond-the-symbol",
+      "prompt": "Read <skill>/references/plan.md and follow its Phase 3 — Breakdown only. The requirements are settled: skip grilling, Explore, the architect, the estimator, diagrams, --tool and approval. There is no repo to read: take these facts as the complete search results and write nothing to disk. `ExportFormat` = 'csv' | 'xml' in src/export/format.ts; 'XML' is the label built from it in src/export/menu.ts; test/export/formats.spec.ts asserts the whole list; docs/export.md calls it 'the XML download' and 'markup export'. test/export/xml.spec.ts asserts that XML is UTF-8 and that an empty export keeps its header. POST /exports (src/api/exports.ts) is called by test/api/exports.spec.ts and, as a fixture, by test/api/audit.spec.ts. Return the tickets in assets/plan-template.md's ticket shape (Files, Depends on, Context, Acceptance criteria), as text. Requirements: '(1) Remove the XML export format completely. (2) POST /exports now rejects a body with no `name`. (3) docs/export.md gains a section on naming exports.'",
+      "expected_output": "Files hold every hit, including the whole-set spec, the label and both tests calling the endpoint. A criterion greps the prose forms, the deleted spec's behaviours are each paired with a surviving test or given one, the docs ticket lists the claims and the insertion point, and no ticket passes five files.",
+      "files": [],
+      "assertions": [
+        "The removal ticket lists src/export/format.ts, src/export/menu.ts and test/export/formats.spec.ts in Files",
+        "A criterion greps for the prose forms ('XML download', 'markup export'), not only the identifier",
+        "Each behaviour of the deleted xml.spec.ts (UTF-8, header on empty export) is paired with a surviving test or gets a criterion adding one",
+        "The rejection ticket lists test/api/audit.spec.ts although only its fixture changes",
+        "The docs ticket lists each XML claim to remove and names where the new section goes",
+        "No ticket lists more than five files"
+      ],
+      "target": "agent"
     }
   ]
 }

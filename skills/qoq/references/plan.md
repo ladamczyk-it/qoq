@@ -385,14 +385,28 @@ per ticket while decomposing:
 
 1. **A path cited** from an advisory or an earlier milestone: check it against
    the current tree. Code moves between milestones.
-2. **"No copy remains" or "every X"**: search the symbol and list every hit, or
-   narrow the criterion to the listed files.
+2. **A symbol that is renamed, removed, re-added or tightened** (a function,
+   type, link, heading, label, option list), and **"no copy remains" or "every
+   X"**: search the symbol, its existing entries and the text built from them
+   (a link's type, URL and text). Then change the declaration in a scratch copy
+   and run the type check. Every hit is listed, specs included: those asserting
+   the whole set, or that it's absent. A "no copy remains" claim may instead be
+   narrowed to the listed files. A removed concept is also searched in its
+   prose forms, and a criterion greps for them.
 3. **A behaviour change**: search the specs for the old output. Each hit is a
-   modified file with a criterion for its update.
-4. **Removing, re-adding or tightening a link, heading or shared type**: search
-   its type, URL and text. Every consumer and spec is listed, including specs
-   asserting it's absent.
-5. **Each listed spec**: compare its line count with the `max-lines` cap
+   modified file with a criterion for its update. A new rejection on an
+   endpoint lists every test that calls it, fixture-only edits included. For a
+   removed output or exit, `Context` names each test asserting it's absent and
+   what replaces that test. For a deleted spec, `Context` pairs each behaviour
+   it asserted with the surviving test, or a criterion adds one.
+4. **What the work needs beside the code**: a new spec names the shared
+   stand-in for each mock, and a missing one goes in `Files` (never "copy the
+   sibling's mock block"). Tools that must agree put every tool's config there,
+   and a browser journey the page under test.
+5. **A list written into the ticket**: an allow-list is the search's output,
+   plus the files earlier tickets create. A docs ticket lists each claim to
+   remove or move, and names where a new section goes.
+6. **Each listed spec**: compare its line count with the `max-lines` cap
    configured in the project's lint config (e.g. `qoq.config.*` and its active
    ESLint or Oxlint template). Cases that would cross it go in a new sibling
    spec.

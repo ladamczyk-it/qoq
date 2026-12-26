@@ -989,6 +989,18 @@ line cap only exist once the ticket is written. So the search runs per ticket in
 Phase 3. A hit that pushes a ticket past five files splits it rather than being
 dropped, because a dropped hit is the missed file again.
 
+**Why the search steps name the kind of change, not the artefact.** The steps
+first named links, headings and types, and thirteen later lessons
+(ticket-context, qoq 7.6.0 to 8.1.0) showed them read too narrowly: a renamed
+function, a changed option list and a spec asserting the whole set matched none.
+A search for the name alone also misses the prose describing a removed concept
+and the consumer only the compiler knows, hence the prose forms and the type
+check. What a ticket needs without changing it (a mock stand-in, a second tool's
+config, the page a browser journey proves) is in no search for the old name, and
+a developer who finds it missing hands back. A copied mock block is banned
+because duplication detection scans specs, so it fails the ticket's own gate. An
+allow-list or a claim list written from memory is the same miss one level down.
+
 **Why the skip is one conjunction and not a judgement call.** A skip has to be
 decidable from what the main thread already holds — the requirements and
 `Explore`'s findings — or it's a guess about a pass being guessed away. Single
