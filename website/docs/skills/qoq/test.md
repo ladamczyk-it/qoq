@@ -2,13 +2,14 @@
 sidebar_position: 7
 sidebar_label: test
 title: /qoq test Vitest/Jest coverage, qoq-tester, and stderr
-description: How /qoq test writes Vitest or Jest coverage with qoq-tester, enforces data-testid UI specs without copy assertions, and gates on Vitest stderr digests.
+description: How /qoq test writes Vitest or Jest coverage with qoq-tester, enforces data-testid UI specs without copy assertions, and gates on Vitest/Jest stderr digests.
 keywords:
   - qoq test
   - qoq-tester
   - Vitest Jest coverage Claude Code
   - data-testid testing conventions
   - vitest-stderr-digest
+  - jest-stderr-digest
   - AI quality gate
   - Claude Code skill
 ---
@@ -95,7 +96,7 @@ A red base is a question, not a stop, and the two answers are genuinely differen
 - **Skip** records the failing specs as the baseline. They're excluded from the post-write judgement and reported at the end, untouched.
 - **Fix first** is work this command is qualified to do — they're test files, its own material. They're rewritten under the same three-rewrite budget, then the base is re-checked.
 
-When the [Vitest stderr digest](#how-does-vitest-stderr-digest-gating-work) reporter is configured, the same base run's report is copied to `baseline.json`. Its entries are a red base of their own: shown to you with the same skip or fix-first choice as failing specs.
+When the [stderr digest](#how-does-vitest-stderr-digest-gating-work) reporter is configured (Vitest or Jest), the same base run's report is copied to `baseline.json`. Its entries are a red base of their own: shown to you with the same skip or fix-first choice as failing specs.
 
 What it never does is quietly absorb them into the new work's result. (Unlike [`refactor`](./refactor.md), which stops dead on a red base — the failing thing there isn't its own material.)
 
@@ -109,7 +110,7 @@ N slices is N full-suite runs — that cost is the design, not an oversight. Eve
 
 ## Two checks per slice, one refactor at the end
 
-1. **The tester's own proof, before it hands back.** `test:one` on the specs it wrote — they have to run and pass — then the full suite against the baseline it was given, because a scoped run can't tell you a new spec broke someone else's through a shared setup file or a global mock. When the Vitest stderr digest reporter is on, `qoq-tester` also checks the full-suite report against the baseline with `scripts/stderr-new.mjs` — any new stderr entry blocks `green` just like a new test failure. Then `npx qoq staged` over those specs, which costs seconds and spares a gate round on a lint finding.
+1. **The tester's own proof, before it hands back.** `test:one` on the specs it wrote — they have to run and pass — then the full suite against the baseline it was given, because a scoped run can't tell you a new spec broke someone else's through a shared setup file or a global mock. When the Vitest or Jest stderr digest reporter is on, `qoq-tester` also checks the full-suite report against the baseline with `scripts/stderr-new.mjs` — any new stderr entry blocks `green` just like a new test failure. Then `npx qoq staged` over those specs, reading all of its output regardless of exit code (JSCPD exits `0` under its threshold), which costs seconds and spares a gate round on a lint or duplication finding.
 2. **[`fix`](./fix.md) from here, scoped to exactly those spec files.** This is the gate. It runs **last** rather than first, which inverts the obvious order for a reason: `fix` rewrites files — Prettier reformats, ESLint autofixes — so it has to be the thing that verifies its own rewrites, and it does, by re-running `test:one` on every file it touches and reverting any fix that goes red. A check placed before it would be validating a version about to change. If `fix` changed anything, the full suite is re-run before the next slice.
 
 **`refactor` runs once, after the last slice**, scoped to every file written. Green and gated is not the same as good, and test files are where near-duplicate arrange blocks and copy-pasted setup pile up fastest — nothing in `fix` has an opinion about that. Once rather than per slice, because duplication _between_ specs is most of what there is to find, and that isn't visible until they all exist.
@@ -122,7 +123,7 @@ When a slice comes back red the spec is **rewritten against what the run actuall
 
 ## Conventions
 
-`tdd` is the base — what a good test is, seams, mocking, the anti-patterns. The project's `.claude/rules/` (`qoq-tests.md`, `qoq-tests-react.md`, `qoq-tests-e2e.md`, installed by [`/qoq doctor`](./index.md#how-does-qoq-doctor-repair-qoq-files-and-clauderules)) hold the house test rules — React Testing Library, Playwright, MSW, and no drifting copy or version assertions — and load automatically by file path. `references/test-conventions.md` adds the Vitest stderr digest rules on top of `tdd`, and the project's `.claude/rules/` win where the two conflict.
+`tdd` is the base — what a good test is, seams, mocking, the anti-patterns. The project's `.claude/rules/` (`qoq-tests.md`, `qoq-tests-react.md`, `qoq-tests-e2e.md`, installed by [`/qoq doctor`](./index.md#how-does-qoq-doctor-repair-qoq-files-and-clauderules)) hold the house test rules — React Testing Library, Playwright, MSW, and no drifting copy or version assertions — and load automatically by file path. `references/test-conventions.md` adds the Vitest and Jest stderr digest rules and refusal-test rules (a refusal test also shows an allowed caller succeeding on the same record with a complete fake) on top of `tdd`, and the project's `.claude/rules/` win where the two conflict.
 
 ## Why do UI specs select by `data-testid` and skip copy or version assertions?
 
@@ -132,12 +133,12 @@ UI specs in both React Testing Library (`getByTestId`) and Playwright (`page.get
 - **Never assert copy.** Translators and designers own wording. In an i18n project, render with the i18n layer returning keys (using the project's test setup, or a `t` returning its key) and assert the key — e.g. `expect(btn).toHaveTextContent('order.retry')` — never the translated string. Without i18n, assert the element by `data-testid` and its state or behaviour rather than hardcoded wording. Data the spec itself passes in (such as an error message prop) is not copy and may be asserted.
 - **Never assert exact versions.** No spec pins an exact version — not the package's own `package.json` version, not a dependency's, and not one inside a snapshot or printed output — because npm and the lockfile own versions. A spec may assert that a version is present or well-formed, never what exact string it equals.
 
-## How does Vitest stderr digest gating work?
+## How does Vitest and Jest stderr digest gating work? {#how-does-vitest-stderr-digest-gating-work}
 
-A passing test run that prints `act()` warnings, missing-`key` warnings, or stray `console.error` lines is hiding defects. For Vitest projects, the skill recommends [`@ladamczyk/vitest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/vitest-stderr-digest) (it never installs it itself, since configuring reporters edits your build config).
+A passing test run that prints `act()` warnings, missing-`key` warnings, or stray `console.error` lines is hiding defects. The skill recommends [`@ladamczyk/vitest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/vitest-stderr-digest) for Vitest projects and [`@ladamczyk/jest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/jest-stderr-digest) for Jest projects — both write the same ranked JSON schema (the skill never installs either package itself, since configuring reporters edits your test config).
 
-- **When it is on.** Active whenever the Vitest config lists `@ladamczyk/vitest-stderr-digest` in `reporters`. The report sits at the reporter's `outputFile` option, or `.vitest/stderr-digest/report.json` by default.
-- **New entries block green.** Because every run overwrites the report, the skill saves a baseline copy next to it (`baseline.json` for `qoq test` and `qoq-developer`, `baseline-m<N>.json` for `qoq execute`'s milestone gate) and compares with `scripts/stderr-new.mjs`. An entry is **new** when the first line of its `message` is absent from the baseline, or when its `files` list names a file not in the matching baseline entry; a higher `count` alone is not new. Exit `0` means nothing new, `3` means new entries, and `2` means a usage or parse error:
+- **When it is on.** Active whenever the Vitest or Jest config lists its reporter package in `reporters`. The report sits at the reporter's `outputFile` option, or `.vitest/stderr-digest/report.json` by default for Vitest and `JEST_STDERR_DIGEST_OUTPUT` or `.jest/stderr-digest/report.json` for Jest.
+- **New entries block green.** Because every run overwrites the report, the skill saves a baseline copy next to it (`baseline.json` for `qoq test` and `qoq-developer`, `baseline-m<N>.json` for `qoq execute`'s milestone gate) and compares with `scripts/stderr-new.mjs`. An entry is **new** when the first line of its `message` is absent from the baseline — ignoring absolute paths, hex ids, and numbers just as the digest reporters do — or when its `files` list names a file not in the matching baseline entry; a higher `count` alone is not new. Always-loaded `.claude/rules/qoq.md` applies this same baseline comparison to ordinary code-changing sessions outside a `qoq` skill run too. Exit `0` means nothing new, `3` means new entries, and `2` means a usage or parse error:
 
   ```bash
   node <skill>/scripts/stderr-new.mjs .vitest/stderr-digest/baseline.json .vitest/stderr-digest/report.json

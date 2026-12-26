@@ -14,7 +14,7 @@ keywords:
 
 # Packages
 
-All packages live under the `@ladamczyk/*` namespace and are versioned together.
+All packages live under the `@ladamczyk/*` namespace and are versioned together. Each public entry publishes a single bundled `.d.ts` declaration file (built with `rolldown-plugin-dts`) rather than the raw `tsc` output tree, so internal and test declarations are not shipped and deep imports into `lib/src` or `bin/src` paths do not resolve.
 
 ## `qoq-cli`
 

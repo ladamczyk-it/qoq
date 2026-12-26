@@ -30,7 +30,7 @@ flowchart TD
 
     subgraph CHECKER["scripts/check.mjs flow"]
         direction TB
-        S{"reports newer than scope<br/>and same mode + script?"}
+        S{"reports newer than scope<br/>and same mode + script<br/>(ticket: + same files)?"}
         S -->|"no — stale or missing"| RUN["clear old reports, run `npm run qoq:check -- --json`<br/><i>(or `qoq staged --json --skip-knip`<br/>for the ticket form)</i>"]
         S -->|"yes — current"| DIG
         RUN --> DIG["run `summarize.mjs &lt;report dir&gt;`<br/><i>drill capped groups via `--only` / `--file`</i>"]
@@ -72,7 +72,7 @@ So [`execute`](./execute.md) passes `--skip-knip` on its per-ticket gate, and `f
 node <skill>/scripts/check.mjs .qoq/reports --skip-knip <file>...
 ```
 
-The `ticket` form runs `qoq staged` over those files with your `qoq:check` script's own flags forwarded (passing `--output .qoq/reports` so older CLIs write there too); `staged` never runs periodic tools, so Knip is the only skip. Before running, `check.mjs` empties the report directory so a leftover report from an earlier full run never puts a skipped tool's stale findings back into the digest, and reports are **never reused across the `ticket`/`full` boundary** in either direction.
+The `ticket` form runs `qoq staged` over those files with your `qoq:check` script's own flags forwarded (passing `--output .qoq/reports` so older CLIs write there too); `staged` never runs periodic tools, so Knip is the only skip. Before running, `check.mjs` empties the report directory so a leftover report from an earlier full run never puts a skipped tool's stale findings back into the digest. Reports are **never reused across the `ticket`/`full` boundary** in either direction, and a `ticket` run's reports are reused only for the exact files they were written over so one ticket's gate never passes on another's reports. A `ticket` run whose files are all deleted, or where every tool skipped (such as a docs-only ticket), exits `0` with a one-line message instead of failing with no reports.
 
 The skip is **carried into the verdict line** — `PASS — 0 findings across 4 tools (knip skipped)` — because a caller reading a bare `PASS` will believe dead code was checked for. And only a caller who knows the code is mid-flight may ask for it: a bare `/qoq fix` never skips a tool on its own, since with no next ticket coming the finding is just true.
 
@@ -84,13 +84,13 @@ At the top of every loop, `fix` runs `scripts/check.mjs` directly in one Bash ca
 node <skill>/scripts/check.mjs .qoq/reports [<scope>...]
 ```
 
-All command forms come from `references/cli.yaml`, where the report directory and the `check`, `ticket`, `fix`, `drill`, `baseline`, and `stderr_new` forms are stated **once**. `check.mjs` spawns your project's `qoq:check` script outside the Bash tool, reuses reports only when demonstrably current (newer than the scope, written by the same mode and script body), clears stale reports before re-running, builds first if the CLI is symlinked, and prints the digest. Auto-fixes run your project's `qoq:fix` script verbatim.
+All command forms come from `references/cli.yaml`, where the report directory and the `check`, `ticket`, `fix`, `drill`, `baseline`, and `stderr_new` forms are stated **once**. `check.mjs` spawns your project's `qoq:check` script outside the Bash tool, reuses reports only when demonstrably current (newer than the scope, written by the same mode and script body, and over the same ticket files in `ticket` mode), clears stale reports before re-running, builds first if the CLI is symlinked, and prints the digest. Auto-fixes run your project's `qoq:fix` script verbatim.
 
-**The `PreToolUse` hook refuses manual checks.** `scripts/npx-guard.mjs` blocks `npx qoq --check` (including `npm exec` / `npm x`) and `npm run qoq:check` run directly in Bash (exiting `2`) and points back to `scripts/check.mjs`. Running the CLI by hand skips report reuse and stale-report cleanup, and floods context with thousands of report lines instead of a digest.
+**The `PreToolUse` hook refuses manual checks.** `scripts/npx-guard.mjs` blocks `npx qoq --check` (including `npm exec` / `npm x`) and `npm run qoq:check` when they actually run in Bash (exiting `2`, while skipping quoted arguments, comments, and plain heredoc bodies) and points back to `scripts/check.mjs`. Running the CLI by hand skips report reuse and stale-report cleanup, and floods context with thousands of report lines instead of a digest.
 
 **What do `check.mjs` exit codes mean?**
 
-- **`0`** — clean (no findings).
+- **`0`** — clean (no findings). A `ticket` run whose files are all deleted or where every tool skipped also exits `0` with a one-line explanation (`none of the files exist, so only deletions are left` or `every tool skipped: nothing to check in these files`).
 - **`3`** — findings reported in the digest.
 - **Anything else (`1` or `2`)** — **`NO VERDICT`**, never `PASS`. Exit `2` means the project has no `qoq:check` script, the build failed, the CLI crashed, or (for the `ticket` form) `@ladamczyk/qoq-cli` is older than `6.4.1` and lacks `staged --json`. Exit `1` means Node could not start the script (wrong path or directory). On a crash, `fix` stops and reports:
 
