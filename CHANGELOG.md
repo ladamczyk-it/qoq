@@ -1,3 +1,17 @@
+## [8.4.1](https://github.com/ladamczyk-it/qoq/compare/v8.4.0...v8.4.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* bump packages ([3800ed6](https://github.com/ladamczyk-it/qoq/commit/3800ed6e6bb544a9de4dba6a84b92e87603a323a))
+* **skill:** exempt a qoq run from the check steps only ([f37dbb6](https://github.com/ladamczyk-it/qoq/commit/f37dbb6f6766675a60cd2b8c537d423033d1ff8f))
+* **skill:** keep the milestone stderr baseline in the plan directory ([80db60f](https://github.com/ladamczyk-it/qoq/commit/80db60f2ce64ed8b09c154569d88246c24cda8b3))
+* **skill:** record the agy reviewer runs without code-review ([e23a5bf](https://github.com/ladamczyk-it/qoq/commit/e23a5bf1d9e49aebc24d04db6dfd28b53d95ae2d))
+* **skill:** reject only named test defects and add advisor notes ([bbb293c](https://github.com/ladamczyk-it/qoq/commit/bbb293ccdf00908c275ed0776fd3ebda58b996f4))
+* **skill:** stop execute running the check the hook refuses ([b9b1d95](https://github.com/ladamczyk-it/qoq/commit/b9b1d951e6b47ad3ff059300bc1a9d6485187ba7))
+* **skill:** suggest test cases before the code and review specs fresh ([eafc441](https://github.com/ladamczyk-it/qoq/commit/eafc4414a8fddb5c43911283e851c6dfc78bac96))
+* **skill:** use the installed skill on agy and prove it was loaded ([34dd148](https://github.com/ladamczyk-it/qoq/commit/34dd14834949995b0bb721d62f153cb43d00ccd2))
+
 # [8.4.0](https://github.com/ladamczyk-it/qoq/compare/v8.3.0...v8.4.0) (2026-12-26)
 
 
