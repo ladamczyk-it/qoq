@@ -1,8 +1,0 @@
-lerna.json
-**/index.json
-CHANGELOG.md
-.claude
-evals/fixtures/repo/src/lint/slugify.ts
-.claude-plugin/types
-# vendored from the ipc project, in its formatting so upstream changes still merge
-skills/qoq/scripts/agy-bridge.mjs
