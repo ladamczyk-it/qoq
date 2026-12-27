@@ -127,7 +127,7 @@ where a reference says so (`review`'s two axes, `bump`'s bumpers); `refactor`'s 
 sequential for their own reason ([references/refactor.md](references/refactor.md)).
 
 **An agent that reports never fixes.** `qoq-bumper`,
-`qoq-designer`, `qoq-architect`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` return findings and edit
+`qoq-designer`, `qoq-architect`, `qoq-test-advisor`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` return findings and edit
 nothing. An agent permitted to do both will quietly do both, and the finding
 disappears into the diff instead of reaching the user. Where an agent's tools
 are wider than its contract, `scripts/agent-guard.mjs` closes the gap as the
@@ -150,6 +150,7 @@ needs the return, and never act on a guess at what it will say.
 | ------------------- | ----------------------------------------------------------- |
 | `qoq-bumper`        | read a changelog, find what lands here — one per package    |
 | `qoq-architect`     | contracts · surface · risks · unknowns — one per plan       |
+| `qoq-test-advisor`  | cases worth testing, as advice — one per ticket, pre-code   |
 | `qoq-developer`     | one ticket, red → green per criterion — one per ticket      |
 | `qoq-test-reviewer` | do the specs test the criteria — one per ticket, pre-commit |
 | `qoq-tester`        | write the specs for one slice — one per slice               |
@@ -300,7 +301,7 @@ Each flag belongs to one command, and that command's reference owns it. Three
 things hold across them. `--scan`, `--docs`, `--diagrams`, `--tool`,
 `--source` and `--agy` are experimental, each with a `future.unstable_skill_*` twin in
 `qoq.config` (`--agy`'s are `unstable_skill_agy_sheriff` and `…_review`, which
-`execute` follows too, and `…_explore` and `…_architect` for `plan` and `replan`); the trackers need flag and twin both, and the flag alone is
+`execute` follows too, along with its own `…_test_advisor`, and `…_explore` and `…_architect` for `plan` and `replan`); the trackers need flag and twin both, and the flag alone is
 refused. A twin is read only through `node <skill>/scripts/future-flags.mjs
 --project <dir> <key>…`, one `<key>: on|off` line per key: it asks the
 project's CLI for the config as every `qoq --check` resolves it, so a

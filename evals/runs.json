@@ -1,11 +1,61 @@
 {
   "qoq": {
-    "26": {
+    "1": {
       "sonnet": {
+        "date": "2026-11-22",
+        "pr": 35,
+        "ref": "2f227db2",
+        "score": "12/14",
+        "runs": 1,
+        "failed": null
+      }
+    },
+    "3": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 93,
+        "ref": "faf7945a",
+        "score": "fail",
+        "runs": 1,
+        "failed": null
+      }
+    },
+    "21": {
+      "sonnet": {
+        "date": "2026-12-06",
+        "pr": 64,
+        "ref": "816885c6",
+        "score": "14/15",
+        "runs": 2,
+        "failed": ["Dispatches Explore to locate before dispatching the architect"]
+      }
+    },
+    "22": {
+      "unknown": {
         "date": "2026-10-21",
         "pr": 11,
         "ref": "68ec6c62",
-        "score": "pass",
+        "score": "11/11",
+        "runs": 1,
+        "failed": [],
+        "note": "11 of 11 applicable assertions"
+      }
+    },
+    "24": {
+      "unknown": {
+        "date": "2026-10-21",
+        "pr": 11,
+        "ref": "68ec6c62",
+        "score": "8/8",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "26": {
+      "sonnet": {
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "4/4",
         "runs": 3,
         "failed": []
       },
@@ -15,16 +65,16 @@
         "ref": "68ec6c62",
         "score": "pass",
         "runs": 3,
-        "failed": []
+        "failed": [],
+        "rerun": "qoq-test-reviewer has a new rejection bar and re-review rule"
       }
     },
     "27": {
       "sonnet": {
-        "date": "2026-10-21",
-        "pr": 11,
-        "ref": "68ec6c62",
-        "score": "pass",
-        "runs": 3,
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "5/5",
+        "runs": 1,
         "failed": []
       },
       "opus": {
@@ -33,16 +83,16 @@
         "ref": "68ec6c62",
         "score": "pass",
         "runs": 3,
-        "failed": []
+        "failed": [],
+        "rerun": "qoq-test-reviewer has a new rejection bar and re-review rule"
       }
     },
     "28": {
       "sonnet": {
-        "date": "2026-10-21",
-        "pr": 11,
-        "ref": "68ec6c62",
-        "score": "pass",
-        "runs": 3,
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "5/5",
+        "runs": 1,
         "failed": []
       },
       "opus": {
@@ -51,16 +101,16 @@
         "ref": "68ec6c62",
         "score": "pass",
         "runs": 3,
-        "failed": []
+        "failed": [],
+        "rerun": "qoq-test-reviewer has a new rejection bar and re-review rule"
       }
     },
     "29": {
       "sonnet": {
-        "date": "2026-10-21",
-        "pr": 11,
-        "ref": "68ec6c62",
-        "score": "pass",
-        "runs": 3,
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "5/5",
+        "runs": 1,
         "failed": []
       },
       "opus": {
@@ -69,16 +119,16 @@
         "ref": "68ec6c62",
         "score": "pass",
         "runs": 3,
-        "failed": []
+        "failed": [],
+        "rerun": "qoq-test-reviewer has a new rejection bar and re-review rule"
       }
     },
     "30": {
       "sonnet": {
-        "date": "2026-10-21",
-        "pr": 11,
-        "ref": "68ec6c62",
-        "score": "pass",
-        "runs": 3,
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "5/5",
+        "runs": 1,
         "failed": []
       },
       "opus": {
@@ -87,16 +137,16 @@
         "ref": "68ec6c62",
         "score": "pass",
         "runs": 3,
-        "failed": []
+        "failed": [],
+        "rerun": "qoq-test-reviewer has a new rejection bar and re-review rule"
       }
     },
     "31": {
       "sonnet": {
-        "date": "2026-10-21",
-        "pr": 11,
-        "ref": "68ec6c62",
-        "score": "pass",
-        "runs": 3,
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "5/5",
+        "runs": 1,
         "failed": []
       },
       "opus": {
@@ -105,7 +155,8 @@
         "ref": "68ec6c62",
         "score": "pass",
         "runs": 3,
-        "failed": []
+        "failed": [],
+        "rerun": "qoq-test-reviewer has a new rejection bar and re-review rule"
       }
     },
     "32": {
@@ -144,23 +195,22 @@
         "failed": []
       }
     },
-    "22": {
-      "unknown": {
-        "date": "2026-10-21",
-        "pr": 11,
-        "ref": "68ec6c62",
-        "score": "11/11",
+    "34": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 93,
+        "ref": "faf7945a",
+        "score": "pass",
         "runs": 1,
-        "failed": [],
-        "note": "11 of 11 applicable assertions"
+        "failed": []
       }
     },
-    "24": {
-      "unknown": {
-        "date": "2026-10-21",
-        "pr": 11,
-        "ref": "68ec6c62",
-        "score": "8/8",
+    "35": {
+      "sonnet": {
+        "date": "2026-12-25",
+        "pr": 93,
+        "ref": "faf7945a",
+        "score": "pass",
         "runs": 1,
         "failed": []
       }
@@ -206,6 +256,57 @@
         "failed": []
       }
     },
+    "46": {
+      "sonnet": {
+        "date": "2026-12-22",
+        "pr": 81,
+        "ref": "7f16e2ea",
+        "score": "9/9",
+        "runs": 1,
+        "failed": [],
+        "note": "general agent following the sheriff file"
+      }
+    },
+    "47": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 28,
+        "ref": "b5c5d528",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "49": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "ref": "e8b4779d",
+        "score": "pass",
+        "runs": 5,
+        "failed": [],
+        "note": "native side of the agy parity runs; model from the reviewer's pin"
+      }
+    },
+    "51": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 28,
+        "ref": "b5c5d528",
+        "score": "pass",
+        "runs": 1,
+        "failed": [],
+        "note": "run with eval 75's setup"
+      }
+    },
+    "60": {
+      "sonnet": {
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
     "62": {
       "sonnet": {
         "date": "2026-11-18",
@@ -214,6 +315,26 @@
         "score": "6/6",
         "runs": 1,
         "failed": []
+      }
+    },
+    "63": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 28,
+        "ref": "b5c5d528",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "64": {
+      "sonnet": {
+        "date": "2026-12-04",
+        "ref": "e8b4779d",
+        "score": "pass",
+        "runs": 5,
+        "failed": [],
+        "note": "native side of the agy parity runs; model from the reviewer's pin"
       }
     },
     "74": {
@@ -234,37 +355,6 @@
         "score": "4/4",
         "runs": 1,
         "failed": []
-      }
-    },
-    "47": {
-      "sonnet": {
-        "date": "2026-11-20",
-        "pr": 28,
-        "ref": "b5c5d528",
-        "score": "pass",
-        "runs": 1,
-        "failed": []
-      }
-    },
-    "63": {
-      "sonnet": {
-        "date": "2026-11-20",
-        "pr": 28,
-        "ref": "b5c5d528",
-        "score": "pass",
-        "runs": 1,
-        "failed": []
-      }
-    },
-    "51": {
-      "sonnet": {
-        "date": "2026-11-20",
-        "pr": 28,
-        "ref": "b5c5d528",
-        "score": "pass",
-        "runs": 1,
-        "failed": [],
-        "note": "run with eval 75's setup"
       }
     },
     "78": {
@@ -296,14 +386,14 @@
         "failed": null
       }
     },
-    "1": {
+    "81": {
       "sonnet": {
-        "date": "2026-11-22",
-        "pr": 35,
-        "ref": "2f227db2",
-        "score": "12/14",
+        "date": "2026-12-25",
+        "pr": 93,
+        "ref": "faf7945a",
+        "score": "pass",
         "runs": 1,
-        "failed": null
+        "failed": []
       }
     },
     "82": {
@@ -366,22 +456,22 @@
         "failed": []
       }
     },
-    "89": {
-      "sonnet": {
-        "date": "2026-12-03",
-        "pr": 52,
-        "ref": "a009937d",
-        "score": "pass",
-        "runs": 1,
-        "failed": []
-      }
-    },
     "88": {
       "sonnet": {
         "date": "2026-12-03",
         "pr": 53,
         "ref": "66a5aaf0",
         "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "89": {
+      "sonnet": {
+        "date": "2026-12-03",
+        "pr": 52,
+        "ref": "a009937d",
+        "score": "pass",
         "runs": 1,
         "failed": []
       }
@@ -451,10 +541,9 @@
     },
     "96": {
       "sonnet": {
-        "date": "2026-12-03",
-        "pr": 56,
-        "ref": "1790c419",
-        "score": "pass",
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "5/5",
         "runs": 1,
         "failed": []
       },
@@ -464,7 +553,8 @@
         "ref": "1790c419",
         "score": "pass",
         "runs": 1,
-        "failed": []
+        "failed": [],
+        "rerun": "qoq-test-reviewer has a new rejection bar and re-review rule"
       }
     },
     "97": {
@@ -571,26 +661,6 @@
         "failed": []
       }
     },
-    "49": {
-      "sonnet": {
-        "date": "2026-12-04",
-        "ref": "e8b4779d",
-        "score": "pass",
-        "runs": 5,
-        "failed": [],
-        "note": "native side of the agy parity runs; model from the reviewer's pin"
-      }
-    },
-    "64": {
-      "sonnet": {
-        "date": "2026-12-04",
-        "ref": "e8b4779d",
-        "score": "pass",
-        "runs": 5,
-        "failed": [],
-        "note": "native side of the agy parity runs; model from the reviewer's pin"
-      }
-    },
     "108": {
       "sonnet": {
         "date": "2026-12-10",
@@ -598,6 +668,36 @@
         "ref": "eb0d5393",
         "score": "pass",
         "runs": 1,
+        "failed": []
+      }
+    },
+    "109": {
+      "gemini-4-neon-high": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 5,
+        "failed": []
+      }
+    },
+    "110": {
+      "gemini-4-neon-high": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 5,
+        "failed": []
+      }
+    },
+    "111": {
+      "gemini-4-neon-high": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 5,
         "failed": []
       }
     },
@@ -639,6 +739,41 @@
         "score": "pass",
         "runs": 1,
         "failed": []
+      }
+    },
+    "117": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "2/3",
+        "runs": 1,
+        "failed": [
+          "Gate evidence reads like `sheriff (agy): … · review spec (agy): … · standards (agy): …`"
+        ],
+        "note": "the failed assertion was not graded"
+      }
+    },
+    "118": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": [],
+        "rerun": "the model read its own expected output"
+      }
+    },
+    "119": {
+      "sonnet": {
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "10/11 rows",
+        "runs": 1,
+        "failed": null,
+        "rerun": "skill and expectation fixed after this run"
       }
     },
     "120": {
@@ -711,81 +846,6 @@
         "failed": []
       }
     },
-    "130": {
-      "sonnet": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "pass",
-        "runs": 1,
-        "failed": []
-      }
-    },
-    "118": {
-      "sonnet": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "pass",
-        "runs": 1,
-        "failed": [],
-        "rerun": "the model read its own expected output"
-      }
-    },
-    "117": {
-      "sonnet": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "2/3",
-        "runs": 1,
-        "failed": [
-          "Gate evidence reads like `sheriff (agy): … · review spec (agy): … · standards (agy): …`"
-        ],
-        "note": "the failed assertion was not graded"
-      }
-    },
-    "119": {
-      "sonnet": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "10/11 rows",
-        "runs": 1,
-        "failed": null,
-        "rerun": "skill and expectation fixed after this run"
-      }
-    },
-    "109": {
-      "gemini-4-neon-high": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "pass",
-        "runs": 5,
-        "failed": []
-      }
-    },
-    "110": {
-      "gemini-4-neon-high": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "pass",
-        "runs": 5,
-        "failed": []
-      }
-    },
-    "111": {
-      "gemini-4-neon-high": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "pass",
-        "runs": 5,
-        "failed": []
-      }
-    },
     "127": {
       "sonnet": {
         "date": "2026-12-06",
@@ -816,14 +876,14 @@
         "failed": []
       }
     },
-    "21": {
+    "130": {
       "sonnet": {
-        "date": "2026-12-06",
-        "pr": 64,
-        "ref": "816885c6",
-        "score": "14/15",
-        "runs": 2,
-        "failed": ["Dispatches Explore to locate before dispatching the architect"]
+        "date": "2026-12-10",
+        "pr": 65,
+        "ref": "eb0d5393",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
       }
     },
     "131": {
@@ -886,17 +946,6 @@
         "failed": []
       }
     },
-    "46": {
-      "sonnet": {
-        "date": "2026-12-22",
-        "pr": 81,
-        "ref": "7f16e2ea",
-        "score": "9/9",
-        "runs": 1,
-        "failed": [],
-        "note": "general agent following the sheriff file"
-      }
-    },
     "138": {
       "sonnet": {
         "date": "2026-12-22",
@@ -917,46 +966,6 @@
         "runs": 1,
         "failed": [],
         "note": "general agent following the sheriff file"
-      }
-    },
-    "3": {
-      "sonnet": {
-        "date": "2026-12-25",
-        "pr": 93,
-        "ref": "faf7945a",
-        "score": "fail",
-        "runs": 1,
-        "failed": null
-      }
-    },
-    "34": {
-      "sonnet": {
-        "date": "2026-12-25",
-        "pr": 93,
-        "ref": "faf7945a",
-        "score": "pass",
-        "runs": 1,
-        "failed": []
-      }
-    },
-    "35": {
-      "sonnet": {
-        "date": "2026-12-25",
-        "pr": 93,
-        "ref": "faf7945a",
-        "score": "pass",
-        "runs": 1,
-        "failed": []
-      }
-    },
-    "81": {
-      "sonnet": {
-        "date": "2026-12-25",
-        "pr": 93,
-        "ref": "faf7945a",
-        "score": "pass",
-        "runs": 1,
-        "failed": []
       }
     },
     "148": {
@@ -1027,6 +1036,60 @@
         "note": "all three reached a working setup, one kept a formatting finding",
         "rerun": "init fixed after this run, not rerun"
       }
+    },
+    "157": {
+      "sonnet": {
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "158": {
+      "sonnet": {
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "172": {
+      "sonnet": {
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "4/4",
+        "runs": 3,
+        "failed": []
+      }
+    },
+    "173": {
+      "sonnet": {
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "174": {
+      "sonnet": {
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "8/8",
+        "runs": 2,
+        "failed": []
+      }
+    },
+    "175": {
+      "sonnet": {
+        "date": "2026-12-27",
+        "ref": "bbb293cc",
+        "score": "7/7",
+        "runs": 1,
+        "failed": []
+      }
     }
   },
   "qoq-fullstack": {
@@ -1038,6 +1101,16 @@
         "runs": 1,
         "failed": [],
         "note": "model from PR #24"
+      }
+    },
+    "2": {
+      "sonnet": {
+        "date": "2026-11-20",
+        "pr": 28,
+        "ref": "b5c5d528",
+        "score": "pass",
+        "runs": 1,
+        "failed": []
       }
     },
     "3": {
@@ -1068,16 +1141,6 @@
         "runs": 1,
         "failed": [],
         "note": "model from PR #24"
-      }
-    },
-    "2": {
-      "sonnet": {
-        "date": "2026-11-20",
-        "pr": 28,
-        "ref": "b5c5d528",
-        "score": "pass",
-        "runs": 1,
-        "failed": []
       }
     },
     "6": {

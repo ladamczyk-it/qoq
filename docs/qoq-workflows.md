@@ -513,19 +513,23 @@ flowchart TD
 
     EWAVE["**next ticket** — the first whose<br/>deps are all done, in plan order"]
     EWAVE --> ELIM{"a --session-limit or<br/>--weekly-limit flag given?<br/>*plain, -cc or -agy*"}
-    ELIM -->|"neither — no gate,<br/>nothing fetched"| EDISP
+    ELIM -->|"neither — no gate,<br/>nothing fetched"| EADVQ
     ELIM -->|"any — see limits.md"| EUSE["**usage-check.mjs** — before *each*<br/>ticket, per engine, headroom shown<br/>verbatim. *`usage unavailable`<br/>→ say so and carry on*"]
-    EUSE -->|"exit 0 — under both"| EDISP
+    EUSE -->|"exit 0 — under both"| EADVQ
     EUSE -->|"Claude at limit<br/>(asked first)"| EPERM(["**ASK THE USER**<br/>carry on? a yes disarms the<br/>Claude gate for the run"])
     EUSE -->|"agy over limit"| EAGY(["**ASK THE USER**<br/>keep using agy past it?<br/>a yes disarms the agy gate"])
     EUSE -->|"agy used up"| EONLY(["**ASK THE USER**<br/>continue on Claude only?<br/>a yes moves every role to Claude"])
-    EAGY -->|yes| EDISP
+    EAGY -->|yes| EADVQ
     EAGY -->|no| EONLY
-    EONLY -->|yes| EDISP
+    EONLY -->|yes| EADVQ
     EONLY -->|no| EPAUSE
-    EPERM -->|yes| EDISP
+    EPERM -->|yes| EADVQ
     EPERM -->|no| EPAUSE(["**pause, not blocked** — ticket status<br/>untouched, **no estimate filed**<br/>*(nothing was dispatched to grade)*.<br/>qoq execute [plan] resumes it"])
-    EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · test-conventions.md and<br/>code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*.<br/>**no limit of the orchestrator's own** on code<br/>in Files — a needed one is in Context"]
+    EADVQ{"Files name a spec, and no<br/>**Suggested cases** saved yet?"}
+    EADVQ -->|"no — no spec,<br/>or a saved list"| EDISP
+    EADVQ -->|yes| EADV["**qoq-test-advisor** — sonnet, read-only,<br/>before any code: the cases the criteria<br/>leave unsaid, each a realistic input +<br/>the wrong result it would hide · or `none` ·<br/>`notes`: a ticket that contradicts itself.<br/>*advice: never blocks, costs no attempt.<br/>engines map **test-advisor: agy** → agy first*"]
+    EADV -->|"saved on the ticket<br/>*(no usable return → a Log line)*"| EDISP
+    EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · its **Suggested cases** · test-conventions.md<br/>and code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*.<br/>**no limit of the orchestrator's own** on code<br/>in Files — a needed one is in Context"]
 
     subgraph EDEV["qoq-developer — red → green, per criterion, on tdd"]
         direction TB
@@ -533,14 +537,15 @@ flowchart TD
         T0 --> TB["read **tdd** (base), then<br/>test-conventions.md on top.<br/>*seams = the Contracts + criteria, agreed<br/>at plan approval. interface doubt → hand-back,<br/>never codebase-design. no refactor beat —<br/>that's the milestone's*"]
         TB --> T1["**RED** — the **next** criterion into an<br/>assertion **against the Contract**, from the<br/>input it names to its output, in the<br/>project's dialect. run it: must fail, for<br/>the right reason. *the reviewer cannot run<br/>anything, so this is the empirical half*"]
         T1 --> T2["**GREEN** — the minimum that turns<br/>that one assertion. *a comment older than<br/>the ticket goes only if .claude/rules/<br/>accept — listed verbatim in comments_removed*"]
-        T2 --> T3{"criteria<br/>left?"}
+        T2 --> TCASE["**its suggested cases** — each its own<br/>red → green turn, or better data in a test<br/>that exists, or **skipped + why**"]
+        TCASE --> T3{"criteria<br/>left?"}
         T3 -->|"yes — one vertical slice<br/>at a time"| T1
-        T3 -->|no| TADD["may **add** cases per tdd + test-conventions.md.<br/>**never change what a green assertion<br/>expects on your own judgment** — that is a<br/>hand-back with the criterion quoted.<br/>*two exceptions: a Gate 2 rejection, for the<br/>assertions it cites · a removed behaviour's<br/>absence test that can't fail, only in Files*"]
-        TADD --> TBREAK["**break it, then restore** — one break per<br/>condition: a test must fail, else add the case.<br/>*a spec no agent may run → `not run:` + which<br/>wrong behaviour fails each assertion*"]
+        T3 -->|no| TADD["may **add** cases worth a test<br/>*(test-conventions.md: a realistic input<br/>+ a wrong result someone would get)*.<br/>**never change what a green assertion<br/>expects on your own judgment** — that is a<br/>hand-back with the criterion quoted.<br/>*two exceptions: a Gate 2 rejection, for the<br/>assertions it cites · a removed behaviour's<br/>absence test that can't fail, only in Files*"]
+        TADD --> TBREAK["**break it, then restore** — one break per<br/>criterion and covered case, giving the wrong<br/>result: a test must fail, else add the case.<br/>*a spec no agent may run → `not run:` + which<br/>wrong behaviour fails each assertion*"]
         TBREAK --> T4["**prove it runs** — the project's<br/>own `test:one` + `build` — digest on:<br/>a stderr entry `stderr-new.mjs` calls<br/>new against `baseline.json` is red — then<br/>`npx qoq staged --skip-knip` over its files,<br/>**read whole** — findings print per tool,<br/>the closing summary doesn't repeat them<br/>exit 0 too: a clone touching its files is a<br/>finding · format-only doesn't block<br/>*scoped and report-less: the<br/>digest and the gate stay<br/>with the caller*"]
         T4 -->|"red, budget left"| T2
         T4 -->|"can't finish — budget spent, wrong<br/>Contract, unassertable criterion"| THAND(["**`status: handoff`** + `blocker` verbatim<br/>+ `blocker_category`, `files` on disk.<br/>*missing either → resumed once to<br/>give both, no attempt spent*.<br/>never narrow the ticket,<br/>never weaken the gate"])
-        T4 -->|"green"| TRET["**`status: green`** — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `proof` · `advisories`"]
+        T4 -->|"green"| TRET["**`status: green`** — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `proof` · `cases` · `advisories`"]
     end
 
     CONTRA(["**a Contract that turns out wrong is a<br/>HAND-BACK, not an edit** — widening a<br/>payload to make your own test pass is<br/>the failure this rule exists for"])
@@ -555,7 +560,7 @@ flowchart TD
     ESUITE1 -->|"red — a Gate 1 FAIL"| EATT
     ESUITE1 -->|green| EGATE2
     ESHARED -->|no| EGATE2
-    EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*,<br/>a **wrong implementation that stays green** — every<br/>one in the first verdict. gets the `not run:` lines,<br/>no other proof.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
+    EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*,<br/>a stated behaviour **no test reaches**, or checks<br/>too loosely — every one in the first verdict.<br/>**an imagined other implementation that would pass<br/>is an advisory**. a re-review checks only the fixes.<br/>*fresh: never sees the suggested cases*. gets the<br/>`not run:` lines, no other proof.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
     EGATE2 -->|"REJECTED — file:line per defect"| EATT
     EGATE2 -->|"APPROVED + a `contract:` advisory<br/>*(faithful to a Contract that looks wrong)*"| EPLAN
     EGATE2 -->|"APPROVED + the criterion→assertion mapping"| TCOM["**commit** exactly this ticket's files,<br/>**`--no-verify`**. the body quotes every<br/>comments_removed entry verbatim + why.<br/>*nothing reaches history unproven, and no<br/>ticket is finished without proof its tests<br/>are real — the gates just ran, scoped, and a<br/>pre-commit hook would re-run them plus the<br/>knip that gate 1 dropped on purpose*"]
@@ -568,7 +573,7 @@ flowchart TD
     EBISECT -.-> EDISP
     THAND -->|"on `blocker_kind: plan`"| EPLAN(["**ASK THE USER** — `blocker` verbatim.<br/>*a kept Contract → commit as usual*<br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a **fresh**<br/>dispatch at its own tier, fresh budget<br/>*no tier may change the ticket*"])
     EPLAN -.-> EDISP
-    EDISP -.->|"return has no block or no proof,<br/>or never arrives"| ENOBLK["**one SendMessage** asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/>*never a gate on the tree alone*"]
+    EDISP -.->|"return has no block, no proof, an<br/>unanswered case, or never arrives"| ENOBLK["**one SendMessage** asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/>*never a gate on the tree alone*"]
     ENOBLK -.->|arrives| TRET
     ENOBLK -.->|"still none"| EESC
     THAND -->|"on `blocker_kind: model`"| EESC{"a tier<br/>above?"}

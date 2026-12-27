@@ -37,8 +37,10 @@ const ROLES = {
   replan: ['explore', 'architect'],
   review: ['review'],
   sheriff: ['sheriff'],
-  execute: ['sheriff', 'review'],
+  execute: ['test-advisor', 'sheriff', 'review'],
 };
+// `test-advisor` → `unstable_skill_agy_test_advisor`.
+const keyOf = (role) => `unstable_skill_agy_${role.replaceAll('-', '_')}`;
 const TAKES_FLAG = ['plan', 'replan', 'review', 'sheriff'];
 
 const AGY_READ_ONLY = [
@@ -113,7 +115,7 @@ export const engines = ({
     return null;
   }
   const { future, notice } = flags ?? futureFlags(project);
-  const on = roles.filter((role) => agy || flagOn(future, `unstable_skill_agy_${role}`));
+  const on = roles.filter((role) => agy || flagOn(future, keyOf(role)));
 
   if (on.length === 0) {
     return notice

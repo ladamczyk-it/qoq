@@ -156,6 +156,21 @@ or `-agy`. **Any of them given → read [limits.md](limits.md) now**, and run it
 check before dispatching each ticket. **None given, no gate**: no check, nothing
 fetched, and that file isn't read.
 
+## Suggested cases first
+
+A ticket whose **Files** name a spec gets one `qoq-test-advisor` read before its
+developer: the brief `ticket-brief.mjs` printed from `next:` on, and the path to
+`references/test-conventions.md`. A ticket with no spec skips it.
+
+Save what it returns under **Suggested cases** in the ticket's Execution part,
+one line per case, or `none`. Its `notes` go on the ticket's **Advisories** line
+and to the developer with the cases: a contradiction it confirms is a `plan`
+hand-back before any code is written. A list already there is reused, on a resume and on
+an escalation, unless the ticket's text changed since: then ask for a new one.
+
+It's advice, so it never blocks and costs no attempt. A return that doesn't
+arrive or doesn't parse is a Log line, and the developer goes out without a list.
+
 ## The dispatch
 
 Every dispatch carries, verbatim:
@@ -164,6 +179,7 @@ Every dispatch carries, verbatim:
   the **milestone's `Contracts`**: `ticket-brief.mjs`'s output from `next:` on,
   pasted as is. Never "see the plan", which resolves to nothing on the other
   side. A `Contracts` of `none` is a normal value and is passed as such.
+- the ticket's **Suggested cases** and the advisor's `notes`, when it has any
 - the **paths to `references/test-conventions.md` and
   `references/code-conventions.md`** in this skill — a subagent has no way to
   work out where the skill lives
@@ -221,8 +237,10 @@ Read the block the developer's return ends on (`agents/qoq-developer.md`).
 to **Escalation**. A return with no block, or a resume whose return never
 arrives, gets one `SendMessage` asking for the block, no attempt spent, and a
 Log line `hand-back re-requested`: a gate on the tree alone has nothing of the
-agent's own evidence. A `green` block whose `proof` leaves out a criterion is
-handled the same way. Still none, or a `maxTurns` stop, goes to **Escalation**.
+agent's own evidence. A `green` block whose `proof` leaves out a criterion, or
+whose `cases` leaves out a suggested case, is handled the same way. Write each
+answer beside its case on the ticket. A skip with a reason stands: it's recorded,
+never sent back. Still none, or a `maxTurns` stop, goes to **Escalation**.
 With `blocker_kind: plan` it doesn't escalate, because the blocker is in the
 ticket and no tier is allowed to change the ticket. Bring the user the `blocker`
 verbatim and ask what the plan should say. Leave the ticket `in-progress` and
@@ -261,7 +279,13 @@ Gate 1 FAIL, the other file's failure as the digest.
 **Gate 2 — `qoq-test-reviewer`**, read-only, over the developer's `specs`. Its
 dispatch carries those files, the ticket's acceptance criteria, the milestone's
 `Contracts`, the path to `references/test-conventions.md`, and any `not run:`
-lines from `proof`. The other `proof` lines stay here: the reviewer reads cold.
+lines from `proof`. The other `proof` lines stay here, and so do the suggested
+cases and their answers: the reviewer reads fresh. A re-review also carries the
+last verdict verbatim, which is all it checks. After a changed ticket or
+Contract, the next review is a first review again.
+
+Any other advisory on an `APPROVED` than a `contract:` one goes on the ticket's
+**Advisories** line. It never sends the developer back.
 
 **A ticket with `Security sweep: ticket`** gets one more read after Gate 2: an
 early `qoq-sheriff` sweep over its own diff, before
@@ -620,8 +644,8 @@ SKILL.md says. Decide it once here and say which in the run's opening line.
 either. It runs at the milestone gate after the sheriff, and again once at the
 end of the plan ([review.md](review.md)).
 **On `agy`** — _experimental_, and config only: `execute` takes no `--agy`. Its
-sweeps and reviews follow the engines map `entry.mjs` printed from
-`future.unstable_skill_agy_sheriff` and `…_review`. Say which roles are on in the
+test advisor, sweeps and reviews follow the engines map `entry.mjs` printed from
+`future.unstable_skill_agy_test_advisor`, `…_sheriff` and `…_review`. Say which roles are on in the
 run's opening line, and hold the map for the whole run ([agy.md](agy.md)).
 **Diagrams** are the same kind of switch — `--diagrams`, or
 `future.unstable_skill_diagrams: true` — and need docs on to do anything

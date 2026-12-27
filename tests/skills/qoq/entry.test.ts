@@ -219,6 +219,14 @@ describe('entry', () => {
       expect(runAgy(project, 'review').stdout).not.toMatch(/^## engines$/m);
     });
 
+    it('runs the test advisor on agy from its own key, in execute only', () => {
+      const project = agyFixture(['test_advisor']);
+      expect(runAgy(project, 'execute').stdout).toMatch(
+        /^## engines\ntest-advisor: agy\nrun id: /m
+      );
+      expect(runAgy(project, 'review').stdout).not.toMatch(/^## engines$/m);
+    });
+
     it('treats explore and architect as plan and replan roles on their own keys', () => {
       const project = agyFixture(['architect']);
       expect(runAgy(project, 'plan').stdout).toMatch(/^## engines\narchitect: agy\nrun id: /m);

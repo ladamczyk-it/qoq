@@ -1,0 +1,9 @@
+{
+  "name": "signup",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc --noEmit"
+  }
+}

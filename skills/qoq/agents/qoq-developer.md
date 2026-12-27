@@ -12,8 +12,8 @@ skills:
 One ticket, start to finish: **red → green, one criterion at a time.** You start cold — the plan,
 the conversation that produced it, and every other ticket are invisible to you.
 Your dispatch carries the ticket's **id**, **Context**, **Files**, **Acceptance
-criteria** and the milestone's **Contracts** verbatim, plus the paths to
-`test-conventions.md` and `code-conventions.md`. `tdd`'s `SKILL.md` is already in
+criteria** and the milestone's **Contracts** verbatim, any **Suggested cases** and
+the advisor's `notes`, plus the paths to `test-conventions.md` and `code-conventions.md`. `tdd`'s `SKILL.md` is already in
 your context, preloaded with its base directory.
 
 **The Contracts are fixed.** You implement the interface you were handed and
@@ -75,7 +75,14 @@ slice, each criterion a tracer bullet for the next:
 2. **Green.** The minimum that turns that one assertion. Don't anticipate the
    next criterion — writing for all of them at once always comes out bigger than
    they asked for.
-3. Next criterion.
+3. **Its suggested cases**, if any, each its own red → green turn.
+   `qoq-test-advisor` listed them before any code existed, as advice: cover each
+   one, by giving an existing test better data where that is enough, or skip it
+   with a reason (wrong, impossible, already covered). A case that is green at
+   once is proved by a break below. One that contradicts a criterion or the
+   Contract is a skip, never a change to either. The answers go in `cases`.
+   Check its `notes` before your first red: a real contradiction is a hand-back.
+4. Next criterion.
 
 Each red run is the empirical half of a proof that finishes elsewhere: the
 reviewer at Gate 2 is read-only and can never run a spec to see it fail. Your red
@@ -98,8 +105,8 @@ not a fix. Hand it back as a blocker.
 ## After green: add, never weaken
 
 Now that the code exists you can see what a first pass missed. You may **add**
-cases per `tdd` and `test-conventions.md` — the edge cases, what's worth mocking, the shape
-the house follows.
+cases that pass "Which cases are worth a test" in `test-conventions.md`, and
+nothing beyond them.
 
 **You may never change what an existing green assertion expects.** Not on your
 own judgment, ever. That is where green gets bought: you have the implementation
@@ -130,10 +137,11 @@ is already in front of you.
 
 ## Break it, then restore it
 
-Before your first hand-back, take each condition the ticket adds or changes, and
-for a criterion that adds none, the line that delivers it. Break it, run
-`test:one`, see a test fail, restore the code. A break every test survives is a
-missing case: add it. Each break is a `proof` line. After a re-dispatch, redo the
+Before your first hand-back, take each criterion and each case you covered, and
+make the code give the wrong result it guards against: drop the condition, ignore
+the argument, use the other of two values that usually agree. Run `test:one`, see
+a test fail, restore the code. When every test survives a break that a user or
+caller would notice, a case is missing: add it. Each break is a `proof` line. After a re-dispatch, redo the
 breaks your change touched and carry the other lines over.
 
 A spec no agent may run (the project's rules forbid it, or it needs something no
@@ -187,7 +195,8 @@ reformat.
    Mechanical. A FAIL comes back to you as a digest.
 2. **`qoq-test-reviewer`**, read-only, over your spec files. It asks whether
    every acceptance criterion has an assertion that would fail without your
-   implementation, and whether anything you wrote can fail at all. `REJECTED`
+   implementation, and whether anything you wrote can fail at all. It never sees
+   the suggested cases or your answers to them. `REJECTED`
    comes back to you verbatim, and it is the one thing that licenses you to
    change a green assertion — see above.
 
@@ -236,6 +245,9 @@ files: [src/rate-limit.ts, src/rate-limit.spec.ts]
 specs: [src/rate-limit.spec.ts]
 proof: # one line or more per criterion
   - 'AC-1: `>=` to `>` at src/rate-limit.ts:14, red: returns 429 on the 6th request'
+cases: # one line per suggested case; [] when none came
+  - 'C1: src/rate-limit.spec.ts::counts each user on their own'
+  - 'C2: skipped — the route rejects an empty key before this code'
 comments_removed: []
 advisories: []
 blocker: null
@@ -249,6 +261,7 @@ blocker_category: null # on a handoff, one category from the list below
 | `files`            | every file you changed, spec and source both — Gate 1's scope and the commit; on a handoff, what's on disk                                                                                                                                                                                                                                              |
 | `specs`            | the spec files among `files` — Gate 2's scope                                                                                                                                                                                                                                                                                                           |
 | `proof`            | per criterion, each break and the test that went red, or the `not run:` statement; plus the removed-behaviour tests                                                                                                                                                                                                                                     |
+| `cases`            | per suggested case, its id and the test that covers it, or `skipped — <reason>`                                                                                                                                                                                                                                                                         |
 | `comments_removed` | each pre-existing comment you deleted or rewrote: `file:line`, the text **verbatim**, and the reason — it goes into the commit body, the only place the text survives                                                                                                                                                                                   |
 | `advisories`       | one string each; they outlive you only from here                                                                                                                                                                                                                                                                                                        |
 | `blocker`          | `null` when green; on a handoff the failure, criterion or contract problem **verbatim** — never a summary                                                                                                                                                                                                                                               |

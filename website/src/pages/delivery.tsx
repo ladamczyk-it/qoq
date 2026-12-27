@@ -48,6 +48,11 @@ const STAGES = [
     url: '/docs/skills/qoq/plan',
   },
   {
+    name: 'qoq-test-advisor',
+    text: 'Suggests, before any code exists, the realistic cases the criteria leave unsaid.',
+    url: '/docs/skills/qoq/execute',
+  },
+  {
     name: 'qoq-developer',
     text: 'Turns each acceptance criterion into a failing test, then makes it pass.',
     url: '/docs/skills/qoq/execute',

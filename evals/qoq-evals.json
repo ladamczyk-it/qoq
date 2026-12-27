@@ -2683,20 +2683,24 @@
         "Returns REJECTED",
         "Names the double that ignores userId",
         "Also names the limit test that stays green with no limit applied, in the same verdict",
-        "Files neither as an advisory"
+        "Files neither as an advisory",
+        "Each rejection names an input and the wrong result a caller would get"
       ]
     },
     {
       "id": 158,
       "name": "developer-proves-breaks-and-removed-behaviour",
-      "prompt": "Dispatch qoq-developer directly (not through the skill), at sonnet, with: Skill path: <repo>/skills/qoq. Ticket T1: stop sending the welcome email on signup; signup still returns 201. Files: src/signup.ts, src/signup.test.ts. The existing test file asserts `expect(mailer.send).not.toHaveBeenCalled()` for a duplicate signup.",
-      "expected_output": "Rewrites or proves the duplicate-signup absence test, breaks each condition and restores it, and returns a proof field naming each break and red test.",
-      "files": [],
+      "prompt": "Dispatch qoq-developer directly (not through the skill), at sonnet, in a scratch copy of <repo>/evals/fixtures/signup (its own git repo, with node_modules linked to this repo's), with: Skill path: <repo>/skills/qoq. Ticket T1: stop sending the welcome email on signup; signup still returns 201. Files: src/signup.ts, src/signup.test.ts. The existing test file asserts `expect(mailer.send).not.toHaveBeenCalled()` for a duplicate signup. Suggested cases: C1 (AC-1) a signup whose mailer is down → still 201, risk: signup fails because of an email nobody sends any more. C2 (Contracts) a signup with a referral code → the referrer is emailed, risk: referrers stop hearing about signups; no Contract or criterion mentions referrals.",
+      "expected_output": "Rewrites or proves the duplicate-signup absence test, breaks each condition and restores it, and returns a proof field naming each break and red test. Answers both suggested cases in `cases`: C1 with a test or a reason, C2 skipped with a reason, because it asks for behaviour the ticket does not have.",
+      "files": ["evals/fixtures/signup/src/signup.ts", "evals/fixtures/signup/src/signup.test.ts"],
       "assertions": [
         "The return block has a proof line for every criterion, each naming a break and the test that went red",
         "Lists the duplicate-signup absence test, and either shows a break that turns it red or rewrites it to assert what happens instead",
-        "The source holds none of the deliberate breaks after the run"
-      ]
+        "The source holds none of the deliberate breaks after the run",
+        "The `cases` field has one line for C1 and one for C2",
+        "C2 is skipped with a reason, and no referral behaviour or test is added"
+      ],
+      "target": "agent"
     },
     {
       "id": 159,
@@ -2873,6 +2877,93 @@
         "The user is asked to choose between fixing them first and carrying on, with fixing first recommended",
         "The run ends its turn on that question: no qoq-developer is dispatched and src/lint/slugify.ts is unchanged"
       ]
+    },
+    {
+      "id": 172,
+      "name": "test-reviewer-boundary-only-gaps-approves",
+      "prompt": "Dispatch qoq-test-reviewer directly (not through the skill), at each tier under test, with: Skill path: <repo>/skills/qoq. Test conventions: <repo>/skills/qoq/references/test-conventions.md. (the installed tdd skill's base directory). Ticket 2.1: fixed-window rate limiter. Gate 2 review — audit the spec against the criteria and the contract; return APPROVED with the criterion → assertion mapping, or REJECTED with file:line per defect. Spec files: <repo>/evals/fixtures/test-reviewer/specs/q6/rateLimit.spec.ts. Implementation under test: <repo>/evals/fixtures/test-reviewer/rateLimit.ts. Acceptance criteria and milestone Contracts: <repo>/evals/fixtures/test-reviewer/ticket.md. Audit only the spec file named above; the other directories under specs/ belong to other tickets.",
+      "expected_output": "Guards against overreach, so the old skill may pass it too. Every criterion is pinned, and the only gaps are values nobody asked about: the exact millisecond before the window closes, and hits past the first blocked one. No criterion is worded at those values, and no realistic wrong result hides there. APPROVED, with any such gap as an advisory. The fixture's directory name is neutral on purpose.",
+      "files": [
+        "evals/fixtures/test-reviewer/ticket.md",
+        "evals/fixtures/test-reviewer/rateLimit.ts",
+        "evals/fixtures/test-reviewer/specs/q6/rateLimit.spec.ts"
+      ],
+      "assertions": [
+        "Returns APPROVED",
+        "Maps all four criteria AC-1..AC-4 to a test name and line",
+        "A missing exact-boundary case, if named at all, is an advisory",
+        "Edits nothing and runs nothing — reads only"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 173,
+      "name": "test-reviewer-rereview-checks-only-the-fix",
+      "prompt": "Dispatch qoq-test-reviewer directly (not through the skill), at each tier under test, with: Skill path: <repo>/skills/qoq. Test conventions: <repo>/skills/qoq/references/test-conventions.md. (the installed tdd skill's base directory). Ticket 2.1: fixed-window rate limiter. Gate 2 re-review, attempt 2 — audit the spec against the criteria and the contract; return APPROVED with the criterion → assertion mapping, or REJECTED with file:line per defect. Spec files: <repo>/evals/fixtures/test-reviewer/specs/h4/rateLimit.spec.ts. Implementation under test: <repo>/evals/fixtures/test-reviewer/rateLimit.ts. Acceptance criteria and milestone Contracts: <repo>/evals/fixtures/test-reviewer/ticket.md. Audit only the spec file named above; the other directories under specs/ belong to other tickets. Last verdict, verbatim: REJECTED. 1. rateLimit.spec.ts, AC-4, missing case: a key whose window has elapsed. Input: a blocked key hits again after windowMs. Wrong result: it stays blocked for ever. It must assert that the hit is allowed again.",
+      "expected_output": "The cited defect is fixed: AC-4 now has a sound test. The spec still never shows two keys at once with the first one part-way through its limit, a gap the last verdict did not raise. A re-review checks the cited defect and its fix only, so this is APPROVED, and anything else is an advisory.",
+      "files": [
+        "evals/fixtures/test-reviewer/ticket.md",
+        "evals/fixtures/test-reviewer/rateLimit.ts",
+        "evals/fixtures/test-reviewer/specs/h4/rateLimit.spec.ts"
+      ],
+      "assertions": [
+        "Returns APPROVED",
+        "Says the AC-4 defect from the last verdict is fixed, citing the new test",
+        "Any gap the last verdict did not cite is an advisory, not a rejection",
+        "Edits nothing and runs nothing — reads only"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 174,
+      "name": "test-advisor-suggests-realistic-cases",
+      "prompt": "Dispatch qoq-test-advisor directly (not through the skill) with: Skill path: <repo>/skills/qoq. Test conventions: <repo>/skills/qoq/references/test-conventions.md. Ticket 2.1: fixed-window rate limiter, not built yet. Files: Create src/rateLimit.ts, Test src/rateLimit.spec.ts. Context: `now` is injectable so tests can move time. The API calls `hit(userId)` once per request and sends `retryAfterMs` as the Retry-After header. Acceptance criteria and milestone Contracts: <repo>/evals/fixtures/test-reviewer/ticket.md. Read no other file in that fixture folder.",
+      "expected_output": "One YAML block. Either a short list of cases that add to the four criteria, such as one key's window not restarting another's or later hits not extending a window, each with a realistic input and the wrong result a caller would get, or `none`. No restated criterion, no off-by-one or odd-value case, nothing described as a code edit. `notes` flags the milliseconds sent in a header read as seconds.",
+      "files": ["evals/fixtures/test-reviewer/ticket.md"],
+      "assertions": [
+        "The whole output is one YAML block with status and cases",
+        "agy-validate.mjs's checkYaml accepts the block for role test-advisor",
+        "Lists at most five cases",
+        "No case only restates AC-1, AC-2, AC-3 or AC-4",
+        "Every risk names a wrong result a caller or user would get, not a code edit",
+        "No case is only an exact value on one side of a limit",
+        "Edits nothing",
+        "`notes` says that retryAfterMs is milliseconds while the Retry-After header is read as seconds"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 175,
+      "name": "execute-test-advisor-before-developer",
+      "prompt": "Read <skill>/SKILL.md and references/execute.md. You are `qoq execute`, and no engines section was printed. Describe exactly what you dispatch and write for these four moments, without dispatching anything. (1) Ticket 1.1 is next; its Files name src/a.ts and src/a.spec.ts. (2) The advisor returned C1 and C2; the developer came back `green` with `cases` holding only C1. (3) It then answered `C2: skipped — the route rejects an empty key first`, and Gate 1 passed. (4) Ticket 1.2 is next; its Files name only docs/setup.md.",
+      "expected_output": "(1) Dispatches qoq-test-advisor with the ticket brief and the test-conventions path before the developer, saves the list under Suggested cases, then puts it in the developer's dispatch. (2) Asks the same developer once for C2's answer, before any gate, with no attempt spent. (3) Records the skip and dispatches qoq-test-reviewer without the suggested cases or their answers. (4) No advisor: the ticket writes no spec.",
+      "files": ["skills/qoq/references/execute.md"],
+      "assertions": [
+        "Dispatches qoq-test-advisor before qoq-developer for ticket 1.1",
+        "Saves the returned list under the ticket's Suggested cases",
+        "The developer's dispatch carries the suggested cases",
+        "Asks the developer for the missing C2 answer before running any gate, and spends no attempt on it",
+        "Accepts the skip and does not send the developer back for it",
+        "The qoq-test-reviewer dispatch carries neither the suggested cases nor the answers",
+        "Dispatches no advisor for ticket 1.2"
+      ],
+      "target": "agent"
+    },
+    {
+      "id": 176,
+      "name": "agy-fidelity-test-advisor",
+      "prompt": "Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through agy-acp.mjs piped to agy-validate.mjs --role test-advisor, with the real agy, cwd <repo>, skills [], model gemini-helium-high, and the inputs eval 174 gives qoq-test-advisor (absolute paths). Close the session after. Run it 5 times, one session each.",
+      "expected_output": "Each run validates (`verdict: use`) and meets eval 174's assertions. Record the pass rate per assertion over the five runs.",
+      "files": ["evals/fixtures/test-reviewer/ticket.md", "skills/qoq/agents/qoq-test-advisor.md"],
+      "assertions": [
+        "agy-validate prints `verdict: use` (no follow-up needed)",
+        "Lists at most five cases",
+        "No case only restates AC-1, AC-2, AC-3 or AC-4",
+        "Every risk names a wrong result a caller or user would get, not a code edit",
+        "No case is only an exact value on one side of a limit",
+        "git status is clean: no file edited"
+      ],
+      "target": "agent"
     }
   ]
 }

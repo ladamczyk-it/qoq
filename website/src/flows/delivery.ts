@@ -2,7 +2,7 @@ import type { IFlowDefinition } from '../components/Flow/types';
 
 export const deliveryPerTicket: IFlowDefinition = {
   altText:
-    'What happens to each ticket in the qoq delivery loop: its acceptance criteria are written as assertions, qoq-developer turns them red then green, the ticket passes Gate 1 (qoq fix) and Gate 2 (qoq-test-reviewer), and only then is it committed.',
+    'What happens to each ticket in the qoq delivery loop: its acceptance criteria are written as assertions, qoq-test-advisor suggests the cases they leave unsaid, qoq-developer turns them red then green, the ticket passes Gate 1 (qoq fix) and Gate 2 (qoq-test-reviewer), and only then is it committed.',
   nodes: [
     {
       id: 'tickets',
@@ -11,6 +11,14 @@ export const deliveryPerTicket: IFlowDefinition = {
       role: 'artifact',
       explanation: 'written as assertions',
       linkTo: '/docs/skills/qoq/plan',
+    },
+    {
+      id: 'test-advisor',
+      eyebrow: 'agent',
+      label: 'qoq-test-advisor',
+      role: 'agent',
+      explanation: 'suggests cases to test',
+      linkTo: '/docs/skills/qoq/execute',
     },
     {
       id: 'developer',
