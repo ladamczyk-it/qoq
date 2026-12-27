@@ -18,6 +18,7 @@
 //   code: <errorInfo.code, or what failed validation>
 //   reason: <one line>
 //   conversation: <agyConversationId>   tokens: <n>
+//   skills: <a requested skill that is stale, or whose loading can't be proven>   (only then)
 //   ---
 //   <the YAML block (use, explore's pack included), the whole prose return (use, architect),
 //    the question (ask), or the requested paths (permission)>
@@ -562,18 +563,32 @@ export const checkYaml = (yaml, roleName, mode) => {
   return null;
 };
 
+const skillNotes = ({ skillsUnknown = [], skillsStale = [] }) => {
+  const notes = [
+    ...skillsUnknown.map((name) => `${name} load unknown`),
+    ...skillsStale.map((s) => `${s.name} stale at ${s.path}, installed ${s.installed}`),
+  ];
+  return notes.length > 0 ? [`skills: ${notes.join('; ')}`] : [];
+};
+
 const out = (verdict, code, reason, envelope = {}, body = '') =>
   [
     `verdict: ${verdict}`,
     `code: ${code}`,
     `reason: ${reason}`,
     `conversation: ${envelope.agyConversationId ?? 'none'}   tokens: ${envelope.usage?.total_tokens ?? 'unknown'}`,
+    ...skillNotes(envelope),
     '---',
     body,
   ].join('\n');
 
 const classifyDone = (envelope, options, retry) => {
   const { role, mode, followup } = options;
+  // Before the return itself: a judgment made without its skill isn't the role's.
+  const unread = envelope.skillsNotLoaded ?? [];
+  if (unread.length > 0) {
+    return retry('SKILL_NOT_LOADED', `agy never read SKILL.md of: ${unread.join(', ')}`);
+  }
   if (ROLES[role].sections) {
     const wrong = checkProse(envelope.rawResponse, role);
     return wrong

@@ -1018,9 +1018,9 @@ flowchart TD
 flowchart TD
     AMAP["engines map from entry.mjs —<br/>held for the run, passed to inner commands"] --> AOPEN
     AOPEN["**open the phase's session** —<br/>qoq-‹run id›-‹name› · payload in the os tmpdir ·<br/>every path absolute · prompt: *you are qoq-‹agent›,<br/>read its file* + the native brief verbatim ·<br/>explore: plan.md's Explore brief"] --> ASEND
-    ASEND["**agy-acp.mjs send** | **agy-validate.mjs**<br/>--role · --mode · a skill agy lacks is<br/>linked from Claude Code's install ·<br/>**transport: ipc** → agy-bridge.mjs, same args"] --> AV{"verdict"}
+    ASEND["**agy-acp.mjs send** | **agy-validate.mjs**<br/>--role · --mode · the role's skills are<br/>linked from Claude Code's install, then<br/>looked for in agy's transcript *(stale or<br/>unknown → a report line)* ·<br/>**transport: ipc** → agy-bridge.mjs, same args"] --> AV{"verdict"}
     AV -->|use| AUSE(["the agent's YAML — routed<br/>as the reference says · Log and<br/>advisories name it ‹agent›@agy<br/>(‹agent›@agy:ipc on ipc)"])
-    AV -->|"followup — MALFORMED ·<br/>ACTION_DENIED"| AFU["**one** send on the same session ·<br/>validated with --followup"]
+    AV -->|"followup — MALFORMED ·<br/>ACTION_DENIED ·<br/>SKILL_NOT_LOADED"| AFU["**one** send on the same session ·<br/>validated with --followup"]
     AFU --> AV2{"verdict"}
     AV2 -->|use| AUSE
     AV2 -->|"anything else"| AFB

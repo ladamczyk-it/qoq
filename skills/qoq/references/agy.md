@@ -102,24 +102,45 @@ node <skill>/scripts/agy-acp.mjs --session qoq-<run id>-<name> send --stdin < <p
   "cwd": "<absolute repo or clone path>",
   "mode": "plan",
   "addDirs": ["<absolute real path of <skill>>"],
-  "skills": ["code-review"]
+  "model": "<the role's>",
+  "skills": []
 }
 ```
 
 `--mode` is the sheriff's or reviewer's dispatch mode; `architect`,
 `test-advisor` and `explore` take none. `explore` takes `--cwd`, the payload's `cwd`, where the
 validator reads each excerpt from, and `--keep`, the same on its follow-up: the
-items that passed wait there while `agy` fixes the rest. `skills` is `["code-review"]` for both reviewer axes,
-`["codebase-design"]` for the architect, and `[]` for the sheriff, the test advisor and explore.
-The architect's and the sheriff's payloads also carry
-`"model": "gemini-4-neon-high"`: on real code the lighter settings missed most of
-what the native sheriff found. Both reviewer axes', the test advisor's and explore's carry
-`"model": "gemini-helium-high"`, Helium's default level: agy's own default
-is whatever the user last set.
-A skill `agy` doesn't have, the client links in from what Claude Code has
-installed and lists in `skillsLinked`. One left in `skillsMissing` isn't
-installed in Claude Code either: name it in the report, as the native agent's
-`not loaded` line would.
+items that passed wait there while `agy` fixes the rest.
+
+`skills` is what the agent file's own `skills:` preloads, and nothing else:
+
+| Role               | `skills`              | `model`              |
+| ------------------ | --------------------- | -------------------- |
+| `sheriff`          | `[]`                  | `gemini-4-neon-high` |
+| `review-spec`      | `[]`                  | `gemini-helium-high` |
+| `review-standards` | `[]`                  | `gemini-helium-high` |
+| `test-advisor`     | `[]`                  | `gemini-helium-high` |
+| `architect`        | `["codebase-design"]` | `gemini-4-neon-high` |
+| `explore`          | `[]`                  | `gemini-helium-high` |
+
+Always send the model: agy's own default is whatever the user last set, and on
+real code the lighter settings missed most of what the native sheriff found.
+
+**The skill is the one Claude Code has installed.** The client links it into
+agy's folder, moves its own link when the plugin updates (`skillsLinked`), and
+reads agy's transcript afterwards to see whether it was loaded. Three things
+reach you:
+
+- `skillsMissing` in the envelope: not installed in Claude Code either. Name it
+  in the report, as the native agent's `not loaded` line would.
+- `skills: <name> stale at <path>, installed <path>` in the verdict: a folder or
+  a link the client didn't make holds another version, and `agy` used that one.
+  Name both paths in the report and ask the user once whether to move the stale
+  one out of agy's skills folder. Never move, delete or overwrite it unasked:
+  it may hold their own edits. Once it's gone, the next send links the installed one.
+- `skills: <name> load unknown` in the verdict: the transcript is missing or in a
+  format the client doesn't know. Add the line to the report and change nothing else.
+
 Two axes go out in one message, like the native pair: they only read.
 
 The prompt opens with the role and nothing of its own about the job: the agent
@@ -161,17 +182,19 @@ helps: only the pack you return counts.
 
 ## The validator's verdict
 
-| `verdict`    | Do                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `use`        | The block after `---` is the agent's return. Route it exactly as the reference says.                                                                                                                                                                                                                                                                                                                             |
-| `followup`   | One `send` on the same session, then validate with `--followup`. `MALFORMED`: "Your return didn't validate: `<reason>`. Reply with the corrected ```yaml block only." (`architect`: "the corrected return only"; `explore`, when `<reason>` names items: "one holding only a `located:` of the corrected items".) `ACTION_DENIED`: "Your last action was denied. Don't retry it; answer from what you can read." |
-| `ask`        | The reference's question step: ask the user the text after `---`, and write any context line it keeps. Then `send` only the answer on the same session, validated with `--followup`. A fallback after it carries the answer in the native brief.                                                                                                                                                                 |
-| `permission` | Ask the user about the paths after `---`. Yes → resend the full payload on the same session with those directories added to `addDirs`, validated with `--followup`. No → the fallback.                                                                                                                                                                                                                           |
-| `fallback`   | Close the session, then the native dispatch.                                                                                                                                                                                                                                                                                                                                                                     |
-| `downgrade`  | Close the session, then the native dispatch, and the map's downgrade above.                                                                                                                                                                                                                                                                                                                                      |
+| `verdict`    | Do                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `use`        | The block after `---` is the agent's return. Route it exactly as the reference says.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `followup`   | One `send` on the same session, then validate with `--followup`. `MALFORMED`: "Your return didn't validate: `<reason>`. Reply with the corrected ```yaml block only." (`architect`: "the corrected return only"; `explore`, when `<reason>` names items: "one holding only a `located:` of the corrected items".) `ACTION_DENIED`: "Your last action was denied. Don't retry it; answer from what you can read." `SKILL_NOT_LOADED`: "You didn't read the skill this task requires. Read its whole SKILL.md with read_file, at the path given with the slash command, then do the task again and return the full result." |
+| `ask`        | The reference's question step: ask the user the text after `---`, and write any context line it keeps. Then `send` only the answer on the same session, validated with `--followup`. A fallback after it carries the answer in the native brief.                                                                                                                                                                                                                                                                                                                                                                          |
+| `permission` | Ask the user about the paths after `---`. Yes → resend the full payload on the same session with those directories added to `addDirs`, validated with `--followup`. No → the fallback.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `fallback`   | Close the session, then the native dispatch.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `downgrade`  | Close the session, then the native dispatch, and the map's downgrade above.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 A `followup` verdict on a `--followup` call never happens: the validator turns
 it into `fallback`, so `agy` gets one second chance per call and no loop.
+Every send on a session keeps the payload's `model` and `skills`: without
+`skills`, nothing checks that they were loaded.
 `ACTION_DENIED` is never "no findings".
 
 **The native dispatch is the one the reference makes with every flag off**
