@@ -495,8 +495,18 @@ flowchart TD
     EBRANCH -->|no| EDOM
     EDOM{"staged glossary.md / adr/<br/>and no **Domain docs** header?"}
     EDOM -->|yes| EDAPPLY["**apply** — merge terms into GLOSSARY.md<br/>(a clash → **ASK**), ADRs → docs/adr/<br/>at the next free number.<br/>own `docs:` commit, then header<br/>`Domain docs: applied [hash]`"]
-    EDOM -->|"no — none, or already applied"| ETDD
-    EDAPPLY --> ETDD
+    EDOM -->|"no — none, or already applied"| ESTART
+    EDAPPLY --> ESTART
+    ESTART{"every ticket of the next<br/>milestone still todo?<br/>*asked at each milestone's start*"}
+    ESTART -->|"no — mid-milestone:<br/>say it's skipped"| ETDD
+    ESTART -->|yes| ESCHECK{"**starting check** —<br/>check.mjs, no scope"}
+    ESCHECK -->|"clean, or all in<br/>**Starting findings**"| ETDD
+    ESCHECK -->|"no verdict"| ESSTOP(["**stop** — report it"])
+    ESCHECK -->|findings| ESASK(["**ASK THE USER**<br/>fix first *(recommended)* or carry on?"])
+    ESASK -->|"fix first"| ESFIX["**qoq fix**, own `chore:` commit"]
+    ESASK -->|"carry on"| ESLIST["list them in the header's<br/>**Starting findings** — no gate loosened"]
+    ESFIX --> ETDD
+    ESLIST --> ETDD
     ETDD{"**1.** is **tdd** in your own<br/>available-skills list?<br/>*exact listed name — bare or<br/>mattpocock-skills: prefixed.<br/>files on disk don't count:<br/>a disabled plugin stays cached*"}
     ETDD -->|"missing"| ETDDSTOP(["**stop** — no proceed-without.<br/>`/plugin install mattpocock-skills`,<br/>then qoq execute again<br/>*normally a plugin dependency*"])
     ETDD -->|"listed — preloaded into the<br/>developer and test-reviewer<br/>by their skills: frontmatter"| EWAVE
@@ -576,7 +586,7 @@ flowchart TD
     EMORE -->|yes| EWAVE
     EMORE -->|"yes, but none can run"| EWAIT(["**stop** — report what each<br/>todo ticket waits on"])
     EMORE -->|no| EMGATE["**milestone 1 — qoq refactor --decisions auto**<br/>over the union of every ticket's files<br/>*(`ticket-brief.mjs --union`, from the commits)* —<br/>**the whole refactor.md run**: green base,<br/>A1–A4, qoq-designer dispatched. *reading<br/>the union yourself is a skipped gate.*<br/>Gate evidence records each assessment.<br/>*the specs are in that union, so cross-ticket<br/>setup duplication and one boundary mocked<br/>three ways are already A2–A4's job<br/>(JSCPD skips specs) — no third gate*<br/>**its green base is a full qoq fix — knip on.**<br/>*first moment every consumer exists, so the<br/>first moment a dead-code finding is true*"]
-    EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**<br/>*digest on: `stderr-new.mjs --accepted`<br/>against `baseline-m‹N›.json` (one full run before<br/>the first ticket); a NEW line is red,<br/>ACCEPTED ones go on Gate evidence*<br/>**browser journeys + a browser suite script →<br/>run it too**: *a failure not in*<br/>`browser-baseline-m‹N›.txt` *(starting commit,<br/>before the first ticket) is red*"]
+    EMGATE --> EMSUITE["**milestone 2 — the project's<br/>full build + full test suite**<br/>*digest on: `stderr-new.mjs --accepted`<br/>against `baseline-m‹N›.json` in the plan directory<br/>(one full run before the first ticket); a NEW line is red,<br/>ACCEPTED ones go on Gate evidence*<br/>**browser journeys + a browser suite script →<br/>run it too**: *a failure not in*<br/>`browser-baseline-m‹N›.txt` *(starting commit,<br/>before the first ticket) is red*"]
     EMSUITE -->|red| ENEW
     EMSUITE -.->|"red twice"| EBISECT["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
     ENEW --> EWAVE

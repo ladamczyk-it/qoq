@@ -122,6 +122,25 @@ Commit the result on its own, `docs: glossary and ADRs for <plan>`, with
 `Domain docs: applied <hash>`. It asks nothing beyond a clash, because the user
 saw the staged files at approval. The header field is how a resume knows it's done.
 
+### Starting check
+
+A finding already in the tree would otherwise be charged to the first ticket. So
+after the domain docs, and before a milestone's baseline runs and first dispatch,
+run cli.yaml's `check` form with no scope, never `npm run qoq:check`. Do it only
+while every ticket of that milestone is `todo` or `withdrawn`. Once one has
+started, skip it and say so: Knip would report exports a later ticket uses.
+
+- **Exit 0** → carry on.
+- **Exit 3** → show the findings and **ask**, unless the header's **Starting
+  findings** already lists them all:
+  - **Fix first** (recommended): `qoq fix`, then commit the result on its own,
+    `chore: clear findings before M<N>`, with `--no-verify` like a ticket commit.
+    An export a ticket's **Context** or **Contracts** names stays.
+  - **Carry on**: list them in the header's **Starting findings**. No gate is
+    loosened: one in a file a ticket touches is still fixed there. Any other goes
+    on **Gate evidence**, never into a ticket.
+- **Anything else** is no verdict: report it and stop.
+
 ## One ticket at a time
 
 Tickets go out singly, in dependency order then plan order — the first whose
@@ -423,8 +442,9 @@ When every ticket in a milestone is `done` or `blocked`:
    ([test-conventions.md](test-conventions.md#stderr-digest)), its report
    is compared against `baseline-m<N>.json` with `stderr-new.mjs --accepted`.
    Before the milestone's first ticket is dispatched, one full-suite run writes
-   that file, and a resumed milestone reuses it. Its `ACCEPTED` lines are
-   accepted without asking and listed on **Gate evidence**. A `NEW` line is red.
+   that file in the plan directory, and a resumed milestone reuses it. Its
+   `ACCEPTED` lines are accepted without asking and listed on **Gate evidence**.
+   A `NEW` line is red.
 
    When the milestone's **Scenarios** include browser journeys and the project
    has a script for its browser suite, run that too. Before the first ticket is
