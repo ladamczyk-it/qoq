@@ -24,8 +24,8 @@ or `.jest/stderr-digest/report.json` for Jest. Off → nothing below applies.
 
 **Every run overwrites the report**, so keep a copy of the run you compare
 against. Write it next to the report as `baseline.json`. `qoq execute` writes
-one per milestone instead, as `baseline-m<N>.json`. A `test:one` report covers
-only the files it ran.
+one per milestone instead, as `baseline-m<N>.json` in the plan directory. A
+`test:one` report covers only the files it ran.
 
 **New is what blocks.** An entry is new when the first line of its `message`
 isn't in the baseline, ignoring absolute paths, hex ids and numbers as the

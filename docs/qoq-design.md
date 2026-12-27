@@ -1570,7 +1570,9 @@ the tree can move before the plan runs.
 the unit suite, so a browser failure already on the branch turned the
 milestone gate red and became a ticket the milestone didn't owe (#120). The
 list is in the plan directory because a resume can't rerun the starting commit
-from a tree that holds the milestone's work.
+from a tree that holds the milestone's work. The milestone's stderr baseline is
+there for the same reason, and because the report often sits in a coverage
+folder, which the next run can clear.
 
 **Why a contradiction in the ticket is `misread-spec` with both sentences.**
 The developer who flags it did the right thing, and the resume it costs is the

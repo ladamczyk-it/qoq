@@ -442,8 +442,9 @@ When every ticket in a milestone is `done` or `blocked`:
    ([test-conventions.md](test-conventions.md#stderr-digest)), its report
    is compared against `baseline-m<N>.json` with `stderr-new.mjs --accepted`.
    Before the milestone's first ticket is dispatched, one full-suite run writes
-   that file, and a resumed milestone reuses it. Its `ACCEPTED` lines are
-   accepted without asking and listed on **Gate evidence**. A `NEW` line is red.
+   that file in the plan directory, and a resumed milestone reuses it. Its
+   `ACCEPTED` lines are accepted without asking and listed on **Gate evidence**.
+   A `NEW` line is red.
 
    When the milestone's **Scenarios** include browser journeys and the project
    has a script for its browser suite, run that too. Before the first ticket is
