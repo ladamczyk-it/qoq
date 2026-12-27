@@ -154,7 +154,7 @@ Pass `--agy` on `/qoq plan` (or set `future.unstable_skill_agy_explore: true` an
 ```
 
 - **`explore` on `agy`**: runs on `gemini-helium-high` and returns a YAML **context pack** (`located` entries with `path`, `range`, `why`, and a verbatim `excerpt`, plus `conventions` and `tests`). `agy-validate.mjs --cwd <repo>` verifies every excerpt verbatim against its file at its range. On `use`, the main thread reads the pack without re-opening any file it names and passes it verbatim to the architect; any other verdict falls back cold to the native `Explore` subagent.
-- **`architect` on `agy`**: runs `qoq-architect` directly on `agy` (`gemini-4-neon-high`, reading `agents/qoq-architect.md` with `codebase-design` linked if needed). On `use`, its four sections become the plan's design; any other verdict falls back cold to the native `qoq-architect` dispatch.
+- **`architect` on `agy`**: runs `qoq-architect` directly on `agy` (`gemini-4-neon-high`, reading `agents/qoq-architect.md` with `codebase-design` linked from Claude Code's installed plugins into `~/.gemini/antigravity-cli/skills` and verified loaded from `agy`'s transcript — a missing read triggers one `SKILL_NOT_LOADED` follow-up before falling back to Claude, and any stale user copy is reported without overwriting). On `use`, its four sections become the plan's design; any other verdict falls back cold to the native `qoq-architect` dispatch.
 
 Both sessions close before the next stage starts. At approval, `plan` reports which engine ran each role (including any fallback) and writes an **`Engines`** header line into `index.md` (for example, `explore agy · architect agy`, `explore agy:ipc · architect agy:ipc` on the IPC bridge opt-out, or `architect Claude (agy failed: MALFORMED)`).
 
