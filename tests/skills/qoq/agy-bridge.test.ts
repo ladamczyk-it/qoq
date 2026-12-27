@@ -1,5 +1,5 @@
-// The bridge against a fake agy (agy-bridge.mock-agy.mjs). agy-bridge.mjs is a
-// byte copy of the ipc project's bridge.mjs, so these are that project's tests
+// The bridge against a fake agy (agy-bridge.mock-agy.mjs). agy-bridge.mjs is
+// vendored from the ipc project's bridge.mjs, so these are that project's tests
 // plus one per mock scenario the agy evals lean on: each pins the envelope
 // agy.md's fallback table routes on.
 
@@ -101,6 +101,7 @@ const send = (
           path.delimiter
         ),
         CLAUDE_CONFIG_DIR: claudeDir,
+        AGY_BRAIN_DIR: path.join(tmp, 'brain'),
         ...env,
       },
       stdio: ['pipe', 'pipe', 'ignore'],

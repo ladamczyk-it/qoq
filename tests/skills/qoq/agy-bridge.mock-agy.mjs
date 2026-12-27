@@ -11,13 +11,18 @@
 // other scenario fails again on resume, so a follow-up that "fixes" nothing
 // still ends in the Claude fallback.
 //
+// MOCK_TRANSCRIPT, a file in agy-transcripts/, is filed under AGY_BRAIN_DIR as
+// the conversation's log, about the skill the prompt opens with.
+//
 // `agy acp` speaks ACP's JSON-RPC instead, for agy-acp.mjs: same scenarios,
 // with the conversation id as the ACP sessionId and `session/load` as resume.
 
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import readline from 'node:readline';
+
+import { fileTranscript } from './agy-transcripts.fixture.mjs';
 
 const args = process.argv.slice(2);
 const acp = args[0] === 'acp';
@@ -29,6 +34,20 @@ if (args.includes('--version') || (acp && args.includes('--help'))) {
 
 const addDirs = args.flatMap((a, i) => (a === '--add-dir' ? [args[i + 1]] : []));
 const emit = (ev) => process.stdout.write(`${JSON.stringify(ev)}\n`);
+
+const logTurn = (conversationId, prompt) => {
+  const [skill] = prompt.match(/^\/\S+/) ?? [];
+  if (process.env.MOCK_TRANSCRIPT && skill) {
+    const [skills] = process.env.AGY_SKILLS_DIR.split(delimiter);
+    fileTranscript({
+      fixture: process.env.MOCK_TRANSCRIPT,
+      brain: process.env.AGY_BRAIN_DIR,
+      conversationId,
+      prompt,
+      skillDir: join(skills, skill.slice(1)),
+    });
+  }
+};
 
 // One prompt turn → what agy ends it with: { response, status?, error?, denied_actions? },
 // or the process-level scenarios (garbage, crash, hang) acted out right here.
@@ -238,6 +257,7 @@ if (acp) {
       return;
     }
     writeFileSync(memo(sessionId), r.id);
+    logTurn(sessionId, text);
     if (r.status === 'ERROR') {
       emit({ jsonrpc: '2.0', id, error: { code: -32000, message: r.error } });
       return;
@@ -298,6 +318,7 @@ if (acp) {
     : null;
   const r = turn(prompt, conversation);
   if (r) {
+    logTurn(r.id, prompt);
     emit({ event: 'init', conversation_id: r.id });
     const { id, ...extra } = r;
     emit({ event: 'result', result: { conversation_id: id, status: 'SUCCESS', ...extra } });

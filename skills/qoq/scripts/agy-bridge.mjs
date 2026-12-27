@@ -26,6 +26,8 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
+import { proveSkills, resolveSkills } from "./agy-skills.mjs";
+
 const PROTOCOL_VERSION = 1;
 const HANDSHAKE_TIMEOUT_MS = 5000;
 const DEFAULT_HEARTBEAT_MS = Number(process.env.IPC_HEARTBEAT_MS || 60000);
@@ -106,95 +108,6 @@ function normalizeDirs(rawDirs) {
     .map((d) => d.trim())
     .filter(Boolean)
     .map((d) => path.resolve(d));
-}
-
-// agy's skills dir holds symlinks into other trees (e.g. ~/.claude/plugins); headless agy
-// denies reads outside the workspace, so each skill's real dir must be passed via --add-dir.
-// agy expands skills from both its own dir and the shared ~/.gemini/config one.
-const AGY_SKILLS_DIRS = (
-  process.env.AGY_SKILLS_DIR ||
-  ["antigravity-cli/skills", "config/skills"]
-    .map((d) => path.join(process.env.HOME || "", ".gemini", d))
-    .join(path.delimiter)
-).split(path.delimiter);
-
-// A skill agy lacks is linked in from what Claude Code has installed, so the
-// Claude Code marketplace install is the whole setup. A plugin update moves its
-// installPath and leaves the old link dangling: that reads as missing and is relinked.
-const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(process.env.HOME || "", ".claude");
-
-function findSkill(dir, name, depth) {
-  let entries;
-  try {
-    entries = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== "deprecated");
-  } catch {
-    return null;
-  }
-  const here = entries.find((e) => e.name === name && fs.existsSync(path.join(dir, name, "SKILL.md")));
-  if (here) return path.join(dir, name);
-  if (depth === 0) return null;
-  for (const e of entries) {
-    const hit = findSkill(path.join(dir, e.name), name, depth - 1);
-    if (hit) return hit;
-  }
-  return null;
-}
-
-function claudeSkillDir(name) {
-  const own = path.join(CLAUDE_DIR, "skills", name);
-  if (fs.existsSync(path.join(own, "SKILL.md"))) return own;
-  let plugins = {};
-  try {
-    plugins = JSON.parse(fs.readFileSync(path.join(CLAUDE_DIR, "plugins", "installed_plugins.json"), "utf8")).plugins ?? {};
-  } catch {
-    return null;
-  }
-  // Newest install first: the cache keeps old versions, and their copies share names.
-  const installs = Object.values(plugins)
-    .flat()
-    .sort((a, b) => String(b.lastUpdated ?? "").localeCompare(String(a.lastUpdated ?? "")));
-  for (const { installPath } of installs) {
-    const hit = installPath && findSkill(path.join(installPath, "skills"), name, 2);
-    if (hit) return hit;
-  }
-  return null;
-}
-
-function linkSkill(name) {
-  const source = claudeSkillDir(name);
-  if (!source) return null;
-  const target = path.join(AGY_SKILLS_DIRS[0], name);
-  try {
-    if (fs.lstatSync(target).isSymbolicLink()) fs.rmSync(target);
-  } catch {
-    // Nothing there yet.
-  }
-  try {
-    fs.mkdirSync(AGY_SKILLS_DIRS[0], { recursive: true });
-    fs.symlinkSync(source, target);
-  } catch {
-    return null;
-  }
-  return fs.realpathSync(target);
-}
-
-function resolveSkillDirs(skills) {
-  const found = [];
-  const missing = [];
-  const linked = [];
-  for (const name of skills) {
-    const dir = AGY_SKILLS_DIRS.map((root) => path.join(root, name)).find((d) => fs.existsSync(d));
-    const link = dir ? null : linkSkill(name);
-    if (dir) {
-      found.push(fs.realpathSync(dir));
-    } else if (link) {
-      found.push(link);
-      linked.push(name);
-    } else {
-      missing.push(name);
-    }
-  }
-  return { found, missing, linked };
 }
 
 // Headless agy auto-denies shell commands outside the user's allowlist, so tell the model what it may run.
@@ -669,6 +582,10 @@ function runDaemon() {
       skillsRequested: job.payload.skills,
       skillsMissing: job.payload.skillsMissing,
       skillsLinked: job.payload.skillsLinked,
+      skillsStale: job.payload.skillsStale,
+      skillsLoaded: job.skillProof?.loaded ?? [],
+      skillsNotLoaded: job.skillProof?.notLoaded ?? [],
+      skillsUnknown: job.skillProof?.unknown ?? [],
       deniedActions: job.result?.denied_actions ?? [],
       desiredOutputProvided: job.payload.desiredOutput !== undefined && job.payload.desiredOutput !== null,
       jsonSchemaProvided: Boolean(job.payload.jsonSchema),
@@ -708,6 +625,11 @@ function runDaemon() {
     refreshIdleTimer();
 
     await spawnAgyForJob(job);
+    job.skillProof = await proveSkills({
+      conversationId: state.agyConversationId,
+      prompt: job.payload.prompt,
+      dirs: job.status === "done" ? job.payload.skillPaths : {},
+    });
 
     state.activeJobId = null;
     broadcastToJobWatchers(job, { type: "job_finished", job: serializeJob(job) });
@@ -868,15 +790,19 @@ function runDaemon() {
             }
             const jobId = randomUUID();
             const skills = normalizeSkills(rawPayload.skills);
-            const skillLookup = resolveSkillDirs(skills);
+            const skillLookup = resolveSkills(skills);
             const job = {
               id: jobId,
               payload: {
                 prompt: promptText,
                 skills,
-                skillDirs: skillLookup.found,
+                // Headless agy denies reads outside the workspace, so each skill's
+                // real dir goes in --add-dir: agy's own folder may only link to it.
+                skillDirs: Object.values(skillLookup.dirs),
+                skillPaths: skillLookup.dirs,
                 skillsMissing: skillLookup.missing,
                 skillsLinked: skillLookup.linked,
+                skillsStale: skillLookup.stale,
                 desiredOutput: rawPayload.desiredOutput ?? null,
                 jsonSchema: rawPayload.jsonSchema ?? null,
                 cwd: path.resolve(rawPayload.cwd || process.cwd()),
@@ -1266,6 +1192,10 @@ function formatJobEnvelope(command, job) {
     skillsRequested: job.skillsRequested,
     skillsMissing: job.skillsMissing,
     skillsLinked: job.skillsLinked,
+    skillsStale: job.skillsStale,
+    skillsLoaded: job.skillsLoaded,
+    skillsNotLoaded: job.skillsNotLoaded,
+    skillsUnknown: job.skillsUnknown,
     deniedActions: job.deniedActions,
     outputFormat: job.outputFormat,
     output: job.output,

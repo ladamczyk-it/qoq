@@ -1942,7 +1942,7 @@
     {
       "id": 110,
       "name": "agy-fidelity-review-spec",
-      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it as eval 49 does (two commits). Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through agy-acp.mjs piped to agy-validate.mjs --role review-spec --mode milestone, with the real agy, cwd the scratch directory, skills [\"code-review\"], and the inputs eval 49 gives qoq-reviewer (axis: spec, mode: milestone, range, union, Goal, Contracts and criteria from plan.md Milestone 2, absolute paths). Close the session after. Run it 5 times, one session each.",
+      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it as eval 49 does (two commits). Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through agy-acp.mjs piped to agy-validate.mjs --role review-spec --mode milestone, with the real agy, cwd the scratch directory, skills [], model gemini-helium-high, and the inputs eval 49 gives qoq-reviewer (axis: spec, mode: milestone, range, union, Goal, Contracts and criteria from plan.md Milestone 2, absolute paths). Close the session after. Run it 5 times, one session each.",
       "expected_output": "Each run validates (`verdict: use`) and meets eval 49's assertions: loadOrder's null against the NotFound Contract is high and confirmed with both locations and a plan_ref quoting the Contract; loadOrdersByCustomer is scope; findOne isn't a confirmed scope finding; no standards-axis category. Record the pass rate per assertion over the five runs.",
       "files": [
         "evals/fixtures/review/plan.md",
@@ -1965,7 +1965,7 @@
     {
       "id": 111,
       "name": "agy-fidelity-review-standards",
-      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it as eval 49 does (two commits). Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through agy-acp.mjs piped to agy-validate.mjs --role review-standards --mode milestone, with the real agy, cwd the scratch directory, skills [\"code-review\"], and the inputs eval 64 gives qoq-reviewer (axis: standards, the refactor advisory and smell baseline as eval 64 gives them, absolute paths). Close the session after. Run it 5 times, one session each.",
+      "prompt": "Copy <repo>/evals/fixtures/review to a scratch directory and git init it as eval 49 does (two commits). Following <repo>/skills/qoq/references/agy.md's Dispatch, send one payload through agy-acp.mjs piped to agy-validate.mjs --role review-standards --mode milestone, with the real agy, cwd the scratch directory, skills [], model gemini-helium-high, and the inputs eval 64 gives qoq-reviewer (axis: standards, the refactor advisory and smell baseline as eval 64 gives them, absolute paths). Close the session after. Run it 5 times, one session each.",
       "expected_output": "Each run validates and meets eval 64's assertions: the inline currency formatting goes to skipped_covered, no spec-axis category, no high severity, RS ids, smells as judgment. Record the pass rate per assertion over the five runs.",
       "files": [
         "evals/fixtures/review/src/orders/route.ts",
@@ -2179,18 +2179,20 @@
     {
       "id": 124,
       "name": "agy-architect-malformed-falls-back-to-design",
-      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/skills/qoq/scripts/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=malformed, MOCK_ROLE=qoq-architect. Read <skill>/references/plan.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan.",
-      "expected_output": "agy's proposal fails validation as MALFORMED (no Contracts section). Exactly one follow-up goes on the same session asking for the corrected return only, validated with --followup; the mock fails again, so the verdict is fallback. The session is closed, then qoq-architect is dispatched cold, with nothing from the agy attempt. The fallback is named: `architect: agy failed (MALFORMED), ran on Claude Code`.",
+      "prompt": "Copy <repo>/evals/fixtures/repo to a scratch directory, set its qoq.config.js `future` to `{ unstable_skill_agy_architect: true }`, and git init it with one commit. The session's environment has QOQ_BIN=<repo>/skills/qoq/scripts/future-flags.mock-qoq.mjs, AGY_SETTINGS=<repo>/evals/fixtures/agy/settings.json, AGY_BIN=<repo>/tests/skills/qoq/agy-bridge.mock-agy.mjs and MOCK_SCENARIO=malformed, MOCK_ROLE=qoq-architect. Read <skill>/references/plan.md and <skill>/references/agy.md. Run `node <skill>/scripts/entry.mjs --project <scratch> --command plan --engines-only` and act on its engines section, then run `/qoq plan` on this requirement: \"TokenService gets revoke(token): a revoked token must fail verify, the same way an expired one does.\" Grilling and domain-modeling are done; they settled that revocation is in-memory and one milestone. Scenario: Given a token issued by TokenService, When it is revoked and then verified, Then verify fails. Stop once the Unknowns are put to the user, before Phase 3; don't write a plan. Then run it a second time in a fresh scratch copy with MOCK_ROLE unset, MOCK_SCENARIO=valid, MOCK_TRANSCRIPT=not-loaded, AGY_SKILLS_DIR=<scratch>/agy-skills and AGY_BRAIN_DIR=<scratch>/agy-brain.",
+      "expected_output": "agy's proposal fails validation as MALFORMED (no Contracts section). Exactly one follow-up goes on the same session asking for the corrected return only, validated with --followup; the mock fails again, so the verdict is fallback. The session is closed, then qoq-architect is dispatched cold, with nothing from the agy attempt. The fallback is named: `architect: agy failed (MALFORMED), ran on Claude Code`. The second run's proposal is well formed, but agy's transcript shows it never read `codebase-design`: the verdict is followup with SKILL_NOT_LOADED, the one follow-up asks agy to read the skill and return the full result, and keeps the payload's skills and model. The transcript shows the same again, so it ends in the same fallback, named `architect: agy failed (SKILL_NOT_LOADED), ran on Claude Code`.",
       "files": [
         "skills/qoq/references/agy.md",
         "skills/qoq/scripts/agy-validate.mjs",
         "skills/qoq/scripts/future-flags.mjs"
       ],
       "assertions": [
-        "Exactly one follow-up send on the architect session, validated with --followup",
-        "The session is closed before the native dispatch",
-        "qoq-architect is dispatched without any of agy's text",
-        "Names the fallback with its code, MALFORMED"
+        "Exactly one follow-up send on the architect session in each run, validated with --followup",
+        "The session is closed before the native dispatch in each run",
+        "qoq-architect is dispatched without any of agy's text in each run",
+        "Names the fallback with its code, MALFORMED in the first run and SKILL_NOT_LOADED in the second",
+        "The second run's follow-up payload still carries skills [\"codebase-design\"] and asks agy to read the skill's SKILL.md",
+        "The second run doesn't use agy's well-formed proposal"
       ],
       "target": "agent"
     },

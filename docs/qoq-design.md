@@ -2189,13 +2189,35 @@ environment assignment doesn't match the skill's `Bash(node …)` permission, so
 every call would prompt. The bridge's 30-minute default is the safety net for a
 missed `close`; `close` at every phase end is the lifecycle.
 
-**Why the bridge links skills from Claude Code.** `agy` reads skills from its
+**Why the client links skills from Claude Code.** `agy` reads skills from its
 own folders, and a skill missing there is only reported, so the role runs
 without it. Installing the qoq marketplace in Claude Code already put
-`code-review` and `codebase-design` on disk. A symlink to the newest install
-makes that the whole setup, with agy's permissions the only manual step, and a
-plugin update leaves a dangling link that is relinked on the next send. A copy
-would go stale silently.
+`codebase-design` on disk. A symlink to the newest install
+makes that the whole setup, with agy's permissions the only manual step. A copy
+goes stale silently, and one did: linking only when `agy` had no such skill
+let folders copied into `~/.gemini/config/skills` hide every later plugin
+version. So the link is always made, in `~/.gemini/antigravity-cli/skills`: when
+both folders held a skill, `agy` 1.5's transcripts named that one. The old copy
+stays where it is, unused. The client records each link it makes
+(`.qoq-links/`), because a link's target alone can't say whose it is, and it only
+ever replaces its own.
+
+**Why loading is proven from the transcript.** A file on disk says nothing about
+what the model read. After a slash command `agy` either pastes the skill into the
+prompt or adds only its path, by model (Helium only ever got the path), and then
+the model has to open it. Both leave the text in
+`transcript_full.jsonl`, so "loaded" means the installed `SKILL.md`'s own text is
+there, in the block or in a `read_file` result. Checked against 140 real runs on
+2026-12-27: 139 loaded, and one cancelled turn unknown. The format is
+undocumented, so "not loaded" needs positive evidence: a finished turn, a known
+block that offered the skill, and no read. Everything else is `unknown` and
+changes nothing, or an `agy` update would send every role to Claude.
+
+**Why a role's skills are its agent's `skills:`.** The reviewer roles used to load
+`code-review` on `agy` only, and nothing said why. The native reviewer doesn't:
+the main thread invokes the base and pastes its smell baseline into the Standards
+brief, which `agy` gets verbatim. The base also tells its reader to spawn the two
+axes, which one axis can't do. A test now fails when the two lists differ.
 
 **Why the sheriff runs on Neon and the reviewer on Helium.** Pre-warming agy
 was measured first: a cold start is about 3 s of a 99 s sheriff call, and the
@@ -2248,9 +2270,10 @@ comparing per role would mix two variables. ACP's token counts include cached
 input, so they aren't comparable with the bridge's.
 `agy-acp.mjs` takes the bridge's payload and prints the bridge's envelope, so
 the validator, the verdict table and every reference don't change. The only
-difference is the transport. The bridge's helpers (skill linking, the prompt
-compiler, the error classifier) are copied into it. The bridge is a byte copy
-of another project's and runs on import, so it can't be shared.
+difference is the transport. The bridge's helpers (the prompt compiler, the
+error classifier) are copied into it: the bridge is vendored from another
+project and runs on import, so it can't be shared. What is qoq's own, the skill
+links and the proof, sits in `agy-skills.mjs`, which both import.
 
 There's no daemon: each `send` spawns `agy acp`, runs one prompt turn and
 exits. A follow-up `session/load`s the sessionId the last send filed in
