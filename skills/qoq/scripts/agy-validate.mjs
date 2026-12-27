@@ -5,7 +5,7 @@
 //
 //   node <skill>/scripts/agy-acp.mjs --session <s> send --stdin < <payload> \
 //     | node <skill>/scripts/agy-validate.mjs \
-//         --role sheriff|review-spec|review-standards|architect|explore [--mode <mode>] [--followup]
+//         --role sheriff|review-spec|review-standards|test-advisor|architect|explore [--mode <mode>] [--followup]
 //         [--cwd <repo>]   (explore: where its excerpts are read from)
 //         [--keep <file>]  (explore: holds the good items across the follow-up)
 //
@@ -62,6 +62,7 @@ const TOP = {
     'security_noticed',
     'question',
   ],
+  'test-advisor': ['status', 'cases'],
 };
 
 const FINDING = {
@@ -87,6 +88,8 @@ const FINDING = {
     'question',
   ],
 };
+
+const CASE = ['id', 'source', 'input', 'expect', 'risk'];
 
 export const ROLES = {
   sheriff: {
@@ -122,11 +125,12 @@ export const ROLES = {
     confidence: ['confirmed', 'judgment'],
     category: ['standards', 'maintainability'],
   },
+  'test-advisor': { agent: 'test-advisor', cases: true },
   architect: { sections: ['Contracts', 'Integration surface', 'Risks', 'Unknowns'] },
   explore: { pack: true },
 };
 
-export const REQUIRED = { TOP, FINDING };
+export const REQUIRED = { TOP, FINDING, CASE };
 
 const FAIL_FALLBACK = new Set([
   'EMPTY_RESPONSE',
@@ -254,6 +258,30 @@ const checkFinding = (item, role) => {
   const isGap = unquote(scalar(item, 'category')) === 'gap';
   if (!isGap && !(item.includes('file:') && item.includes('anchor:'))) {
     return `${id} has a location with no file or anchor`;
+  }
+  return null;
+};
+
+// qoq-test-advisor.md: `suggested` with its cases, or `none` with an empty list.
+const checkCases = (top) => {
+  const missing = TOP['test-advisor'].filter((key) => !top.has(key));
+  if (missing.length > 0) {
+    return `missing ${missing.join(', ')}`;
+  }
+  const status = unquote(top.get('status'));
+  const items = findingItems(top.get('cases'));
+  if (status !== (items.length > 0 ? 'suggested' : 'none')) {
+    return `status is ${status} with ${items.length} cases`;
+  }
+  for (const item of items) {
+    const id = unquote(scalar(item, 'id'));
+    const gone = CASE.filter((key) => !unquote(stripComment(scalar(item, key) ?? '')));
+    if (gone.length > 0) {
+      return `${id || 'a case'} is missing ${gone.join(', ')}`;
+    }
+    if (!/^C\d+$/.test(id)) {
+      return `id ${id} doesn't match C<n>`;
+    }
   }
   return null;
 };
@@ -509,6 +537,9 @@ export const checkYaml = (yaml, roleName, mode) => {
     return slip;
   }
   const top = topLevel(yaml);
+  if (role.cases) {
+    return checkCases(top);
+  }
   const problem = checkTop(top, role, mode);
   if (problem) {
     return problem;

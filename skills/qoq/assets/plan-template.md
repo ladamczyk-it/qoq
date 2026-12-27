@@ -167,6 +167,9 @@ ticket exists. No "similar to Ticket 1.3" — restate what's needed.
 - **Security sweep:** ticket — <absent unless proposed at plan time and confirmed
   at approval; absent means the milestone sweep only>
 - **Needs approval:** none | <new dependency and why it's needed>
+- **Suggested cases:** <absent until `qoq execute` asks `qoq-test-advisor`> none |
+  one line each: C<n> (<AC-<n> or Contracts>) <input> → <expect>, risk: <risk> —
+  <the developer's answer: `spec/file.ts::test name`, or skipped — reason>
 - **Visual check:** obvious | review — <absent unless the milestone's Visual
   sign-off isn't `no` and this ticket changes a page>
 

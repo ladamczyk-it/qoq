@@ -277,7 +277,7 @@ test.describe('delivery page at 1280px', () => {
       elements.map((element) => element.getBoundingClientRect().top)
     );
 
-    expect(tops).toHaveLength(5);
+    expect(tops).toHaveLength(6);
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
   });
 
@@ -336,6 +336,7 @@ test('delivery page lists the five nodes of each row in order', async ({ page })
 
   expect(await idsOf(0)).toStrictEqual([
     'tickets',
+    'test-advisor',
     'developer',
     'gate-fix',
     'gate-test-reviewer',
@@ -394,6 +395,7 @@ const EXPECTED_STEPS = [
   'Grilling',
   'Plan with qoq-architect',
   'Acceptance criteria',
+  'qoq-test-advisor',
   'qoq-developer',
   'qoq fix',
   'qoq-test-reviewer',

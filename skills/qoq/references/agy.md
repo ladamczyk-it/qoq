@@ -4,8 +4,8 @@ Read this when `entry.mjs` printed an **engines** section with a role on `agy`.
 No engines section means every role runs on Claude, and this file doesn't apply.
 
 `agy` stands in for a qoq agent: `qoq-sheriff` (role `sheriff`),
-`qoq-reviewer` (roles `review-spec`, `review-standards`), and `qoq-architect`
-(role `architect`). It **reads that agent's own file** and returns its exact
+`qoq-reviewer` (roles `review-spec`, `review-standards`), `qoq-test-advisor`
+(role `test-advisor`, in `execute` only) and `qoq-architect` (role `architect`). It **reads that agent's own file** and returns its exact
 output, so routing, gates, remediation and recording read it as they'd read the
 agent's. Role `explore` stands in for the `Explore` subagent, which has no agent
 file: its brief is plan.md's. Every decision stays on this thread, as before. `agy` never writes: it runs in plan mode, and
@@ -73,6 +73,7 @@ phases, the way nothing carries it across cold agent dispatches.
 | standalone `review`        | `review-spec`, `review-standards`                 | the report is printed (after any question)                 |
 | standalone `sheriff`       | `sheriff`                                         | the remediation loop ends, or the findings are handed over |
 | `execute` milestone `<n>`  | `m<n>-sheriff`, `m<n>-review-spec`, `…-standards` | the milestone's gate passes, or it ends `blocked`          |
+| `execute` test advisor     | `m<n>-t<id>-test-advisor`                         | its list is saved on the ticket                            |
 | `execute` ticket sweep     | `m<n>-t<id>-sheriff`                              | that sweep's findings are routed                           |
 | `execute` end-of-plan pass | `plan-review-spec`                                | the gap decisions are made                                 |
 
@@ -105,14 +106,14 @@ node <skill>/scripts/agy-acp.mjs --session qoq-<run id>-<name> send --stdin < <p
 }
 ```
 
-`--mode` is the sheriff's or reviewer's dispatch mode; `architect` and
-`explore` take none. `explore` takes `--cwd`, the payload's `cwd`, where the
+`--mode` is the sheriff's or reviewer's dispatch mode; `architect`,
+`test-advisor` and `explore` take none. `explore` takes `--cwd`, the payload's `cwd`, where the
 validator reads each excerpt from, and `--keep`, the same on its follow-up: the
 items that passed wait there while `agy` fixes the rest. `skills` is `["code-review"]` for both reviewer axes,
-`["codebase-design"]` for the architect, and `[]` for the sheriff and explore.
+`["codebase-design"]` for the architect, and `[]` for the sheriff, the test advisor and explore.
 The architect's and the sheriff's payloads also carry
 `"model": "gemini-4-neon-high"`: on real code the lighter settings missed most of
-what the native sheriff found. Both reviewer axes' and explore's carry
+what the native sheriff found. Both reviewer axes', the test advisor's and explore's carry
 `"model": "gemini-helium-high"`, Helium's default level: agy's own default
 is whatever the user last set.
 A skill `agy` doesn't have, the client links in from what Claude Code has

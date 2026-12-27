@@ -37,6 +37,7 @@
         "./skills/qoq/agents/qoq-reviewer.md",
         "./skills/qoq/agents/qoq-scribe.md",
         "./skills/qoq/agents/qoq-sheriff.md",
+        "./skills/qoq/agents/qoq-test-advisor.md",
         "./skills/qoq/agents/qoq-test-reviewer.md",
         "./skills/qoq/agents/qoq-tester.md"
       ],

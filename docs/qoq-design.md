@@ -889,8 +889,8 @@ passed because the fixture could never have succeeded. An absence passed because
 the probe could not see the thing. A selection rule passed on a sample that two
 patterns matched, and a hardening ticket's criteria already passed on the old
 code. It is one defect, so `plan.md` states one principle with a few rows rather
-than a rule per lesson. The developer's breaks and the test reviewer's "no wrong
-implementation stays green" test the same thing later, but both can only work
+than a rule per lesson. The developer's breaks and the test reviewer's "no
+realistic wrong result goes unnoticed" test the same thing later, but both can only work
 with the criteria they were handed: a missing never clause has no spec to break.
 
 **Why a criterion covers every choice.** Fifteen lessons (qoq 7.6.0–8.3.0,
@@ -1463,10 +1463,36 @@ cold, and they would be the developer's case for its own tests. The exception is
 a spec no agent may run, where there was no red run to assume and the stated
 wrong behaviour is the only thing to judge (#110).
 
-**Why a mutant that stays green is a rejection.** The reviewer filed them as
-advisories, which nothing acts on, including a double that ignored the argument
-under test (#100). It lists all of them at once because the three attempts are
-shared with Gate 1. A refusal test needs an allowed caller and a complete fake
+**Why the reviewer rejects a wrong result, not a surviving mutant.** Gaps filed
+as advisories were never acted on, including a double that ignored the argument
+under test (#100), so 8.4.0 made every plausible wrong implementation that stays
+green a rejection. That has no end: there is always one more code edit to
+imagine. In pr-council, rejections went from 17 of 120 reviews to 9 of 15, all
+five repeat rejections raised new gaps rather than unfixed ones, and one ticket
+escalated to opus. One of the nine exposed a real bug (`git fetch --deepen` adds
+nothing behind an unreferenced commit). So the bar is a realistic input and the
+wrong result someone would get from it, in `test-conventions.md` because three
+agents share it. By a rough sort, about half of the 19 defects would still
+reject, that bug's included.
+
+**Why a re-review checks only the fixes.** The attempts are shared with Gate 1,
+and a target that moves each round spends them. The known cost: that bug came up
+in a second round, so a first verdict that misses one now lets it through. The
+advisor is there to catch it earlier.
+
+**Why cases are suggested before the code.** All 19 defects were missing cases or
+weak test data, and Gate 2 finds those only after the code is done. A list needs
+no code. A full set of red specs up front would need guesses about it, and would
+break the one-criterion-at-a-time loop.
+
+**Why the advisor isn't the reviewer in a second mode.** Whoever proposed a list
+grades the specs against it and inherits its gaps. So the reviewer never gets
+the list, and one agent file per job is what lets `agy` take the whole job. The
+list is advice, so it can't become a second gate, but every case needs an answer:
+a case dropped in silence can't be told from one nobody read. A skip with a weak
+reason passes, and that is accepted. The tier, sonnet, isn't measured yet.
+
+A refusal test needs an allowed caller and a complete fake
 for the same reason: a refusal alone passes when the record is unreachable
 (#101, #118). Tests stopped partway to the criterion's output (#92), and tests
 asserting the absence of removed behaviour (#78), stay green the same way. The

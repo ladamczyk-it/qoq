@@ -38,6 +38,26 @@ reading the two reports: both are whole-run JSON, and the diff is mechanical. A 
 isn't done: fix it before you report green, and if you can't, hand back with
 the entry quoted verbatim.
 
+## Which cases are worth a test
+
+The aim is tests that fail when a user or a caller would get a wrong result.
+Coverage, of lines or of imaginable code edits, is never the aim.
+
+A case is worth a test when you can name both:
+
+- **a realistic input** that a criterion or the `Contracts` covers
+- **the wrong result** someone would get from it, unnoticed
+
+That includes an argument the code could ignore, and two values that usually
+agree, so test data where they are the same can't tell which one was used.
+
+Not worth one, unless the criterion is worded at that value, or getting it wrong
+loses data or weakens security: the exact value on each side of a limit (one
+case under it and one over it is enough), a near-miss value nobody sends, and a
+code edit you can only describe as code.
+
+Give an existing test better data before adding another test.
+
 ## Refusal tests
 
 A test that asserts a refusal also shows an allowed caller succeeding on the same

@@ -54,6 +54,8 @@ export interface QoqConfig {
     // doesn't validate — as with --agy.
     unstable_skill_agy_sheriff?: boolean;
     unstable_skill_agy_review?: boolean;
+    // `qoq execute`: qoq-test-advisor on agy. Config only, with the same fallback.
+    unstable_skill_agy_test_advisor?: boolean;
     // `qoq plan`/`replan`: Explore on agy, and agy proposing the design for
     // qoq-architect to verify — as with --agy.
     unstable_skill_agy_explore?: boolean;

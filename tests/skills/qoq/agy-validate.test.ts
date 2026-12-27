@@ -150,6 +150,45 @@ const code = (output: string): (string | undefined)[] =>
 
 const good = item('src/index.ts', '1-1', EXPORTS);
 
+describe('agy-validate test advisor', () => {
+  it('drift: the test advisor example passes, with the keys its agent file shows', () => {
+    const yaml = agentBlock('test-advisor');
+    expect(checkYaml(yaml, 'test-advisor', undefined)).toBeNull();
+    expect(keysAt(yaml, '')).toStrictEqual(REQUIRED.TOP['test-advisor']);
+    expect(['id', ...keysAt(yaml, '    ')]).toStrictEqual(REQUIRED.CASE);
+  });
+
+  it('uses a test advisor return with no cases', () => {
+    expect(verdict(done('status: none\ncases: []'), { role: 'test-advisor' })).toStrictEqual([
+      'use',
+      'OK',
+    ]);
+  });
+
+  it.each([
+    ['no cases key', 'status: none'],
+    ['suggested with none listed', 'status: suggested\ncases: []'],
+    [
+      'none with a case listed',
+      'status: none\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b\n    risk: c',
+    ],
+    [
+      'a case with no risk',
+      'status: suggested\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b',
+    ],
+    [
+      'a case with an empty risk',
+      "status: suggested\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b\n    risk: ''",
+    ],
+    [
+      'a finding id',
+      'status: suggested\ncases:\n  - id: S1\n    source: AC-1\n    input: a\n    expect: b\n    risk: c',
+    ],
+  ])('sends a test advisor return back for %s', (_label, yaml) => {
+    expect(verdict(done(yaml), { role: 'test-advisor' })).toStrictEqual(['followup', 'MALFORMED']);
+  });
+});
+
 describe('agy-validate', () => {
   it("drift: each agent file's return example passes its own role", () => {
     expect(checkYaml(agentBlock('sheriff'), 'sheriff', 'milestone')).toBeNull();
