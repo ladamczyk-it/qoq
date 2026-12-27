@@ -689,6 +689,13 @@
         "score": "pass",
         "runs": 5,
         "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2026-12-27",
+        "ref": "34dd1483",
+        "score": "9/9",
+        "runs": 5,
+        "failed": []
       }
     },
     "111": {
@@ -697,6 +704,13 @@
         "pr": 65,
         "ref": "eb0d5393",
         "score": "pass",
+        "runs": 5,
+        "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2026-12-27",
+        "ref": "34dd1483",
+        "score": "7/7",
         "runs": 5,
         "failed": []
       }
