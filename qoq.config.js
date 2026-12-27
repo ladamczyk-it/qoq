@@ -123,6 +123,7 @@ export default {
     ],
   },
   future: {
+    unstable_skill_agy_test_advisor: true,
     unstable_skill_agy_sheriff: true,
     unstable_skill_agy_review: true,
     unstable_skill_agy_explore: true,
