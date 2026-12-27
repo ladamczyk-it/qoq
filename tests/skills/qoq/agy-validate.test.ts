@@ -159,30 +159,30 @@ describe('agy-validate test advisor', () => {
   });
 
   it('uses a test advisor return with no cases', () => {
-    expect(verdict(done('status: none\ncases: []'), { role: 'test-advisor' })).toStrictEqual([
-      'use',
-      'OK',
-    ]);
+    expect(
+      verdict(done('status: none\ncases: []\nnotes: []'), { role: 'test-advisor' })
+    ).toStrictEqual(['use', 'OK']);
   });
 
   it.each([
-    ['no cases key', 'status: none'],
-    ['suggested with none listed', 'status: suggested\ncases: []'],
+    ['no cases key', 'status: none\nnotes: []'],
+    ['no notes key', 'status: none\ncases: []'],
+    ['suggested with none listed', 'status: suggested\nnotes: []\ncases: []'],
     [
       'none with a case listed',
-      'status: none\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b\n    risk: c',
+      'status: none\nnotes: []\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b\n    risk: c',
     ],
     [
       'a case with no risk',
-      'status: suggested\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b',
+      'status: suggested\nnotes: []\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b',
     ],
     [
       'a case with an empty risk',
-      "status: suggested\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b\n    risk: ''",
+      "status: suggested\nnotes: []\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b\n    risk: ''",
     ],
     [
       'a finding id',
-      'status: suggested\ncases:\n  - id: S1\n    source: AC-1\n    input: a\n    expect: b\n    risk: c',
+      'status: suggested\nnotes: []\ncases:\n  - id: S1\n    source: AC-1\n    input: a\n    expect: b\n    risk: c',
     ],
   ])('sends a test advisor return back for %s', (_label, yaml) => {
     expect(verdict(done(yaml), { role: 'test-advisor' })).toStrictEqual(['followup', 'MALFORMED']);

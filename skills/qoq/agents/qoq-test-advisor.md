@@ -46,6 +46,8 @@ cases:
     input: 'the base branch moved on since the last review, same branch name'
     expect: 'only the new changes are shown'
     risk: 'every follow-up review silently shows the whole diff again'
+notes:
+  - 'AC-3 says seconds, the Contract returns milliseconds'
 ```
 
 | Field    | What                                                                     |
@@ -55,6 +57,7 @@ cases:
 | `input`  | the realistic input or state, in the domain's words                      |
 | `expect` | what a user or caller sees when it's right                               |
 | `risk`   | the wrong result they would get, unnoticed, if no test covered this case |
+| `notes`  | what in the ticket contradicts itself or the code, else `[]`             |
 
 ## You never edit
 

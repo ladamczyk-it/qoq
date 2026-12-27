@@ -527,7 +527,7 @@ flowchart TD
     EPERM -->|no| EPAUSE(["**pause, not blocked** — ticket status<br/>untouched, **no estimate filed**<br/>*(nothing was dispatched to grade)*.<br/>qoq execute [plan] resumes it"])
     EADVQ{"Files name a spec, and no<br/>**Suggested cases** saved yet?"}
     EADVQ -->|"no — no spec,<br/>or a saved list"| EDISP
-    EADVQ -->|yes| EADV["**qoq-test-advisor** — sonnet, read-only,<br/>before any code: the cases the criteria<br/>leave unsaid, each a realistic input +<br/>the wrong result it would hide · or `none`.<br/>*advice: never blocks, costs no attempt.<br/>engines map **test-advisor: agy** → agy first*"]
+    EADVQ -->|yes| EADV["**qoq-test-advisor** — sonnet, read-only,<br/>before any code: the cases the criteria<br/>leave unsaid, each a realistic input +<br/>the wrong result it would hide · or `none` ·<br/>`notes`: a ticket that contradicts itself.<br/>*advice: never blocks, costs no attempt.<br/>engines map **test-advisor: agy** → agy first*"]
     EADV -->|"saved on the ticket<br/>*(no usable return → a Log line)*"| EDISP
     EDISP["dispatch **one qoq-developer**, **unnamed**<br/>*(resume by its id; a named one idles on)* — model = the<br/>ticket's tier. carries **verbatim**: id · Context ·<br/>Files · Acceptance criteria · **the milestone's<br/>Contracts** · its **Suggested cases** · test-conventions.md<br/>and code-conventions.md paths.<br/>*not the Scenarios — journey-level context<br/>a single ticket cannot act on*.<br/>**no limit of the orchestrator's own** on code<br/>in Files — a needed one is in Context"]
 
@@ -560,7 +560,7 @@ flowchart TD
     ESUITE1 -->|"red — a Gate 1 FAIL"| EATT
     ESUITE1 -->|green| EGATE2
     ESHARED -->|no| EGATE2
-    EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*,<br/>a **realistic wrong result nobody would notice** — every<br/>one in the first verdict; a re-review checks only the fixes.<br/>*fresh: never sees the suggested cases*. gets the<br/>`not run:` lines, no other proof.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
+    EGATE2["**GATE 2 — qoq-test-reviewer**, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a **tautology**, an<br/>**implementation-coupled** spec *(tdd's anti-patterns)*,<br/>a stated behaviour **no test reaches**, or checks<br/>too loosely — every one in the first verdict.<br/>**an imagined other implementation that would pass<br/>is an advisory**. a re-review checks only the fixes.<br/>*fresh: never sees the suggested cases*. gets the<br/>`not run:` lines, no other proof.<br/>*fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change*"]
     EGATE2 -->|"REJECTED — file:line per defect"| EATT
     EGATE2 -->|"APPROVED + a `contract:` advisory<br/>*(faithful to a Contract that looks wrong)*"| EPLAN
     EGATE2 -->|"APPROVED + the criterion→assertion mapping"| TCOM["**commit** exactly this ticket's files,<br/>**`--no-verify`**. the body quotes every<br/>comments_removed entry verbatim + why.<br/>*nothing reaches history unproven, and no<br/>ticket is finished without proof its tests<br/>are real — the gates just ran, scoped, and a<br/>pre-commit hook would re-run them plus the<br/>knip that gate 1 dropped on purpose*"]

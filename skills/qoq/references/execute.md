@@ -163,7 +163,9 @@ developer: the brief `ticket-brief.mjs` printed from `next:` on, and the path to
 `references/test-conventions.md`. A ticket with no spec skips it.
 
 Save what it returns under **Suggested cases** in the ticket's Execution part,
-one line per case, or `none`. A list already there is reused, on a resume and on
+one line per case, or `none`. Its `notes` go on the ticket's **Advisories** line
+and to the developer with the cases: a contradiction it confirms is a `plan`
+hand-back before any code is written. A list already there is reused, on a resume and on
 an escalation, unless the ticket's text changed since: then ask for a new one.
 
 It's advice, so it never blocks and costs no attempt. A return that doesn't
@@ -177,7 +179,7 @@ Every dispatch carries, verbatim:
   the **milestone's `Contracts`**: `ticket-brief.mjs`'s output from `next:` on,
   pasted as is. Never "see the plan", which resolves to nothing on the other
   side. A `Contracts` of `none` is a normal value and is passed as such.
-- the ticket's **Suggested cases**, when it has any
+- the ticket's **Suggested cases** and the advisor's `notes`, when it has any
 - the **paths to `references/test-conventions.md` and
   `references/code-conventions.md`** in this skill — a subagent has no way to
   work out where the skill lives

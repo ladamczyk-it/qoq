@@ -62,7 +62,7 @@ const TOP = {
     'security_noticed',
     'question',
   ],
-  'test-advisor': ['status', 'cases'],
+  'test-advisor': ['status', 'cases', 'notes'],
 };
 
 const FINDING = {

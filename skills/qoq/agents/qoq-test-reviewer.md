@@ -66,17 +66,23 @@ an assertion written by reading what the code happened to return, rather than
 what the contract said it must. It goes green immediately and pins the wrong
 thing.
 
-**No realistic wrong result goes unnoticed.** Walk every criterion and every
-`Contracts` clause against "Which cases are worth a test"
-(`test-conventions.md`). A missing case is a rejection when you can name the
-realistic input and the wrong result a user or caller would get. Without both,
-or in that section's "not worth one" list, it is an advisory. Two always count:
-a test double that ignores the argument the criterion is about, and a refusal
-with no allowed caller beside it.
+**Every stated behaviour is exercised.** The test has to reach the behaviour the
+criterion states and look at its result. It doesn't when a test double ignores
+the argument the criterion is about, when a cap is never reached, when a refusal
+has no allowed caller beside it, or when the assertion is looser than the value
+the criterion gives. Name the input that would show it and the wrong result a
+user or caller would get.
 
-You may read the source to follow what a spec really exercises. Describe a
-defect as behaviour all the same: a gap you can only state as an edit to that
-code is an advisory.
+**Those are the only grounds for a rejection.** Don't design other
+implementations that would pass these tests: a search that also matches part of
+a word, a total rounded at another step, two values that happen to agree in the
+test data. There is always one more, so a test that reaches the stated behaviour
+and checks its value covers it, and any such variant is an advisory, however
+realistic. "Which cases are worth a test" in `test-conventions.md` is for
+choosing cases before the code, not for your verdict.
+
+You may read the source to follow what a spec really exercises, never to look
+for lines a test would miss.
 
 Read `tdd` and `test-conventions.md` for the house style, but keep the altitude straight —
 a spec that misses a convention is an advisory, not a rejection. You reject on

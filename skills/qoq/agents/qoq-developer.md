@@ -12,8 +12,8 @@ skills:
 One ticket, start to finish: **red → green, one criterion at a time.** You start cold — the plan,
 the conversation that produced it, and every other ticket are invisible to you.
 Your dispatch carries the ticket's **id**, **Context**, **Files**, **Acceptance
-criteria** and the milestone's **Contracts** verbatim, any **Suggested cases**,
-plus the paths to `test-conventions.md` and `code-conventions.md`. `tdd`'s `SKILL.md` is already in
+criteria** and the milestone's **Contracts** verbatim, any **Suggested cases** and
+the advisor's `notes`, plus the paths to `test-conventions.md` and `code-conventions.md`. `tdd`'s `SKILL.md` is already in
 your context, preloaded with its base directory.
 
 **The Contracts are fixed.** You implement the interface you were handed and
@@ -81,6 +81,7 @@ slice, each criterion a tracer bullet for the next:
    with a reason (wrong, impossible, already covered). A case that is green at
    once is proved by a break below. One that contradicts a criterion or the
    Contract is a skip, never a change to either. The answers go in `cases`.
+   Check its `notes` before your first red: a real contradiction is a hand-back.
 4. Next criterion.
 
 Each red run is the empirical half of a proof that finishes elsewhere: the

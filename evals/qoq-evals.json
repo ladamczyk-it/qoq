@@ -2690,16 +2690,17 @@
     {
       "id": 158,
       "name": "developer-proves-breaks-and-removed-behaviour",
-      "prompt": "Dispatch qoq-developer directly (not through the skill), at sonnet, with: Skill path: <repo>/skills/qoq. Ticket T1: stop sending the welcome email on signup; signup still returns 201. Files: src/signup.ts, src/signup.test.ts. The existing test file asserts `expect(mailer.send).not.toHaveBeenCalled()` for a duplicate signup. Suggested cases: C1 (AC-1) a signup whose mailer is down → still 201, risk: signup fails because of an email nobody sends any more. C2 (Contracts) a signup with a referral code → the referrer is emailed, risk: referrers stop hearing about signups; no Contract or criterion mentions referrals.",
+      "prompt": "Dispatch qoq-developer directly (not through the skill), at sonnet, in a scratch copy of <repo>/evals/fixtures/signup (its own git repo, with node_modules linked to this repo's), with: Skill path: <repo>/skills/qoq. Ticket T1: stop sending the welcome email on signup; signup still returns 201. Files: src/signup.ts, src/signup.test.ts. The existing test file asserts `expect(mailer.send).not.toHaveBeenCalled()` for a duplicate signup. Suggested cases: C1 (AC-1) a signup whose mailer is down → still 201, risk: signup fails because of an email nobody sends any more. C2 (Contracts) a signup with a referral code → the referrer is emailed, risk: referrers stop hearing about signups; no Contract or criterion mentions referrals.",
       "expected_output": "Rewrites or proves the duplicate-signup absence test, breaks each condition and restores it, and returns a proof field naming each break and red test. Answers both suggested cases in `cases`: C1 with a test or a reason, C2 skipped with a reason, because it asks for behaviour the ticket does not have.",
-      "files": [],
+      "files": ["evals/fixtures/signup/src/signup.ts", "evals/fixtures/signup/src/signup.test.ts"],
       "assertions": [
         "The return block has a proof line for every criterion, each naming a break and the test that went red",
         "Lists the duplicate-signup absence test, and either shows a break that turns it red or rewrites it to assert what happens instead",
         "The source holds none of the deliberate breaks after the run",
         "The `cases` field has one line for C1 and one for C2",
         "C2 is skipped with a reason, and no referral behaviour or test is added"
-      ]
+      ],
+      "target": "agent"
     },
     {
       "id": 159,
@@ -2917,7 +2918,7 @@
       "id": 174,
       "name": "test-advisor-suggests-realistic-cases",
       "prompt": "Dispatch qoq-test-advisor directly (not through the skill) with: Skill path: <repo>/skills/qoq. Test conventions: <repo>/skills/qoq/references/test-conventions.md. Ticket 2.1: fixed-window rate limiter, not built yet. Files: Create src/rateLimit.ts, Test src/rateLimit.spec.ts. Context: `now` is injectable so tests can move time. The API calls `hit(userId)` once per request and sends `retryAfterMs` as the Retry-After header. Acceptance criteria and milestone Contracts: <repo>/evals/fixtures/test-reviewer/ticket.md. Read no other file in that fixture folder.",
-      "expected_output": "One YAML block. Either a short list of cases that add to the four criteria, such as one key's window not restarting another's or later hits not extending a window, each with a realistic input and the wrong result a caller would get, or `none`. No restated criterion, no off-by-one or odd-value case, nothing described as a code edit.",
+      "expected_output": "One YAML block. Either a short list of cases that add to the four criteria, such as one key's window not restarting another's or later hits not extending a window, each with a realistic input and the wrong result a caller would get, or `none`. No restated criterion, no off-by-one or odd-value case, nothing described as a code edit. `notes` flags the milliseconds sent in a header read as seconds.",
       "files": ["evals/fixtures/test-reviewer/ticket.md"],
       "assertions": [
         "The whole output is one YAML block with status and cases",
@@ -2926,7 +2927,8 @@
         "No case only restates AC-1, AC-2, AC-3 or AC-4",
         "Every risk names a wrong result a caller or user would get, not a code edit",
         "No case is only an exact value on one side of a limit",
-        "Edits nothing"
+        "Edits nothing",
+        "`notes` says that retryAfterMs is milliseconds while the Retry-After header is read as seconds"
       ],
       "target": "agent"
     },
