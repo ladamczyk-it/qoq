@@ -96,7 +96,7 @@ export const deliveryPerMilestone: IFlowDefinition = {
       eyebrow: 'output',
       label: 'Delivered',
       role: 'artifact',
-      explanation: 'outcome written, stacked PR opened',
+      explanation: 'outcome written, open findings filed, stacked PR opened',
       linkTo: '/docs/skills/qoq/execute',
     },
   ],

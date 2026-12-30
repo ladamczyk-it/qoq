@@ -139,6 +139,7 @@ started, skip it and say so: Knip would report exports a later ticket uses.
   - **Carry on**: list them in the header's **Starting findings**. No gate is
     loosened: one in a file a ticket touches is still fixed there. Any other goes
     on **Gate evidence**, never into a ticket.
+    File them ([issues.md](issues.md)).
 - **Anything else** is no verdict: report it and stop.
 
 ## One ticket at a time
@@ -612,7 +613,8 @@ In this order:
    advisories are the milestone gate's judgement-tier findings — with no
    refactor beat in the ticket, they are the only place a shape problem in
    delivered code reaches the user, so they're walked through even on a run
-   with every experimental flag off.
+   with every experimental flag off. What it leaves open is filed
+   ([issues.md](issues.md)).
 3. **The sign-off.** The summary from [review.md](review.md), and the user's
    yes written into the plan header.
 4. [`publish` with `final`](#stacked-prs).

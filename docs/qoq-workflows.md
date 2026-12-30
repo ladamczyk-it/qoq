@@ -504,7 +504,7 @@ flowchart TD
     ESCHECK -->|"no verdict"| ESSTOP(["**stop** — report it"])
     ESCHECK -->|findings| ESASK(["**ASK THE USER**<br/>fix first *(recommended)* or carry on?"])
     ESASK -->|"fix first"| ESFIX["**qoq fix**, own `chore:` commit"]
-    ESASK -->|"carry on"| ESLIST["list them in the header's<br/>**Starting findings** — no gate loosened"]
+    ESASK -->|"carry on"| ESLIST["list them in the header's<br/>**Starting findings** — no gate loosened<br/>· filed as GitHub issues *(issues.md)*"]
     ESFIX --> ETDD
     ESLIST --> ETDD
     ETDD{"**1.** is **tdd** in your own<br/>available-skills list?<br/>*exact listed name — bare or<br/>mattpocock-skills: prefixed.<br/>files on disk don't count:<br/>a disabled plugin stays cached*"}
@@ -625,6 +625,7 @@ flowchart TD
     EFRET -->|"no follow-up"| ERVPLAN
     ERVPLAN["**end-of-plan review** — every milestone<br/>delivered, none blocked · qoq-reviewer,<br/>mode plan, axis spec · gaps → **ask**: Plan gaps<br/>milestone · replan · accept · drop"]
     ERVPLAN --> EDWALK
+    EDWALK -.->|"left open"| EISSUE["**file GitHub issues** *(issues.md)* —<br/>proven only · deduped · repo's template ·<br/>public-repo security: SECURITY.md, never an issue"]
     EDWALK["**walk the user through every<br/>milestone's Refactor, Docs, Security<br/>and Review advisories, once** —<br/>drift · markers · skipped questions.<br/>marker answers → **docs: resolve<br/>scribe markers** commit"]
     EDWALK --> ESIGN(["**sign-off** — verdict · asked vs<br/>delivered · open items · gate evidence ·<br/>yes → **Signed off** in the plan header"])
     ESIGN --> EFIN(["**done** — plan delivered"])
@@ -891,7 +892,7 @@ flowchart TD
     SASKQ -.-> SAG
     SST -->|"clean · findings"| SMODE{"caller"}
     SMODE -->|"standalone · PR link"| SPRC(["print · **propose** one inline comment per<br/>finding, in the user's voice · user picks ·<br/>one **COMMENT** review under their name ·<br/>*no remediation*"])
-    SMODE -->|"standalone · local"| SPRINT(["print the report — **intent not<br/>judged** up top · nothing written ·<br/>**offer** remediation"])
+    SMODE -->|"standalone · local"| SPRINT(["print the report — **intent not<br/>judged** up top · nothing written ·<br/>**offer** remediation ·<br/>what isn't remediated or accepted<br/>→ GitHub issue *(issues.md)*"])
     SPRINT -.->|"user says yes —<br/>branch check first"| SROUTE
     SMODE -->|execute| SROUTE{"route each finding"}
 
@@ -901,7 +902,7 @@ flowchart TD
     SADV -.-> SUSER
     SUSER -->|remediate| SREM
     SUSER -->|accept| SACC["**qoq-sheriff: accepted — reason**<br/>in the file's comment syntax ·<br/>chore(mN) commit · *JSON can't<br/>carry one → defer*"]
-    SUSER -->|defer| SDEFER["ticket in the next unstarted<br/>milestone, **Security sweep: ticket**"]
+    SUSER -->|defer| SDEFER["ticket in the next unstarted<br/>milestone, **Security sweep: ticket** ·<br/>+ issue *(public repo: private report)*"]
 
     subgraph SLOOP["one remediation round — budget **2**, apart from delivery attempts"]
         direction TB
@@ -975,7 +976,7 @@ flowchart TD
     VSIZE -->|yes| VREPLAN(["**ASK** — recommend<br/>hand to qoq replan"])
     VSIZE -->|no| VREM
     VUSER -->|accept| VACC["**Review** line entry —<br/>R‹n› accepted — file:'anchor' — reason ·<br/>*no marker in the code*"]
-    VUSER -->|defer| VDEFER["ticket in the next unstarted<br/>milestone, or **Review follow-ups**"]
+    VUSER -->|defer| VDEFER["ticket in the next unstarted<br/>milestone, or **Review follow-ups** ·<br/>+ GitHub issue"]
 
     subgraph VLOOP["one remediation round — budget **2**, apart from delivery attempts"]
         direction TB

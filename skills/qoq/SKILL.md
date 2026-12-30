@@ -40,6 +40,9 @@ allowed-tools:
   - Bash(gh pr view:*)
   - Bash(gh repo clone:*)
   - Bash(gh issue view:*)
+  - Bash(gh issue list:*)
+  - Bash(gh issue create:*)
+  - Bash(gh repo view:*)
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -135,6 +138,10 @@ plugin's `PreToolUse` hook: a shell allowlist for `qoq-bumper`, `qoq-sheriff`
 and `qoq-reviewer`, test files only for `qoq-tester`. A hand-back that quotes the
 guard is a contract question for the user, never a reason to re-dispatch as
 `general-purpose`.
+
+**A finding left unfixed outlives the plan.** In `execute` and `sheriff`, what
+the user neither fixes, accepts nor drops is filed as a GitHub issue —
+[references/issues.md](references/issues.md), read at the first such finding.
 
 ## Agents
 

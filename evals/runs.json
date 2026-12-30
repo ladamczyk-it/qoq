@@ -274,7 +274,8 @@
         "ref": "b5c5d528",
         "score": "pass",
         "runs": 1,
-        "failed": []
+        "failed": [],
+        "rerun": "sheriff now files unremediated findings as issues"
       }
     },
     "49": {

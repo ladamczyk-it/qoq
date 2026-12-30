@@ -56,6 +56,8 @@ post separate reviews.
    `sheriff/<topic>`). Second, the re-gate is `qoq fix` over the touched files
    plus the project's full build and suite, since there's no
    milestone union.
+5. **File what's left** ([issues.md](issues.md)): every finding neither
+   remediated nor accepted.
 
 ## Pipeline — from `execute`
 
@@ -114,7 +116,9 @@ for any finding put to them, now or at the end:
   which re-raises on later runs
 - **defer** — a ticket appended to the next milestone that hasn't started, with
   `Security sweep: ticket`, or to a new final milestone "Security follow-ups" when
-  none is left; confirm the placement in the same question
+  none is left; confirm the placement in the same question. File it too
+  ([issues.md](issues.md)); on a public repository that decides what the ticket
+  may say
 
 An accepted marker comes back as an ambiguous finding when the diff touches it or
 when another finding breaks the reason it states (`agents/qoq-sheriff.md`). It
