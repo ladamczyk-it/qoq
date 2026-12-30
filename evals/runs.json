@@ -269,13 +269,11 @@
     },
     "47": {
       "sonnet": {
-        "date": "2026-11-20",
-        "pr": 28,
-        "ref": "b5c5d528",
-        "score": "pass",
+        "date": "2026-12-30",
+        "ref": "a9da3abd",
+        "score": "5/5",
         "runs": 1,
-        "failed": [],
-        "rerun": "sheriff now files unremediated findings as issues"
+        "failed": []
       }
     },
     "49": {
@@ -1070,6 +1068,15 @@
         "failed": []
       }
     },
+    "171": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "a9da3abd",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
     "172": {
       "sonnet": {
         "date": "2026-12-27",
@@ -1102,6 +1109,24 @@
         "date": "2026-12-27",
         "ref": "bbb293cc",
         "score": "7/7",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "177": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "a9da3abd",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "178": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "a9da3abd",
+        "score": "4/4",
         "runs": 1,
         "failed": []
       }
