@@ -22,60 +22,7 @@ Unit and integration tests on Vitest or Jest. `runner` in `.claude/rules/qoq-scr
 
 Browser-driving suites are a different discipline whose conventions don't transfer; if one ever needs a command, it's a different command.
 
-```mermaid
-flowchart TD
-    TARG["a path, or a behaviour to cover<br/><i>(one caller: a person asking for<br/>coverage over code that exists)</i>"]
-    TARG --> TD1
-    TD1["<b>project commands &amp; rules</b> — `.claude/rules/qoq-scripts.md`<br/>(runner · globals · commands) and `.claude/rules/qoq-tests*.md`<br/><i>loaded automatically, nothing rediscovered</i>"]
-    TD1 --> TTDD{"<b>tdd</b> in the<br/>available-skills list?"}
-    TTDD -->|"no — no proceed-without"| TTSTOP(["<b>stop</b> — install mattpocock-skills,<br/>then run again"])
-    TTDD -->|yes| TSCOPE["<b>agree the seams</b> — propose what to test,<br/>unit or integration, what each catches<br/>and misses. wait for the answer"]
-
-    TSCOPE --> TBASE["<b>run the full suite</b> —<br/>is the base green?<br/><i>digest on: report → `baseline.json`;<br/>entries in it count as red base</i>"]
-    TBASE -->|"red"| TBASK(["<b>ASK THE USER</b> — pre-existing failures<br/>or stderr entries: skip them, or fix them first?"])
-    TBASK -.->|"fix first"| TOLD["dispatch <b>qoq-tester</b><br/>over the failing specs"]
-    TOLD --> TBASE
-    TBASK -.->|"skip — recorded as the baseline"| TSLICE
-    TBASE -->|"green"| TSLICE
-
-    TSLICE["<b>slice the scope</b> — one coherent unit<br/>each: a file, a component, a behaviour"]
-    TSLICE --> TDISP["dispatch <b>qoq-tester</b><br/>(Sonnet, <b>one slice at a time</b>)<br/>hands it: conventions · commands ·<br/>the slice + agreed seams · the baseline<br/><i>(+ stderr digest baseline path)</i>"]
-
-    subgraph TESTER["qoq-tester flow <i>(everything the agent does)</i>"]
-        direction TB
-        A1["write the specs for this slice<br/><i>select UI by `data-testid` (adding one is<br/>its only source edit); assert i18n keys,<br/>never copy or exact versions</i>"]
-        A1 --> A2["run `test:one` on exactly those specs —<br/><i>the project's own script,<br/>never the qoq CLI</i>"]
-        A2 -->|"red"| A4
-        A2 -->|"green"| A3["<b>the full suite</b> —<br/>against the baseline it was given<br/><i>digest on: `stderr-new.mjs` new entry is red</i>"]
-        A3 -->|"green"| ASTG["<b>npx qoq staged</b> over those specs —<br/><i>seconds, and it spares a gate<br/>round on a lint finding</i>"]
-        A3 -->|"red"| A4{"3 rewrites<br/>spent?"}
-        A4 -->|"no — rewrite, don't patch"| A1
-        A4 -->|"yes"| AHAND(["<b>hands back</b> — what it tried,<br/>the blocker verbatim, what's on disk.<br/><i>a subagent can't ask</i>"])
-        ASTG --> ARET["return: <b>the files written</b>,<br/>what the suite says"]
-    end
-
-    TDISP --> A1
-    AHAND --> TNARROW(["<b>ASK THE USER</b> — narrow this slice?<br/>fewer cases, one behaviour at a time —<br/>with the agent's blocker, quoted"])
-    TNARROW -.->|"narrowed — counter resets"| TDISP
-    TNARROW -.->|"no"| TSTOP2(["<b>stop</b> — report the blocker,<br/>nothing half-written left behind"])
-
-    ARET --> TGATE["<b>qoq fix</b>, scoped to<br/>the files it returned —<br/><i>the gate, run from here</i>"]
-    TGATE -->|FAIL| A4
-    TGATE -->|"PASS, and fix changed files"| TRERUN["re-run the full suite —<br/>fix's own check is scoped"]
-    TRERUN --> TMORE
-    TGATE -->|"PASS, nothing changed"| TMORE{"slices<br/>left?"}
-    TMORE -->|"yes — on the tree<br/>this one left green"| TDISP
-    TMORE -->|"no"| TREF["<b>qoq refactor</b><br/>scope = every file written"]
-    TREF --> TDONE(["<b>done</b> — tests green,<br/>gated, tidied. never .skip,<br/>never a loosened assertion"])
-
-    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
-
-    class TESTER agent
-    class TNARROW,TBASK user
-    class TGATE,TREF skill
-```
+![Workflow for /qoq test covering existing code with targeted tests and verification gates.](/diagrams/qoq-test.svg)
 
 ## `tdd` first
 
@@ -123,7 +70,7 @@ When a slice comes back red the spec is **rewritten against what the run actuall
 
 ## Conventions
 
-`tdd` is the base — what a good test is, seams, mocking, the anti-patterns. The project's `.claude/rules/` (`qoq-tests.md`, `qoq-tests-react.md`, `qoq-tests-e2e.md`, installed by [`/qoq doctor`](./index.md#how-does-qoq-doctor-repair-qoq-files-and-clauderules)) hold the house test rules — React Testing Library, Playwright, MSW, and no drifting copy or version assertions — and load automatically by file path. `references/test-conventions.md` adds the Vitest and Jest stderr digest rules and refusal-test rules (a refusal test also shows an allowed caller succeeding on the same record with a complete fake) on top of `tdd`, and the project's `.claude/rules/` win where the two conflict.
+`tdd` is the base — what a good test is, seams, mocking, the anti-patterns. The project's `.claude/rules/` (`qoq-tests.md`, `qoq-tests-react.md`, `qoq-tests-e2e.md`, installed by [`/qoq doctor`](./index.md#how-does-qoq-doctor-repair-qoq-files-and-clauderules)) hold the house test rules — React Testing Library, Playwright, MSW, and no drifting copy or version assertions — and load automatically by file path. `references/test-conventions.md` adds the Vitest and Jest stderr digest rules, the shared bar for which cases are worth a test (a realistic input plus the wrong result someone would get unnoticed, improving an existing test's data before adding another), and refusal-test rules (a refusal test also shows an allowed caller succeeding on the same record with a complete fake) on top of `tdd`, and the project's `.claude/rules/` win where the two conflict.
 
 ## Why do UI specs select by `data-testid` and skip copy or version assertions?
 
@@ -138,7 +85,7 @@ UI specs in both React Testing Library (`getByTestId`) and Playwright (`page.get
 A passing test run that prints `act()` warnings, missing-`key` warnings, or stray `console.error` lines is hiding defects. The skill recommends [`@ladamczyk/vitest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/vitest-stderr-digest) for Vitest projects and [`@ladamczyk/jest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/jest-stderr-digest) for Jest projects — both write the same ranked JSON schema (the skill never installs either package itself, since configuring reporters edits your test config).
 
 - **When it is on.** Active whenever the Vitest or Jest config lists its reporter package in `reporters`. The report sits at the reporter's `outputFile` option, or `.vitest/stderr-digest/report.json` by default for Vitest and `JEST_STDERR_DIGEST_OUTPUT` or `.jest/stderr-digest/report.json` for Jest.
-- **New entries block green.** Because every run overwrites the report, the skill saves a baseline copy next to it (`baseline.json` for `qoq test` and `qoq-developer`, `baseline-m<N>.json` for `qoq execute`'s milestone gate) and compares with `scripts/stderr-new.mjs`. An entry is **new** when the first line of its `message` is absent from the baseline — ignoring absolute paths, hex ids, and numbers just as the digest reporters do — or when its `files` list names a file not in the matching baseline entry; a higher `count` alone is not new. Always-loaded `.claude/rules/qoq.md` applies this same baseline comparison to ordinary code-changing sessions outside a `qoq` skill run too. Exit `0` means nothing new, `3` means new entries, and `2` means a usage or parse error:
+- **New entries block green.** Because every run overwrites the report, the skill saves a baseline copy (`baseline.json` next to the report for `qoq test` and `qoq-developer`, and `baseline-m<N>.json` in the plan directory for `qoq execute`'s milestone gate so resumes and coverage-folder clears never lose it) and compares with `scripts/stderr-new.mjs`. An entry is **new** when the first line of its `message` is absent from the baseline — ignoring absolute paths, hex ids, and numbers just as the digest reporters do — or when its `files` list names a file not in the matching baseline entry; a higher `count` alone is not new. Always-loaded `.claude/rules/qoq.md` applies this same baseline comparison to ordinary code-changing sessions outside a `qoq` skill run too. Exit `0` means nothing new, `3` means new entries, and `2` means a usage or parse error:
 
   ```bash
   node <skill>/scripts/stderr-new.mjs .vitest/stderr-digest/baseline.json .vitest/stderr-digest/report.json

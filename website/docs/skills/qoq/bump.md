@@ -19,62 +19,7 @@ Update npm dependencies without losing the ability to say **which one** broke so
 
 **A clean tree is a precondition, not a preference.** A dirty tree makes git unable to tell a bump's damage from your own uncommitted work, so the command stops and says so rather than warning and proceeding.
 
-```mermaid
-flowchart TD
-    CLEAN{"worktree<br/>clean?"}
-    CLEAN -->|no| BSTOP(["<b>stop</b> — commit or<br/>stash first"])
-    CLEAN -->|yes| PLAN["<b>impact analysis</b> — what's outdated<br/><i>(`npx qoq outdated --json --output .qoq/reports` via `summarize.mjs --only outdated`;<br/>with `--scan`, `npx qoq scan --json --output .qoq/reports` via `--only scan`)</i>,<br/>minor/patch grouped,<br/><b>one major step per package</b><br/><i>(nothing written, no patches yet)</i>"]
-    PLAN --> MAJ{"majors, or queued<br/>failures, among them?"}
-    MAJ -->|yes| BUMPER["dispatch <b>qoq-bumper</b><br/>(Sonnet, one per package,<br/><b>all in one message</b>;<br/>a failed one → <i>analysis failed</i>)<br/><i>(name, current version)</i>"]
-    MAJ -->|no| BAPPR
-
-    subgraph BUMPFLOW["qoq-bumper flow <i>(everything the agent does)</i>"]
-        direction TB
-        MB0{"a newer major<br/>than current?"}
-        MB0 -->|yes| MB1
-        MB0 -->|"no — already on the<br/>latest major line"| MBL["target = <b>latest stable</b><br/>within it"]
-        MBL --> MB1
-        MB1["read the changelog / release notes /<br/>migration docs for <b>current → target</b>"]
-        MB1 --> MB2["grep <b>this codebase</b> for the<br/>APIs that actually changed"]
-        MB2 --> MB3["return: breaking changes that<br/>land here, migration steps, risk<br/>— <i>no edits</i>"]
-    end
-
-    BUMPER --> MB0
-    MB3 --> BAPPR(["<b>ASK THE USER</b><br/>here's the impact —<br/><b>pick / exclude</b>, then approve"])
-
-    BAPPR -.->|"nothing picked"| BSTOP
-    BAPPR -.->|"the chosen set"| MAKE["<b>now</b> write the git patches —<br/>one per bump, selected only<br/><i>package.json only — never the lockfile</i>"]
-    MAKE --> BBASE["<b>baseline</b> — `check.mjs --baseline-init`,<br/>nothing fixed: tool · rule · file<br/><i>test or build already red → stop</i>"]
-    BBASE --> BAPPLY
-
-    BAPPLY["apply next patch<br/>+ reinstall<br/><i>the install alone regenerates the lockfile;<br/>a failed install is a failed patch</i>"]
-    BAPPLY --> BVAL["<b>validate</b> — all three, in order<br/>`qoq fix` · `test` full suite · `build`<br/><i>(`fix` runs `check.mjs --baseline`;<br/>baseline removed mid-run → stop)</i>"]
-    BVAL -->|passes| PREF["<b>qoq refactor --decisions auto</b><br/>scope = this patch's files —<br/><i>applies the safe tier,<br/>advises the rest</i>"]
-    PREF -->|"changed nothing"| BMORE{"patches left?"}
-    PREF -->|"changed something"| BREVAL["<b>re-validate</b> — test + build<br/><i>(the refactor's own fix already ran)</i>"]
-    BREVAL -->|passes| BMORE
-    BREVAL -->|fails| BSPLIT
-    BVAL -->|fails| BSPLIT{"can this patch<br/>split further?"}
-    BSPLIT -->|"yes — grouped → <b>minor</b> / <b>patch</b>,<br/>then → <b>one per package</b>"| BRECUT["revert it <i>(git restore package.json<br/>+ lockfile, reinstall)</i>,<br/>re-cut at the next level down"]
-    BRECUT --> BAPPLY
-    BSPLIT -->|"no — one package left"| BSEEN{"already been through<br/><b>qoq-bumper</b>?"}
-    BSEEN -->|no| BQ["revert it, <b>queue the package<br/>for qoq-bumper</b><br/><i>(next round)</i>"]
-    BSEEN -->|yes| BREV["revert it, carry the package<br/>as unbumpable + why"]
-    BQ --> BMORE
-    BREV --> BMORE
-    BMORE -->|yes| BAPPLY
-    BMORE -->|no| BEHIND{"a major still behind,<br/>or a queued failure?"}
-    BEHIND -->|"yes — re-plan,<br/>re-approve"| PLAN
-    BEHIND -->|no| BDONE(["<b>done</b> — applied,<br/>reverted, skipped"])
-
-    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
-
-    class BUMPFLOW agent
-    class BAPPR user
-    class PREF,BVAL skill
-```
+![Workflow for /qoq bump requiring a clean worktree before updating dependencies and verifying checks.](/diagrams/qoq-bump.svg)
 
 ## The plan is an impact analysis, not a patch set
 

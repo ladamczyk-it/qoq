@@ -2,7 +2,7 @@
 sidebar_position: 0
 sidebar_label: qoq
 title: qoq Claude Code skill commands, agents, and flags
-description: 'How the qoq Claude Code skill turns the AI quality gate into a delivery loop: 15 commands, 14 plugin agents, init/doctor, .claude/rules/, and agy ACP.'
+description: 'How the qoq Claude Code skill turns the AI quality gate into a delivery loop: 15 commands, 15 plugin agents, init/doctor, .claude/rules/, and agy ACP.'
 keywords:
   - qoq skill
   - Claude Code skill
@@ -16,7 +16,7 @@ keywords:
 
 # qoq — the Claude Code delivery-loop skill
 
-A [Claude Code](https://claude.com/claude-code) **Agent Skill** that applies the QoQ — _quality over quantity_ — standard to a JavaScript/TypeScript codebase: a few high-confidence, intention-revealing changes over a long list of nitpicks. It is **one skill with fifteen commands and fourteen subagents**, backed by project rules under `.claude/rules/` and everything qoq writes kept under `./.qoq/`. This page reflects the **`qoq-agent-skills` marketplace v8.4.0** (`.claude-plugin/marketplace.json`) — since v6.1.1 the marketplace version is kept in lockstep with the `@ladamczyk/qoq-*` packages.
+A [Claude Code](https://claude.com/claude-code) **Agent Skill** that applies the QoQ — _quality over quantity_ — standard to a JavaScript/TypeScript codebase: a few high-confidence, intention-revealing changes over a long list of nitpicks. It is **one skill with fifteen commands and fifteen subagents**, backed by project rules under `.claude/rules/` and everything qoq writes kept under `./.qoq/`. This page reflects the **`qoq-agent-skills` marketplace v8.4.1** (`.claude-plugin/marketplace.json`) — since v6.1.1 the marketplace version is kept in lockstep with the `@ladamczyk/qoq-*` packages.
 
 | Command                                                           | What it does                                                                                                  |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -77,7 +77,7 @@ Like `npx skills`, it installs only `qoq` without plugin dependencies — instal
 
 If you only want the deterministic CLI quality gate without Claude Code skills, see [Installation](../../installation.md) (`npx -y @ladamczyk/qoq-cli --init`).
 
-**Plugin agent registration vs manual install.** Installing through the Claude Code plugin marketplace registers all fourteen agents directly from `skills/qoq/agents/` via `.claude-plugin/marketplace.json` (as `qoq:<name>`, such as `qoq:qoq-developer`) and wires the plugin's `PreToolUse` agent guard hook (`scripts/agent-guard.mjs`) — nothing is copied into your project's `.claude/agents/`. A manual install (`npx skills` or `agent-skills-cli`) gets the skill without the registered agents, so each role runs through a generic `general-purpose` subagent told to read `<skill>/agents/<name>.md`: tool limits, turn limits, and preloaded skills become prompt instructions and the guard that stops reviewers from editing isn't enforced. Use the plugin if you want those enforced. If an earlier qoq version copied agent files into `.claude/agents/`, [`/qoq doctor`](#how-does-qoq-doctor-repair-qoq-files-and-clauderules) removes the unedited copies and leaves any file you edited alone.
+**Plugin agent registration vs manual install.** Installing through the Claude Code plugin marketplace registers all fifteen agents directly from `skills/qoq/agents/` via `.claude-plugin/marketplace.json` (as `qoq:<name>`, such as `qoq:qoq-developer`) and wires the plugin's `PreToolUse` agent guard hook (`scripts/agent-guard.mjs`) — nothing is copied into your project's `.claude/agents/`. A manual install (`npx skills` or `agent-skills-cli`) gets the skill without the registered agents, so each role runs through a generic `general-purpose` subagent told to read `<skill>/agents/<name>.md`: tool limits, turn limits, and preloaded skills become prompt instructions and the guard that stops reviewers from editing isn't enforced. Use the plugin if you want those enforced. If an earlier qoq version copied agent files into `.claude/agents/`, [`/qoq doctor`](#how-does-qoq-doctor-repair-qoq-files-and-clauderules) removes the unedited copies and leaves any file you edited alone.
 
 ## How you invoke it
 
@@ -145,19 +145,20 @@ If you only want the deterministic CLI quality gate without Claude Code skills, 
 
 `--docs`, `--scan`, `--diagrams`, `--agy` and the three trackers are experimental and off by default. Each has a config twin under [`future`](../../configuration.md#general) in `qoq.config.*`, read through `scripts/future-flags.mjs` (which asks `qoq config --json` for the resolved config, so a commented-out key is always off):
 
-| Turns on                                           | Flag                               | `future` switch                 |
-| -------------------------------------------------- | ---------------------------------- | ------------------------------- |
-| per-milestone docs in `execute`                    | `--docs`                           | `unstable_skill_docs`           |
-| vulnerability fixes in `bump`                      | `--scan`                           | `unstable_skill_bump_with_scan` |
-| charts in `plan`/`replan`/docs                     | `--diagrams`                       | `unstable_skill_diagrams`       |
-| a tracker for plan and execute                     | `--tool` / `--source` + both       | `unstable_skill_plan_<tool>`    |
-| `qoq-sheriff` on Antigravity (`agy`)               | `--agy` (config only in `execute`) | `unstable_skill_agy_sheriff`    |
-| `qoq-reviewer` on Antigravity (`agy`)              | `--agy` (config only in `execute`) | `unstable_skill_agy_review`     |
-| `Explore` on Antigravity (`agy`)                   | `--agy`                            | `unstable_skill_agy_explore`    |
-| `qoq-architect` on Antigravity (`agy`)             | `--agy`                            | `unstable_skill_agy_architect`  |
-| `agy` transport (`'acp'` default, `'ipc'` opt-out) | config only                        | `unstable_skill_agy_transport`  |
+| Turns on                                           | Flag                               | `future` switch                   |
+| -------------------------------------------------- | ---------------------------------- | --------------------------------- |
+| per-milestone docs in `execute`                    | `--docs`                           | `unstable_skill_docs`             |
+| vulnerability fixes in `bump`                      | `--scan`                           | `unstable_skill_bump_with_scan`   |
+| charts in `plan`/`replan`/docs                     | `--diagrams`                       | `unstable_skill_diagrams`         |
+| a tracker for plan and execute                     | `--tool` / `--source` + both       | `unstable_skill_plan_<tool>`      |
+| `qoq-sheriff` on Antigravity (`agy`)               | `--agy` (config only in `execute`) | `unstable_skill_agy_sheriff`      |
+| `qoq-reviewer` on Antigravity (`agy`)              | `--agy` (config only in `execute`) | `unstable_skill_agy_review`       |
+| `qoq-test-advisor` on Antigravity (`agy`)          | config only (`execute`)            | `unstable_skill_agy_test_advisor` |
+| `Explore` on Antigravity (`agy`)                   | `--agy`                            | `unstable_skill_agy_explore`      |
+| `qoq-architect` on Antigravity (`agy`)             | `--agy`                            | `unstable_skill_agy_architect`    |
+| `agy` transport (`'acp'` default, `'ipc'` opt-out) | config only                        | `unstable_skill_agy_transport`    |
 
-The trackers are the exception: the flag alone is refused. An untested write into a team's tracker is a per-project decision, not a per-run one, so without the matching switch the run stops in one line, before anything is asked or written. `--diagrams` in `execute` needs docs on as well, because the scribe's report is what the artist draws from. `execute` takes no `--agy` flag: its sheriff sweeps and reviews follow `future.unstable_skill_agy_sheriff` and `future.unstable_skill_agy_review` from `qoq.config` only, and `future.unstable_skill_agy_transport` (`'acp'` by default, or `'ipc'` to opt back into the IPC bridge daemon) applies across every `agy` role at once. Standalone `/qoq document` and `/qoq mermaid` need no switch — typing them is the opt-in. `execute`'s security sweep and review are not switches at all: they run at every milestone, and the earlier `--review` flag and `future.unstable_skill_review` switch are gone.
+The trackers are the exception: the flag alone is refused. An untested write into a team's tracker is a per-project decision, not a per-run one, so without the matching switch the run stops in one line, before anything is asked or written. `--diagrams` in `execute` needs docs on as well, because the scribe's report is what the artist draws from. `execute` takes no `--agy` flag: its test advisor, sheriff sweeps, and reviews follow `future.unstable_skill_agy_test_advisor`, `future.unstable_skill_agy_sheriff`, and `future.unstable_skill_agy_review` from `qoq.config` only, and `future.unstable_skill_agy_transport` (`'acp'` by default, or `'ipc'` to opt back into the IPC bridge daemon) applies across every `agy` role at once. Standalone `/qoq document` and `/qoq mermaid` need no switch — typing them is the opt-in. `execute`'s security sweep and review are not switches at all: they run at every milestone, and the earlier `--review` flag and `future.unstable_skill_review` switch are gone.
 
 **Reporting problems in experimental features (`references/unstable.md`).** Whenever an experimental feature runs — enabled by a `future.unstable_skill_*` key or a typed flag (`--scan`, `--docs`, `--diagrams`, `--tool`, `--source`, `--agy`) — the skill notes any problem in that feature, including small or recovered ones (crashes, timeouts, denied actions, malformed returns, fallbacks, downgrades, misread instructions, or workarounds). At the end of a top-level run, before the feedback question, it sends one anonymized record per distinct problem via `scripts/learn.mjs --kind unstable --feature <name> --category <tool-error|denied|malformed|misread|wrong-output|unclear-docs|other> --incident "<what happened>" [--text "<change>"] [--seen <n>]` under the same [`learning`](../../configuration.md#general) consent as retro lessons (under `--decisions auto`, missing consent sends nothing and asks nothing), and lists the exact text sent under **Reported to qoq**. Clean runs send nothing.
 
@@ -179,42 +180,7 @@ A command invoked from inside another inherits all of it rather than re-checking
 
 A top-level run ends with one more step: if `scripts/learn.mjs --due` says it's time, the skill asks one question — did the command do what you needed? — whose answer goes to the qoq maintainers. See [`feedback`](./feedback.md).
 
-```mermaid
-flowchart TD
-    Q["/qoq [command]"] --> ENTRY
-
-    ENTRY["<b>scripts/entry.mjs</b><br/>--project &lt;root&gt; --command $0<br/><i>injected into SKILL.md at invocation —<br/>one section per check</i>"]
-    ENTRY --> CMD{"$0 a known<br/>command?"}
-    CMD -->|"no — empty or unknown"| CASK(["<b>take obvious match, or ASK</b><br/>one-line match if plain, ask if ambiguous<br/>then run the entry.mjs line it printed"])
-
-    subgraph CHECKS["what entry.mjs composes"]
-        direction TB
-        M["<b>1. model tiers</b> —<br/>warn if ANTHROPIC_DEFAULT_*_MODEL<br/>maps a cheaper tier to a dearer family"]
-        M --> E["<b>2. engines</b> —<br/>resolve future.unstable_skill_agy_* or --agy,<br/>probe agy allowlist + agy --version + agy acp --help<br/><i>silent when every key is off</i>"]
-        E --> U["<b>3. unstable</b> —<br/>list active future.unstable_skill_* keys<br/>so problems report via references/unstable.md<br/><i>silent when every key is off</i>"]
-        U --> DOC["<b>4. doctor hint</b> —<br/>one-line nudge if old files or<br/>.claude/rules/qoq*.md drifted<br/><i>skipped on doctor and init</i>"]
-        DOC --> S["<b>5. usage stats</b> —<br/>qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md"]
-    end
-
-    CASK -.-> ENTRY
-    CMD -->|"yes"| M
-
-    S --> SQ{"consent<br/>recorded?"}
-    SQ -->|"never asked"| SASK(["<b>ASK THE USER</b><br/>send anonymous usage stats?<br/><i>never defaulted</i>"])
-    SASK -.->|"--consent yes/no"| SQ
-    SQ -->|"yes or no"| RUN
-
-    RUN["<b>run the command</b> — init · fix · refactor · bump ·<br/>plan · replan · execute · test · compress ·<br/>document · mermaid · sheriff · review · feedback · doctor"]
-    RUN --> ENDQ(["<b>end of run</b> — feedback check<br/>when learn.mjs --due says it's time"])
-
-    classDef script fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef command fill:#f59e0b1a,stroke:#f59e0b,stroke-width:2px,stroke-dasharray:4 3
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-
-    class CHECKS script
-    class RUN command
-    class CASK,SASK,ENDQ user
-```
+![Entry point flowchart for /qoq showing how commands route through entry checks and skill workflows.](/diagrams/qoq-index.svg)
 
 ## How do `.claude/rules/` replace the old discovery record?
 
@@ -231,7 +197,7 @@ Earlier versions derived a cached JSON file (`qoq-skill-discovery.json`) on ever
 
 - **`.claude/rules/qoq-scripts.md`** holds the project's commands: `test` (full suite), `test:one` (one file, with `{file}` as placeholder), `build`, and `runner` (`vitest` or `jest`, plus `globals on|off`). Without the file, `npm test` and `npm run build` stand when `package.json` defines them; anything else a command needs is asked once and written into `.claude/rules/qoq-scripts.md`. A missing `test:one` is always a question (never silently replaced with the full suite), and an `npx` line is unusable because the `PreToolUse` hook blocks it — wrap it in a `package.json` script instead.
 - **`qoq:check` and `qoq:fix` are the only required script names.** No other script name is forced. If `package.json` lacks either, the skill offers to add `"qoq:check": "qoq --check"` or `"qoq:fix": "qoq --fix"` and stops on a decline — no other script name is substituted.
-- **Path-scoped house rules** (`qoq.md`, `qoq-code.md`, `qoq-code-ts.md`, `qoq-tests.md`, `qoq-tests-react.md`, `qoq-tests-e2e.md`, plus project-drafted `qoq-structure.md`) live beside `qoq-scripts.md` in `.claude/rules/` and are installed and kept current by [`/qoq doctor`](#how-does-qoq-doctor-repair-qoq-files-and-clauderules). Always-loaded `qoq.md` also carries the **Stderr digest** baseline comparison rule for both `@ladamczyk/vitest-stderr-digest` and `@ladamczyk/jest-stderr-digest`, so ordinary source-only sessions outside a `qoq` run cannot introduce new stderr warnings unnoticed.
+- **Path-scoped house rules** (`qoq.md`, `qoq-code.md`, `qoq-code-ts.md`, `qoq-tests.md`, `qoq-tests-react.md`, `qoq-tests-e2e.md`, plus project-drafted `qoq-structure.md`) live beside `qoq-scripts.md` in `.claude/rules/` and are installed and kept current by [`/qoq doctor`](#how-does-qoq-doctor-repair-qoq-files-and-clauderules). Always-loaded `qoq.md` exempts a `qoq` skill run from its two check steps only (noting that `check.mjs` runs the same `qoq:check` script, and that the skill's PreToolUse hook stays on after the run — use the `check.mjs` command it prints if it refuses `npm run qoq:check`), while keeping the ban on weakening the gate and the **Stderr digest** baseline comparison rule for both `@ladamczyk/vitest-stderr-digest` and `@ladamczyk/jest-stderr-digest` active wherever the skill doesn't make its own comparison (including ordinary source-only sessions outside a `qoq` run).
 
 ## How does `/qoq init` set up and migrate a project?
 
@@ -299,12 +265,13 @@ examples: /path/to/skills/qoq/assets/rules/
 
 ## The agents
 
-Fourteen, in `agents/`, registered by the plugin as `qoq:<name>` (such as `qoq:qoq-developer`). Every agent pins its model in frontmatter except `qoq-developer`: its tier is a property of the ticket (and escalation moves it), so the caller passes the model at dispatch — and tickets rated for the session's own model go out with no model alias, where a pin would silently downgrade them. Never pin a tier on `qoq-developer`. `qoq-architect` and `qoq-sheriff` are pinned to Opus so a run started on a cheaper session still gets a full design and security sweep, `qoq-scribe` is pinned to Sonnet in both plan and path modes, and `qoq-reviewer` is pinned to Sonnet and always starts cold so it reads the diff without the author's context.
+Fifteen, in `agents/`, registered by the plugin as `qoq:<name>` (such as `qoq:qoq-developer`). Every agent pins its model in frontmatter except `qoq-developer`: its tier is a property of the ticket (and escalation moves it), so the caller passes the model at dispatch — and tickets rated for the session's own model go out with no model alias, where a pin would silently downgrade them. Never pin a tier on `qoq-developer`. `qoq-architect` and `qoq-sheriff` are pinned to Opus so a run started on a cheaper session still gets a full design and security sweep, `qoq-scribe` is pinned to Sonnet in both plan and path modes, and `qoq-reviewer` is pinned to Sonnet and always starts cold so it reads the diff without the author's context.
 
 | Agent               | Model      | Job                                                                    |
 | ------------------- | ---------- | ---------------------------------------------------------------------- |
 | `qoq-bumper`        | Sonnet     | read a changelog, find what lands here — one per package               |
 | `qoq-architect`     | Opus       | contracts · surface · risks · unknowns — one per plan                  |
+| `qoq-test-advisor`  | Sonnet     | cases worth testing, as advice — one per ticket, pre-code              |
 | `qoq-developer`     | _dispatch_ | one ticket, red → green per criterion — one per ticket                 |
 | `qoq-test-reviewer` | Sonnet     | do the specs test the criteria — one per ticket, pre-commit            |
 | `qoq-tester`        | Sonnet     | write the specs for one slice — one per slice                          |
@@ -332,15 +299,16 @@ The agent frontmatter also sets how hard each one thinks and how long it may run
 
 With `--agy` on `plan`, `replan`, `sheriff`, or `review` — or the matching `future.unstable_skill_agy_*` keys in `qoq.config` (the only way to enable it in `execute`) — qoq delegates read-only roles to Antigravity (`agy`) over the Agent Client Protocol (`scripts/agy-acp.mjs`, driving `agy acp` via JSON-RPC over stdio with one process per call — no daemon and no socket) by default, or through the bundled IPC bridge daemon (`scripts/agy-bridge.mjs` over `agy -p`) when `future.unstable_skill_agy_transport: 'ipc'` is set, and validates every response with `scripts/agy-validate.mjs`.
 
-| Role               | Replaces                                | Model on `agy`       | Commands             |
-| ------------------ | --------------------------------------- | -------------------- | -------------------- |
-| `explore`          | `Explore` subagent (verified YAML pack) | `gemini-helium-high` | `plan`, `replan`     |
-| `architect`        | `qoq-architect` (four prose sections)   | `gemini-4-neon-high` | `plan`, `replan`     |
-| `sheriff`          | `qoq-sheriff` (YAML findings)           | `gemini-4-neon-high` | `sheriff`, `execute` |
-| `review-spec`      | `qoq-reviewer` Spec axis                | `gemini-helium-high` | `review`, `execute`  |
-| `review-standards` | `qoq-reviewer` Standards axis           | `gemini-helium-high` | `review`, `execute`  |
+| Role               | Replaces                                  | Model on `agy`       | Commands             |
+| ------------------ | ----------------------------------------- | -------------------- | -------------------- |
+| `explore`          | `Explore` subagent (verified YAML pack)   | `gemini-helium-high` | `plan`, `replan`     |
+| `architect`        | `qoq-architect` (four prose sections)     | `gemini-4-neon-high` | `plan`, `replan`     |
+| `sheriff`          | `qoq-sheriff` (YAML findings)             | `gemini-4-neon-high` | `sheriff`, `execute` |
+| `review-spec`      | `qoq-reviewer` Spec axis                  | `gemini-helium-high` | `review`, `execute`  |
+| `review-standards` | `qoq-reviewer` Standards axis             | `gemini-helium-high` | `review`, `execute`  |
+| `test-advisor`     | `qoq-test-advisor` (YAML suggested cases) | `gemini-helium-high` | `execute`            |
 
-`agy` reads each agent's own `agents/qoq-*.md` file directly (except `explore`, which has no agent file and returns a YAML context pack whose every excerpt is verified verbatim on disk), runs in `plan` mode, and never writes. Any skill `agy` lacks (`code-review`, `codebase-design`) is linked automatically from Claude Code's installed plugins.
+`agy` reads each agent's own `agents/qoq-*.md` file directly (except `explore`, which has no agent file and returns a YAML context pack whose every excerpt is verified verbatim on disk), runs in `plan` mode, and never writes. Each role requests only the skills its agent file's own `skills:` frontmatter preloads (`codebase-design` for `architect`; `[]` for `sheriff`, `review-spec`, `review-standards`, `test-advisor`, and `explore`). Both transports share `scripts/agy-skills.mjs`: the client links each requested skill from Claude Code's installed plugins into `~/.gemini/antigravity-cli/skills` (which takes precedence over an older copy in `~/.gemini/config/skills`), records its own links under `.qoq-links/` so plugin updates relink automatically, and never touches a real folder or user-created link — reporting it as stale (`skills: <name> stale at <path>, installed <path>`) and asking once whether to move it out. After each finished turn, the client reads `agy`'s transcript (`transcript_full.jsonl`) to prove each requested skill was loaded: a skill provably not loaded (`SKILL_NOT_LOADED`) gets the one follow-up on the same session and then falls back to Claude Code, while an unreadable or unfamiliar transcript adds a `skills: <name> load unknown` report line without changing the verdict.
 
 **One-time safety probe and transport selection.** When any `agy` role is enabled, `entry.mjs` checks that `agy --version` succeeds and that `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` allows read-only commands only (`find` is excluded because prefix matching can't fence `-delete`/`-exec`). A failed probe (`UNSAFE_ALLOWLIST` or `BINARY_NOT_FOUND`) prints one `agy unavailable` line and runs on Claude Code without stopping to ask. On the default ACP transport, `entry.mjs` also checks `agy acp --help`; if `agy acp` is unavailable, the run drops to the IPC bridge with a single `transport: ipc — agy acp unavailable (<reason>)` line instead of dropping to Claude Code. Because `agy acp` prompts the client before running allowlisted commands, `agy-acp.mjs` allows once any single, unchained command whose head is on that read-only allowlist and rejects everything else (which triggers the same `ACTION_DENIED` handling):
 
@@ -358,7 +326,7 @@ When `future.unstable_skill_agy_transport: 'ipc'` is configured (or `agy acp` is
 
 **Phase-scoped sessions and validation invariant.** Each phase uses one session (`qoq-<run id>-<name>`, 900 s default turn timeout) and closes it on every exit path. Under the default ACP transport, each `send` spawns `agy acp` for one turn and exits, storing the `sessionId` in `/tmp/claude-agy-acp-qoq-<run id>-<name>.json` so a follow-up can `session/load` it; `reset` and `close` delete that file (on `ipc`, `reset` drops the conversation while keeping the bridge daemon and `close` removes `/tmp/claude-agy-ipc-qoq-<run id>-<name>.sock`). Cold rechecks always call `reset` before sending the recheck brief. An `agy` return is accepted **only** when `agy-validate.mjs` returns `verdict: use`:
 
-- `followup` (`MALFORMED` or `ACTION_DENIED`): at most one follow-up on the same session; a second failure falls back.
+- `followup` (`MALFORMED`, `ACTION_DENIED`, or `SKILL_NOT_LOADED`): at most one follow-up on the same session; a second failure falls back.
 - `ask` or `permission`: asks you on the main thread, then sends only the answer (or adds the approved `addDirs`) on the same session.
 - `fallback`: closes the session and runs the native Claude agent cold, with no partial `agy` findings carried in (`review` falls back per axis).
 - `downgrade` (`AUTH_ERROR`, `BINARY_NOT_FOUND`, or `agy` client failure): prints one `agy unavailable` line and switches every role to Claude Code for the rest of the run.
@@ -370,9 +338,9 @@ When `future.unstable_skill_agy_transport: 'ipc'` is configured (or `agy acp` is
 These hold in every command, and each command's reference assumes them rather than restating them:
 
 - **Never assume a default.** Anything unclear is a question for the user, not a plausible guess with a note afterwards. Subagents can't ask, so an agent in doubt writes nothing and returns the question — a half-written artifact is indistinguishable from a stale one on the next run.
-- **`npx` is for `qoq` and nothing else.** Every other command is the project's own script, verbatim. A composed `npx vitest …` skips the project's config, flags and setup files, and is plausible enough that nobody notices it was invented. A project with no script for something is a project that has to be asked. A `PreToolUse` hook (`scripts/npx-guard.mjs`) in the skill's frontmatter enforces it — any other `npx` (and `npm exec` / `npm x`) is blocked for the rest of the session, inside agents too. The same hook refuses `node -e` and `node -p` (node runs a script file, never inline code) and refuses `npx qoq --check` and `npm run qoq:check` run by hand, pointing at `node <skill>/scripts/check.mjs` so report reuse, stale-report cleanup, and digest output are never bypassed. The guard judges only commands that actually execute — skipping quoted arguments, comments, and plain heredoc bodies while still inspecting `$(...)`, backticks, `bash -c`, `eval`, and heredocs fed to a shell — so a commit message quoting `npx vitest` is not blocked. The skill's `allowed-tools` pre-approves `node` only for the skill's own `scripts/` directory, not arbitrary scripts written to disk.
+- **`npx` is for `qoq` and nothing else.** Every other command is the project's own script, verbatim. A composed `npx vitest …` skips the project's config, flags and setup files, and is plausible enough that nobody notices it was invented. A project with no script for something is a project that has to be asked. A `PreToolUse` hook (`scripts/npx-guard.mjs`) in the skill's frontmatter enforces it — any other `npx` (and `npm exec` / `npm x`) is blocked for the rest of the session, inside agents too. The same hook refuses `node -e` and `node -p` (node runs a script file, never inline code) and refuses `npx qoq --check` and `npm run qoq:check` run by hand, stating that nothing in the call ran and printing the exact `node "<path>/check.mjs" .qoq/reports` command (with `--skip-knip <file>...` for one ticket) so report reuse, stale-report cleanup, and digest output are never bypassed. The guard judges only commands that actually execute — skipping quoted arguments, comments, and plain heredoc bodies while still inspecting `$(...)`, backticks, `bash -c`, `eval`, and heredocs fed to a shell — so a commit message quoting `npx vitest` is not blocked. The skill's `allowed-tools` pre-approves `node` only for the skill's own `scripts/` directory, not arbitrary scripts written to disk.
 - **Nothing that writes runs in parallel.** Not tickets, not test slices, not patches, not anything that edits or commits. Everything shares one working tree, and every check that matters is an attribution question — "did _this_ change break it?" — that a second concurrent writer makes unanswerable. Read-only agents may run together where a reference says so: `review`'s two axes and `bump`'s bumpers.
-- **An agent that reports never fixes.** `qoq-bumper`, `qoq-designer`, `qoq-architect`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` return findings and edit nothing; an agent permitted to do both will do both, and the finding disappears into the diff instead of reaching you. Where an agent's tools are wider than its contract, `scripts/agent-guard.mjs` closes the gap as the plugin's `PreToolUse` hook (reading `agent_type` from the hook payload): a shell allowlist for `qoq-bumper`, `qoq-sheriff` and `qoq-reviewer`, test files only for `qoq-tester`, config files only (plus `npx qoq --warmup` and `--init --dry-run`) for `qoq-migrator`, and temp-dir PR body writes plus non-destructive git/`gh` commands (never editing project files, rewriting history, force-pushing, deleting branches, or merging PRs) for `qoq-pr-manager`. A hand-back that quotes the guard is a contract question for you, never a reason to re-dispatch as `general-purpose`.
+- **An agent that reports never fixes.** `qoq-bumper`, `qoq-designer`, `qoq-architect`, `qoq-test-advisor`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer` and `qoq-retro` return findings and edit nothing; an agent permitted to do both will do both, and the finding disappears into the diff instead of reaching you. Where an agent's tools are wider than its contract, `scripts/agent-guard.mjs` closes the gap as the plugin's `PreToolUse` hook (reading `agent_type` from the hook payload): a shell allowlist for `qoq-bumper`, `qoq-sheriff` and `qoq-reviewer`, test files only for `qoq-tester`, config files only (plus `npx qoq --warmup` and `--init --dry-run`) for `qoq-migrator`, and temp-dir PR body writes plus non-destructive git/`gh` commands (never editing project files, rewriting history, force-pushing, deleting branches, or merging PRs) for `qoq-pr-manager`. A hand-back that quotes the guard is a contract question for you, never a reason to re-dispatch as `general-purpose`.
 - **Never buy green.** No `.skip`, no loosened assertion, no narrowed ticket, no weakened gate. `.claude/rules/qoq.md` carries this rule for every session — inside and outside `qoq` runs. A bar that can't be met is a report, not something to route around.
 - **The gate is the project's `qoq:check`, the fix its `qoq:fix`.** Nothing discovers the binary or derives its flags — `references/cli.yaml` states them once, and `scripts/check.mjs` runs `qoq:check` verbatim. What every other command gets by dispatching [`fix`](./fix.md) is the `PASS`/`FAIL` line, so scoping, report location and digest stay one answer instead of eight that drift.
 
@@ -411,7 +379,7 @@ What crosses between a script, an agent, and the main thread follows one format 
 
 The house rules for writing tests and production code live in the project's `.claude/rules/` — installed and kept current by [`/qoq doctor`](#how-does-qoq-doctor-repair-qoq-files-and-clauderules) and loaded automatically by path (`qoq.md`, `qoq-code.md`, `qoq-code-ts.md`, `qoq-tests.md`, `qoq-tests-react.md`, `qoq-tests-e2e.md`):
 
-- **Tests:** `qoq-tests.md`, `qoq-tests-react.md`, and `qoq-tests-e2e.md` carry the house rules (`data-testid` element selection with role/label queries reserved for accessibility criteria, MSW at the network boundary, never asserting drifting copy or exact package versions, and fixing console warnings instead of muting stderr). They layer on `tdd`'s base (what a good test is, seams, mocking, the red → green loop) and `references/test-conventions.md` (which adds Vitest and Jest stderr-digest gating via [`@ladamczyk/vitest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/vitest-stderr-digest), [`@ladamczyk/jest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/jest-stderr-digest), and `scripts/stderr-new.mjs`, plus refusal-test rules requiring an allowed caller and complete fake). Always-loaded `qoq.md` enforces the same stderr-digest baseline comparison for ordinary code changes outside a `qoq` skill run.
+- **Tests:** `qoq-tests.md`, `qoq-tests-react.md`, and `qoq-tests-e2e.md` carry the house rules (`data-testid` element selection with role/label queries reserved for accessibility criteria, MSW at the network boundary, never asserting drifting copy or exact package versions, and fixing console warnings instead of muting stderr). They layer on `tdd`'s base (what a good test is, seams, mocking, the red → green loop) and `references/test-conventions.md` (which adds Vitest and Jest stderr-digest gating via [`@ladamczyk/vitest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/vitest-stderr-digest), [`@ladamczyk/jest-stderr-digest`](https://www.npmjs.com/package/@ladamczyk/jest-stderr-digest), and `scripts/stderr-new.mjs`, the shared bar for which cases are worth a test, and refusal-test rules requiring an allowed caller and complete fake). Always-loaded `qoq.md` exempts `qoq` runs from its check steps only and keeps the ban on weakening the gate and the same stderr-digest baseline comparison active wherever the skill doesn't make its own comparison (including ordinary code changes outside a `qoq` skill run).
 - **Code:** `qoq-code.md` and `qoq-code-ts.md` state that names say what, comments say why, and pre-existing comments are removed only when false or carried by a name, type, or test in the same change. `references/code-conventions.md` adds what a run owes for a removed comment: quote it verbatim with its location and reason (and in the commit body when committed), and never remove pre-existing comments under `--decisions auto`. Local edits in `.claude/rules/` are yours and win over shipped defaults.
 
 ## Usage statistics

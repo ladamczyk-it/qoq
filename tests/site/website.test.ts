@@ -42,9 +42,6 @@ describe('website', () => {
     expect(pkg.dependencies?.['@docusaurus/theme-common']).toBe(
       pkg.dependencies?.['@docusaurus/core']
     );
-    expect(pkg.dependencies?.['@docusaurus/theme-mermaid']).toBe(
-      pkg.dependencies?.['@docusaurus/core']
-    );
   });
 
   it('the website depends on no @xyflow/react', () => {
@@ -129,7 +126,7 @@ describe('website', () => {
     );
   });
 
-  it('.templateignore lists the template FILES, package.json, qoq.website.js, and .woodpecker/deploy.yml, one per line', () => {
+  it('.templateignore lists the template FILES, package.json, qoq.website.js, .woodpecker/deploy.yml, and oxfmt.config.ts, one per line', () => {
     expect(read('.templateignore')).toBe(
       `${[
         'tsconfig.json',
@@ -146,6 +143,7 @@ describe('website', () => {
         'package.json',
         'qoq.website.js',
         '.woodpecker/deploy.yml',
+        'oxfmt.config.ts',
       ].join('\n')}\n`
     );
   });
