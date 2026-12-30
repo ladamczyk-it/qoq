@@ -5,7 +5,12 @@ printf '%s\n' "$*" >> gh.log
 touch gh.issues
 case "$1 $2" in
   'repo view') echo "{\"nameWithOwner\":\"acme/api\",\"isPrivate\":${FAKE_GH_PRIVATE:-true},\"hasIssuesEnabled\":true}" ;;
-  'issue list') echo "[$(paste -sd, gh.issues)]" ;;
+  # like gh, a body comes back only when --json asks for it
+  'issue list')
+    case "$*" in
+      *body*) echo "[$(paste -sd, gh.issues)]" ;;
+      *) echo "[$(sed 's/,"body":.*}$/}/' gh.issues | paste -sd,)]" ;;
+    esac ;;
   'issue view') grep "\"number\":$3," gh.issues ;;
   'issue create')
     n=$((12 + $(wc -l < gh.issues)))

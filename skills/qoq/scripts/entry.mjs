@@ -22,7 +22,7 @@
 //   - the `unstable` section names the experimental features the project has
 //     on, so only a run that can hit one opens references/unstable.md.
 //
-// Usage:   node entry.mjs --project <dir> --command <init|fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor> [--agy --engines-only]
+// Usage:   node entry.mjs --project <dir> --command <init|fix|refactor|bump|plan|triage|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor> [--agy --engines-only]
 //
 // Exit code: always 0 — stdout is a section per check, each with what to do, or
 // a single `command` section saying how to settle one.
@@ -42,6 +42,7 @@ const COMMANDS = [
   'refactor',
   'bump',
   'plan',
+  'triage',
   'replan',
   'execute',
   'test',

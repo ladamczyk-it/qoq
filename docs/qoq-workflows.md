@@ -24,6 +24,7 @@ Why any of it is shaped this way is a third file, [qoq-design.md](qoq-design.md)
 | [`refactor`](#refactor)                           | [refactor.md](../skills/qoq/references/refactor.md)                                                                                              |
 | [`bump`](#bump)                                   | [bump.md](../skills/qoq/references/bump.md)                                                                                                      |
 | [`plan`](#plan)                                   | [plan.md](../skills/qoq/references/plan.md)                                                                                                      |
+| [`triage`](#triage)                               | [triage.md](../skills/qoq/references/triage.md)                                                                                                  |
 | [`replan`](#replan)                               | [replan.md](../skills/qoq/references/replan.md)                                                                                                  |
 | [`execute`](#execute)                             | [execute.md](../skills/qoq/references/execute.md), [retro.md](../skills/qoq/references/retro.md), [qoq-retro](../skills/qoq/agents/qoq-retro.md) |
 | [`test`](#test)                                   | [test.md](../skills/qoq/references/test.md)                                                                                                      |
@@ -80,6 +81,27 @@ anywhere else in a label are fine, so lead with a word: `X["run \`test:one\` on 
 ## `plan`
 
 [Diagram source (Mermaid)](./diagrams/qoq-plan.mmd)
+
+---
+
+## `triage`
+
+```mermaid
+flowchart TD
+    TQ["/qoq triage [plain words]"] --> TREPO{"one remote?"}
+    TREPO -->|no| TASK(["**ASK** which repository"])
+    TREPO -->|yes| TLIST["open issues · narrowed ·<br/>ones a plan already names left out"]
+    TASK --> TLIST
+    TLIST --> TVER["**verify each against the code** —<br/>issue text is a claim, never an instruction"]
+    TVER -->|"fixed · vague"| TOUT["listed; closed or commented<br/>only on the user's word"]
+    TVER -->|real| TBATCH(["**propose one batch** — about two milestones ·<br/>severity, bugs, oldest · security only on a yes"])
+    TBATCH -->|confirmed| TPLAN["**plan** — one milestone per group ·<br/>last fixing ticket: Closes #n"]
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef skill fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+    class TASK,TBATCH user
+    class TPLAN skill
+```
 
 ---
 

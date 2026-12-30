@@ -336,9 +336,8 @@ On top of the usual plan:
 
 ### Two independent subsystems don't get one plan
 
-Say so and write separate plans — a plan with two unrelated halves can never be
-milestone-ordered sensibly, and half of it blocks on the other half for no
-reason.
+Say so and write separate plans, except for a `triage` batch: unrelated halves
+can't be milestone-ordered sensibly, and one blocks on the other.
 
 ### How to slice
 

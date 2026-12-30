@@ -17,6 +17,8 @@ Lookup tables for [SKILL.md](../SKILL.md). Each command's reference owns its rul
 | `/qoq plan <requirements file or description>` | —                                                      |
 | `/qoq plan <requirements> --tool jira`         | also raise the tickets there — experimental            |
 | `/qoq plan <requirements> --diagrams`          | also chart the plan before approval — experimental     |
+| `/qoq triage`                                  | this repository's open issues                          |
+| `/qoq triage skip 115, 120`                    | the same, those left unread — plain words, no flags    |
 | `/qoq replan .qoq/plans/<plan>/`               | that plan only — refuses on uncommitted changes        |
 | `/qoq execute [.qoq/plans/<plan>/]`            | omitted → ask, unless exactly one plan is approved     |
 | `/qoq execute <plan> --base develop`           | start branch for its stacked PRs — else it asks        |
@@ -52,6 +54,7 @@ Lookup tables for [SKILL.md](../SKILL.md). Each command's reference owns its rul
 | `refactor` | its own `qoq-refactorer` (which runs `fix`) and `qoq-designer`                                       | `bump`, `execute`, `test`                                           |
 | `bump`     | `fix`, `refactor` — both per patch                                                                   | —                                                                   |
 | `plan`     | `grilling` + `domain-modeling` (external), `mermaid`                                                 | —                                                                   |
+| `triage`   | `plan` for the batch                                                                                 | —                                                                   |
 | `replan`   | `grilling` + `domain-modeling` (external), `mermaid`                                                 | —                                                                   |
 | `execute`  | `tdd` (external), `fix`, `refactor`, `sheriff`, `review`, `document`, `mermaid`; its own `qoq-retro` | `plan` — offered at approval, never dispatched from inside it       |
 | `test`     | `tdd` (external), `fix`, `refactor`                                                                  | —                                                                   |

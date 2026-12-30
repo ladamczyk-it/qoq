@@ -1,7 +1,7 @@
 ---
 name: qoq
-description: Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `init`, `fix`, `refactor`, `bump`, `plan`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`, `doctor`. Use it whenever the user wants qoq set up or existing lint and format config moved into it, lint or formatting cleaned up, dead code removed, a branch checked before merge, duplication refactored, dependencies bumped or vulnerabilities fixed, a spec broken into tickets, a stalled plan reshaped, an approved plan (file, Jira, Linear, Trello) executed or resumed, tests written for existing code, CLAUDE.md or skill docs made terser, the why behind code written down, a Mermaid diagram drawn, a change checked for security problems, a pull request reviewed, feedback sent to qoq's maintainers, or qoq files and rules repaired or updated after an upgrade. Trigger it even when the user never says "qoq".
-argument-hint: '[init|fix|refactor|bump|plan|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor] [scope]'
+description: Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `init`, `fix`, `refactor`, `bump`, `plan`, `triage`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`, `doctor`. Use it whenever the user wants qoq set up or existing lint and format config moved into it, lint or formatting cleaned up, dead code removed, a branch checked before merge, duplication refactored, dependencies bumped or vulnerabilities fixed, a spec broken into tickets, open GitHub issues sorted into a plan, a stalled plan reshaped, an approved plan (file, Jira, Linear, Trello) executed or resumed, tests written for existing code, CLAUDE.md or skill docs made terser, the why behind code written down, a Mermaid diagram drawn, a change checked for security problems, a pull request reviewed, feedback sent to qoq's maintainers, or qoq files and rules repaired or updated after an upgrade. Trigger it even when the user never says "qoq".
+argument-hint: '[init|fix|refactor|bump|plan|triage|replan|execute|test|compress|document|mermaid|sheriff|review|feedback|doctor] [scope]'
 allowed-tools:
   - Read
   - Write
@@ -67,6 +67,7 @@ need, not all of them. A run starts at [Entry](#entry).
 | `refactor` | green base, then four judgement assessments over a scope        | [references/refactor.md](references/refactor.md) |
 | `bump`     | analyse dependencies, pick, then apply one patch at a time      | [references/bump.md](references/bump.md)         |
 | `plan`     | requirements → an approved plan directory under `./.qoq/plans/` | [references/plan.md](references/plan.md)         |
+| `triage`   | open GitHub issues → one checked batch → `plan`                 | [references/triage.md](references/triage.md)     |
 | `replan`   | an existing plan, reshaped — delivered work stays frozen        | [references/replan.md](references/replan.md)     |
 | `execute`  | an approved plan, local or imported → delivered milestones      | [references/execute.md](references/execute.md)   |
 | `test`     | unit/integration coverage for code that already exists          | [references/test.md](references/test.md)         |
