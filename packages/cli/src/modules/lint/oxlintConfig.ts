@@ -52,7 +52,7 @@ const buildOverrideExpr = (entry: IModuleLintConfig, bases: Map<string, string>)
  * one override per entry, from its template's already merged `configs.base`.
  *
  * Oxlint's `overrides` accept neither `options` nor `settings` (both are root-only in
- * oxlint@1.99.0), so those of every template are hoisted onto the root config object.
+ * oxlint@1.100.0), so those of every template are hoisted onto the root config object.
  */
 export const buildOxlintConfigSource = (modulesConfig: IModulesConfig): string => {
   const { configType, modules } = modulesConfig;
@@ -80,7 +80,7 @@ export const buildOxlintConfigSource = (modulesConfig: IModulesConfig): string =
 
   const overrideExprs = entries.map((entry) => buildOverrideExpr(entry, bases));
 
-  // Hoist `plugins` to root alongside `jsPlugins`: in oxlint 1.99.0, an override can
+  // Hoist `plugins` to root alongside `jsPlugins`: in oxlint 1.100.0, an override can
   // only disable rules for plugins visible in its `plugins` list. With `categories: off`,
   // hoisting plugins never enables extra rules on non-matching files.
   const parts = [

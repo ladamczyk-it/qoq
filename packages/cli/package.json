@@ -61,7 +61,7 @@
     "@types/micromatch": "4.0.10",
     "@types/prompts": "2.4.9",
     "@types/react": "19.3.4",
-    "rimraf": "6.1.6",
+    "rimraf": "6.1.7",
     "rolldown": "1.6.0",
     "rolldown-plugin-dts": "0.31.3",
     "typescript": "7.1.2"

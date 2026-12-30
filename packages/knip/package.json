@@ -47,10 +47,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "knip": "6.58.0"
+    "knip": "6.59.0"
   },
   "devDependencies": {
-    "rimraf": "6.1.6",
+    "rimraf": "6.1.7",
     "rolldown": "1.6.0",
     "rolldown-plugin-dts": "0.31.3",
     "typescript": "7.1.2"

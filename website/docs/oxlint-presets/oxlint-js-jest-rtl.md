@@ -2,7 +2,7 @@
 sidebar_position: 4
 sidebar_label: qoq-oxlint-js-jest-rtl
 title: qoq-oxlint-js-jest-rtl Oxlint JS + Jest + RTL preset
-description: 'How to configure @ladamczyk/qoq-oxlint-js-jest-rtl in qoq: Oxlint JS, Jest, and Testing Library preset with 98.0% ESLint parity at oxlint@1.99.0.'
+description: 'How to configure @ladamczyk/qoq-oxlint-js-jest-rtl in qoq: Oxlint JS, Jest, and Testing Library preset with 98.0% ESLint parity at oxlint@1.100.0.'
 keywords:
   - qoq-oxlint-js-jest-rtl
   - qoq Oxlint preset
@@ -17,7 +17,7 @@ Oxlint JavaScript + Jest + Testing Library preset for QoQ.
 
 ## Parity baseline
 
-- **Analyzed Oxlint version:** [`oxlint@1.99.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.99.0), [docs](https://oxc.rs/docs/guide/usage/linter))
+- **Analyzed Oxlint version:** [`oxlint@1.100.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.100.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint preset:** [`@ladamczyk/qoq-eslint-v9-js-jest-rtl`](../presets/eslint-v9-js-jest-rtl.mdx)
 - **ESLint compatibility, everything this preset includes:** **98.0%** (289 / 295 rules: 129 native, 160 `jsPlugins`, 6 omitted)
 - **JS plugin (alpha in oxlint):** `eslint-plugin-testing-library`
@@ -26,7 +26,7 @@ Oxlint JavaScript + Jest + Testing Library preset for QoQ.
 ## Install and configure
 
 ```bash
-npm i -D @ladamczyk/qoq-oxlint-js-jest-rtl oxlint@1.99.0
+npm i -D @ladamczyk/qoq-oxlint-js-jest-rtl oxlint@1.100.0
 ```
 
 ```js

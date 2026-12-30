@@ -60,11 +60,11 @@ export default defineConfig({
 
 ## `qoq-oxfmt`
 
-Default formatter preset (since v8.0.0) backed by `oxfmt@0.84.0`. Re-export it from `oxfmt.config.ts`.
+Default formatter preset (since v8.0.0) backed by `oxfmt@0.85.0`. Re-export it from `oxfmt.config.ts`.
 
 ## `qoq-oxlint-*`
 
-Opt-in [Oxlint](https://oxc.rs/docs/guide/usage/linter) presets, one per `qoq-eslint-v9-*` preset and named the same, pinned to `oxlint@1.99.0`. Each score compares a preset with everything its ESLint counterpart enables, inherited rules included, and `npm run oxlint:parity` checks it. Across all presets, Oxlint covers 426/466 rules (**91.4%**). Browse them under [**Oxlint Presets**](/docs/category/oxlint-presets):
+Opt-in [Oxlint](https://oxc.rs/docs/guide/usage/linter) presets, one per `qoq-eslint-v9-*` preset and named the same, pinned to `oxlint@1.100.0`. Each score compares a preset with everything its ESLint counterpart enables, inherited rules included, and `npm run oxlint:parity` checks it. Across all presets, Oxlint covers 426/466 rules (**91.4%**). Browse them under [**Oxlint Presets**](/docs/category/oxlint-presets):
 
 | Package                               | Stack                                                                             | ESLint parity   |
 | ------------------------------------- | --------------------------------------------------------------------------------- | --------------- |

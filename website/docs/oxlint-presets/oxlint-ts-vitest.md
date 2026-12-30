@@ -2,7 +2,7 @@
 sidebar_position: 11
 sidebar_label: qoq-oxlint-ts-vitest
 title: qoq-oxlint-ts-vitest Oxlint TS + Vitest preset
-description: 'How to configure @ladamczyk/qoq-oxlint-ts-vitest in qoq: Oxlint TypeScript and Vitest preset, 97.8% ESLint parity at oxlint@1.99.0, and omitted rules.'
+description: 'How to configure @ladamczyk/qoq-oxlint-ts-vitest in qoq: Oxlint TypeScript and Vitest preset, 97.8% ESLint parity at oxlint@1.100.0, and omitted rules.'
 keywords:
   - qoq-oxlint-ts-vitest
   - qoq Oxlint preset
@@ -17,7 +17,7 @@ Oxlint TypeScript + Vitest preset for QoQ.
 
 ## Parity baseline
 
-- **Analyzed Oxlint version:** [`oxlint@1.99.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.99.0), [docs](https://oxc.rs/docs/guide/usage/linter))
+- **Analyzed Oxlint version:** [`oxlint@1.100.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.100.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint preset:** [`@ladamczyk/qoq-eslint-v9-ts-vitest`](../presets/eslint-v9-ts-vitest.mdx)
 - **ESLint compatibility, everything this preset includes:** **97.8%** (313 / 320 rules: 173 native, 140 `jsPlugins`, 7 omitted)
 - **Drift check:** `npm run oxlint:parity`
@@ -25,7 +25,7 @@ Oxlint TypeScript + Vitest preset for QoQ.
 ## Install and configure
 
 ```bash
-npm i -D @ladamczyk/qoq-oxlint-ts-vitest oxlint@1.99.0
+npm i -D @ladamczyk/qoq-oxlint-ts-vitest oxlint@1.100.0
 ```
 
 ```js

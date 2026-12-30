@@ -113,7 +113,7 @@ All three removed flags (`--skip-npm`, `--skip-prettier`, `--skip-eslint`) exit 
 #### Switching to `oxfmt` (default)
 
 ```bash
-npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.84.0
+npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.85.0
 ```
 
 Create `oxfmt.config.ts` (matching your `package.json` `"type"`):
@@ -130,12 +130,12 @@ const config = require('@ladamczyk/qoq-oxfmt');
 module.exports = config;
 ```
 
-Then remove `engine: 'prettier'` (or set `engine: 'oxfmt'`) in `qoq.config.*`. Caveats for `oxfmt`'s JS API: `.editorconfig` and `.jsonc` configs are not read, and non-empty `associations` fails in `oxfmt@0.84.0`.
+Then remove `engine: 'prettier'` (or set `engine: 'oxfmt'`) in `qoq.config.*`. Caveats for `oxfmt`'s JS API: `.editorconfig` and `.jsonc` configs are not read, and non-empty `associations` fails in `oxfmt@0.85.0`.
 
 #### Switching to `oxlint`
 
 ```bash
-npm i -D @ladamczyk/qoq-oxlint-ts @ladamczyk/qoq-oxlint-ts-vitest oxlint@1.99.0
+npm i -D @ladamczyk/qoq-oxlint-ts @ladamczyk/qoq-oxlint-ts-vitest oxlint@1.100.0
 # Presets are named like the ESLint ones: qoq-eslint-v9-ts-react becomes qoq-oxlint-ts-react
 ```
 
@@ -155,7 +155,7 @@ Update `qoq.config.*`:
 
 Create `oxlint.config.ts` re-exporting `@ladamczyk/qoq-cli/bin/oxlint.config.mjs` (ESM) or `.cjs` (CommonJS).
 
-Oxlint compatibility with QoQ's ESLint presets is tracked by `npm run oxlint:parity` (**426/466 rules, 91.4%** at `oxlint@1.99.0`; per preset, inherited rules included: `js` 97.5%, `ts` 97.9%, `js-react` 88.3%, `ts-react` 89.8%, test presets 97.8% to 98.0%). Also note:
+Oxlint compatibility with QoQ's ESLint presets is tracked by `npm run oxlint:parity` (**426/466 rules, 91.4%** at `oxlint@1.100.0`; per preset, inherited rules included: `js` 97.5%, `ts` 97.9%, `js-react` 88.3%, `ts-react` 89.8%, test presets 97.8% to 98.0%). Also note:
 
 - `OxlintExecutor` spawns the `oxlint` binary without a cache and skips `--fix` when `--json` is passed.
 - Under `lint.engine: 'oxlint'`, `@ladamczyk/justify-disable` (v1.1.0+) checks both `oxlint-disable` and `eslint-disable` comments (because generated Oxlint configs set `respectEslintDisableDirectives: true`).

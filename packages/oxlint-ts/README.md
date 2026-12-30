@@ -28,7 +28,7 @@ export default defineConfig({ extends: [configs.base] });
 
 ## Parity Baseline
 
-- **Analyzed Oxlint version:** [`oxlint@1.99.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.99.0), [docs](https://oxc.rs/docs/guide/usage/linter))
+- **Analyzed Oxlint version:** [`oxlint@1.100.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.100.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint package(s):** [`@ladamczyk/qoq-eslint-v9-ts`](../eslint-v9-ts) ([npm](https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-ts))
 - **ESLint compatibility, everything this preset includes:** **97.9%** (276 / 282 rules: 147 native, 129 `jsPlugins`, 6 omitted)
 - **Re-analyze drift after bumping oxlint:** `npm run oxlint:parity`
@@ -115,7 +115,7 @@ export default defineConfig({ extends: [configs.base] });
 
 Also omitted, from the presets it includes: [`@ladamczyk/qoq-oxlint-js`](../oxlint-js#omitted-rules--why).
 
-| ESLint Rule                            | Why Omitted                                                                                   | Alternative                                                                 |
-| -------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `@typescript-eslint/naming-convention` | No native rule in oxlint 1.99.0; loading @typescript-eslint via jsPlugins defeats Rust speed. | Use lint.engine: "eslint" if QoQ I/T/E prefix conventions are required.     |
-| `@typescript-eslint/member-ordering`   | No native rule in oxlint 1.99.0.                                                              | Use lint.engine: "eslint" if field/constructor/method ordering is required. |
+| ESLint Rule                            | Why Omitted                                                                                    | Alternative                                                                 |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `@typescript-eslint/naming-convention` | No native rule in oxlint 1.100.0; loading @typescript-eslint via jsPlugins defeats Rust speed. | Use lint.engine: "eslint" if QoQ I/T/E prefix conventions are required.     |
+| `@typescript-eslint/member-ordering`   | No native rule in oxlint 1.100.0.                                                              | Use lint.engine: "eslint" if field/constructor/method ordering is required. |

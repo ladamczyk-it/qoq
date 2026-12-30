@@ -110,9 +110,9 @@ Oxfmt runs through its JS API (`format()`), which differs from Oxfmt's CLI in a 
 
 - `.editorconfig` is not read (excluded for now).
 - `.jsonc` configs (comments or trailing commas) are not supported (excluded for now); use `.ts`/`.js`/`.mjs`/`.cjs` or strict `.json`.
-- `associations` is not supported by `format()` in Oxfmt `0.84.0` and fails the run if non-empty.
+- `associations` is not supported by `format()` in Oxfmt `0.85.0` and fails the run if non-empty.
 
-Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.84.0` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
+Switching engine by hand means editing `format.engine`, then installing the new engine's packages yourself: `npm i -D @ladamczyk/qoq-oxfmt oxfmt@0.85.0` for oxfmt, `npm i -D @ladamczyk/qoq-prettier` for Prettier. Then create the matching config file.
 
 Oxfmt has no JSON sorting, so `@ladamczyk/qoq-prettier-with-json-sort` is only an option for Prettier. Oxfmt is 0.x, so its options and output can change between minor versions.
 
@@ -206,7 +206,7 @@ The `lint` tool checks, or with `--fix` auto-fixes, code with **ESLint** (defaul
 where:
 
 - `engine` is optional. Allowed values are `'eslint'` (default) and `'oxlint'`.
-- `configs` holds config entries. For ESLint, each entry is a standard [ESLint flat config object](https://eslint.org/docs/latest/use/configure/configuration-files#configuration-objects) with an optional `template` naming a `@ladamczyk/qoq-eslint-v9-*` package (unscoped). For Oxlint, each entry becomes one override in the generated `oxlint.config.{mjs,cjs}`, with an optional `template` naming a `@ladamczyk/qoq-oxlint-*` package (unscoped, pinned to `oxlint@1.99.0`).
+- `configs` holds config entries. For ESLint, each entry is a standard [ESLint flat config object](https://eslint.org/docs/latest/use/configure/configuration-files#configuration-objects) with an optional `template` naming a `@ladamczyk/qoq-eslint-v9-*` package (unscoped). For Oxlint, each entry becomes one override in the generated `oxlint.config.{mjs,cjs}`, with an optional `template` naming a `@ladamczyk/qoq-oxlint-*` package (unscoped, pinned to `oxlint@1.100.0`).
 
 Both engines have the same presets, so `qoq-eslint-v9-ts-vitest` becomes `qoq-oxlint-ts-vitest`. The name says what a preset includes, and one entry per set of files is enough:
 

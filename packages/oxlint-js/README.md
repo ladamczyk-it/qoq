@@ -28,7 +28,7 @@ export default defineConfig({ extends: [configs.base] });
 
 ## Parity Baseline
 
-- **Analyzed Oxlint version:** [`oxlint@1.99.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.99.0), [docs](https://oxc.rs/docs/guide/usage/linter))
+- **Analyzed Oxlint version:** [`oxlint@1.100.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.100.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint package(s):** [`@ladamczyk/qoq-eslint-v9-js`](../eslint-v9-js) ([npm](https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-js))
 - **ESLint compatibility, everything this preset includes:** **97.5%** (231 / 237 rules: 101 native, 130 `jsPlugins`, 6 omitted)
 - **Re-analyze drift after bumping oxlint:** `npm run oxlint:parity`
@@ -58,11 +58,11 @@ export default defineConfig({ extends: [configs.base] });
 
 ## Omitted Rules & Why
 
-| ESLint Rule              | Why Omitted                                                                                    | Alternative                                                           |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `consistent-return`      | No non-type-aware native rule in oxlint 1.99.0 (only type-aware typescript/consistent-return). | Enabled in @ladamczyk/qoq-oxlint-ts; otherwise tsc noImplicitReturns. |
-| `no-dupe-args`           | Not implemented in oxlint 1.99.0.                                                              | Strict mode / JS & TS parser syntax error.                            |
-| `no-invalid-this`        | Not implemented in oxlint 1.99.0.                                                              | TS noImplicitThis in TS projects.                                     |
-| `no-octal`               | Not implemented in oxlint 1.99.0.                                                              | Strict mode / ESM parser syntax error.                                |
-| `import-x/no-unresolved` | Intentionally omitted by oxlint (no module-resolution rule).                                   | tsc / bundler resolution.                                             |
-| `import-x/order`         | Not implemented in oxlint 1.99.0.                                                              | Optional future @ladamczyk/qoq-oxfmt sortImports.                     |
+| ESLint Rule              | Why Omitted                                                                                     | Alternative                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `consistent-return`      | No non-type-aware native rule in oxlint 1.100.0 (only type-aware typescript/consistent-return). | Enabled in @ladamczyk/qoq-oxlint-ts; otherwise tsc noImplicitReturns. |
+| `no-dupe-args`           | Not implemented in oxlint 1.100.0.                                                              | Strict mode / JS & TS parser syntax error.                            |
+| `no-invalid-this`        | Not implemented in oxlint 1.100.0.                                                              | TS noImplicitThis in TS projects.                                     |
+| `no-octal`               | Not implemented in oxlint 1.100.0.                                                              | Strict mode / ESM parser syntax error.                                |
+| `import-x/no-unresolved` | Intentionally omitted by oxlint (no module-resolution rule).                                    | tsc / bundler resolution.                                             |
+| `import-x/order`         | Not implemented in oxlint 1.100.0.                                                              | Optional future @ladamczyk/qoq-oxfmt sortImports.                     |

@@ -1,8 +1,8 @@
 {
   "package": "@ladamczyk/qoq-oxlint-js-jest",
-  "analyzedOxlintVersion": "1.99.0",
-  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0",
-  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.99.0",
+  "analyzedOxlintVersion": "1.100.0",
+  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0",
+  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.100.0",
   "docsUrl": "https://oxc.rs/docs/guide/usage/linter",
   "eslintEquivalents": [
     {
@@ -16,7 +16,7 @@
   "omitted": [
     {
       "eslint": "sonarjs/no-incompatible-assertion-types",
-      "reason": "Needs type information, which oxlint 1.99.0 does not give to JS plugins. ESLint enables it only in the `ts-*` presets.",
+      "reason": "Needs type information, which oxlint 1.100.0 does not give to JS plugins. ESLint enables it only in the `ts-*` presets.",
       "alternative": "Use lint.engine: \"eslint\" if you rely on this rule."
     }
   ]

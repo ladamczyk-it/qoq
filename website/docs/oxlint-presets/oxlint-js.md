@@ -2,7 +2,7 @@
 sidebar_position: 1
 sidebar_label: qoq-oxlint-js
 title: qoq-oxlint-js Oxlint JavaScript preset and parity
-description: 'How to configure @ladamczyk/qoq-oxlint-js in qoq: Oxlint JavaScript preset rules, 97.5% ESLint parity at oxlint@1.99.0, and omitted rules.'
+description: 'How to configure @ladamczyk/qoq-oxlint-js in qoq: Oxlint JavaScript preset rules, 97.5% ESLint parity at oxlint@1.100.0, and omitted rules.'
 keywords:
   - qoq-oxlint-js
   - qoq Oxlint preset
@@ -17,7 +17,7 @@ Oxlint JavaScript preset for QoQ.
 
 ## Parity baseline
 
-- **Analyzed Oxlint version:** [`oxlint@1.99.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.99.0), [docs](https://oxc.rs/docs/guide/usage/linter))
+- **Analyzed Oxlint version:** [`oxlint@1.100.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.100.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint preset:** [`@ladamczyk/qoq-eslint-v9-js`](../presets/eslint-v9-js.mdx)
 - **ESLint compatibility, everything this preset includes:** **97.5%** (231 / 237 rules: 101 native, 130 `jsPlugins`, 6 omitted)
 - **JS plugin (alpha in oxlint):** `eslint-plugin-sonarjs`
@@ -26,7 +26,7 @@ Oxlint JavaScript preset for QoQ.
 ## Install and configure
 
 ```bash
-npm i -D @ladamczyk/qoq-oxlint-js oxlint@1.99.0
+npm i -D @ladamczyk/qoq-oxlint-js oxlint@1.100.0
 ```
 
 ```js
@@ -69,11 +69,11 @@ export default {
 
 ## Omitted rules
 
-| ESLint Rule              | Why omitted                                                                                        | Alternative                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `consistent-return`      | No non-type-aware native rule in `oxlint@1.99.0` (only type-aware `typescript/consistent-return`). | Enabled in `@ladamczyk/qoq-oxlint-ts`; otherwise `tsc` `noImplicitReturns`. |
-| `no-dupe-args`           | Not implemented in `oxlint@1.99.0`.                                                                | Strict mode / JS & TS parser syntax error.                                  |
-| `no-invalid-this`        | Not implemented in `oxlint@1.99.0`.                                                                | TS `noImplicitThis` in TS projects.                                         |
-| `no-octal`               | Not implemented in `oxlint@1.99.0`.                                                                | Strict mode / ESM parser syntax error.                                      |
-| `import-x/no-unresolved` | Intentionally omitted by oxlint (no module-resolution rule).                                       | `tsc` / bundler resolution.                                                 |
-| `import-x/order`         | Not implemented in `oxlint@1.99.0`.                                                                | Optional future `@ladamczyk/qoq-oxfmt` `sortImports`.                       |
+| ESLint Rule              | Why omitted                                                                                         | Alternative                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `consistent-return`      | No non-type-aware native rule in `oxlint@1.100.0` (only type-aware `typescript/consistent-return`). | Enabled in `@ladamczyk/qoq-oxlint-ts`; otherwise `tsc` `noImplicitReturns`. |
+| `no-dupe-args`           | Not implemented in `oxlint@1.100.0`.                                                                | Strict mode / JS & TS parser syntax error.                                  |
+| `no-invalid-this`        | Not implemented in `oxlint@1.100.0`.                                                                | TS `noImplicitThis` in TS projects.                                         |
+| `no-octal`               | Not implemented in `oxlint@1.100.0`.                                                                | Strict mode / ESM parser syntax error.                                      |
+| `import-x/no-unresolved` | Intentionally omitted by oxlint (no module-resolution rule).                                        | `tsc` / bundler resolution.                                                 |
+| `import-x/order`         | Not implemented in `oxlint@1.100.0`.                                                                | Optional future `@ladamczyk/qoq-oxfmt` `sortImports`.                       |
