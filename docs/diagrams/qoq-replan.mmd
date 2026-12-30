@@ -1,0 +1,37 @@
+---
+title: qoq replan workflow
+output: website/static/diagrams/qoq-replan.svg
+---
+flowchart TD
+  accTitle: qoq replan workflow
+  accDescr: Workflow for /qoq replan showing how an existing plan directory re-runs scope, design, and breakdown.
+    R0["<b>qoq replan</b> .qoq/plans/[plan]/"]
+    R0 --> RGIT{"the plan directory has<br/>uncommitted changes?"}
+    RGIT -->|yes| RSTOP(["<b>REFUSE</b> — commit or stash first.<br/>replan overwrites live files in place so<br/>the paths stay stable <i>(External keys,<br/>links between files and any resume all<br/>reference them by name)</i>. git is the history"])
+    RGIT -->|"no — a git-ignored plan:<br/>copied to .qoq/replaced/ before<br/>the first write"| RSIZE{"one milestone<br/>from done?"}
+    RSIZE -->|yes| RFIN(["<b>say so</b> — finishing is<br/>cheaper than reshaping"])
+    RSIZE -->|no| RNEW{"nothing delivered <b>and</b> the<br/>requirements changed substantially?"}
+    RNEW -->|yes| RFRESH(["<b>not a replan</b> — leave it<br/>and run qoq plan"])
+    RNEW -->|no| RSPLIT["<b>split the plan</b><br/><i>a bare .qoq/plans/[name].md → stop:<br/>the single-file layout, offer qoq plan</i>"]
+
+    RSPLIT --> FROZEN["<b>FROZEN</b> — delivered milestone files ·<br/>done tickets · withdrawn milestones · commits.<br/><i>read-only input, never material: a done<br/>ticket re-decomposed loses its commit link<br/>and the history stops meaning anything.</i><br/><b>backfill only</b> — missing Log from git,<br/>missing Estimate from estimate.mjs"]
+    RSPLIT --> LIVE["<b>LIVE</b> — todo · in-progress · blocked<br/>tickets and undelivered milestones.<br/><i>the only thing replan may rewrite</i><br/>new milestone → next unused m[N] ·<br/>dropped one → kept, row withdrawn ·<br/>nothing renumbered"]
+
+    FROZEN --> RREJ
+    LIVE --> RREJ{"follows a delivery the user<br/>rejected mid-execute?"}
+    RREJ -->|yes| RRETRO["log it on that milestone as<br/><b>user FAIL — category — their words</b>,<br/>then its <b>milestone retro</b> <i>(retro.md)</i>.<br/><i>no retry needed: nothing else asks why<br/>a delivery that passed every gate missed</i>"]
+    RRETRO -->|"lessons"| GRILL
+    RREJ -->|no| GRILL["<b>Phase 1 over the live part</b> — hand the grill<br/>the old plan, the original Requirements source<br/>if it still resolves, <b>and what went wrong</b>:<br/>blocked tickets, escalations, scope-expansion<br/>attributions. <i>nothing else in the system reads<br/>these at plan time, and they are the strongest<br/>evidence the old decomposition was wrong</i>"]
+    GRILL --> GNOTE["*self-limiting — handed everything already<br/>settled plus milestones that demonstrably<br/>work, the frontier is nearly closed.<br/>no skip mode needed.<br/>domain-modeling writes the staged<br/>glossary.md + adr/ — or, once the<br/>Domain docs header is set, the root files*"]
+    GNOTE --> PH23["<b>Phases 2 and 3</b>, live tickets only —<br/>architect, then decompose"]
+    PH23 --> ORPH{"did any live ticket<br/>carry an <b>External</b> key?"}
+    ORPH -->|yes| ORPT(["<b>report the orphans at approval</b> — a<br/>re-decomposed ticket loses its External and<br/>the tracker item it was is now dangling.<br/><i>replan never syncs: the export writes once<br/>and never syncs back, and syncing is the<br/>problem this skill refuses to own</i>"])
+    ORPT -.-> WRITE
+    ORPH -->|no| WRITE["<b>overwrite live files in place</b>.<br/><i>the calibration store is untouched — a<br/>recorded outcome means 'this shape of work<br/>at that tier went this way', which stays<br/>true however the plan is now shaped</i>"]
+    WRITE --> RDIAG["<b>diagrams on</b> → qoq-artist redraws<br/>the live part's charts before approval.<br/><i>charts of frozen milestones stay<br/>as they were approved</i>"]
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
+
+    class RSTOP,RFIN,RFRESH,ORPT user
+    class GRILL,PH23,RDIAG skill

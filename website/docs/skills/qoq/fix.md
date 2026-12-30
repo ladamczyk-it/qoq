@@ -24,43 +24,7 @@ Tool findings only: format (Oxfmt or Prettier), lint (ESLint or Oxlint), Knip, J
 
 Given files, the verdict is about **those files and nothing else** — which matters because of who asks: [`execute`](./execute.md) needs to know whether _this ticket_ is clean and [`test`](./test.md) whether _this slice_ is, not whether the repo is.
 
-```mermaid
-flowchart TD
-    CHK["run <b>scripts/check.mjs</b> — one Bash call<br/><i>check form (full) or ticket form (--skip-knip)<br/>PreToolUse hook refuses npx qoq --check<br/>and npm run qoq:check by hand</i>"]
-
-    subgraph CHECKER["scripts/check.mjs flow"]
-        direction TB
-        S{"reports newer than scope<br/>and same mode + script<br/>(ticket: + same files)?"}
-        S -->|"no — stale or missing"| RUN["clear old reports, run `npm run qoq:check -- --json`<br/><i>(or `qoq staged --json --skip-knip`<br/>for the ticket form)</i>"]
-        S -->|"yes — current"| DIG
-        RUN --> DIG["run `summarize.mjs &lt;report dir&gt;`<br/><i>drill capped groups via `--only` / `--file`</i>"]
-        DIG --> SUM["print the <b>digest</b><br/>exit 0 clean · exit 3 findings ·<br/>anything else NO VERDICT"]
-    end
-
-    CHK --> S
-    SUM -->|"exit 0"| OUT(["<b>done</b><br/>summarise every loop's fixes"])
-    SUM -->|"exit 1 / 2"| NOV(["<b>NO VERDICT</b><br/>stop and report — never PASS"])
-    SUM -->|"exit 3"| FIX["fix the findings"]
-
-    FIX --> VERT["verify <b>against the owning tool only</b><br/>lint finding → re-run lint,<br/>not the whole suite"]
-    VERT --> VT["then the <b>scoped</b> check —<br/>`test:one` on the touched files<br/><i>(the ones that have tests)</i> + `build`"]
-    VT -->|fails| VREV["revert that fix,<br/>carry it as unfixable"]
-    VT -->|passes| PROG
-    VREV --> PROG["<b>notify user</b><br/>loop N: fixed X, N left"]
-    PROG --> STUCK{"count went down?"}
-    STUCK -->|no| OUT
-    STUCK -->|yes| BUDGET{"3 loops<br/>since last ask?"}
-    BUDGET -->|no| CHK
-    BUDGET -->|yes| PERM(["<b>ASK THE USER</b><br/>keep going?"])
-    PERM -.->|"yes — counter resets"| CHK
-    PERM -.->|no| OUT
-
-    classDef script fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-
-    class CHECKER script
-    class PERM,PROG,NOV user
-```
+![Workflow for /qoq fix running scripts/check.mjs and resolving issues on scoped files.](/diagrams/qoq-fix.svg)
 
 ## `--skip-knip` — the one tool with an opt-out
 
@@ -86,7 +50,7 @@ node <skill>/scripts/check.mjs .qoq/reports [<scope>...]
 
 All command forms come from `references/cli.yaml`, where the report directory and the `check`, `ticket`, `fix`, `drill`, `baseline`, and `stderr_new` forms are stated **once**. `check.mjs` spawns your project's `qoq:check` script outside the Bash tool, reuses reports only when demonstrably current (newer than the scope, written by the same mode and script body, and over the same ticket files in `ticket` mode), clears stale reports before re-running, builds first if the CLI is symlinked, and prints the digest. Auto-fixes run your project's `qoq:fix` script verbatim.
 
-**The `PreToolUse` hook refuses manual checks.** `scripts/npx-guard.mjs` blocks `npx qoq --check` (including `npm exec` / `npm x`) and `npm run qoq:check` when they actually run in Bash (exiting `2`, while skipping quoted arguments, comments, and plain heredoc bodies) and points back to `scripts/check.mjs`. Running the CLI by hand skips report reuse and stale-report cleanup, and floods context with thousands of report lines instead of a digest.
+**The `PreToolUse` hook refuses manual checks.** `scripts/npx-guard.mjs` blocks `npx qoq --check` (including `npm exec` / `npm x`) and `npm run qoq:check` when they actually run in Bash (exiting `2`, while skipping quoted arguments, comments, and plain heredoc bodies). Its refusal states that nothing in the call ran and prints the exact `node "<path>/check.mjs" .qoq/reports` command to use (adding `--skip-knip <file>...` for one ticket). Running the CLI by hand skips report reuse and stale-report cleanup, and floods context with thousands of report lines instead of a digest. The hook stays active for the rest of the session after a `qoq` run; `.claude/rules/qoq.md` tells ordinary post-run tasks to use the `check.mjs` command it prints (which runs the same `qoq:check` script).
 
 **What do `check.mjs` exit codes mean?**
 
@@ -156,21 +120,6 @@ That line exists for this command's callers — `refactor`'s green base, `execut
 
 A subagent composes nothing: it cannot dispatch another subagent. So `qoq-developer` and `qoq-tester` can neither run `fix` themselves nor reach around it into the CLI. They write, verify with the _project's own_ scripts, and hand back the list of files they touched; the command that dispatched them runs `fix` over exactly that list and resumes it on a `FAIL`, with the digest sent in.
 
-```mermaid
-flowchart TD
-    G0["a command dispatches a writer<br/><i>(qoq-developer, qoq-tester)</i>"]
-    G0 --> G1["the agent writes, then proves it<br/>runs with the <b>project's own</b><br/>`test:one` / `test` / `build`, then <b>npx qoq staged</b><br/>over its files <i>(qoq-developer adds<br/>--skip-knip)</i>"]
-    G1 --> G2["hands back <b>the file list</b>"]
-    G2 --> G3["<b>caller</b> dispatches<br/><b>qoq fix</b> over that list<br/><i>execute passes --skip-knip too;<br/>test doesn't — no next slice is coming</i>"]
-    G3 -->|FAIL| G4{"budget<br/>spent?"}
-    G4 -->|"no — resume it<br/>with the digest"| G1
-    G4 -->|yes| G5(["<b>blocked</b> — bring the<br/>user the report"])
-    G3 -->|PASS| G6(["gate passed —<br/>caller commits"])
-
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
-    class G5 user
-    class G3 skill
-```
+![How commands dispatch qoq-developer or qoq-tester and run /qoq fix over the files they touched.](/diagrams/qoq-fix-writers.svg)
 
 Same gate, same scope, one thread up — and the retry budget moves with it, so an attempt is one dispatch-and-gate round rather than a loop inside the agent.

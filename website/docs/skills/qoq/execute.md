@@ -2,7 +2,7 @@
 sidebar_position: 6
 sidebar_label: execute
 title: /qoq execute TDD delivery loop, gates, and stacked PRs
-description: How /qoq execute delivers a qoq plan ticket by ticket under TDD with pre-commit gates, sheriff, review, visual sign-off, stacked PRs, and retro.
+description: How /qoq execute delivers a qoq plan under TDD with qoq-test-advisor, pre-commit gates, sheriff, review, visual sign-off, stacked PRs, and retro.
 keywords:
   - qoq execute
   - qoq delivery loop
@@ -18,80 +18,7 @@ keywords:
 
 Run a plan to completion by dispatching every ticket to a `qoq-developer` at the tier the plan already assigned. This command **never implements anything itself** — its whole job is dispatch, gates, status, and recording delivery.
 
-```mermaid
-flowchart TD
-    EARG["plan directory — ./.qoq/plans/[plan]/<br/><i>omitted → asks, unless exactly<br/>one plan is approved</i>"]
-    EARG --> ESRC{"--source"}
-    ESRC -->|"jira / linear / trello"| EIMP["<b>import</b> — ask which epic/milestone/list,<br/>read it and its tickets into a plan directory,<br/>then continue as if it had always existed"]
-    EIMP --> ELOAD
-    ESRC -->|"local (default)"| ELOAD["<b>load the plan, fresh from disk</b><br/>index.md's header, then <b>ticket-brief.mjs</b> —<br/>next milestone, statuses, next brief; no Logs"]
-    ELOAD --> EDRAFT{"Plan status<br/>approved?"}
-    EDRAFT -->|draft| EBACK["back to <b>qoq plan</b> —<br/>it was never signed off"]
-    EDRAFT -->|approved| EPROG{"any ticket<br/>in-progress?"}
-    EPROG -->|"yes — a dead run"| ERECON["reconcile against git log:<br/>committed → done,<br/>otherwise re-dispatch"]
-    EPROG -->|no| EBRANCH
-    ERECON --> EBRANCH["<b>base branch</b> — header, else --base,<br/>else <b>ASK</b> once (suggest default) ·<br/>`git switch -c plan/[name] &lt;base&gt;`"]
-    EBRANCH --> EPRE["<b>qoq-pr-manager preflight</b><br/>prLines · gh · gh-stack · auth · merge commits"]
-    EPRE --> EDOM
-    EDOM["<b>domain docs</b> — if staged glossary.md / adr/<br/>and no Domain docs header: merge terms,<br/>number ADRs, commit docs:, stamp header"]
-    EDOM --> EWAVE
-
-    EWAVE["<b>next ticket</b> — the first whose<br/>deps are all done, in plan order"]
-    EWAVE --> ELIM{"--session-limit or<br/>--weekly-limit given?"}
-    ELIM -->|"neither — no gate at all"| EDISP
-    ELIM -->|yes| EUSAGE["<b>usage-check.mjs</b>, before <i>each</i> dispatch<br/><i>show its headroom line verbatim</i>"]
-    EUSAGE -->|"exit 1 — limit reached"| EUASK(["<b>ASK THE USER</b> — carry on anyway?<br/><i>a yes disarms the gate for this run;<br/>a no leaves the ticket resumable,<br/>not blocked, and files no outcome</i>"])
-    EUASK -.-> EDISP
-    EUSAGE -->|"exit 0"| EDISP
-
-    EDISP["dispatch <b>one qoq-developer</b> (unnamed) —<br/>model = the ticket's tier · Context · Files ·<br/>criteria · the milestone's <b>Contracts</b> · budget (3 or Attempt cap)<br/><i>never the Scenarios — journey-level</i>"]
-
-    subgraph EDEV["qoq-developer flow — tdd: red → green"]
-        direction TB
-        T1["<b>red</b> — one criterion at a time:<br/>a failing assertion, proved red<br/><i>digest on: save `baseline.json` first</i>"]
-        T1 --> T2["<b>green</b> — the minimum that<br/>turns it green, then the next"]
-        T2 --> T3["<b>break &amp; restore</b> — break each condition,<br/>see a test fail, restore → `proof`"]
-        T3 --> T4["<b>prove it</b> — the project's own `test:one`<br/>+ `build` <i>(digest on: `stderr-new.mjs` clean)</i>,<br/>then <b>npx qoq staged --skip-knip</b><br/><i>(read whole, even on exit 0)</i>"]
-        T4 -->|"red"| T5{"3 attempts<br/>spent?"}
-        T5 -->|no| T2
-        T5 -->|"yes"| THAND(["<b>handoff report</b> —<br/>never narrow the ticket,<br/>never weaken the gate"])
-        T4 -->|"green"| TRET["hand back: <b>YAML block only</b><br/><i>files, specs, proof, advisories</i>"]
-    end
-
-    EDISP --> T1
-    TRET --> EGATE["<b>Gate 1 — qoq fix --skip-knip</b>, scoped to<br/>the files it returned<br/><i>first, because it rewrites formatting</i>"]
-    EGATE -->|FAIL| T5
-    EGATE -->|PASS| EREV["<b>Gate 2 — qoq-test-reviewer</b> (Sonnet, read-only)<br/>do the specs actually test the criteria?<br/><i>a cold reader — this thread is holding<br/>the developer's own report</i>"]
-    EREV -->|"REJECTED — passed back verbatim"| T5
-    EREV -->|APPROVED| TCOM["commit exactly this ticket's files,<br/><b>--no-verify</b> — the gates just ran<br/>+ tick each criterion with the<br/><b>assertion the gate mapped to it</b>"]
-    TCOM --> EDONE["<b>Status: done</b> + commit hash"]
-    THAND --> EESC{"a tier<br/>above?"}
-    EESC -->|"yes — fresh dispatch with<br/>the report pasted in"| EDISP
-    EESC -->|"no — top rung already"| EBLOCK(["<b>Status: blocked</b> — bring the<br/>user the report: bad ticket,<br/>or session model too small"])
-    EDONE --> EREC["<b>estimate.mjs --record</b> —<br/>outcome · attempts · attribution"]
-    EBLOCK --> EREC
-    EREC --> EMORE{"tickets left in<br/>the milestone?"}
-    EMORE -->|yes| EWAVE
-    EMORE -->|no| EMGATE["<b>milestone gate</b><br/>qoq refactor --decisions auto over<br/>`ticket-brief.mjs --union` <i>(in qoq-refactorer +<br/>qoq-designer; green base has Knip on)</i>,<br/>then <b>full</b> suite + build <i>(digest on:<br/>`stderr-new.mjs --accepted` vs `baseline-m&lt;N&gt;.json`)</i>"]
-    EMGATE -->|red| ENEW["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
-    ENEW --> EWAVE
-    EMGATE -->|green| ESH["<b>sheriff → review → visual sign-off</b><br/>security sweep · two-axis review <i>(or agy via config)</i> ·<br/>screenshots at judged widths if Visual sign-off isn't no (stops on review pages)"]
-    ESH -->|red| ENEW
-    ESH -->|green| EDOCS["<b>document</b> — only with docs on<br/>qoq-scribe in plan mode, then a<br/>docs(m&lt;N&gt;) commit<br/><i>never stops the run</i>"]
-    EDOCS --> EARCH["<b>deliver</b> — retro if retried · Outcome block<br/>on the milestone file · index row delivered ·<br/>later Context updated · commit<br/>`docs(plan): deliver M&lt;N&gt;` (--no-verify --allow-empty)<br/>+ <b>qoq-pr-manager publish</b>"]
-    EARCH -.->|"hook: context ≥ 70% of<br/>auto-compact window"| ECOMPACT(["<b>ASK once</b> — `/compact` now,<br/>then `/qoq execute` resumes from disk,<br/>or carry on <i>(also after a ticket commit)</i>"])
-    EARCH --> EMS{"milestones<br/>left?"}
-    EMS -->|yes| EWAVE
-    EMS -->|no| EFIN(["<b>done</b> — final retro · sign-off ·<br/>publish --final → last PR"])
-
-    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
-
-    class EDEV,EREV,ESH,EPRE agent
-    class EUASK,ECOMPACT user
-    class EBACK,EMGATE,EGATE skill
-```
+![Workflow for /qoq execute dispatching tickets to qoq-developer with verification gates and delivery tracking.](/diagrams/qoq-execute.svg)
 
 ## Where the plan comes from — `--source`
 
@@ -125,11 +52,25 @@ After the branch check and before the first ticket dispatch, `execute` applies a
 
 The merged glossary and numbered ADRs land in their own commit (`docs: glossary and ADRs for <plan>`, with `--no-verify` like a ticket commit), and `execute` stamps `Domain docs: applied <hash>` on `index.md`. Because you already reviewed the staged files at approval, nothing is asked unless a term clashes, and the header ensures a resumed run never applies them twice.
 
+### Starting check
+
+Before a milestone's baseline runs and its first ticket dispatches, `execute` runs `scripts/check.mjs` with no scope (never `npm run qoq:check`, which the `PreToolUse` hook refuses) so pre-existing findings on the branch aren't charged to the first ticket. It runs **only while every ticket of that milestone is still `todo` or `withdrawn`** — once a ticket has started, a resume skips it and says so, because Knip would flag exports a later ticket consumes:
+
+```bash
+node <skill>/scripts/check.mjs .qoq/reports
+```
+
+- **Exit `0`** → carry on.
+- **Exit `3`** → show the findings and ask, unless `index.md`'s **`Starting findings`** header already lists them all:
+  - **Fix first** (recommended): runs `qoq fix`, then commits the cleanup on its own (`chore: clear findings before M<N>`, `--no-verify`), keeping any export a ticket's **Context** or **Contracts** names.
+  - **Carry on**: records them in `index.md`'s **`Starting findings`** header so a resume doesn't ask about them again. No gate is loosened — a finding in a file a ticket touches is still fixed there, while any other goes on **Gate evidence**, never into a ticket.
+- **Anything else** → `NO VERDICT`: report it and stop.
+
 ## One ticket at a time
 
 Tickets go out singly, in dependency order then plan order — the first whose dependencies are all `done`. No parallel mode exists, and no flag for one: two subagents committing into one index is a failure no gate catches. Because only one ticket is ever in flight, there's also no disjoint-`Files` constraint to maintain and no per-ticket scratch directory to isolate.
 
-Every dispatch goes out **unnamed** (resumed by its returned id, so finished developers do not linger as idle teammates) and carries, verbatim: the ticket's **id**, **Context**, **Files**, **Acceptance criteria**, and the **milestone's `Contracts`** — pasted straight from `ticket-brief.mjs`'s output from `next:` on (never "see the plan", which resolves to nothing on the other side; `Contracts: none` is a normal value passed as such) — the paths to the skill's **test and code conventions** (`references/test-conventions.md` and `references/code-conventions.md`; project commands and house rules load automatically from `.claude/rules/`), the **model** for the ticket's tier, and the attempt budget (three, or the ticket's **`Attempt cap`**) with explicit permission to hand the ticket back. After a failed gate the developer is resumed with the digest or verdict verbatim and which attempt this is; a fresh re-dispatch carries the full brief and the last return pasted in whole too. The orchestrator adds **no limit of its own** on code inside `Files` in a dispatch or resume — any needed limit belongs in the ticket's **Context**, already checked against the lint gate.
+Every dispatch goes out **unnamed** (resumed by its returned id, so finished developers do not linger as idle teammates) and carries, verbatim: the ticket's **id**, **Context**, **Files**, **Acceptance criteria**, and the **milestone's `Contracts`** — pasted straight from `ticket-brief.mjs`'s output from `next:` on (never "see the plan", which resolves to nothing on the other side; `Contracts: none` is a normal value passed as such) — the ticket's **Suggested cases** and advisor `notes` when it has any, the paths to the skill's **test and code conventions** (`references/test-conventions.md` and `references/code-conventions.md`; project commands and house rules load automatically from `.claude/rules/`), the **model** for the ticket's tier, and the attempt budget (three, or the ticket's **`Attempt cap`**) with explicit permission to hand the ticket back. After a failed gate the developer is resumed with the digest or verdict verbatim and which attempt this is; a fresh re-dispatch carries the full brief and the last return pasted in whole too. The orchestrator adds **no limit of its own** on code inside `Files` in a dispatch or resume — any needed limit belongs in the ticket's **Context**, already checked against the lint gate.
 
 **Not the milestone's `Scenarios`.** Those are journey-level and a ticket is not — they'd be context the developer can't act on, and the one thing worse than missing context is context that invites work outside the `Files` list.
 
@@ -149,6 +90,27 @@ Armed, `usage-check.mjs` runs **before dispatching each ticket** rather than onc
 | exit `1` — a limit reached           | stop and ask. A **yes** disarms the gate for the rest of the run — the number only climbs, so re-asking before every remaining ticket is the same question over and over. A **no** ends the run cleanly: the ticket keeps its status, `qoq execute <plan>` resumes it once the window rolls over, and it is **not** `blocked` and files **no** estimate outcome |
 | `usage unavailable` (still exit `0`) | say so in one line and carry on — an outage isn't a reason to wedge a plan, and the account's real limits enforce themselves regardless                                                                                                                                                                                                                         |
 
+## How does `qoq-test-advisor` suggest test cases before code is written?
+
+Before dispatching `qoq-developer`, every ticket whose **Files** name a spec gets one read-only **`qoq-test-advisor`** dispatch (Sonnet, or `gemini-helium-high` on [Antigravity (`agy`)](./index.md#how-does-experimental-antigravity-agy-delegation-work) when `future.unstable_skill_agy_test_advisor: true` is set in `qoq.config` — config-only, with cold fallback to Claude). A ticket with no spec skips it.
+
+It reads the ticket brief (`ticket-brief.mjs` from `next:` on) and `references/test-conventions.md`, inspects the files the ticket touches and their callers, and suggests only the cases the ticket's criteria leave unsaid that meet the shared bar: **a realistic input** plus **the wrong result** someone would get unnoticed (never line-coverage targets or imaginable code edits). It also returns `notes` if the ticket contradicts itself or the code:
+
+```yaml
+status: suggested # or none, with cases: []
+cases:
+  - id: C1
+    source: AC-2
+    input: 'the base branch moved on since the last review, same branch name'
+    expect: 'only the new changes are shown'
+    risk: 'every follow-up review silently shows the whole diff again'
+notes:
+  - 'AC-3 says seconds, the Contract returns milliseconds'
+```
+
+- **Saved and reused.** The returned list is saved under **Suggested cases** in the ticket's Execution section (or `none`) and reused on resumes and escalations unless the ticket's text changed. Its `notes` go on the ticket's **Advisories** line and to `qoq-developer`, which checks them before its first red run so a real contradiction becomes a `plan` hand-back before any code is written.
+- **Advice only, never a second gate.** It never blocks and costs no attempt; a missing or unparseable return adds a `Log` line and `qoq-developer` proceeds without a list. `qoq-test-reviewer` never sees the list or the developer's answers to it — whoever proposes a list grades against it and inherits its gaps, so Gate 2 always reads the finished specs fresh.
+
 ## The ticket is red → green; refactoring is the milestone's
 
 **The ticket runs `tdd`'s loop**: one acceptance criterion at a time, a failing assertion proved red, then the minimum that turns it green, then the next. The milestone's `Contracts` and the ticket's criteria are the pre-agreed seams `tdd` requires — you approved them with the plan, so nothing is asked again here.
@@ -161,7 +123,7 @@ Armed, `usage-check.mjs` runs **before dispatching each ticket** rather than onc
 developer hands back → qoq fix --skip-knip (scoped) → qoq-test-reviewer → commit --no-verify
 ```
 
-The developer returns a fixed YAML block — `status`, `files`, `specs`, `proof`, `advisories`, `comments_removed`, and on a handoff a `blocker`, its `blocker_kind` and its `blocker_category` (one of the [retro](#the-retro)'s failure categories). Before its first hand-back, the developer **breaks and restores** each condition it added or changed (or delivering line), runs `test:one` to see a test fail, and records each break in `proof` (for a spec no agent may run, it writes `not run:` lines stating which wrong behaviour would fail each assertion). A workaround that mutates an argument, global, or resource owned by the caller is a blocker rather than a fix. On `green`, it returns only that YAML block with no prose ahead of it, so the orchestrating thread never accumulates unused narrative across tickets (on `handoff`, brief prose precedes the block to brief the next tier). **`status: handoff` runs neither gate.** `blocker_kind: model` goes straight to [Escalation](#escalation). A return with no hand-back block, a resume whose return never arrives, or a `green` block whose `proof` leaves out a criterion gets one `SendMessage` asking for the missing block or proof — no attempt spent, logged as `hand-back re-requested` — before any gate runs on the tree; still none, or a `maxTurns` stop, goes to [Escalation](#escalation). `blocker_kind: plan` doesn't escalate, because the blocker is in the ticket and no tier is allowed to change the ticket: you get the `blocker` verbatim and are asked what the plan should say. The plan is edited only with your answer, then the ticket is dispatched fresh at its own tier with a fresh budget — it's a different ticket now, and its estimate is filed as `scope-expansion`.
+The developer returns a fixed YAML block — `status`, `files`, `specs`, `proof`, `cases`, `advisories`, `comments_removed`, and on a handoff a `blocker`, its `blocker_kind` and its `blocker_category` (one of the [retro](#the-retro)'s failure categories). For each suggested case from `qoq-test-advisor`, the developer either covers it (with its own red → green turn or better data in an existing test) or skips it with a reason (`skipped — <reason>`) and records each answer in `cases`. Before its first hand-back, the developer **breaks and restores** each criterion and each covered case so the code gives the wrong result it guards against, runs `test:one` to see a test fail, and records each break in `proof` (for a spec no agent may run, it writes `not run:` lines stating which wrong behaviour would fail each assertion). A workaround that mutates an argument, global, or resource owned by the caller is a blocker rather than a fix. On `green`, it returns only that YAML block with no prose ahead of it, so the orchestrating thread never accumulates unused narrative across tickets (on `handoff`, brief prose precedes the block to brief the next tier). **`status: handoff` runs neither gate.** `blocker_kind: model` goes straight to [Escalation](#escalation). A return with no hand-back block, a resume whose return never arrives, or a `green` block whose `proof` leaves out a criterion or whose `cases` leaves out a suggested case gets one `SendMessage` asking for the missing block, proof, or case answers — no attempt spent, logged as `hand-back re-requested` — before any gate runs on the tree (each answer is written beside its case on the ticket; a skip with a reason stands and is never sent back); still none, or a `maxTurns` stop, goes to [Escalation](#escalation). `blocker_kind: plan` doesn't escalate, because the blocker is in the ticket and no tier is allowed to change the ticket: you get the `blocker` verbatim and are asked what the plan should say. The plan is edited only with your answer, then the ticket is dispatched fresh at its own tier with a fresh budget — it's a different ticket now, and its estimate is filed as `scope-expansion`.
 
 Reviewers at any gate are dispatched only once the evidence they read (the hand-back return, report file, or commit) is confirmed written.
 
@@ -173,11 +135,11 @@ A Gate 2 `APPROVED` carrying a `contract:` advisory (specs faithful to a Contrac
 
 **Shared-state test leak check after Gate 1.** A ticket that adds a spec under shared-state test config (`globalSetup`, `isolate: false`, a single worker, or a setup file opening a database, server, or shared fixture) also runs the project's full `test` command once after Gate 1 passes. A scoped run only sees the new spec, so catching a cross-file leak here prevents it from surfacing at the milestone gate; a failure counts as a Gate 1 `FAIL` with the other file's failure as the digest.
 
-**Gate 2 — `qoq-test-reviewer`**, read-only, over the developer's `specs`. Its dispatch carries those files, the ticket's acceptance criteria, the milestone's `Contracts`, the path to the skill's test conventions, and any `not run:` lines from `proof` (the other `proof` lines stay on the main thread so the reviewer reads cold).
+**Gate 2 — `qoq-test-reviewer`**, read-only, over the developer's `specs`. Its dispatch carries those files, the ticket's acceptance criteria, the milestone's `Contracts`, the path to the skill's test conventions, and any `not run:` lines from `proof` (the other `proof` lines, the suggested cases, and the developer's `cases` answers stay on the main thread so the reviewer reads fresh). On a re-review, it also carries the last verdict verbatim; after a changed ticket or Contract, the next review is a first review again.
 
 **`fix` runs first because it rewrites formatting** — there's no point spending a semantic read on text that's about to change.
 
-**Gate 2 sits before the commit, and that's the whole argument for its cost.** A ticket marked `done` whose tests assert nothing isn't a deferred problem — it's a false statement this file then propagates: a `success` filed with the estimator, downstream tickets built on a behaviour nothing pins, and an Outcome block claiming delivery. Catching it a milestone later means unwinding all three. It's a separate cold agent rather than a read on this thread for two reasons: the reading volume is what dispatching exists to keep out of the orchestrating context, and this thread is holding the developer's own report, which primes it to accept. `qoq-test-reviewer` rejects any plausible wrong implementation that the specs would stay green on — dropped or off-by-one conditions, ignored arguments (including test doubles that never inspect them), or refusal tests missing an allowed caller and complete fake — as a `REJECTED` defect rather than an advisory, and lists every defect in its first verdict so nothing is held back for a second attempt.
+**Gate 2 sits before the commit, and that's the whole argument for its cost.** A ticket marked `done` whose tests assert nothing isn't a deferred problem — it's a false statement this file then propagates: a `success` filed with the estimator, downstream tickets built on a behaviour nothing pins, and an Outcome block claiming delivery. Catching it a milestone later means unwinding all three. It's a separate fresh agent rather than a read on this thread for two reasons: the reading volume is what dispatching exists to keep out of the orchestrating context, and this thread is holding the developer's own report, which primes it to accept. `qoq-test-reviewer` rejects only on a **closed list of integrity grounds** — a criterion with no assertion, an assertion that can't fail, a tautology, an implementation-coupled spec, or a stated behaviour no test reaches or checks too loosely (such as a test double ignoring the argument under test, a cap never reached, a refusal with no allowed caller beside it, or an assertion looser than the criterion's value, naming the input and wrong result) — and lists every defect in its first verdict. Designing other implementations that would also pass is an **advisory** (recorded on the ticket's **Advisories** line on `APPROVED`, never sending the developer back), not a rejection; choosing cases up front is `qoq-test-advisor`'s job. A **re-review checks only the fixes** for the cited defects and the assertions written or changed to answer them — anything else noticed is an advisory, so the target never moves across rounds.
 
 A `REJECTED` verdict is sent back to the developer (resumed) **verbatim, never summarised**. The developer is forbidden from editing a green assertion on its own judgment, with two narrow exceptions: a behaviour the ticket removes (rewriting an absence test that can no longer fail inside the ticket's `Files`, proved by a break) and a Gate 2 rejection (scoped to exactly the assertions the verdict cites). Summarise the verdict and you've either widened that licence or destroyed it.
 
@@ -232,7 +194,7 @@ At the top rung there's nowhere to escalate to. The ticket is marked `blocked` a
 When every ticket in a milestone is `done` or `blocked`:
 
 1. [`refactor --decisions auto`](./refactor.md#--decisions-auto) over the union of every ticket's files — computed from the milestone's ticket commits in git by `node <skill>/scripts/ticket-brief.mjs .qoq/plans/<plan>/ --union` — running the whole refactor procedure (its green base and assessments 1–3 in `qoq-refactorer`, then `qoq-designer` for the fourth, applied by `qoq-refactorer` resumed), not a reading of the files: a lead that reads the union itself and calls it clean has skipped the gate. Nobody is watching, so the safe tier is applied and everything shape-changing comes back as an advisory. The specs are in that union, so cross-ticket spec problems (duplicated setup across four tickets, one boundary mocked three ways) are already assessments 2–4's job (JSCPD skips spec files by default) — no third gate is needed here.
-2. The project's **full** build and test suite from `.claude/rules/qoq-scripts.md` — not the scoped variants a ticket gate uses. When [`@ladamczyk/vitest-stderr-digest` or `@ladamczyk/jest-stderr-digest`](./test.md#how-does-vitest-stderr-digest-gating-work) is configured, one full-suite run before the milestone's first ticket writes `baseline-m<N>.json` (reused on resume), and step 2 compares the full-suite report against it with `scripts/stderr-new.mjs --accepted`: any `NEW` entry is red, while `ACCEPTED` baseline entries are accepted without asking and recorded on **Gate evidence**. When the milestone's **Scenarios** include browser journeys and the project has a browser-suite script, `execute` runs it on the starting commit before ticket 1 and saves any pre-existing failing test names to `browser-baseline-m<N>.txt` in the plan directory (reused on resume); at the milestone gate, failures already on that list go on **Gate evidence**, any other failure is red, and a run that executes zero tests is never a pass.
+2. The project's **full** build and test suite from `.claude/rules/qoq-scripts.md` — not the scoped variants a ticket gate uses. When [`@ladamczyk/vitest-stderr-digest` or `@ladamczyk/jest-stderr-digest`](./test.md#how-does-vitest-stderr-digest-gating-work) is configured, one full-suite run before the milestone's first ticket writes `baseline-m<N>.json` in the plan directory (reused on resume so a coverage-folder wipe never clears it), and step 2 compares the full-suite report against it with `scripts/stderr-new.mjs --accepted`: any `NEW` entry is red, while `ACCEPTED` baseline entries are accepted without asking and recorded on **Gate evidence**. When the milestone's **Scenarios** include browser journeys and the project has a browser-suite script, `execute` runs it on the starting commit before ticket 1 and saves any pre-existing failing test names to `browser-baseline-m<N>.txt` in the plan directory (reused on resume); at the milestone gate, failures already on that list go on **Gate evidence**, any other failure is red, and a run that executes zero tests is never a pass.
 
 **This is where Knip runs, in full, and it's the first moment its answer is true.** The refactor's green base is a plain `fix` over the union — no `--skip-knip`, because every ticket that was going to consume an export now exists. What it reports here is real dead code: something a ticket built and nothing consumed, or an export stranded by a shape that changed halfway through. Deferring it costs one milestone of dead code sitting in an unreleased tree, and buys back every ticket that would otherwise have been sent round the loop to delete work it was told to write.
 
@@ -266,27 +228,7 @@ Stacked pull requests are **on by default**. While a plan runs, `execute` cuts d
 /qoq execute .qoq/plans/auth-refresh/ --base develop
 ```
 
-```mermaid
-flowchart TD
-    SPB["base branch: header, else --base,<br/>else <b>ASK</b> · `plan/name` from it"]
-    SPB --> SPPRE["<b>qoq-pr-manager preflight</b><br/>prLines · gh · gh-stack · auth · merge commits"]
-    SPPRE -->|"off — prLines: false"| SPOFF(["one branch, no push"])
-    SPPRE -->|"setup"| SPSET(["<b>ASK</b> to install / authorize<br/><i>no → branches only</i>"])
-    SPSET -.-> SPPRE
-    SPPRE -->|"ready · branches-only"| SPDEL["delivery commit"]
-    SPDEL --> SPPUB["<b>qoq-pr-manager publish</b><br/>pr-slice.mjs cut — over prLines, or another repo waits?<br/><i>only after a Releasable milestone</i>"]
-    SPPUB -->|"wait"| SPNEXT["next milestone, same branch"]
-    SPPUB -->|"cut → plan/name-k, push,<br/>PR on the slice below, stack link,<br/>Blocked by / Unblocks across repos"| SPNEXT
-    SPNEXT --> SPDEL
-    SPNEXT -->|"signed off"| SPFINAL["publish --final → last PR"]
-    SPFIX(["fix to an open slice,<br/>gated and committed there"]) -.-> SPUP["<b>propagate</b> — merge upward,<br/>push all. <i>no rebase, no force</i>"]
-
-    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-
-    class SPPRE,SPPUB,SPUP agent
-    class SPSET,SPFIX user
-```
+![Branch and PR workflow for /qoq execute showing base branch, plan branch, and slice delivery.](/diagrams/qoq-execute-branches.svg)
 
 **Requirements.** Opening and linking stacked PRs requires `gh` ≥ 2.90.0, the `gh-stack` extension ≥ 0.3.0 (`gh extension install github/gh-stack`), an authenticated `gh` session (`gh auth login`), an `origin` remote pointing at a GitHub repository, and **merge commits enabled** on that repository (`mergeCommitAllowed: true`).
 
@@ -344,9 +286,9 @@ flowchart TD
 
 **`tdd` comes first — the base every spec in this run is written against.** Is it in the session's available-skills list, under any name? Not there → the run **stops**, even if its files are on disk: a disabled plugin stays in the cache, and the list is the only thing that knows it's off. The developer and test-reviewer list `tdd` in their `skills:` frontmatter, so Claude Code preloads it into them — but an agent whose `skills:` entry doesn't resolve starts without it and says nothing, which is why the check can't be skipped. It isn't invoked on this thread: loaded here, it would pull the lead into writing the specs itself instead of dispatching. The stop has no proceed-without — it normally arrives with qoq as a plugin dependency; install it with `/plugin install mattpocock-skills`, then run `execute` again.
 
-When installed through the plugin marketplace, `qoq-developer`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer`, `qoq-retro`, and `qoq-pr-manager` are registered as `qoq:<name>`. On a manual install without the plugin, each falls back to `general-purpose` at the role's model, told to read `<skill>/agents/<name>.md` and follow its tool limits and `skills:` (invoking `tdd` via the Skill tool when preloading isn't available).
+When installed through the plugin marketplace, `qoq-test-advisor`, `qoq-developer`, `qoq-test-reviewer`, `qoq-sheriff`, `qoq-reviewer`, `qoq-retro`, and `qoq-pr-manager` are registered as `qoq:<name>`. On a manual install without the plugin, each falls back to `general-purpose` at the role's model, told to read `<skill>/agents/<name>.md` and follow its tool limits and `skills:` (invoking `tdd` via the Skill tool when preloading isn't available).
 
-**Docs are experimental and off by default.** They're on only with `--docs`, or when `qoq.config.*` sets `future: { unstable_skill_docs: true }` — decided once here and stated in the run's opening line. **The sheriff** isn't a switch: it runs at every milestone gate, whether or not docs are on, and on every `Security sweep: ticket`. **The review** isn't a switch either: it runs at the milestone gate after the sheriff, and again once at the end of the plan, ending in a [sign-off](./review.md#the-end-of-plan-pass-and-the-sign-off). **On `agy`** is experimental and **config-only** — `execute` takes no `--agy` flag: its sweeps and reviews follow `future.unstable_skill_agy_sheriff`, `future.unstable_skill_agy_review`, and `future.unstable_skill_agy_transport` (`'acp'` default, `'ipc'` opt-out) from `qoq.config`, stated in the opening line and held for the whole run. **The retro** is always on too, but only has something to say after a retry (or a user-rejected delivery before a `replan`). **Diagrams** are the same kind of switch — `--diagrams`, or `future.unstable_skill_diagrams: true` — and need docs on to do anything in `execute`.
+**Docs are experimental and off by default.** They're on only with `--docs`, or when `qoq.config.*` sets `future: { unstable_skill_docs: true }` — decided once here and stated in the run's opening line. **The sheriff** isn't a switch: it runs at every milestone gate, whether or not docs are on, and on every `Security sweep: ticket`. **The review** isn't a switch either: it runs at the milestone gate after the sheriff, and again once at the end of the plan, ending in a [sign-off](./review.md#the-end-of-plan-pass-and-the-sign-off). **On `agy`** is experimental and **config-only** — `execute` takes no `--agy` flag: its test advisor, sweeps, and reviews follow `future.unstable_skill_agy_test_advisor`, `future.unstable_skill_agy_sheriff`, `future.unstable_skill_agy_review`, and `future.unstable_skill_agy_transport` (`'acp'` default, `'ipc'` opt-out) from `qoq.config`, stated in the opening line and held for the whole run. **The retro** is always on too, but only has something to say after a retry (or a user-rejected delivery before a `replan`). **Diagrams** are the same kind of switch — `--diagrams`, or `future.unstable_skill_diagrams: true` — and need docs on to do anything in `execute`.
 
 When the last milestone is delivered, the order is: the [final retro](#the-final-retro), when any milestone had one; the end-of-plan review and its gap decisions; the advisory walkthrough of every milestone's Refactor, Docs, Security and Review advisories; the sign-off; and then [`publish` with `--final`](#how-do-stacked-pull-requests-work-during-execute) to open the final pull request on the plan branch. Refactor advisories are the milestone gate's judgement-tier findings: with no refactor beat in the ticket, they're the only place a shape problem in delivered code reaches you, so they're walked through even on a run with every experimental flag off.
 
