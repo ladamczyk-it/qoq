@@ -191,7 +191,8 @@ put to them, now or at the end, the user can choose:
   or another finding breaks the reason. Nothing is written into the code.
 - **defer**: append a ticket to the next milestone that hasn't started, or to a
   new final milestone called "Review follow-ups" when none is left. Confirm the
-  placement in the same question. It runs in a later run, not this one.
+  placement in the same question. It runs in a later run, not this one. File
+  it too ([issues.md](issues.md)).
 
 **`security_noticed`.** These lines are listed in the sign-off as "the reviewer
 noticed; the sheriff already swept this milestone", and nothing more. They never
@@ -299,7 +300,8 @@ The sign-off contains:
   (gaps milestone, replan, accepted)
 - **Open items**: the deferred tickets, open advisories and accepted findings,
   under `Spec` and `Standards` per [The report layout](#the-report-layout),
-  plus the `security_noticed` lines
+  plus the `security_noticed` lines. Each carries its issue number when it has
+  one ([issues.md](issues.md))
 - **Gate evidence**: one line per milestone
 - **The question**: does the user sign off? On a yes, write
   `**Signed off:** <YYYY-MM-DD> — <the user's note, or none>` into the plan

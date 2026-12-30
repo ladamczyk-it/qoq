@@ -33,7 +33,7 @@ board; omit the whole field on a local plan>
 **Docs conventions:** <absent until a `qoq-scribe` question is answered>
 **Engines:** <absent unless an `agy` role was on — who explored and designed>
 **Domain docs:** <absent until `execute` applies the staged glossary/ADRs> applied `<hash>`
-**Starting findings:** <absent unless the user carried on past a red starting check> <tool · rule · file, one per finding>
+**Starting findings:** <absent unless the user carried on past a red starting check> <tool · rule · file, one per finding, → #<issue> when filed>
 **Security context:** <absent until a `qoq-sheriff` question is answered>
 **Review context:** <absent until a `qoq-reviewer` question is answered>
 **Signed off:** <absent until the user signs off a reviewed run> <YYYY-MM-DD>
@@ -88,10 +88,11 @@ approved <YYYY-MM-DD> | rejected → <ticket ids>`
 **Open advisories:** none | <non-blocking findings still true>
 **Docs advisories:** none | <scribe drift, `qoq-scribe:` markers, docs skipped>
 **Security:** clean | <S<n> <severity> —
-remediated `<hash>` · accepted · deferred to <ticket> · open advisory>
+remediated `<hash>` · accepted · deferred to <ticket> · open advisory, `#<issue>`
+when filed>
 **Review:** <absent unless the reviewer ran> clean | <R<n>·RS<n> <severity> —
 remediated `<hash>` · accepted — <file>:'<anchor>' — "<reason>" · deferred to
-<ticket> · open advisory>
+<ticket> · open advisory, `#<issue>` when filed>
 **Retro:** <the whole line is absent unless the retro ran — a milestone with no
 retried ticket has no Retro line, not a "none"> <n> code · <n> planning · <n>
 skill lessons | ran, none worth recording

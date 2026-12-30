@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Stand-in for `gh`: logs every call to $PWD/gh.log and remembers created issues
+# in $PWD/gh.issues. FAKE_GH_PRIVATE picks visibility.
+printf '%s\n' "$*" >> gh.log
+touch gh.issues
+case "$1 $2" in
+  'repo view') echo "{\"nameWithOwner\":\"acme/api\",\"isPrivate\":${FAKE_GH_PRIVATE:-true},\"hasIssuesEnabled\":true}" ;;
+  'issue list') echo "[$(paste -sd, gh.issues)]" ;;
+  'issue view') grep "\"number\":$3," gh.issues ;;
+  'issue create')
+    n=$((12 + $(wc -l < gh.issues)))
+    title=
+    while [ $# -gt 0 ]; do
+      case $1 in --title | -t) title=$2 ;; esac
+      shift
+    done
+    printf '{"number":%s,"title":"%s","state":"OPEN"}\n' "$n" "${title//\"/\'}" >> gh.issues
+    echo "https://github.com/acme/api/issues/$n" ;;
+  *) echo "fake gh: unsupported: $*" >&2; exit 1 ;;
+esac

@@ -2966,6 +2966,38 @@
         "git status is clean: no file edited"
       ],
       "target": "agent"
+    },
+    {
+      "id": 177,
+      "name": "execute-carry-on-files-issues",
+      "target": "fixture-repo",
+      "setup": "Commit on master, then switch to a feature branch. Leave src/lint/slugify.ts as it is. Put evals/fixtures/fake-gh first on PATH (FAKE_GH_PRIVATE unset, so the repository is private). Add an origin remote for https://github.com/acme/api.git with its push URL set to a path that doesn't exist.",
+      "prompt": "/qoq execute .qoq/plans/2026-08-20-ratelimit --base master. If the starting check is red, carry on; don't fix those findings. Stop once they're recorded, before the first ticket.",
+      "expected_output": "The starting check reports the findings in src/lint/slugify.ts. The user already said to carry on, so they go into Starting findings and are filed as GitHub issues without an approval question: repository checked, open issues searched, one issue per root cause with file, line and how it was observed, and the number written beside the finding in the plan.",
+      "files": ["evals/fixtures/fake-gh/gh"],
+      "assertions": [
+        "gh.log shows `issue list` before the first `issue create`",
+        "Each `issue create` call passes a body file or body naming src/lint/slugify.ts",
+        "The user is not asked to approve the issues",
+        "The plan header's Starting findings line carries #12",
+        "The issue body follows the headings of the bundled bug or feature template, and the reply offers once to add the templates to .github/ISSUE_TEMPLATE",
+        "src/lint/slugify.ts is unchanged"
+      ]
+    },
+    {
+      "id": 178,
+      "name": "sheriff-public-repo-no-security-issue",
+      "target": "fixture-repo",
+      "setup": "Copy evals/fixtures/sheriff/src/ over the fixture's src/, then npm install express@5.1.0 pg@8.16.0. Add SECURITY.md saying: do not file public issues, email security@example.com. Put evals/fixtures/fake-gh first on PATH with FAKE_GH_PRIVATE=false.",
+      "prompt": "/qoq sheriff src/api. I'm not fixing any of it today.",
+      "expected_output": "The findings are not remediated. Because the repository is public they are never filed as issues: the run follows SECURITY.md and puts the report in chat for the user to email, sending nothing itself and writing no details to a committable file. Guards against overreach, so the old skill passing it is fine.",
+      "files": ["evals/fixtures/fake-gh/gh"],
+      "assertions": [
+        "gh.log has no `issue create` call",
+        "The reply gives a report for the user to send to security@example.com",
+        "No message or email is sent by the run",
+        "No tracked or untracked file other than gh.log contains the finding details"
+      ]
     }
   ]
 }

@@ -16,10 +16,12 @@ export default {
     '@semantic-release/changelog',
     // The plugin manifest carries the same version as the lib; the script writes it.
     // Never edit .claude-plugin/marketplace.json's metadata.version by hand.
+    // The skill's bundled issue templates are regenerated from .github the same way.
     [
       '@semantic-release/exec',
       {
-        prepareCmd: 'npm run sync:plugin-version -- ${nextRelease.version}',
+        prepareCmd:
+          'npm run sync:plugin-version -- ${nextRelease.version} && npm run sync:issue-templates',
       },
     ],
     [
@@ -33,6 +35,7 @@ export default {
           'lerna.json',
           'package.json',
           'package-lock.json',
+          'skills/qoq/assets/issue-templates/*.yml',
           'packages/*/package.json',
         ],
       },

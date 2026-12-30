@@ -1838,6 +1838,27 @@ in the opening line rather than asking, because nothing breaks. `/qoq document`
 only offers: path mode is attended, and a chart the user didn't ask for is a
 second review they didn't sign up for.
 
+## Unfixed findings become issues
+
+**Why GitHub and not the plan.** Plan files are dropped after delivery, so a
+starting finding or a deferred one recorded only there was lost.
+
+**Why no approval step.** The user already decided not to fix it; a second
+question per finding is what made carrying on costly. Proof (file, line, how
+observed) and a duplicate search replace the approval.
+
+**Why a public repository never gets a security issue.** An issue publishes an
+unfixed hole, and so does a committed plan line, so both carry only a pointer to
+the private report. `SECURITY.md` is where the maintainers said how to send it.
+
+**Why bundled templates.** A project without templates still gets issues that
+read the same, and adding them to its repository stays the user's call. The
+release regenerates them from qoq's `.github`, like the plugin version.
+
+**Why pull request runs and `fix`/`refactor` file nothing.** A PR's comments are
+already durable and its repository may not be the user's; `fix` ends on
+PASS/FAIL and `refactor`'s advisories are judgement calls on code in hand.
+
 ## `sheriff`
 
 **Why per milestone, not per ticket.** The finding this agent exists for is the
