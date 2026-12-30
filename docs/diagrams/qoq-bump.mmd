@@ -7,9 +7,23 @@ flowchart TD
   accDescr: Workflow for /qoq bump requiring a clean worktree before updating dependencies and verifying checks.
     CLEAN{"worktree<br/>clean?"}
     CLEAN -->|no| BSTOP(["<b>stop</b> — commit or<br/>stash first"])
-    CLEAN -->|yes| PLAN["<b>impact analysis</b> — what's outdated<br/><i>(`npx qoq outdated --json --output .qoq/reports` via `summarize.mjs --only outdated`;<br/>with `--scan`, `npx qoq scan --json --output .qoq/reports` via `--only scan`)</i>,<br/>minor/patch grouped,<br/><b>one major step per package</b><br/><i>(nothing written, no patches yet)</i>"]
-    PLAN --> MAJ{"majors, or queued<br/>failures, among them?"}
-    MAJ -->|yes| BUMPER["dispatch <b>qoq-bumper</b><br/>(Sonnet, one per package,<br/><b>all in one message</b>;<br/>a failed one → <i>analysis failed</i>)<br/><i>(name, current version)</i>"]
+    CLEAN -->|yes| PLAN["<b>impact analysis</b> — what's outdated<br/><i>(`npx qoq outdated --json`, read as<br/>`summarize.mjs --only outdated` lines:<br/>majorBump, latestInMajor, deprecated,<br/>stale, blocked, repository)</i>, minor/patch grouped,<br/><b>one major step per package</b><br/><i>(nothing written, no patches yet)</i>"]
+    PLAN --> SCANQ{"scan on?<br/><i>--scan, or qoq.config<br/>future.unstable_skill_bump_with_scan</i>"}
+    SCANQ -->|"no — the default"| SCANOFF["one plan line: <b>scan off</b>,<br/>how to turn it on.<br/><i>no transitive fixes, no overrides,<br/>no re-scan — never shown as clean</i>"]
+    SCANOFF --> MAJ
+    SCANQ -->|yes| SCAN["<b>what's vulnerable</b> — `npx qoq scan --json`,<br/>read as `summarize.mjs --only scan` lines<br/><i>(OSV: severity, fixVersion, dev, via)</i><br/>vulnerable joins the plan even if not outdated,<br/><b>fixVersion is the floor</b><br/><i>skipped / inconclusive → one line,<br/>never shown as clean</i>"]
+    SCAN --> TRANS{"transitive?<br/><i>(via has a parent)</i>"}
+    TRANS -->|no| MAJ
+    TRANS -->|yes| TPAR{"a release of <b>via.direct</b><br/>pulls in ≥ fixVersion?<br/><i>(latestInMajor, its range checked by npm view —<br/>provable only when direct is the parent;<br/>else unproven latestInMajor/latest)</i>"}
+    TPAR -->|"yes, or unproven<br/>when they differ"| TBUMP["plan it as a bump<br/>of via.direct<br/><i>latestInMajor, else latest;<br/>unproven still flagged at the re-scan →<br/>override next round</i>"]
+    TPAR -->|no| TOVR{"fixVersion inside the<br/>parent's range?<br/><i>(parent's package-lock.json entry)</i>"}
+    TOVR -->|yes| TSUG["<b>suggest an override</b> —<br/>fixVersion,<br/>scoped to the parent<br/><i>(global only when several<br/>parents, and named)</i>"]
+    TOVR -->|no| TOUT["offer fixVersion<br/><b>outside</b> the range<br/>as a separate choice — or<br/><i>no fix available</i>"]
+    TBUMP --> MAJ
+    TSUG --> MAJ
+    TOUT --> MAJ
+    MAJ{"majors, or queued<br/>failures, among them?"}
+    MAJ -->|yes| BUMPER["dispatch <b>qoq-bumper</b><br/>(Sonnet, one per package,<br/><b>all in one message</b>;<br/>a failed one → <i>analysis failed</i>)<br/><i>(name, current version,<br/>repository URL)</i>"]
     MAJ -->|no| BAPPR
 
     subgraph BUMPFLOW["qoq-bumper flow <i>(everything the agent does)</i>"]
@@ -18,7 +32,7 @@ flowchart TD
         MB0 -->|yes| MB1
         MB0 -->|"no — already on the<br/>latest major line"| MBL["target = <b>latest stable</b><br/>within it"]
         MBL --> MB1
-        MB1["read the changelog / release notes /<br/>migration docs for <b>current → target</b>"]
+        MB1["read the changelog / release notes /<br/>migration docs for <b>current → target</b> —<br/><i>repository first: shallow clone, then<br/>WebFetch of it, WebSearch last</i>"]
         MB1 --> MB2["grep <b>this codebase</b> for the<br/>APIs that actually changed"]
         MB2 --> MB3["return: breaking changes that<br/>land here, migration steps, risk<br/>— <i>no edits</i>"]
     end
@@ -27,19 +41,19 @@ flowchart TD
     MB3 --> BAPPR(["<b>ASK THE USER</b><br/>here's the impact —<br/><b>pick / exclude</b>, then approve"])
 
     BAPPR -.->|"nothing picked"| BSTOP
-    BAPPR -.->|"the chosen set"| MAKE["<b>now</b> write the git patches —<br/>one per bump, selected only<br/><i>package.json only — never the lockfile</i>"]
+    BAPPR -.->|"the chosen set"| MAKE["<b>now</b> write the git patches —<br/>one per bump or picked override,<br/>selected only<br/><i>`package.json` only — never<br/>the lockfile</i>"]
     MAKE --> BBASE["<b>baseline</b> — `check.mjs --baseline-init`,<br/>nothing fixed: tool · rule · file<br/><i>test or build already red → stop</i>"]
     BBASE --> BAPPLY
 
-    BAPPLY["apply next patch<br/>+ reinstall<br/><i>the install alone regenerates the lockfile;<br/>a failed install is a failed patch</i>"]
-    BAPPLY --> BVAL["<b>validate</b> — all three, in order<br/>`qoq fix` · `test` full suite · `build`<br/><i>(`fix` runs `check.mjs --baseline`;<br/>baseline removed mid-run → stop)</i>"]
+    BAPPLY["apply next patch<br/>+ reinstall<br/><i>the install alone regenerates<br/>the lockfile; a failed install<br/>is a failed patch</i>"]
+    BAPPLY --> BVAL["<b>validate</b> — all three, in order<br/>`qoq fix` · `test` full suite · `build`<br/><i>(the project's commands;<br/>fix runs `check.mjs --baseline`, which<br/>prints only findings not in it —<br/>baseline gone (a qoq-cli patch) → stop)</i>"]
     BVAL -->|passes| PREF["<b>qoq refactor --decisions auto</b><br/>scope = this patch's files —<br/><i>applies the safe tier,<br/>advises the rest</i>"]
     PREF -->|"changed nothing"| BMORE{"patches left?"}
     PREF -->|"changed something"| BREVAL["<b>re-validate</b> — test + build<br/><i>(the refactor's own fix already ran)</i>"]
     BREVAL -->|passes| BMORE
     BREVAL -->|fails| BSPLIT
     BVAL -->|fails| BSPLIT{"can this patch<br/>split further?"}
-    BSPLIT -->|"yes — grouped → <b>minor</b> / <b>patch</b>,<br/>then → <b>one per package</b>"| BRECUT["revert it <i>(git restore package.json<br/>+ lockfile, reinstall)</i>,<br/>re-cut at the next level down"]
+    BSPLIT -->|"yes — grouped → <b>minor</b> / <b>patch</b>,<br/>then → <b>one per package</b>"| BRECUT["revert it <i>(git restore<br/>package.json + lockfile, reinstall)</i>,<br/>re-cut at the next level down"]
     BRECUT --> BAPPLY
     BSPLIT -->|"no — one package left"| BSEEN{"already been through<br/><b>qoq-bumper</b>?"}
     BSEEN -->|no| BQ["revert it, <b>queue the package<br/>for qoq-bumper</b><br/><i>(next round)</i>"]
@@ -47,7 +61,15 @@ flowchart TD
     BQ --> BMORE
     BREV --> BMORE
     BMORE -->|yes| BAPPLY
-    BMORE -->|no| BEHIND{"a major still behind,<br/>or a queued failure?"}
+    BMORE -->|"no — scan off"| BEHIND
+    BMORE -->|"no — scan on"| OVR{"picked overrides<br/>to test?<br/><i>(only those touching the<br/>chosen packages' subtree)</i>"}
+    OVR -->|yes| OTRY["remove <b>one</b>, reinstall,<br/>validate (all three) + re-scan"]
+    OTRY -->|"both clean"| ODROP["drop it"]
+    OTRY -->|"either fails"| OKEEP["restore it <b>exactly as it was</b>,<br/>report kept + why<br/><i>out of the new parent's range →<br/>offer to recompute, own yes</i>"]
+    ODROP --> OVR
+    OKEEP --> OVR
+    OVR -->|no| RESCAN["<b>one re-scan</b><br/>report what's still there —<br/><i>a flagged override goes<br/>back to the user</i>"]
+    RESCAN --> BEHIND{"a major still behind,<br/>or a queued failure?"}
     BEHIND -->|"yes — re-plan,<br/>re-approve"| PLAN
     BEHIND -->|no| BDONE(["<b>done</b> — applied,<br/>reverted, skipped"])
 
@@ -57,4 +79,4 @@ flowchart TD
 
     class BUMPFLOW agent
     class BAPPR user
-    class PREF,BVAL skill
+    class PREF,BVAL,OTRY skill

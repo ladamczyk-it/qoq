@@ -6,25 +6,38 @@ flowchart TD
   accTitle: qoq refactor workflow
   accDescr: Workflow for /qoq refactor scoping paths, assessing opportunities, and applying verified refactors.
     SCOPE["<b>scope</b> = positional paths,<br/>else `qoq.config`'s `srcPath`"]
-    SCOPE --> LCHK{"<b>ponytail-review</b><br/>installed?<br/><i>checked first — before<br/>anything is dispatched</i>"}
-    LCHK -->|no| LASK(["<b>ASK THE USER</b><br/>install and re-run,<br/>or 3 of 4 assessments?"])
-    LASK -.-> GB
-    LCHK -->|yes| GB
-    GB["dispatch <b>qoq-refactorer</b> (Sonnet, unnamed)<br/><i>(scope · interactive or auto · skill<br/>path · ponytail resolved?)</i> — it runs<br/><b>qoq fix</b> for a green base. <i>this thread<br/>only asks, dispatches and resumes</i>"]
+    SCOPE --> LENSQ
+    LENSQ{"<b>ponytail-review</b> in your own<br/>available-skills list?<br/><i>read at the moment it is needed —<br/>already in context, never out of date.<br/>Cached at discovery time it went stale<br/>the moment somebody installed a lens,<br/>and it went stale silently</i>"}
+    LENSQ -->|yes| GB
+    LENSQ -->|missing| LENSASK(["<b>ASK THE USER</b> — before the<br/>green base, while a re-run is free.<br/>install &amp; re-run <i>(recommended)</i>,<br/>or proceed on 3 of 4 — assessment 4<br/>then runs with no counterweight"])
+    LENSASK -.->|install| LENSSTOP(["<b>stop</b> — install, re-run.<br/><i>nothing to clean up first</i>"])
+    LENSASK -.->|proceed| GB
+    GB["dispatch <b>qoq-refactorer</b> (Sonnet, unnamed)<br/><i>(scope · interactive or auto · skill path · ponytail resolved?)</i> — it runs<br/><b>qoq fix</b> for a green base. <i>this thread<br/>only asks, dispatches and resumes</i>"]
     GB --> GBQ{"green?"}
-    GBQ -->|no| GBSTOP(["<b>stop, don't ask</b> — status: red;<br/>fix already reported what it couldn't solve"])
+    GBQ -->|no| GBSTOP(["<b>stop</b> — nothing to refactor<br/>against a red base"])
     GBQ -->|yes| SEQ
 
-    SEQ["<b>one at a time, in order</b><br/>1. JSCPD — honest read<br/>2. this project's own conventions<br/>3. ponytail<br/>4. design — <b>qoq-designer</b>"]
+    SEQ["<b>one at a time, in order</b> — each<br/>waits for the last to return, no<br/>background dispatch<br/>1. JSCPD — honest read<br/>2. this project's own conventions<br/>3. ponytail<br/>4. design — <b>qoq-designer</b><br/><i>--decisions auto runs all four too —<br/>it changes who decides, not what runs.<br/>each reported: findings · none · skipped</i>"]
     SEQ --> ASSESS["assessment <i>N</i> — 1–3 in the refactorer,<br/>4 on this thread"]
-    ASSESS -.->|"3 only"| LENS["<b>ponytail-review</b>, preloaded into<br/>the refactorer (`skills:`), else its Skill tool"]
-    ASSESS -.->|"4 only"| DES["dispatch <b>qoq-designer</b> (Sonnet)<br/>stack → smells → pattern +<br/>the asset file holding its write-up<br/><i>never opens it, never edits</i>"]
-    DES -.-> READ["<b>the refactorer, resumed</b> with the designer's<br/>return, opens only the asset files named for<br/>what it applies — <i>not the catalogue</i>"]
-    READ -.-> AQ
+    ASSESS -.->|"3 only"| LENS["<b>ponytail-review</b>, preloaded into the<br/>refactorer (`skills:`), else its Skill tool.<br/>declined above = skipped, and named<br/>in the final summary"]
     LENS -.-> AQ
+    ASSESS -.->|"4 only"| DSGN["dispatch <b>qoq-designer</b> (Sonnet)<br/><i>(scope, project root)</i>"]
+
+    subgraph DESIGNER["qoq-designer flow"]
+        direction TB
+        DSTACK["identify the <b>stack</b> from the<br/>scope's own files — .tsx/.jsx or an<br/>import from react — <i>not package.json</i><br/><i>(a server module in a React project<br/>is not a React scope)</i>"]
+        DSTACK --> DIDX["read <b>assets/patterns/index.md</b><br/>the smell→pattern routing table,<br/>plus <b>react/index.md</b> when the stack<br/>matched — additively, never instead<br/><i>(never the per-pattern files —<br/>a catalogue read first is a<br/>pattern hunt, not a smell hunt)</i>"]
+        DIDX --> DSMELL["hunt smells in the scope:<br/>name the cost each imposes <b>today</b>,<br/>check the cheaper native answer<br/><i>(union, Record of fns, module —<br/>or pass children, for most React rows)</i>"]
+        DSMELL --> DOUT["return: <b>the stack detected</b>, then<br/>per smell: where · cost · candidate<br/>pattern · <b>asset file</b> ·<br/>cheaper alternative · confidence<br/>+ smells found and <b>rejected</b>"]
+    end
+
+    DSGN --> DSTACK
+    DOUT --> DREAD["<b>the refactorer, resumed</b> with the designer's<br/>return, opens only the asset files named for<br/>what it applies — the deep stack-idiomatic<br/>write-up, before/after, and when it's wrong"]
+    DREAD -.-> AQ
     ASSESS --> AQ{"findings?"}
     AQ -->|none| NEXT
-    AQ -->|yes| APPR(["<b>ASK THE USER</b><br/>apply these?<br/><i>refactorer returned status: question;<br/>auto: mechanical applied, rest advisories</i>"])
+    AQ -->|yes| ACC["<b>through .claude/rules/ and<br/>code-conventions.md first</b> —<br/>ponytail's deletions included. a comment<br/>older than the run goes only if false or now<br/>carried by a name/type/test, quoted verbatim<br/>with why. <i>under --decisions auto it is<br/>never removed — an advisory</i>"]
+    ACC --> APPR(["<b>ASK THE USER</b><br/>apply these?<br/><i>the refactorer returned status: question;<br/>auto: mechanical applied, rest advisories</i>"])
     APPR -.->|no| NEXT
     APPR -.->|yes| APPLY["<b>resume the refactorer</b> with the<br/>answer — it applies the fixes"]
     APPLY --> REGREEN["it runs <b>qoq fix</b><br/>re-green before the next one"]
@@ -36,6 +49,6 @@ flowchart TD
     classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
     classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
 
-    class APPR,LASK user
+    class APPR,LENSASK user
     class REGREEN,LENS skill
-    class DES,GB,APPLY agent
+    class DSGN,GB,APPLY agent

@@ -5,7 +5,7 @@ output: website/static/diagrams/qoq-execute-branches.svg
 flowchart TD
   accTitle: qoq execute branch model
   accDescr: Branch and PR workflow for /qoq execute showing base branch, plan branch, and slice delivery.
-    SPB["base branch: header, else --base,<br/>else <b>ASK</b> · `plan/name` from it"]
+    SPB["base branch: header, else named,<br/>else <b>ASK</b> · `plan/name` from it"]
     SPB --> SPPRE["<b>qoq-pr-manager preflight</b><br/>prLines · gh · gh-stack · auth · merge commits"]
     SPPRE -->|"off — prLines: false"| SPOFF(["one branch, no push"])
     SPPRE -->|"setup"| SPSET(["<b>ASK</b> to install / authorize<br/><i>no → branches only</i>"])
@@ -13,13 +13,7 @@ flowchart TD
     SPPRE -->|"ready · branches-only"| SPDEL["delivery commit"]
     SPDEL --> SPPUB["<b>qoq-pr-manager publish</b><br/>pr-slice.mjs cut — over prLines, or another repo waits?<br/><i>only after a Releasable milestone</i>"]
     SPPUB -->|"wait"| SPNEXT["next milestone, same branch"]
-    SPPUB -->|"cut → plan/name-k, push,<br/>PR on the slice below, stack link,<br/>Blocked by / Unblocks across repos"| SPNEXT
+    SPPUB -->|"cut → `plan/name-k`, push,<br/>PR on the slice below, stack link,<br/>Blocked by / Unblocks across repos"| SPNEXT
     SPNEXT --> SPDEL
-    SPNEXT -->|"signed off"| SPFINAL["publish --final → last PR"]
+    SPNEXT -->|"signed off"| SPFINAL["publish `final` → last PR"]
     SPFIX(["fix to an open slice,<br/>gated and committed there"]) -.-> SPUP["<b>propagate</b> — merge upward,<br/>push all. <i>no rebase, no force</i>"]
-
-    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-
-    class SPPRE,SPPUB,SPUP agent
-    class SPSET,SPFIX user

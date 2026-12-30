@@ -7,34 +7,59 @@ flowchart TD
   accDescr: Entry point flowchart for /qoq showing how commands route through entry checks and skill workflows.
     Q["/qoq [command]"] --> ENTRY
 
-    ENTRY["<b>scripts/entry.mjs</b><br/>--project &lt;root&gt; --command $0<br/><i>injected into SKILL.md at invocation —<br/>one section per check</i>"]
-    ENTRY --> CMD{"$0 a known<br/>command?"}
-    CMD -->|"no — empty or unknown"| CASK(["<b>take obvious match, or ASK</b><br/>one-line match if plain, ask if ambiguous<br/>then run the entry.mjs line it printed"])
+    ENTRY["<b>scripts/entry.mjs --project --command $0</b><br/>injected into SKILL.md at invocation<br/>(`!` dynamic context) — the thread reads its<br/>output, never runs it for the top-level run.<br/>Composes the head-of-run checks and<br/>prints a section each, with what to do<br/><i>the sequencing rules live here rather than<br/>in SKILL.md, which every run of every<br/>command loads whether it needs them or not</i>"]
 
-    subgraph CHECKS["what entry.mjs composes"]
+    ENTRY --> CMD{"$0 a known<br/>command?"}
+    CMD -->|"no — empty or unknown"| CASK(["<b>one `command` section, exit 0</b><br/>take the command the request plainly<br/>maps to, ASK only when several or none fit,<br/>then run the entry.mjs line it prints<br/><i>a non-zero exit would abort the skill;<br/>nothing else runs, stats least of all</i>"])
+    CMD -->|yes| FROOT{"feature.json at<br/>--project?"}
+    FROOT -->|"yes — a feature's parent<br/>folder, not a repo"| FSTOP(["<b>one `project` section, exit 0</b><br/>STOP — nothing runs, nothing is written;<br/>tell the chief of staff (or the user)<br/>to relaunch from inside the repo<br/><i>a session launched before its `cd`<br/>would read<br/>the wrong CLAUDE.md and qoq.config</i>"])
+    FROOT -->|no| MODELS
+
+    subgraph HEAD["what entry.mjs runs, in order"]
         direction TB
-        M["<b>1. model tiers</b> —<br/>warn if ANTHROPIC_DEFAULT_*_MODEL<br/>maps a cheaper tier to a dearer family"]
-        M --> E["<b>2. engines</b> —<br/>resolve future.unstable_skill_agy_* or --agy,<br/>probe agy allowlist + agy --version + agy acp --help<br/><i>silent when every key is off</i>"]
-        E --> U["<b>3. unstable</b> —<br/>list active future.unstable_skill_* keys<br/>so problems report via references/unstable.md<br/><i>silent when every key is off</i>"]
-        U --> DOC["<b>4. doctor hint</b> —<br/>one-line nudge if old files or<br/>.claude/rules/qoq*.md drifted<br/><i>skipped on doctor and init</i>"]
-        DOC --> S["<b>5. usage stats</b> —<br/>qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md"]
+        MODELS["<b>1. model-tiers.mjs</b> —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/><i>prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case</i>"]
+        MODELS --> ENG
+        ENG["<b>2. agy-engines.mjs</b> — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy <i>(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)</i><br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · <i>silent with every key off</i>"]
+        ENG --> UNST
+        UNST["<b>future-flags.mjs</b> — every<br/>future.unstable_skill_* key that is on →<br/>an `unstable` section naming the features<br/><i>silent with every key off</i>"]
+        UNST --> DOC
+        DOC["<b>doctor.mjs needsDoctor</b> —<br/>old-layout files, copied agents,<br/>a missing rule or an old rule hash → a one-line `doctor`<br/>section. <i>a hint only, skipped for doctor and init</i>"]
+        DOC --> STATSN
+        STATSN["<b>3. stats.mjs &lt;command&gt;</b> —<br/>reads qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md<br/><i>on exit 1 it prints the disclosure itself,<br/>quoting the literal request body — so it<br/>cannot drift from what is sent, and every<br/>run that isn't asking stops paying for it</i>"]
     end
 
-    CASK -.-> ENTRY
-    CMD -->|"yes"| M
+    HEAD --> SECT["<b>stdout: one section per check</b>"]
 
-    S --> SQ{"consent<br/>recorded?"}
-    SQ -->|"never asked"| SASK(["<b>ASK THE USER</b><br/>send anonymous usage stats?<br/><i>never defaulted</i>"])
-    SASK -.->|"--consent yes/no"| SQ
-    SQ -->|"yes or no"| RUN
+    SECT -.->|"an engines section is present"| EAGY(["<b>references/agy.md</b> — hold the map<br/>for the run · a failed probe is one<br/>printed line, never a question"])
 
-    RUN["<b>run the command</b> — init · fix · refactor · bump ·<br/>plan · replan · execute · test · compress ·<br/>document · mermaid · sheriff · review · feedback · doctor"]
-    RUN --> ENDQ(["<b>end of run</b> — feedback check<br/>when learn.mjs --due says it's time"])
+    SECT -.->|"an unstable section, or<br/>an experimental flag typed"| UREP(["<b>references/unstable.md</b> — note every<br/>problem in the feature, recovered ones too;<br/>at the end <b>learn.mjs --kind unstable</b>,<br/>one record per distinct problem<br/><i>same `learning` consent</i>"])
 
-    classDef script fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+    SECT -.->|"a models section is present"| MWARN(["<b>show the WARN lines to the user</b><br/><i>a cheaper tier sent to a dearer model<br/>is spend nobody chose on this run</i>"])
+
+    SECT -.->|"stats never asked"| SASK(["<b>ASK THE USER</b><br/>send anonymous usage stats?<br/><i>consent is never defaulted</i>"])
+    SASK -.->|"record it: `stats.mjs &lt;command&gt;<br/>--consent yes/no`"| SECT
+
+    INNER(["<b>an inner command starts</b><br/>(a `fix` inside `execute`, per ticket)"]) -.->|"runs `stats.mjs &lt;inner&gt;` once —<br/>send only, exit 1 ignored, never asks"| STATSN
+
+    SECT --> OPT
+
+    OPT{"which<br/>command?"}
+    OPT -->|"none given"| OASK(["<b>infer it from the request</b> —<br/>ASK when several or none fit"])
+    OASK -.-> OPT
+
+    OPT -->|init| RINIT["<b>qoq init</b><br/>config, migration, doctor"]
+    OPT -->|fix| RFIX["<b>qoq fix</b><br/>the check/fix loop"]
+    OPT -->|refactor| RREF["<b>qoq refactor</b><br/>green base, four assessments"]
+    OPT -->|bump| RBUMP["<b>qoq bump</b><br/>analyse, choose, apply"]
+    OPT -->|plan| RPLAN["<b>qoq plan</b><br/>requirements → approved plan directory"]
+    OPT -->|execute| REXEC["<b>qoq execute</b><br/>approved plan directory → delivered"]
+    OPT -->|test| RTEST["<b>qoq test</b><br/>coverage for code that exists"]
+    OPT -->|compress| RCOMP["<b>qoq compress</b>"]
+
+
+
     classDef command fill:#f59e0b1a,stroke:#f59e0b,stroke-width:2px,stroke-dasharray:4 3
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
 
-    class CHECKS script
-    class RUN command
-    class CASK,SASK,ENDQ user
+    class RFIX,RREF,RBUMP,RPLAN,REXEC,RTEST,RCOMP command
+    class ASK,OASK,SASK,MWARN user

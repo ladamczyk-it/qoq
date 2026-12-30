@@ -6,9 +6,10 @@ flowchart TD
   accTitle: qoq fix writer dispatch
   accDescr: How commands dispatch qoq-developer or qoq-tester and run /qoq fix over the files they touched.
     G0["a command dispatches a writer<br/><i>(qoq-developer, qoq-tester)</i>"]
-    G0 --> G1["the agent writes, then proves it<br/>runs with the <b>project's own</b><br/>`test:one` / `test` / `build`, then <b>npx qoq staged</b><br/>over its files <i>(qoq-developer adds<br/>--skip-knip)</i>"]
-    G1 --> G2["hands back <b>the file list</b>"]
-    G2 --> G3["<b>caller</b> dispatches<br/><b>qoq fix</b> over that list<br/><i>execute passes --skip-knip too;<br/>test doesn't — no next slice is coming</i>"]
+    G0 --> G1["the agent writes, then proves it<br/>runs with the <b>project's own</b><br/>`test:one` / `test` / `build`"]
+    G1 --> G1B["then <b>npx qoq staged &lt;its files&gt;</b><br/><i>the CLI's only path-scoped command:<br/>seconds, and it spares a whole<br/>dispatch-and-gate round on a lint nit</i><br/><i>writes no reports, so no digest — and<br/>never `--fix` or `--check`, neither<br/>of which takes a path</i><br/><b>qoq-developer adds `--skip-knip`</b><br/><i>(knip ignores the file list and reads<br/>the whole repo — mid-milestone that<br/>repo is missing the tickets to come)</i>"]
+    G1B --> G2["hands back <b>the file list</b>"]
+    G2 --> G3["<b>caller</b> dispatches<br/><b>qoq fix</b> over that list<br/><i>execute passes `--skip-knip` too;<br/>test does not — no next slice is coming</i>"]
     G3 -->|FAIL| G4{"budget<br/>spent?"}
     G4 -->|"no — resume it<br/>with the digest"| G1
     G4 -->|yes| G5(["<b>blocked</b> — bring the<br/>user the report"])

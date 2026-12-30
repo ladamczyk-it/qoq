@@ -13,7 +13,11 @@ flowchart TD
     CDEF --> CLIST
     CLIST --> CSHOW["<b>list what matched</b> before touching<br/>anything — in a monorepo that's<br/>twenty files, some shipped to npm"]
 
-    CSHOW --> CFILE["<b>next file</b> — one at a time,<br/>never in parallel"]
+    CSHOW --> CWFA{"is <b>writing-for-agents</b> in<br/>your own available-skills list?"}
+    CWFA -->|"listed"| CWFAI["<b>invoke it once</b> — the base.<br/><i>compress.md wins where they conflict:<br/>a guardrail keeps its ban · a leading<br/>word replaces a restatement, never a fact</i>"]
+    CWFA -->|"missing"| CWFAQ(["<b>ASK ONCE</b> — install and re-run<br/><i>(recommended)</i>, or proceed on<br/>this command's own test alone"])
+    CWFAQ -.->|"proceed without"| CNODISC
+    CWFAI --> CFILE["<b>next file</b> — one at a time,<br/>never in parallel"]
     CFILE --> CREAD["read it <b>whole</b> first.<br/><i>a rule stated in ¶2 and used in ¶9<br/>looks redundant from ¶9</i>"]
     CREAD --> CEST{"est. saving<br/>≥ ~15%?"}
     CEST -->|"no — already tight"| CSKIP["<b>skip it</b>, record why.<br/><i>churn costs more in review<br/>than thirty words return</i>"]
@@ -26,7 +30,7 @@ flowchart TD
     CCHECK -->|"exit 1 — dropped"| CDROP{"redundant,<br/>or lost?"}
     CDROP -->|"lost"| CWRITE
     CDROP -->|"redundant — say so<br/>in the report"| CCOLD
-    CCHECK -->|"exit 1 — <b>invented</b>"| CINV["<i>compression never creates a path.<br/>a hit here is a hallucinated<br/>filename</i> → rewrite"]
+    CCHECK -->|"exit 1 — <b>invented</b>"| CINV["*compression never creates a path.<br/>a hit here is a hallucinated<br/>filename* → rewrite"]
     CINV --> CWRITE
     CCHECK -->|"exit 0"| CCOLD
 
@@ -34,7 +38,7 @@ flowchart TD
     CCOLD --> CMOVE["move into place"]
     CMOVE --> CMORE{"files<br/>left?"}
     CMORE -->|"yes"| CFILE
-    CMORE -->|"no"| CGATE["<b>qoq fix</b>, scoped to the files<br/>changed — <i>markdown is Prettier's<br/>business; reflowed paragraphs and<br/>re-aligned tables come back unformatted</i>"]
+    CMORE -->|"no"| CGATE["<b>qoq fix</b>, scoped to the files<br/>changed — <i>markdown is the formatter's<br/>business; reflowed paragraphs and<br/>re-aligned tables come back unformatted</i>"]
 
     CGATE --> CDONE(["<b>done</b> — one table:<br/>file · before · after · saved,<br/>from the script's own word counts.<br/>plus every skip, and every dropped<br/>literal judged redundant"])
 

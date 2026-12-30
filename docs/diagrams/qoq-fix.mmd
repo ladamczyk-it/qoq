@@ -5,21 +5,26 @@ output: website/static/diagrams/qoq-fix.svg
 flowchart TD
   accTitle: qoq fix workflow
   accDescr: Workflow for /qoq fix running scripts/check.mjs and resolving issues on scoped files.
-    CHK["run <b>scripts/check.mjs</b> — one Bash call<br/><i>check form (full) or ticket form (--skip-knip)<br/>PreToolUse hook refuses npx qoq --check<br/>and npm run qoq:check by hand</i>"]
+    CHK["run the <b>check</b> form, one Bash call<br/>`node &lt;skill&gt;/scripts/check.mjs<br/>&lt;report dir&gt; [--skip-knip] [&lt;scope&gt;]`<br/><i>no agent: copying commands needs no model</i><br/><i>`npx qoq --check` / `npm run qoq:check`<br/>by hand: the skill's hook refuses it</i>"]
 
-    subgraph CHECKER["scripts/check.mjs flow"]
+    subgraph CHECKER["check.mjs <i>(everything the script does)</i>"]
         direction TB
-        S{"reports newer than scope<br/>and same mode + script<br/>(ticket: + same files)?"}
-        S -->|"no — stale or missing"| RUN["clear old reports, run `npm run qoq:check -- --json`<br/><i>(or `qoq staged --json --skip-knip`<br/>for the ticket form)</i>"]
-        S -->|"yes — current"| DIG
-        RUN --> DIG["run `summarize.mjs &lt;report dir&gt;`<br/><i>drill capped groups via `--only` / `--file`</i>"]
-        DIG --> SUM["print the <b>digest</b><br/>exit 0 clean · exit 3 findings ·<br/>anything else NO VERDICT"]
+        C00{"package.json has<br/>a qoq:check script?"}
+        C00 -->|no| NOV
+        C00 -->|yes| CDEL{"--skip-knip and<br/>no file left on disk?"}
+        CDEL -->|yes| NONE(["<b>exit 0</b> — nothing to check,<br/>said in one line<br/><i>also a ticket run where<br/>every tool skipped</i>"])
+        CDEL -->|no| C0{"reports current, <b>and</b> the marker<br/>says the same mode + script<br/>(ticket: + these files) wrote them?"}
+        C0 -->|"no"| RUN["empty the report files<br/><i>a tool the script skips leaves no<br/>stale report behind</i><br/>build first if the CLI is a symlink<br/>then `npm run qoq:check -- --json`<br/><i>the project's flags hold</i><br/><b>with --skip-knip:</b> `npx qoq staged<br/>--json --skip-knip<br/>&lt;its flags&gt; &lt;files&gt;` instead<br/><i>a ticket pays for its files only;<br/>qoq-cli below 6.4.1 → no verdict, upgrade</i>"]
+        C0 -->|"yes"| DIG
+        RUN -->|"exit 0 or 1"| DIG["the digest, first line quoting<br/>the script that ran<br/><i>never the raw reports — a capped group<br/>or a line number comes from<br/>`summarize.mjs --only` / `--file`</i>"]
+        RUN -->|"crash, failed build,<br/>unparsable report"| NOV(["<b>exit 2: no verdict</b><br/>partial digest under a ⚠ header<br/><i>never PASS — nor is any exit but<br/>0 or 3: 1 is node failing to start it</i>"])
     end
 
-    CHK --> S
-    SUM -->|"exit 0"| OUT(["<b>done</b><br/>summarise every loop's fixes"])
-    SUM -->|"exit 1 / 2"| NOV(["<b>NO VERDICT</b><br/>stop and report — never PASS"])
-    SUM -->|"exit 3"| FIX["fix the findings"]
+    CHK --> C00
+    DIG --> SUM["digest"]
+    SUM --> ANY{"findings?"}
+    ANY -->|none| OUT(["<b>done</b><br/>summarise every loop's fixes"])
+    ANY -->|yes| FIX["fix the findings<br/><i>auto-fixes: `npm run qoq:fix`</i>"]
 
     FIX --> VERT["verify <b>against the owning tool only</b><br/>lint finding → re-run lint,<br/>not the whole suite"]
     VERT --> VT["then the <b>scoped</b> check —<br/>`test:one` on the touched files<br/><i>(the ones that have tests)</i> + `build`"]
@@ -34,8 +39,6 @@ flowchart TD
     PERM -.->|"yes — counter resets"| CHK
     PERM -.->|no| OUT
 
-    classDef script fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
 
-    class CHECKER script
     class PERM,PROG,NOV user

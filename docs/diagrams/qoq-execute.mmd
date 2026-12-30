@@ -5,78 +5,176 @@ output: website/static/diagrams/qoq-execute.svg
 flowchart TD
   accTitle: qoq execute workflow
   accDescr: Workflow for /qoq execute dispatching tickets to qoq-developer with verification gates and delivery tracking.
-    EARG["plan directory — ./.qoq/plans/[plan]/<br/><i>omitted → asks, unless exactly<br/>one plan is approved</i>"]
-    EARG --> ESRC{"--source"}
-    ESRC -->|"jira / linear / trello"| EIMP["<b>import</b> — ask which epic/milestone/list,<br/>read it and its tickets into a plan directory,<br/>then continue as if it had always existed"]
-    EIMP --> ELOAD
-    ESRC -->|"local (default)"| ELOAD["<b>load the plan, fresh from disk</b><br/>index.md's header, then <b>ticket-brief.mjs</b> —<br/>next milestone, statuses, next brief; no Logs"]
-    ELOAD --> EDRAFT{"Plan status<br/>approved?"}
+    EARG{"--source?"}
+    EARG -->|"local <i>(default)</i>"| ELOAD
+    EARG -->|"jira · linear · trello"| ESGATE{"its qoq.config<br/>future.unstable_skill_plan_&lt;tool&gt;?"}
+    ESGATE -->|"off — experimental"| ESOFF(["<b>stop</b> — name the switch.<br/>nothing asked, nothing read<br/>from the tracker"])
+    ESGATE -->|on| EIMP(["<b>ASK which milestone</b> — epic ·<br/>milestone · list, offering what the<br/>read-only tools can see.<br/><i>never a bare ticket (no milestone gate)<br/>and never a board (work nobody started)</i>"])
+    EIMP --> EIMAP["<b>read the mapping backwards</b> into<br/>the plan template — External = the key/URL.<br/>fill what no tracker has: <b>Commands</b> from<br/>the record, <b>Estimate</b> from estimate.mjs.<br/>write <b>Plan status: approved</b>"]
+    EIMAP --> ERE{"a milestone file already<br/>carries this milestone's<br/><b>External</b>?"}
+    ERE -->|"yes — the common<br/>second invocation"| ERES["<b>resume it</b> — add tickets the tracker<br/>has gained, touch nothing already there.<br/><i>re-importing overwrites every done,<br/>every commit hash, and every assertion<br/>the user was asked for</i>"]
+    ERES --> ELOAD
+    ERE -->|no| ECRIT{"acceptance criteria<br/>assertable as written?"}
+    ECRIT -->|"no — prose, a title"| ECASK(["<b>ASK THE USER</b> for the assertions,<br/>quoted, all tickets in one question,<br/>before anything dispatches.<br/><i>never infer them — an invented criterion<br/>is a bar the ticket sets for itself</i>"])
+    ECASK -.-> ELOAD
+    ECRIT -->|yes| ELOAD
+    ELOAD["<b>load the plan, fresh from disk</b><br/>every time, resume or not: index.md's header,<br/>then `ticket-brief.mjs` — next milestone,<br/>ticket status, the next brief; no Logs<br/><i>(./.qoq/plans/[plan]/ — imported or not,<br/>nothing below knows the difference)</i>"]
+    ELOAD --> ELEGACY{"a bare<br/>.qoq/plans/[name].md?"}
+    ELEGACY -->|yes| ELSTOP(["<b>stop</b> — the single-file layout,<br/>no longer run. name it; not converted"])
+    ELEGACY -->|"no — a directory"| EREPO{"plan dir inside<br/>$CLAUDE_PROJECT_DIR?"}
+    EREPO -->|"no — another repo"| EREPOSTOP(["<b>stop</b> — run execute from<br/>a session in that repo<br/><i>guards confine every agent<br/>to this project</i>"])
+    EREPO -->|yes| EDRAFT{"Plan status<br/>approved?"}
     EDRAFT -->|draft| EBACK["back to <b>qoq plan</b> —<br/>it was never signed off"]
     EDRAFT -->|approved| EPROG{"any ticket<br/>in-progress?"}
     EPROG -->|"yes — a dead run"| ERECON["reconcile against git log:<br/>committed → done,<br/>otherwise re-dispatch"]
     EPROG -->|no| EBRANCH
-    ERECON --> EBRANCH["<b>base branch</b> — header, else --base,<br/>else <b>ASK</b> once (suggest default) ·<br/>`git switch -c plan/[name] &lt;base&gt;`"]
-    EBRANCH --> EPRE["<b>qoq-pr-manager preflight</b><br/>prLines · gh · gh-stack · auth · merge commits"]
-    EPRE --> EDOM
-    EDOM["<b>domain docs</b> — if staged glossary.md / adr/<br/>and no Domain docs header: merge terms,<br/>number ADRs, commit docs:, stamp header"]
-    EDOM --> ESTART["<b>starting check</b> — before a milestone's first<br/>todo ticket: unscoped `check.mjs`<br/><i>findings → ASK fix first or carry on (Starting findings)</i>"]
-    ESTART --> EWAVE
+    ERECON --> EBRANCH{"on the default<br/>branch?"}
+    EBRANCH -->|yes| EASK(["<b>ASK THE USER</b><br/>branch first? plan/[name]"])
+    EASK -.-> EDOM
+    EBRANCH -->|no| EDOM
+    EDOM{"staged glossary.md / adr/<br/>and no <b>Domain docs</b> header?"}
+    EDOM -->|yes| EDAPPLY["<b>apply</b> — merge terms into GLOSSARY.md<br/>(a clash → <b>ASK</b>), ADRs → docs/adr/<br/>at the next free number.<br/>own `docs:` commit, then header<br/>`Domain docs: applied [hash]`"]
+    EDOM -->|"no — none, or already applied"| ESTART
+    EDAPPLY --> ESTART
+    ESTART{"every ticket of the next<br/>milestone still todo?<br/><i>asked at each milestone's start</i>"}
+    ESTART -->|"no — mid-milestone:<br/>say it's skipped"| ETDD
+    ESTART -->|yes| ESCHECK{"<b>starting check</b> —<br/>check.mjs, no scope"}
+    ESCHECK -->|"clean, or all in<br/><b>Starting findings</b>"| ETDD
+    ESCHECK -->|"no verdict"| ESSTOP(["<b>stop</b> — report it"])
+    ESCHECK -->|findings| ESASK(["<b>ASK THE USER</b><br/>fix first <i>(recommended)</i> or carry on?"])
+    ESASK -->|"fix first"| ESFIX["<b>qoq fix</b>, own `chore:` commit"]
+    ESASK -->|"carry on"| ESLIST["list them in the header's<br/><b>Starting findings</b> — no gate loosened"]
+    ESFIX --> ETDD
+    ESLIST --> ETDD
+    ETDD{"<b>1.</b> is <b>tdd</b> in your own<br/>available-skills list?<br/><i>exact listed name — bare or<br/>mattpocock-skills: prefixed.<br/>files on disk don't count:<br/>a disabled plugin stays cached</i>"}
+    ETDD -->|"missing"| ETDDSTOP(["<b>stop</b> — no proceed-without.<br/>`/plugin install mattpocock-skills`,<br/>then qoq execute again<br/><i>normally a plugin dependency</i>"])
+    ETDD -->|"listed — preloaded into the<br/>developer and test-reviewer<br/>by their skills: frontmatter"| EWAVE
 
     EWAVE["<b>next ticket</b> — the first whose<br/>deps are all done, in plan order"]
-    EWAVE --> ELIM{"--session-limit or<br/>--weekly-limit given?"}
-    ELIM -->|"neither — no gate at all"| EADV
-    ELIM -->|yes| EUSAGE["<b>usage-check.mjs</b>, before <i>each</i> dispatch<br/><i>show its headroom line verbatim</i>"]
-    EUSAGE -->|"exit 1 — limit reached"| EUASK(["<b>ASK THE USER</b> — carry on anyway?<br/><i>a yes disarms the gate for this run;<br/>a no leaves the ticket resumable,<br/>not blocked, and files no outcome</i>"])
-    EUASK -.-> EADV
-    EUSAGE -->|"exit 0"| EADV
+    EWAVE --> ELIM{"a --session-limit or<br/>--weekly-limit flag given?<br/><i>plain, -cc or -agy</i>"}
+    ELIM -->|"neither — no gate,<br/>nothing fetched"| EADVQ
+    ELIM -->|"any — see limits.md"| EUSE["<b>usage-check.mjs</b> — before <i>each</i><br/>ticket, per engine, headroom shown<br/>verbatim. <i>`usage unavailable`<br/>→ say so and carry on</i>"]
+    EUSE -->|"exit 0 — under both"| EADVQ
+    EUSE -->|"Claude at limit<br/>(asked first)"| EPERM(["<b>ASK THE USER</b><br/>carry on? a yes disarms the<br/>Claude gate for the run"])
+    EUSE -->|"agy over limit"| EAGY(["<b>ASK THE USER</b><br/>keep using agy past it?<br/>a yes disarms the agy gate"])
+    EUSE -->|"agy used up"| EONLY(["<b>ASK THE USER</b><br/>continue on Claude only?<br/>a yes moves every role to Claude"])
+    EAGY -->|yes| EADVQ
+    EAGY -->|no| EONLY
+    EONLY -->|yes| EADVQ
+    EONLY -->|no| EPAUSE
+    EPERM -->|yes| EADVQ
+    EPERM -->|no| EPAUSE(["<b>pause, not blocked</b> — ticket status<br/>untouched, <b>no estimate filed</b><br/><i>(nothing was dispatched to grade)</i>.<br/>qoq execute [plan] resumes it"])
+    EADVQ{"Files name a spec, and no<br/><b>Suggested cases</b> saved yet?"}
+    EADVQ -->|"no — no spec,<br/>or a saved list"| EDISP
+    EADVQ -->|yes| EADV["<b>qoq-test-advisor</b> — sonnet, read-only,<br/>before any code: the cases the criteria<br/>leave unsaid, each a realistic input +<br/>the wrong result it would hide · or `none` ·<br/>`notes`: a ticket that contradicts itself.<br/><i>advice: never blocks, costs no attempt.<br/>engines map <b>test-advisor: agy</b> → agy first</i>"]
+    EADV -->|"saved on the ticket<br/><i>(no usable return → a Log line)</i>"| EDISP
+    EDISP["dispatch <b>one qoq-developer</b>, <b>unnamed</b><br/><i>(resume by its id; a named one idles on)</i> — model = the<br/>ticket's tier. carries <b>verbatim</b>: id · Context ·<br/>Files · Acceptance criteria · <b>the milestone's<br/>Contracts</b> · its <b>Suggested cases</b> · test-conventions.md<br/>and code-conventions.md paths.<br/><i>not the Scenarios — journey-level context<br/>a single ticket cannot act on</i>.<br/><b>no limit of the orchestrator's own</b> on code<br/>in Files — a needed one is in Context"]
 
-    EADV["<b>qoq-test-advisor</b> (Sonnet, read-only · or agy via config)<br/>if Files name a spec &amp; no saved list: suggest cases<br/>criteria leave unsaid + contradiction notes <i>(advice only)</i>"]
-    EADV --> EDISP
-
-    EDISP["dispatch <b>one qoq-developer</b> (unnamed) —<br/>model = the ticket's tier · Context · Files ·<br/>criteria · <b>Contracts</b> · <b>Suggested cases</b> · budget (3 or Attempt cap)<br/><i>never the Scenarios — journey-level</i>"]
-
-    subgraph EDEV["qoq-developer flow — tdd: red → green"]
+    subgraph EDEV["qoq-developer — red → green, per criterion, on tdd"]
         direction TB
-        T1["<b>red</b> — one criterion at a time:<br/>a failing assertion, proved red<br/><i>digest on: save `baseline.json` first</i>"]
-        T1 --> T2["<b>green</b> — minimum that turns it green,<br/>answer its suggested cases, then next"]
-        T2 --> T3["<b>break &amp; restore</b> — break each criterion &amp; covered<br/>case, see a test fail, restore → `proof`"]
-        T3 --> T4["<b>prove it</b> — the project's own `test:one`<br/>+ `build` <i>(digest on: `stderr-new.mjs` clean)</i>,<br/>then <b>npx qoq staged --skip-knip</b><br/><i>(read whole, even on exit 0)</i>"]
-        T4 -->|"red"| T5{"3 attempts<br/>spent?"}
-        T5 -->|no| T2
-        T5 -->|"yes"| THAND(["<b>handoff report</b> —<br/>never narrow the ticket,<br/>never weaken the gate"])
-        T4 -->|"green"| TRET["hand back: <b>YAML block only</b><br/><i>files, specs, proof, cases, advisories</i>"]
+        T0["<b>project commands</b> — from<br/>.claude/rules/qoq-scripts.md. <i>first move</i><br/>stderr digest on → `test:one` on the<br/>existing specs in Files, saved as<br/>`baseline.json`, before any edit"]
+        T0 --> TB["read <b>tdd</b> (base), then<br/>test-conventions.md on top.<br/><i>seams = the Contracts + criteria, agreed<br/>at plan approval. interface doubt → hand-back,<br/>never codebase-design. no refactor beat —<br/>that's the milestone's</i>"]
+        TB --> T1["<b>RED</b> — the <b>next</b> criterion into an<br/>assertion <b>against the Contract</b>, from the<br/>input it names to its output, in the<br/>project's dialect. run it: must fail, for<br/>the right reason. <i>the reviewer cannot run<br/>anything, so this is the empirical half</i>"]
+        T1 --> T2["<b>GREEN</b> — the minimum that turns<br/>that one assertion. <i>a comment older than<br/>the ticket goes only if .claude/rules/<br/>accept — listed verbatim in comments_removed</i>"]
+        T2 --> TCASE["<b>its suggested cases</b> — each its own<br/>red → green turn, or better data in a test<br/>that exists, or <b>skipped + why</b>"]
+        TCASE --> T3{"criteria<br/>left?"}
+        T3 -->|"yes — one vertical slice<br/>at a time"| T1
+        T3 -->|no| TADD["may <b>add</b> cases worth a test<br/><i>(test-conventions.md: a realistic input<br/>+ a wrong result someone would get)</i>.<br/><b>never change what a green assertion<br/>expects on your own judgment</b> — that is a<br/>hand-back with the criterion quoted.<br/><i>two exceptions: a Gate 2 rejection, for the<br/>assertions it cites · a removed behaviour's<br/>absence test that can't fail, only in Files</i>"]
+        TADD --> TBREAK["<b>break it, then restore</b> — one break per<br/>criterion and covered case, giving the wrong<br/>result: a test must fail, else add the case.<br/><i>a spec no agent may run → `not run:` + which<br/>wrong behaviour fails each assertion</i>"]
+        TBREAK --> T4["<b>prove it runs</b> — the project's<br/>own `test:one` + `build` — digest on:<br/>a stderr entry `stderr-new.mjs` calls<br/>new against `baseline.json` is red — then<br/>`npx qoq staged --skip-knip` over its files,<br/><b>read whole</b> — findings print per tool,<br/>the closing summary doesn't repeat them<br/>exit 0 too: a clone touching its files is a<br/>finding · format-only doesn't block<br/><i>scoped and report-less: the<br/>digest and the gate stay<br/>with the caller</i>"]
+        T4 -->|"red, budget left"| T2
+        T4 -->|"can't finish — budget spent, wrong<br/>Contract, unassertable criterion"| THAND(["<b>`status: handoff`</b> + `blocker` verbatim<br/>+ `blocker_category`, `files` on disk.<br/><i>missing either → resumed once to<br/>give both, no attempt spent</i>.<br/>never narrow the ticket,<br/>never weaken the gate"])
+        T4 -->|"green"| TRET["<b>`status: green`</b> — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `proof` · `cases` · `advisories`"]
     end
 
-    EDISP --> T1
-    TRET --> EGATE["<b>Gate 1 — qoq fix --skip-knip</b>, scoped to<br/>the files it returned<br/><i>first, because it rewrites formatting</i>"]
-    EGATE -->|FAIL| T5
-    EGATE -->|PASS| EREV["<b>Gate 2 — qoq-test-reviewer</b> (Sonnet, read-only)<br/>named integrity defects only · re-review checks fixes<br/><i>reads fresh — never sees suggested cases</i>"]
-    EREV -->|"REJECTED — passed back verbatim"| T5
-    EREV -->|APPROVED| TCOM["commit exactly this ticket's files,<br/><b>--no-verify</b> — the gates just ran<br/>+ tick each criterion with the<br/><b>assertion the gate mapped to it</b>"]
-    TCOM --> EDONE["<b>Status: done</b> + commit hash"]
-    THAND --> EESC{"a tier<br/>above?"}
-    EESC -->|"yes — fresh dispatch with<br/>the report pasted in"| EDISP
+    CONTRA(["<b>a Contract that turns out wrong is a<br/>HAND-BACK, not an edit</b> — widening a<br/>payload to make your own test pass is<br/>the failure this rule exists for"])
+    T1 -.-> CONTRA
+
+    EDISP --> T0
+    EDISP -.->|"model error — the tier<br/>has no model on this host"| EUNRES(["<b>not an attempt</b> — no estimate filed,<br/>no escalation. `model-tiers.mjs --failed`:<br/>name the tier, ASK for an id + local/user<br/>scope, `--set` only once confirmed, then<br/>re-dispatch at the same tier<br/><i>never another tier on our own, never<br/>a model choice in memory</i>"])
+    TRET --> EGATE["<b>GATE 1 — qoq fix --skip-knip</b>, scoped<br/>to the developer's `files`:<br/>`qoq staged` over just those files,<br/>periodic tools never run in `staged`.<br/><i>knip is the one tool that can't be scoped —<br/>it asks whether an export is reachable in a<br/>repo missing every ticket after this one, so<br/>it calls ticket 4's dependency dead code and<br/>the gate sends ticket 3 back to delete it</i>"]
+    EGATE -->|FAIL| EATT
+    EGATE -->|PASS| ESHARED{"ticket adds a spec under<br/><b>shared-state</b> test config?<br/><i>the project's runner config: globalSetup,<br/>isolate: false, one worker, a shared<br/>DB / server / fixture setup file</i>"}
+    ESHARED -->|"yes — the full `test`, once"| ESUITE1{"green?<br/><i>a scoped run can't see a leak<br/>into another spec file</i>"}
+    ESUITE1 -->|"red — a Gate 1 FAIL"| EATT
+    ESUITE1 -->|green| EGATE2
+    ESHARED -->|no| EGATE2
+    EGATE2["<b>GATE 2 — qoq-test-reviewer</b>, read-only,<br/>over the developer's `specs`. rejects on<br/>integrity: a criterion with no assertion,<br/>one that can't fail, a <b>tautology</b>, an<br/><b>implementation-coupled</b> spec <i>(tdd's anti-patterns)</i>,<br/>a stated behaviour <b>no test reaches</b>, or checks<br/>too loosely — every one in the first verdict.<br/><b>an imagined other implementation that would pass<br/>is an advisory</b>. a re-review checks only the fixes.<br/><i>fresh: never sees the suggested cases</i>. gets the<br/>`not run:` lines, no other proof.<br/><i>fix first: it rewrites formatting, so a<br/>semantic read before it would be spent<br/>on text about to change</i>"]
+    EGATE2 -->|"REJECTED — file:line per defect"| EATT
+    EGATE2 -->|"APPROVED + a `contract:` advisory<br/><i>(faithful to a Contract that looks wrong)</i>"| EPLAN
+    EGATE2 -->|"APPROVED + the criterion→assertion mapping"| TCOM["<b>commit</b> exactly this ticket's files,<br/><b>`--no-verify`</b>. the body quotes every<br/>comments_removed entry verbatim + why.<br/><i>nothing reaches history unproven, and no<br/>ticket is finished without proof its tests<br/>are real — the gates just ran, scoped, and a<br/>pre-commit hook would re-run them plus the<br/>knip that gate 1 dropped on purpose</i>"]
+
+    EATT{"<b>3 attempts spent?</b><br/><i>(or the ticket's Attempt cap)</i><br/><i>shared across BOTH gates —<br/>an attempt is an attempt</i>"}
+    EATT -->|"no — <b>resume</b> with the<br/>digest or the verdict <b>verbatim</b><br/><i>(fresh, if it's gone: + the last return whole)</i>"| EDISP
+    EATT -->|yes| EESC
+    EATT -->|"the ticket's <b>Attempt cap</b><br/>spent — <i>never up a tier</i>"| EPLAN
+    EATT -.->|"suite red twice on<br/>the same code"| EBISECT["<b>bisect before the next dispatch</b> —<br/>the suite that went red, milestone start → HEAD,<br/>in a scratch clone, installed first and<br/><b>proved green at the start commit</b>;<br/>first bad commit into the digest. <i>`flaky` only once the<br/>same code has also passed</i>"]
+    EBISECT -.-> EDISP
+    THAND -->|"on `blocker_kind: plan`"| EPLAN(["<b>ASK THE USER</b> — `blocker` verbatim.<br/><i>a kept Contract → commit as usual</i><br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a <b>fresh</b><br/>dispatch at its own tier, fresh budget<br/><i>no tier may change the ticket</i>"])
+    EPLAN -.-> EDISP
+    EDISP -.->|"return has no block, no proof, an<br/>unanswered case, or never arrives"| ENOBLK["<b>one SendMessage</b> asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/><i>never a gate on the tree alone</i>"]
+    ENOBLK -.->|arrives| TRET
+    ENOBLK -.->|"still none"| EESC
+    THAND -->|"on `blocker_kind: model`"| EESC{"a tier<br/>above?"}
+    EESC -->|"yes — <b>fresh</b> dispatch with the last<br/>return whole, `blocker` verbatim<br/><i>(a resumed agent keeps its model)</i>"| EDISP
     EESC -->|"no — top rung already"| EBLOCK(["<b>Status: blocked</b> — bring the<br/>user the report: bad ticket,<br/>or session model too small"])
-    EDONE --> EREC["<b>estimate.mjs --record</b> —<br/>outcome · attempts · attribution"]
-    EBLOCK --> EREC
+
+    TCOM --> EDONE["<b>Status: done</b> + commit hash, the<br/>developer's `advisories`.<br/><b>tick each acceptance criterion and write<br/>its evidence pointer</b> from the reviewer's<br/>mapping — <i>never from your own reading<br/>of the diff</i>"]
+    EDONE --> ELOG["<b>Log</b> — one line per transition:<br/>dispatch, each gate verdict,<br/>re-dispatch <i>(resumed / fresh)</i>,<br/>done/blocked + hash.<br/><b>a FAIL line is gate — category —<br/>evidence</b>: <i>all the retro reads</i>"]
+    EBLOCK --> ELOG
+    ELOG --> EXBACK
+    EXBACK["<b>imported plan only</b> — write the status<br/><b>label</b> and the commit back to the item's<br/><b>External</b> key. <i>the one state qoq writes:<br/>a run knows the transition as it happens,<br/>an export sets one and walks away.<br/>never the workflow column, never a list move.<br/>a rejected write is a report line, not a stop</i>"]
+    EDONE -->|"<b>success</b> — even after three<br/>rounds and an escalation"| EREC["<b>estimate.mjs --record</b> — against the tags<br/>and <b>the tier the plan assigned</b>, never the one<br/>that finally delivered it. attempts spent, plus<br/><b>your attribution</b>: as-estimated <i>(graded:<br/>a miss only if it failed or overran)</i> vs scope-expansion <i>(a different ticket got<br/>built)</i> — only a miss reaches a verdict"]
+    EBLOCK -->|"<b>failure</b> — nothing delivered it<br/><i>(the only thing that earns a split)</i>"| EREC
     EREC --> EMORE{"tickets left in<br/>the milestone?"}
     EMORE -->|yes| EWAVE
-    EMORE -->|no| EMGATE["<b>milestone gate</b><br/>qoq refactor --decisions auto over<br/>`ticket-brief.mjs --union` <i>(in qoq-refactorer +<br/>qoq-designer; green base has Knip on)</i>,<br/>then <b>full</b> suite + build <i>(digest on:<br/>`stderr-new.mjs --accepted` vs plan dir `baseline-m&lt;N&gt;.json`)</i>"]
-    EMGATE -->|red| ENEW["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
+    EMORE -->|"yes, but none can run"| EWAIT(["<b>stop</b> — report what each<br/>todo ticket waits on"])
+    EMORE -->|no| EMGATE["<b>milestone 1 — qoq refactor --decisions auto</b><br/>over the union of every ticket's files<br/><i>(`ticket-brief.mjs --union`, from the commits)</i> —<br/><b>the whole refactor.md run</b>: green base,<br/>A1–A4, qoq-designer dispatched. <i>reading<br/>the union yourself is a skipped gate.</i><br/>Gate evidence records each assessment.<br/><i>the specs are in that union, so cross-ticket<br/>setup duplication and one boundary mocked<br/>three ways are already A2–A4's job<br/>(JSCPD skips specs) — no third gate</i><br/><b>its green base is a full qoq fix — knip on.</b><br/><i>first moment every consumer exists, so the<br/>first moment a dead-code finding is true</i>"]
+    EMGATE --> EMSUITE["<b>milestone 2 — the project's<br/>full build + full test suite</b><br/><i>digest on: `stderr-new.mjs --accepted`<br/>against `baseline-m‹N›.json` in the plan directory<br/>(one full run before the first ticket); a NEW line is red,<br/>ACCEPTED ones go on Gate evidence</i><br/><b>browser journeys + a browser suite script →<br/>run it too</b>: <i>a failure not in</i><br/>`browser-baseline-m‹N›.txt` <i>(starting commit,<br/>before the first ticket) is red</i>"]
+    EMSUITE -->|red| ENEW
+    EMSUITE -.->|"red twice"| EBISECT["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
     ENEW --> EWAVE
-    EMGATE -->|green| ESH["<b>sheriff → review → visual sign-off</b><br/>security sweep · two-axis review <i>(or agy via config)</i> ·<br/>screenshots at judged widths if Visual sign-off isn't no (stops on review pages)"]
-    ESH -->|red| ENEW
-    ESH -->|green| EDOCS["<b>document</b> — only with docs on<br/>qoq-scribe in plan mode, then a<br/>docs(m&lt;N&gt;) commit<br/><i>never stops the run</i>"]
-    EDOCS --> EARCH["<b>deliver</b> — retro if retried · Outcome block<br/>on the milestone file · index row delivered ·<br/>later Context updated · commit<br/>`docs(plan): deliver M&lt;N&gt;` (--no-verify --allow-empty)<br/>+ <b>qoq-pr-manager publish</b>"]
-    EARCH -.->|"hook: context ≥ 70% of<br/>auto-compact window"| ECOMPACT(["<b>ASK once</b> — `/compact` now,<br/>then `/qoq execute` resumes from disk,<br/>or carry on <i>(also after a ticket commit)</i>"])
+    EMSUITE -->|green| ESH["<b>qoq sheriff — milestone sweep</b><br/><i>always on</i> · see the sheriff chart<br/>qoq-sheriff at opus, cold,<br/>over the done tickets' range ·<br/>confirmed critical/high → remediation ·<br/>ambiguous critical/high → <b>stop, ask</b> ·<br/>medium/low → Security advisory"]
+    ESH --> ERV
+    ERV["<b>qoq review — milestone review</b><br/><i>always on</i> · see the review chart<br/>qoq-reviewer · spec + standards axes,<br/>sonnet, cold, over the final diff, security fixes in ·<br/>confirmed high → remediation ·<br/>judgment high → <b>stop, ask</b> ·<br/>medium/low → Review advisory"]
+    ERV --> EVISQ{"milestone's <b>Visual sign-off</b><br/>isn't no?"}
+    EVISQ -->|no| EDOCQ
+    EVISQ -->|yes| ESHOT["screenshot every changed page at<br/>each width · <b>obvious</b> ticket: match +<br/>no overflow/clip → auto-pass, not shown ·<br/>else → <b>review</b> <i>(never back)</i>"]
+    ESHOT -->|"no review page"| EDOCQ
+    ESHOT -->|"review pages"| EVIS(["<b>ASK THE USER</b> — review pages at each<br/>width, <b>beside the mockup</b> <i>(or the request)</i>.<br/>auto-passes + verdict → Gate evidence"])
+    EVIS -->|yes| EDOCQ
+    EVIS -->|"a difference rejected"| ENEW
+    EDOCQ{"docs on?<br/><i>--docs, or qoq.config<br/>future.unstable_skill_docs</i>"}
+    EDOCQ -->|"no — the default"| ERETQ
+    EDOCQ -->|yes| EDOC["<b>qoq document — plan mode</b><br/><i>experimental</i><br/>qoq-scribe at sonnet over the milestone<br/>text + its ticket-commit range ·<br/><b>qoq-artist</b> on its candidates when<br/>diagrams are on too · format ·<br/><b>docs(mN)</b> commit.<br/><i>never stops the run: a question,<br/>drift or marker becomes a Docs<br/>advisory, walked through at the end</i>"]
+    EDOC --> ERETQ
+    ERETQ{"any ticket retried,<br/>escalated or blocked?<br/><i>always on</i>"}
+    ERETQ -->|no| EARCH
+    ERETQ -->|yes| ERET["<b>milestone retro</b> — qoq-retro at sonnet,<br/>cold, over the milestone file's Logs ·<br/>lessons typed <b>code · planning · skill</b>,<br/>one cause each, with <b>coverage</b>: missing ·<br/>unclear · ignored · broken + the rule<br/>→ the file's ## Retro section.<br/><i>proposals only: nothing applied mid-run</i>"]
+    ERET --> EARCH
+    EARCH["<b>deliver with the evidence</b> — the refactor<br/>verdict and the suite result into the<br/>Outcome block at the top of the milestone<br/>file, not just 'green'. nothing moves:<br/>index row → delivered, later milestone<br/>files' Context updated, then the plan files<br/>committed: `docs(plan): deliver M‹N›`.<br/><i>stacked PRs on → see the chart below</i>"]
+    EARCH -.->|"hook: context ≥ 70% of the<br/>auto-compact window"| ECOMPACT(["<b>ASK once</b> — `/compact` now, then<br/>`/qoq execute` resumes from the files,<br/>or carry on (no re-ask this milestone).<br/><i>same offer after a ticket commit;<br/>never mid-ticket or mid-gate</i>"])
     EARCH --> EMS{"milestones<br/>left?"}
     EMS -->|yes| EWAVE
-    EMS -->|no| EFIN(["<b>done</b> — final retro · sign-off ·<br/>publish --final → last PR"])
+    EMS -->|no| EFRQ{"any milestone<br/>had a retro?"}
+    EFRQ -->|no| ERVPLAN
+    EFRQ -->|yes| EFRET(["<b>final retro</b> — qoq-retro merges every<br/>Retro <i>(same cause and same rule only)</i>, ranked by recurrence → ## Retro.<br/><i>only one Retro → taken as is, no dispatch</i><br/>planning + skill lessons, <b>no ask</b> →<br/><b>estimate.mjs --lesson</b>, and to <b>learn.mjs</b><br/>(incident · gate · failure · attempts ·<br/>coverage · planned with · seen)<br/>when learning consent is on.<br/><b>ASK</b> only about code lessons: add a<br/>follow-up milestone for them?<br/><i>a Feature plan: never asked — code<br/>lessons reported to the chief of staff</i>"])
+    EFRET -->|"follow-up yes — <i>only if the<br/>plan has none yet</i>"| EFUP["<b>Follow-up: retro lessons</b> appended to<br/>this plan — plan.md Phase 3, no grill,<br/>no architect · approved, then run.<br/><i>its own retro reports only, never<br/>a second follow-up</i>"]
+    EFUP --> EWAVE
+    EFRET -->|"no follow-up"| ERVPLAN
+    ERVPLAN["<b>end-of-plan review</b> — every milestone<br/>delivered, none blocked · qoq-reviewer,<br/>mode plan, axis spec · gaps → <b>ask</b>: Plan gaps<br/>milestone · replan · accept · drop"]
+    ERVPLAN --> EDWALK
+    EDWALK["<b>walk the user through every<br/>milestone's Refactor, Docs, Security<br/>and Review advisories, once</b> —<br/>drift · markers · skipped questions.<br/>marker answers → <b>docs: resolve<br/>scribe markers</b> commit"]
+    EDWALK --> ESIGN(["<b>sign-off</b> — verdict · asked vs<br/>delivered · open items · gate evidence ·<br/>yes → <b>Signed off</b> in the plan header"])
+    ESIGN --> EFIN(["<b>done</b> — plan delivered"])
 
     classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
     classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
+    classDef note fill:#f59e0b1f,stroke:#f59e0b,stroke-width:2px
 
-    class EADV,EDEV,EREV,ESH,EPRE agent
-    class EUASK,ECOMPACT user
-    class EBACK,EMGATE,EGATE skill
+    class EDEV,EGATE2,ERET agent
+    class EASK,EPERM,EAGY,EONLY,EIMP,ECASK,EDWALK,ESOFF,ESIGN,EUNRES,EFRET,EVIS,ECOMPACT user
+    class ETDDSTOP user
+    class EBACK,EMGATE,EGATE,EDOC,ESH,ERV,ERVPLAN skill
+    class CONTRA note
