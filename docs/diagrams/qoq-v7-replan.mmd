@@ -1,0 +1,35 @@
+---
+title: qoq v7 replan workflow
+output: website/static/diagrams/qoq-v7-replan.svg
+---
+flowchart TD
+  accTitle: qoq v7 replan workflow
+  accDescr: Workflow for /qoq v7 replan showing how an existing plan directory re-runs scope, design, and breakdown.
+    RARG["plans/[plan]/"]
+    RARG --> RDIRTY{"uncommitted<br/>changes to it?"}
+    RDIRTY -->|yes| RSTOP(["<b>refuse</b> — commit or stash first.<br/><i>replan overwrites in place; the path<br/>has to stay stable for External keys,<br/>milestone links and any resume</i>"])
+    RDIRTY -->|no| RSPLIT
+
+    RSPLIT["<b>split the plan</b> — frozen vs live.<br/><i>this decides every other question</i>"]
+    RSPLIT --> RFROZEN["<b>frozen</b> — delivered milestone files<br/>(Outcome blocks included), done tickets,<br/>withdrawn milestones, commit hashes"]
+    RSPLIT --> RLIVE["<b>live</b> — todo · in-progress · blocked<br/>tickets, undelivered milestones"]
+
+    RFROZEN --> RBACK["<b>mechanical backfill only</b><br/>a missing Log ← git log<br/>a missing Estimate ← estimate.mjs<br/><i>nothing else. read-only otherwise</i>"]
+
+    RLIVE --> RWHEN{"worth<br/>replanning?"}
+    RWHEN -->|"one milestone<br/>from done"| RSAY(["<b>say so</b> — finishing is cheaper<br/>than reshaping a decomposition<br/>that has been working"])
+    RWHEN -->|"nothing delivered <b>and</b><br/>requirements changed"| RFRESH(["<b>leave it, run qoq plan fresh</b><br/><i>nothing to carry forward but a shape<br/>that answered a different question</i>"])
+    RWHEN -->|otherwise| RGRILL
+
+    RGRILL["<b>Phase 1 over the live half</b> — the grill,<br/>carrying <b>the old plan</b>, the original<br/>Requirements source, <b>retro lessons</b> (if a delivery<br/>was rejected — logged as user FAIL + retro run first),<br/>and <b>what went wrong</b>: blocked · Escalation · scope-expansion"]
+    RGRILL --> RP2["<b>Phase 2</b> — Explore &amp; architect<br/>over what's left <i>(or agy with --agy)</i>"]
+    RP2 --> RP3["<b>Phase 3</b> — decompose the live half"]
+    RP3 --> RORPH["list the <b>tracker orphans</b> — every live<br/>ticket whose External key it just invalidated"]
+    RORPH --> RAPPR(["<b>ASK THE USER</b> — approve,<br/>with the orphans to close by hand"])
+    RAPPR -.-> RWRITE["overwrite the live files <b>in place</b><br/><i>git is the history — there's no .v2</i>"]
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
+
+    class RAPPR,RSAY,RFRESH,RSTOP user
+    class RGRILL,RP2,RP3 skill

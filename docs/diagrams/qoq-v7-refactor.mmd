@@ -1,0 +1,41 @@
+---
+title: qoq v7 refactor workflow
+output: website/static/diagrams/qoq-v7-refactor.svg
+---
+flowchart TD
+  accTitle: qoq v7 refactor workflow
+  accDescr: Workflow for /qoq v7 refactor scoping paths, assessing opportunities, and applying verified refactors.
+    SCOPE["<b>scope</b> = positional paths,<br/>else `qoq.config`'s `srcPath`"]
+    SCOPE --> LCHK{"<b>ponytail-review</b><br/>installed?<br/><i>checked first — before<br/>anything is dispatched</i>"}
+    LCHK -->|no| LASK(["<b>ASK THE USER</b><br/>install and re-run,<br/>or 3 of 4 assessments?"])
+    LASK -.-> GB
+    LCHK -->|yes| GB
+    GB["dispatch <b>qoq-refactorer</b> (Sonnet, unnamed)<br/><i>(scope · interactive or auto · skill + record<br/>paths · ponytail resolved?)</i> — it runs<br/><b>qoq fix</b> for a green base. <i>this thread<br/>only asks, dispatches and resumes</i>"]
+    GB --> GBQ{"green?"}
+    GBQ -->|no| GBSTOP(["<b>stop, don't ask</b> — status: red;<br/>fix already reported what it couldn't solve"])
+    GBQ -->|yes| SEQ
+
+    SEQ["<b>one at a time, in order</b><br/>1. JSCPD — honest read<br/>2. this project's own conventions<br/>3. ponytail<br/>4. design — <b>qoq-designer</b>"]
+    SEQ --> ASSESS["assessment <i>N</i> — 1–3 in the refactorer,<br/>4 on this thread"]
+    ASSESS -.->|"3 only"| LENS["<b>ponytail-review</b>, preloaded into<br/>the refactorer (`skills:`), else its Skill tool"]
+    ASSESS -.->|"4 only"| DES["dispatch <b>qoq-designer</b> (Sonnet)<br/>stack → smells → pattern +<br/>the asset file holding its write-up<br/><i>never opens it, never edits</i>"]
+    DES -.-> READ["<b>the refactorer, resumed</b> with the designer's<br/>return, opens only the asset files named for<br/>what it applies — <i>not the catalogue</i>"]
+    READ -.-> AQ
+    LENS -.-> AQ
+    ASSESS --> AQ{"findings?"}
+    AQ -->|none| NEXT
+    AQ -->|yes| APPR(["<b>ASK THE USER</b><br/>apply these?<br/><i>refactorer returned status: question;<br/>auto: mechanical applied, rest advisories</i>"])
+    APPR -.->|no| NEXT
+    APPR -.->|yes| APPLY["<b>resume the refactorer</b> with the<br/>answer — it applies the fixes"]
+    APPLY --> REGREEN["it runs <b>qoq fix</b><br/>re-green before the next one"]
+    REGREEN --> NEXT{"assessments left?"}
+    NEXT -->|yes| ASSESS
+    NEXT -->|no| RDONE(["<b>done</b> — what each<br/>assessment changed"])
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
+    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+
+    class APPR,LASK user
+    class REGREEN,LENS skill
+    class DES,GB,APPLY agent

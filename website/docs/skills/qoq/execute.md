@@ -18,84 +18,7 @@ keywords:
 
 Run a plan to completion by dispatching every ticket to a `qoq-developer` at the tier the plan already assigned. This command **never implements anything itself** — its whole job is dispatch, gates, status, and recording delivery.
 
-```mermaid
-flowchart TD
-    EARG["plan directory — ./.qoq/plans/[plan]/<br/><i>omitted → asks, unless exactly<br/>one plan is approved</i>"]
-    EARG --> ESRC{"--source"}
-    ESRC -->|"jira / linear / trello"| EIMP["<b>import</b> — ask which epic/milestone/list,<br/>read it and its tickets into a plan directory,<br/>then continue as if it had always existed"]
-    EIMP --> ELOAD
-    ESRC -->|"local (default)"| ELOAD["<b>load the plan, fresh from disk</b><br/>index.md's header, then <b>ticket-brief.mjs</b> —<br/>next milestone, statuses, next brief; no Logs"]
-    ELOAD --> EDRAFT{"Plan status<br/>approved?"}
-    EDRAFT -->|draft| EBACK["back to <b>qoq plan</b> —<br/>it was never signed off"]
-    EDRAFT -->|approved| EPROG{"any ticket<br/>in-progress?"}
-    EPROG -->|"yes — a dead run"| ERECON["reconcile against git log:<br/>committed → done,<br/>otherwise re-dispatch"]
-    EPROG -->|no| EBRANCH
-    ERECON --> EBRANCH["<b>base branch</b> — header, else --base,<br/>else <b>ASK</b> once (suggest default) ·<br/>`git switch -c plan/[name] &lt;base&gt;`"]
-    EBRANCH --> EPRE["<b>qoq-pr-manager preflight</b><br/>prLines · gh · gh-stack · auth · merge commits"]
-    EPRE --> EDOM
-    EDOM["<b>domain docs</b> — if staged glossary.md / adr/<br/>and no Domain docs header: merge terms,<br/>number ADRs, commit docs:, stamp header"]
-    EDOM --> ESTART["<b>starting check</b> — before a milestone's first<br/>todo ticket: unscoped `check.mjs`<br/><i>findings → ASK fix first or carry on (Starting findings)</i>"]
-    ESTART --> EWAVE
-
-    EWAVE["<b>next ticket</b> — the first whose<br/>deps are all done, in plan order"]
-    EWAVE --> ELIM{"--session-limit or<br/>--weekly-limit given?"}
-    ELIM -->|"neither — no gate at all"| EADV
-    ELIM -->|yes| EUSAGE["<b>usage-check.mjs</b>, before <i>each</i> dispatch<br/><i>show its headroom line verbatim</i>"]
-    EUSAGE -->|"exit 1 — limit reached"| EUASK(["<b>ASK THE USER</b> — carry on anyway?<br/><i>a yes disarms the gate for this run;<br/>a no leaves the ticket resumable,<br/>not blocked, and files no outcome</i>"])
-    EUASK -.-> EADV
-    EUSAGE -->|"exit 0"| EADV
-
-    EADV["<b>qoq-test-advisor</b> (Sonnet, read-only · or agy via config)<br/>if Files name a spec &amp; no saved list: suggest cases<br/>criteria leave unsaid + contradiction notes <i>(advice only)</i>"]
-    EADV --> EDISP
-
-    EDISP["dispatch <b>one qoq-developer</b> (unnamed) —<br/>model = the ticket's tier · Context · Files ·<br/>criteria · <b>Contracts</b> · <b>Suggested cases</b> · budget (3 or Attempt cap)<br/><i>never the Scenarios — journey-level</i>"]
-
-    subgraph EDEV["qoq-developer flow — tdd: red → green"]
-        direction TB
-        T1["<b>red</b> — one criterion at a time:<br/>a failing assertion, proved red<br/><i>digest on: save `baseline.json` first</i>"]
-        T1 --> T2["<b>green</b> — minimum that turns it green,<br/>answer its suggested cases, then next"]
-        T2 --> T3["<b>break &amp; restore</b> — break each criterion &amp; covered<br/>case, see a test fail, restore → `proof`"]
-        T3 --> T4["<b>prove it</b> — the project's own `test:one`<br/>+ `build` <i>(digest on: `stderr-new.mjs` clean)</i>,<br/>then <b>npx qoq staged --skip-knip</b><br/><i>(read whole, even on exit 0)</i>"]
-        T4 -->|"red"| T5{"3 attempts<br/>spent?"}
-        T5 -->|no| T2
-        T5 -->|"yes"| THAND(["<b>handoff report</b> —<br/>never narrow the ticket,<br/>never weaken the gate"])
-        T4 -->|"green"| TRET["hand back: <b>YAML block only</b><br/><i>files, specs, proof, cases, advisories</i>"]
-    end
-
-    EDISP --> T1
-    TRET --> EGATE["<b>Gate 1 — qoq fix --skip-knip</b>, scoped to<br/>the files it returned<br/><i>first, because it rewrites formatting</i>"]
-    EGATE -->|FAIL| T5
-    EGATE -->|PASS| EREV["<b>Gate 2 — qoq-test-reviewer</b> (Sonnet, read-only)<br/>named integrity defects only · re-review checks fixes<br/><i>reads fresh — never sees suggested cases</i>"]
-    EREV -->|"REJECTED — passed back verbatim"| T5
-    EREV -->|APPROVED| TCOM["commit exactly this ticket's files,<br/><b>--no-verify</b> — the gates just ran<br/>+ tick each criterion with the<br/><b>assertion the gate mapped to it</b>"]
-    TCOM --> EDONE["<b>Status: done</b> + commit hash"]
-    THAND --> EESC{"a tier<br/>above?"}
-    EESC -->|"yes — fresh dispatch with<br/>the report pasted in"| EDISP
-    EESC -->|"no — top rung already"| EBLOCK(["<b>Status: blocked</b> — bring the<br/>user the report: bad ticket,<br/>or session model too small"])
-    EDONE --> EREC["<b>estimate.mjs --record</b> —<br/>outcome · attempts · attribution"]
-    EBLOCK --> EREC
-    EREC --> EMORE{"tickets left in<br/>the milestone?"}
-    EMORE -->|yes| EWAVE
-    EMORE -->|no| EMGATE["<b>milestone gate</b><br/>qoq refactor --decisions auto over<br/>`ticket-brief.mjs --union` <i>(in qoq-refactorer +<br/>qoq-designer; green base has Knip on)</i>,<br/>then <b>full</b> suite + build <i>(digest on:<br/>`stderr-new.mjs --accepted` vs plan dir `baseline-m&lt;N&gt;.json`)</i>"]
-    EMGATE -->|red| ENEW["write the failure up as a new<br/>ticket — sized, rated, dispatched"]
-    ENEW --> EWAVE
-    EMGATE -->|green| ESH["<b>sheriff → review → visual sign-off</b><br/>security sweep · two-axis review <i>(or agy via config)</i> ·<br/>screenshots at judged widths if Visual sign-off isn't no (stops on review pages)"]
-    ESH -->|red| ENEW
-    ESH -->|green| EDOCS["<b>document</b> — only with docs on<br/>qoq-scribe in plan mode, then a<br/>docs(m&lt;N&gt;) commit<br/><i>never stops the run</i>"]
-    EDOCS --> EARCH["<b>deliver</b> — retro if retried · Outcome block<br/>on the milestone file · index row delivered ·<br/>later Context updated · commit<br/>`docs(plan): deliver M&lt;N&gt;` (--no-verify --allow-empty)<br/>+ <b>qoq-pr-manager publish</b>"]
-    EARCH -.->|"hook: context ≥ 70% of<br/>auto-compact window"| ECOMPACT(["<b>ASK once</b> — `/compact` now,<br/>then `/qoq execute` resumes from disk,<br/>or carry on <i>(also after a ticket commit)</i>"])
-    EARCH --> EMS{"milestones<br/>left?"}
-    EMS -->|yes| EWAVE
-    EMS -->|no| EFIN(["<b>done</b> — final retro · sign-off ·<br/>publish --final → last PR"])
-
-    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
-
-    class EADV,EDEV,EREV,ESH,EPRE agent
-    class EUASK,ECOMPACT user
-    class EBACK,EMGATE,EGATE skill
-```
+![Workflow for /qoq execute dispatching tickets to qoq-developer with verification gates and delivery tracking.](/diagrams/qoq-execute.svg)
 
 ## Where the plan comes from — `--source`
 
@@ -305,27 +228,7 @@ Stacked pull requests are **on by default**. While a plan runs, `execute` cuts d
 /qoq execute .qoq/plans/auth-refresh/ --base develop
 ```
 
-```mermaid
-flowchart TD
-    SPB["base branch: header, else --base,<br/>else <b>ASK</b> · `plan/name` from it"]
-    SPB --> SPPRE["<b>qoq-pr-manager preflight</b><br/>prLines · gh · gh-stack · auth · merge commits"]
-    SPPRE -->|"off — prLines: false"| SPOFF(["one branch, no push"])
-    SPPRE -->|"setup"| SPSET(["<b>ASK</b> to install / authorize<br/><i>no → branches only</i>"])
-    SPSET -.-> SPPRE
-    SPPRE -->|"ready · branches-only"| SPDEL["delivery commit"]
-    SPDEL --> SPPUB["<b>qoq-pr-manager publish</b><br/>pr-slice.mjs cut — over prLines, or another repo waits?<br/><i>only after a Releasable milestone</i>"]
-    SPPUB -->|"wait"| SPNEXT["next milestone, same branch"]
-    SPPUB -->|"cut → plan/name-k, push,<br/>PR on the slice below, stack link,<br/>Blocked by / Unblocks across repos"| SPNEXT
-    SPNEXT --> SPDEL
-    SPNEXT -->|"signed off"| SPFINAL["publish --final → last PR"]
-    SPFIX(["fix to an open slice,<br/>gated and committed there"]) -.-> SPUP["<b>propagate</b> — merge upward,<br/>push all. <i>no rebase, no force</i>"]
-
-    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-
-    class SPPRE,SPPUB,SPUP agent
-    class SPSET,SPFIX user
-```
+![Branch and PR workflow for /qoq execute showing base branch, plan branch, and slice delivery.](/diagrams/qoq-execute-branches.svg)
 
 **Requirements.** Opening and linking stacked PRs requires `gh` ≥ 2.90.0, the `gh-stack` extension ≥ 0.3.0 (`gh extension install github/gh-stack`), an authenticated `gh` session (`gh auth login`), an `origin` remote pointing at a GitHub repository, and **merge commits enabled** on that repository (`mergeCommitAllowed: true`).
 

@@ -23,45 +23,7 @@ Markdown written for agents gets read on every single run, forever. A paragraph 
 
 The default is what agents load without being asked for it — `git ls-files '*CLAUDE.md' '*AGENTS.md'`, tracked files only, because an untracked scratch file has no reader to save and `node_modules` is full of other people's docs. What matched is **listed before anything is touched**: in a monorepo that default can be twenty files, and some of them ship to npm.
 
-```mermaid
-flowchart TD
-    CQ["/qoq compress [paths]"] --> CSCOPE
-
-    CSCOPE{"paths<br/>given?"}
-    CSCOPE -->|"yes"| CLIST["those files"]
-    CSCOPE -->|"no"| CDEF["git ls-files '*CLAUDE.md' '*AGENTS.md'<br/><i>tracked only — an untracked scratch<br/>file has no reader to save</i>"]
-    CDEF --> CLIST
-    CLIST --> CSHOW["<b>list what matched</b> before touching<br/>anything — in a monorepo that's<br/>twenty files, some shipped to npm"]
-
-    CSHOW --> CFILE["<b>next file</b> — one at a time,<br/>never in parallel"]
-    CFILE --> CREAD["read it <b>whole</b> first.<br/><i>a rule stated in ¶2 and used in ¶9<br/>looks redundant from ¶9</i>"]
-    CREAD --> CEST{"est. saving<br/>≥ ~15%?"}
-    CEST -->|"no — already tight"| CSKIP["<b>skip it</b>, record why.<br/><i>churn costs more in review<br/>than thirty words return</i>"]
-    CSKIP --> CMORE
-
-    CEST -->|"yes"| CWRITE["<b>compress to a scratch path</b>,<br/>not over the original —<br/>the check needs both halves"]
-    CWRITE --> CTEST["the one test, per sentence:<br/><b>would an agent act differently<br/>if this were gone?</b><br/><i>reshape to a table before deleting</i>"]
-    CTEST --> CCHECK["node <skill>/scripts/compress-check.mjs<br/>&lt;original&gt; &lt;scratch&gt;<br/><i>compares literals: paths · commands ·<br/>flags · filenames · URLs · fenced lines</i>"]
-
-    CCHECK -->|"exit 1 — dropped"| CDROP{"redundant,<br/>or lost?"}
-    CDROP -->|"lost"| CWRITE
-    CDROP -->|"redundant — say so<br/>in the report"| CCOLD
-    CCHECK -->|"exit 1 — <b>invented</b>"| CINV["<i>compression never creates a path.<br/>a hit here is a hallucinated<br/>filename</i> → rewrite"]
-    CINV --> CWRITE
-    CCHECK -->|"exit 0"| CCOLD
-
-    CCOLD["<b>reread it cold</b>, as if the original<br/>never existed.<br/><i>the script catches lost facts,<br/>never lost meaning</i>"]
-    CCOLD --> CMOVE["move into place"]
-    CMOVE --> CMORE{"files<br/>left?"}
-    CMORE -->|"yes"| CFILE
-    CMORE -->|"no"| CGATE["<b>qoq fix</b>, scoped to the files<br/>changed — <i>markdown is Prettier's<br/>business; reflowed paragraphs and<br/>re-aligned tables come back unformatted</i>"]
-
-    CGATE --> CDONE(["<b>done</b> — one table:<br/>file · before · after · saved,<br/>from the script's own word counts.<br/>plus every skip, and every dropped<br/>literal judged redundant"])
-
-    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
-
-    class CGATE skill
-```
+![Workflow for /qoq compress locating tracked instruction docs and tightening prose without losing facts.](/diagrams/qoq-compress.svg)
 
 ## The base — `writing-for-agents`
 

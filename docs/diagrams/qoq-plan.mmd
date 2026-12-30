@@ -1,0 +1,105 @@
+---
+title: qoq plan workflow
+output: website/static/diagrams/qoq-plan.svg
+---
+flowchart TD
+  accTitle: qoq plan workflow
+  accDescr: Three-phase workflow for /qoq plan: scope, design, and ticket breakdown.
+    REQ["requirements — spec, PRD,<br/>or a rough description<br/><i>(read the file itself, never a paraphrase)</i>"]
+    REQ --> PTGATE{"--tool jira · linear · trello<br/><b>without</b> its qoq.config<br/>future.unstable_skill_plan_&lt;tool&gt;?"}
+    PTGATE -->|"yes — experimental, off"| PTOFF(["<b>stop</b> — name the switch.<br/><i>nothing grilled, nothing written:<br/>after approval it would cost<br/>the whole session</i>"])
+    PTGATE -->|"no — local, or switched on"| EXIST{"already a plan<br/>under ./.qoq/plans/?"}
+    EXIST -->|"yes — resume / execute"| EG2["hand to <b>qoq execute</b><br/><i>(not this command's job)</i>"]
+    EXIST -->|"yes — but the shape is wrong"| ERP["hand to <b>qoq replan</b><br/><i>(delivered work stays frozen)</i>"]
+    EXIST -->|no| SMALL
+
+    subgraph P1["Phase 1 — Scope"]
+        direction TB
+        SMALL{"one ticket's<br/>worth of work?"}
+        SMALL -->|yes| PSTOP(["<b>stop</b> — no plan.<br/>straight to the code —<br/>the gate alone is the bar"])
+        SMALL -->|no| GRILLQ{"is `grilling` in your own<br/><b>available-skills list</b>?<br/><i>never cached — that list is<br/>already in this thread's context</i><br/><i>look for `grilling`, NOT `grill-me`:<br/>grill-me is disable-model-invocation<br/>and its whole body forwards here</i>"}
+        GRILLQ -->|missing| GASK(["<b>ASK ONCE</b> — install<br/>`/plugin install mattpocock-skills`<br/>and re-run <i>(recommended)</i>,<br/>or proceed and ask the gaps one<br/>at a time, mid-decomposition"])
+        GASK -.->|"proceed without"| PSCEN
+        GRILLQ -->|installed| GRILL["invoke <b>domain-modeling</b>, then <b>grilling</b><br/>with the requirements <b>plus what's already settled</b>, so its<br/>frontier opens on the gaps rather than<br/>re-asking what the spec answers"]
+        GRILL --> GCAP["<b>it is stateless</b> — only domain-modeling's<br/>terms + ADRs survive it, <b>staged</b> in<br/>.qoq/plans/[plan]/glossary.md + adr/ (the user's —<br/>listed at approval; root untouched until execute).<br/>everything it settled lives only in this<br/>thread, so it has to land in the plan:<br/>Architecture · a ticket's Context ·<br/>a criterion that only got sharp<br/>because a question was asked"]
+        GCAP --> PUI["<b>work that produces UI</b> — ask: an approved<br/>mockup *(none → judged against the request)*?<br/>judged at which widths? a visual<br/>approval step per milestone?<br/>→ each milestone's <b>Visual sign-off</b>"]
+        PUI --> PSCEN["<b>emit the Scenarios</b> — <i>Given / When / Then</i><br/>prose per milestone, in the user's language,<br/><b>from what the grill settled</b>.<br/><i>a journey spanning tickets, not a ticket's<br/>assertion — nothing else in the plan holds<br/>one. more than ~6 and the milestone is too big</i>"]
+    end
+
+    PSCEN --> PEXP
+
+    subgraph P2["Phase 2 — Design"]
+        direction TB
+        PEXP["dispatch <b>Explore</b> — <i>locate</i>:<br/>deps · existing patterns · test conventions<br/><i>(reads excerpts, not whole files —<br/>it locates, it does not audit)</i><br/>engines map <b>explore: agy</b> → the same brief<br/>to agy first, Explore the fallback · its return:<br/>a <b>context pack</b>, each excerpt copied from<br/>disk at its anchor → <b>never re-read</b>, bar<br/><b>unverified</b> paths (left after one follow-up) ·<br/>session closed before the architect <i>(see agy roles)</i>"]
+        PEXP --> PMOCK{"a <b>Visual sign-off</b><br/>names a mockup?"}
+        PMOCK -->|yes| PREND["<b>render every mockup page at every<br/>judged width</b> — any browser tool;<br/>none → ask for screenshots.<br/><i>a page that overflows, clips or overlaps<br/>is a question, never a ticket</i>"]
+        PREND -.->|"a page breaks"| PDASK
+        PREND --> PSKIP
+        PMOCK -->|no| PSKIP{"single existing module <b>and</b><br/>no new data shape, payload<br/>or persisted field <b>and</b><br/>no new dependency <b>and</b><br/>no grant to an unattended process?"}
+        PSKIP -->|yes| PNONE["<b>Contracts: none</b> — nothing to design.<br/><i>say so at approval: it is the other thing<br/>the user cannot see from the plan</i>"]
+        PSKIP -->|"no, or any doubt"| PAENG{"engines map:<br/>architect on agy?"}
+        PAENG -->|no| PARCH
+        PAENG -->|yes| PAGY["<b>agy as qoq-architect</b> <i>(gemini-4-neon-high)</i> —<br/>designs the four sections · agy-validate.mjs<br/>verdict <i>(see agy roles)</i> · <b>Engines</b><br/>line at approval"]
+        PAGY -.->|"anything else — session closed,<br/>native design, fallback named at approval"| PARCH
+        PAGY -->|use| PUNK
+        PARCH["dispatch <b>qoq-architect</b> — <i>audit</i>:<br/><b>codebase-design</b> preloaded · read<br/>deep in what Explore located, <b>carrying<br/>the Scenarios</b>. <i>a journey constrains a<br/>contract: journeys are what, contracts<br/>are how, and that is the order</i>"]
+        PARCH --> PIDX["<b>indexes only while scanning</b> —<br/>patterns/index.md + the stack index for<br/>the <b>scope's own files</b>, never package.json.<br/><i>a write-up read before the scan is<br/>persuasive by construction, and at design<br/>time there is no code to falsify it against</i>"]
+        PIDX --> PSMELL["a named pattern needs a <b>cited file:line<br/>smell in code that already exists</b>.<br/>otherwise the ponytail ladder stands —<br/>a new dependency is <b>flagged, never chosen</b>"]
+        PSMELL --> PWRITE["<b>then</b> open that one write-up and check<br/>it fits — one per named pattern, never<br/>before. <i>the citation is already fixed, so<br/>reading can falsify the candidate,<br/>not widen it. say so when it does not fit</i>"]
+        PWRITE --> PCHECK["<b>check every Contract once</b> — against<br/>the requirements + Scenarios · today's types<br/>+ specs · real values read, not assumed · every value of a closed set ·<br/>who first imports each export · what a<br/>delete can match. <i>most wrong Contracts<br/>contradict something already read</i>"]
+        PCHECK --> PGAP["<b>then what's missing</b> — for each thing the<br/>work calls, writes or ships: failure <i>(per class,<br/>what a rerun trusts)</i> · concurrency <i>(check + write,<br/>one transaction)</i> · security <i>(abuse, removal<br/>markers)</i> · rollout · visibility. <b>then its own design</b>:<br/>magic · tight coupling · god object.<br/><i>a gap → Contract, Risk or Unknown;<br/>nothing printed for the rest</i>"]
+        PGAP --> PRET["returns: <b>Contracts</b> · <b>Integration surface</b><br/>· <b>Risks</b> <i>(a premise it can't check: <b>unverified</b>)</i><br/>· <b>Unknowns</b>. never edits"]
+        PRET --> PUNK{"Unknowns<br/>returned?"}
+        PUNK -->|yes| PDASK(["<b>ASK THE USER</b> — a subagent cannot ask.<br/>the architect never guesses a contract:<br/>an invented one reads exactly like<br/>a real one on the page.<br/><i>--decisions auto: approval summary +<br/>the affected ticket's Context — never<br/>a new section in index.md</i>"])
+        PDASK -->|"answers change the shape —<br/><b>resume</b> with the answers only"| PRET
+        PDASK -.->|"shape unchanged —<br/>fold in yourself, and <b>check any<br/>Contract you change</b> the same way"| PLAND
+        PUNK -->|no| PLAND["<b>Contracts</b> → the milestone field<br/><b>Integration surface + Risks</b> → ticket Context<br/><i>this is the anti-scope-expansion payload</i>"]
+    end
+
+    PNONE --> PSCOPE
+    PLAND --> PSCOPE
+
+    subgraph P3["Phase 3 — Breakdown"]
+        direction TB
+        PSCOPE{"independent<br/>subsystems?"}
+        PSCOPE -->|yes| PSPLIT(["<b>say so</b> — separate plans,<br/>one each. never one plan<br/>with both"])
+        PSCOPE -->|no| PSLICE["<b>slice</b> <i>(to-tickets' rules)</i> — vertical,<br/>never one layer · <b>prefactor</b> ticket first<br/>· <b>the same change in two places → one<br/>shared helper</b>, named in Context <i>(JSCPD<br/>fails a paste at Gate 1)</i> · <b>markup</b> → the<br/>prompt, a parser or an output check, never<br/>a hand-written filter, <b>Attempt cap: 1</b><br/>· <b>one ticket per trust level</b> when a secret<br/>would share a process with untrusted code"]
+        PSLICE --> PDEC["<b>decompose</b> — per ticket:<br/>size XS/S/M <i>(never bigger)</i><br/>complexity → agent tier, nothing else<br/>Context that stands alone<br/><b>Files from a search</b>, starting at the<br/>Integration surface: cited paths checked ·<br/>a changed symbol or 'every X' → every hit<br/>+ type check · a removed concept's prose ·<br/>specs on the old output, a new rejection's<br/>callers, a removed output or spec's cover ·<br/>mock stand-ins, tool configs, journey page ·<br/>allow-lists from the output · a docs ticket's<br/>claims and insertion point · a spec over<br/><b>max-lines</b> → a sibling spec<br/><i>(a hit past five files splits, never drops)</i><br/><b>criteria written as assertions,<br/>derived from the Scenarios</b> — so each<br/>has a parent rather than an author<br/><b>one spec asserts each, once</b>: one claim ·<br/>evidence named + in Files · literals matched<br/>exactly · 'must not contain' scoped + its spec ·<br/>no release-rewritten literal · no own commit hash ·<br/>a person's step names who and what comes back<br/>+ <b>covers every choice</b> in Contracts or Context:<br/>each branch · state formulas at the boundaries ·<br/>the real entry <i>(argv, first run after setup)</i> ·<br/>the built or rendered result · how it's observed<br/>+ <b>gaps become criteria</b>: parallel requests on a<br/>check-then-write · one per failure class, read and<br/>write · each security setting on the passed args ·<br/>changed input on a rerun · removal markers ·<br/>shared login across a refresh · abuse cases on<br/>a security-sweep ticket<br/>+ <b>able to fail</b>: each names the fixture or state<br/>a wrong implementation fails in <i>(refusals pass all<br/>but the guard · absence gets a positive control ·<br/>telling fixtures · near misses, named errors ·<br/>unsafe or racy says how in Context)</i><br/>+ <b>one negative criterion per reachable<br/>override</b> of a safety boundary <i>(architect Risks)</i><br/>+ per unattended grant: <b>its criterion</b> if wider<br/>than minimal, <b>a negative one size up</b><br/>+ under a visual sign-off: <b>Visual check</b><br/><i>obvious</i> (a screenshot settles it) or <i>review</i><br/>(taste, or nothing to hold it to)<br/>+ a ticket ported from a mockup: its CSS rules<br/><b>quoted verbatim</b> in Context, criteria on<br/><b>computed styles + element boxes</b><br/><i>(no mockup, judged widths: boxes too,<br/>never the CSS text)</i><br/>+ <b>verified at plan time</b>: embedded commands<br/>run · a contract script on its real input +<br/>known false positives · must-keep-passing specs<br/>run · ordered CI phases<br/>in one scenario · tolerances name their noise ·<br/>`&&` says what runs after a failure · <b>real values</b><br/>from the handler, the installed dependency, the<br/>production write, a live sample · a CLI run with the<br/>product's flags and mounts · sample inputs, visible<br/>strings, empty result walked · claims<br/>quote a source, or <b>vouched</b> / <b>unverified</b><br/><i>(unverified → its ticket's first criterion)</i><br/><i>Risks feed sizing</i>"]
+        PDEC --> PTAG["<b>tag the ticket</b> — mechanical ·<br/>architectural · pattern-repeat<br/><i>(multiple, extensible)</i><br/>+ the stack it lands in"]
+        PTAG --> PEST["<b>scripts/estimate.mjs</b> — <i>size + tier is<br/>one decision</i>, counted per tier from<br/>this repo's `.qoq/estimator.json`.<br/>a <b>miss</b> = not delivered inside<br/>the three-attempt budget"]
+        PEST -->|"2 — split: tickets of this shape<br/>keep ending up <b>blocked</b><br/><i>(not a model problem)</i>"| PDEC
+        PEST -->|"1 — escalate: most of this<br/>bucket missed at this tier"| PBUMP["take the <b>dearer tier</b> <i>(one rung up —<br/>far cheaper than three failed attempts)</i>.<br/><b>never down</b> — saving a rung isn't worth<br/>an experiment on the user's ticket"]
+        PEST -->|"0 — the pick stands"| PXL{"a milestone<br/>coming out XL?"}
+        PBUMP --> PFLAG["flag the moved tier<br/>for approval"]
+        PFLAG --> PXL
+        PXL -->|yes| PSPLIT
+        PXL -->|no| PREV["<b>self-review — the definition-of-ready gate</b>:<br/>requirement + scenario coverage · no<br/>placeholders · <b>exact Files, from the search</b> · cross-ticket<br/>interfaces · Depends on that's real ·<br/><b>every criterion a spec can assert</b><br/><i>against the Contracts, before any code</i><br/>· <b>every criterion shaped</b> <i>(the one-spec table)</i><br/>· <b>every criterion able to fail</b><br/>· <b>every choice asserted</b><br/>· <b>every wider grant names its criterion</b><br/>· <b>every mockup port quoted</b><br/>· <b>every visual-checked ticket tagged<br/>obvious / review</b><br/>· <b>verified at plan time</b>"]
+    end
+
+    PREV --> PSAVE["save → ./.qoq/plans/YYYY-MM-DD-[feature]/<br/>index.md + one m[N]-[slug].md per milestone"]
+    PSAVE --> PDIAGQ{"diagrams on?<br/><i>--diagrams, or qoq.config<br/>future.unstable_skill_diagrams</i>"}
+    PDIAGQ -->|"no — the default"| PAPPR
+    PDIAGQ -->|yes| PDIAG["<b>qoq mermaid — plan mode</b><br/><i>experimental</i><br/>qoq-artist charts the drafted plan<br/>into its <b>## Diagrams</b> section —<br/>never a milestone, never a ticket"]
+    PDIAG --> PAPPR(["<b>ASK THE USER</b> — approve.<br/>surfaced here: new deps <i>(incl. any the<br/>architect flagged)</i>, the model ceiling,<br/>every tier the estimator moved,<br/>every <b>unverified</b> premise <i>(vouched → re-marked)</i>,<br/>every ticket's <b>Visual check</b> <i>(to flip)</i>,<br/><b>what was skipped</b> — the grill,<br/>the architect, the mockup render, an agy<br/>role that fell back — and what<br/>the artist drew or declined"])
+    PAPPR -.->|"changes"| PDEC
+    PAPPR -.->|"approved"| PMARK["<b>Plan status: approved</b><br/>+ Commands header,<br/>copied from the project's commands"]
+    PMARK --> PTOOL{"which `--tool`?"}
+    PTOOL -->|"local <i>(default)</i>"| PHAND
+    PTOOL -->|"jira · linear · trello"| PXOFF(["<b>ASK</b> — raise them now?<br/><i>approving a plan is not the same<br/>act as publishing it into<br/>a team's tracker</i>"])
+    PXOFF -.->|no| PHAND
+    PXOFF -.->|yes| PMCP{"an MCP tool for it in your own<br/><b>available-tools list</b>, and a<br/><b>destination</b> — project key,<br/>team, or board?"}
+    PMCP -->|"no tool — the <i>how</i>"| PXSTOP(["<b>say so and stop.</b> MCP setup is<br/>out of scope for this command.<br/>nothing is lost — the plan is<br/>complete and `qoq execute` runs<br/>from it as-is<br/><i>never curl, never a REST call<br/>against a token in the env</i>"])
+    PMCP -->|"no destination — the <i>where</i>"| PXWHERE(["<b>ASK which one</b>, offering what the<br/>read-only tools can already see.<br/>never pick, never create one —<br/>a plan raised into the wrong project<br/>is worse than one not raised"])
+    PXWHERE -.-> PXRUN
+    PMCP -->|both known| PXRUN["<b>export</b> — container, then milestones,<br/>then tickets, then `Depends on` links last<br/><i>(each level needs the one above it<br/>to have an id already)</i><br/>status is a <b>label</b>, never the tracker's<br/>own workflow column: the export writes<br/>once and never syncs back"]
+    PXRUN --> PXBACK["write each returned key/URL into that<br/>item's <b>External</b> field, then commit<br/><i>the only thing making a re-run<br/>idempotent — an item that has one<br/>is skipped, always</i>"]
+    PXBACK --> PHAND
+    PHAND["offer <b>qoq execute</b> —<br/>run it on a yes,<br/>dispatch nothing from here"]
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
+    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+
+    class PAPPR,GASK,PXOFF,PXWHERE,PXSTOP,PDASK,PTOFF user
+    class EG2,ERP,PHAND,GRILL,PDIAG skill
+    class P2,PAGY agent
