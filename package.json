@@ -22,6 +22,7 @@
     "config:diff": "node ./scripts/config-diff.js",
     "config-inspector": "node ./scripts/config-inspector.js",
     "config-inspector:clean": "rimraf -g ./packages/eslint-v9-*/stats/",
+    "diagrams:build": "node scripts/build-diagrams.mjs",
     "evals:record": "node ./scripts/evals.js record",
     "evals:status": "node ./scripts/evals.js status",
     "husky:pre-push": "run-s build smoke:bins test qoq:check",
