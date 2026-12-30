@@ -1,0 +1,66 @@
+---
+title: qoq v7 plan workflow
+---
+flowchart TD
+  accTitle: qoq v7 plan workflow
+  accDescr: Three-phase workflow for /qoq v7 plan: scope, design, and ticket breakdown.
+    REQ["requirements — spec, PRD,<br/>or a rough description<br/><i>(read the file itself, never a paraphrase)</i>"]
+    REQ --> SMALL{"one ticket's<br/>worth of work?"}
+    SMALL -->|yes| PSTOP(["<b>stop</b> — no plan.<br/>straight to the code —<br/>the gate alone is the bar"])
+    SMALL -->|no| GCHK{"<b>grilling</b><br/>installed?"}
+
+    subgraph P1["Phase 1 — Scope"]
+        direction TB
+        GCHK -->|no| GASK(["<b>ASK THE USER</b><br/>install and re-run,<br/>or decompose as written?"])
+        GASK -.-> GRILL
+        GCHK -->|yes| GRILL["invoke <b>grilling</b> with the requirements<br/><b>+ everything already settled</b><br/><i>rounds of questions over the frontier,<br/>until nothing is silently assumed</i>"]
+        GRILL --> SCEN["write the milestone <b>Scenarios</b> —<br/><b>Given</b> … <b>When</b> … <b>Then</b> prose,<br/>from what the grill settled.<br/><i>more than ~6 = milestone too big</i>"]
+    end
+
+    SCEN --> PEXP
+
+    subgraph P2["Phase 2 — Design"]
+        direction TB
+        PEXP["dispatch <b>Explore</b> (read-only · or <b>agy</b> with --agy)<br/>which files look like the work ·<br/>surrounding patterns · local test conventions<br/><i>Explore locates, the architect audits</i>"]
+        PEXP --> PMOCK{"Visual sign-off<br/>names a mockup?"}
+        PMOCK -->|yes| PREND["render mockup at judged widths<br/><i>overflow/clip/overlap → user Unknowns</i>"]
+        PMOCK -->|no| ASKIP
+        PREND --> ASKIP{"single module,<br/>no new shape,<br/>no new dependency?<br/><i>every clause, or any doubt</i>"}
+        ASKIP -->|"all hold"| ANONE["skip the architect —<br/><b>Contracts: none</b><br/><i>reported at approval</i>"]
+        ASKIP -->|"otherwise"| ARCH["dispatch <b>qoq-architect</b> (or <b>agy</b> with --agy)<br/>(session model, once per plan)<br/>carries: requirements · <b>Scenarios</b> ·<br/>Explore's findings"]
+        ARCH --> AOUT["returns <b>Contracts · Integration<br/>surface · Risks · Unknowns</b><br/><i>never edits, never guesses a contract</i>"]
+        AOUT --> AUNK{"Unknowns or<br/>mockup breaks?"}
+        AUNK -->|yes| AASK(["<b>ASK THE USER</b> — here, before<br/>decomposing. an invented contract<br/>reads exactly like a real one"])
+        AASK -.-> ARCH
+    end
+
+    AUNK -->|no| PDEC
+    ANONE --> PDEC
+
+    subgraph P3["Phase 3 — Breakdown"]
+        direction TB
+        PDEC["<b>decompose</b> — per ticket:<br/>size XS/S/M <i>(never bigger)</i> · Files from search<br/>complexity → agent tier · Attempt cap if needed<br/>Context that stands alone (CSS quoted if UI)<br/>Visual check: obvious / review <i>(under visual sign-off)</i><br/><b>one-spec criteria, verified at plan time</b>"]
+        PDEC --> PEST["<b>estimate.mjs</b> — tag the ticket,<br/>name the stack, ask what this<br/>project actually recorded last time"]
+        PEST -->|"exit 1"| PESC["<b>escalate</b> — take the dearer tier,<br/>flag it for approval"]
+        PEST -->|"exit 2"| PSPLIT2["<b>split</b> — tickets of this shape<br/>keep ending up blocked"]
+        PSPLIT2 --> PDEC
+        PESC --> PREV
+        PEST -->|"exit 0"| PREV["<b>self-review</b> — the definition-of-ready gate:<br/>coverage · no placeholders · Files from search ·<br/>shaped &amp; verified criteria · standalone Context"]
+    end
+
+    PREV --> PSAVE["save → ./plans/YYYY-MM-DD-[feature]/<br/>index.md + one file per milestone<br/><b>Plan status: draft</b>"]
+    PSAVE --> PAPPR(["<b>ASK THE USER</b> — approve.<br/>surfaced: new deps · model ceiling ·<br/>moved tiers · Visual check tags ·<br/>unverified premises · staged glossary/ADRs ·<br/>agy engines · what was skipped"])
+    PAPPR -.->|"changes"| PDEC
+    PAPPR -.->|"approved"| PMARK["<b>Plan status: approved</b><br/>+ Commands header (from record)<br/>+ Engines header (when agy was on)"]
+    PMARK --> PEXPORT{"--tool<br/>local?"}
+    PEXPORT -->|"jira / linear / trello"| PRAISE(["<b>ASK AGAIN</b> — raise the items now?<br/><i>an outward-facing write gets its<br/>own confirmation</i>"])
+    PRAISE -.-> PHAND
+    PEXPORT -->|local| PHAND["offer <b>qoq execute</b> —<br/>run it on a yes,<br/>dispatch nothing from here"]
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
+    classDef agent fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+
+    class PAPPR,GASK,AASK,PRAISE user
+    class PHAND,GRILL skill
+    class PEXP,ARCH agent

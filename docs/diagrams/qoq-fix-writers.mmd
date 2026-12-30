@@ -1,0 +1,19 @@
+---
+title: qoq fix writer dispatch
+---
+flowchart TD
+  accTitle: qoq fix writer dispatch
+  accDescr: How commands dispatch qoq-developer or qoq-tester and run /qoq fix over the files they touched.
+    G0["a command dispatches a writer<br/><i>(qoq-developer, qoq-tester)</i>"]
+    G0 --> G1["the agent writes, then proves it<br/>runs with the <b>project's own</b><br/>`test:one` / `test` / `build`, then <b>npx qoq staged</b><br/>over its files <i>(qoq-developer adds<br/>--skip-knip)</i>"]
+    G1 --> G2["hands back <b>the file list</b>"]
+    G2 --> G3["<b>caller</b> dispatches<br/><b>qoq fix</b> over that list<br/><i>execute passes --skip-knip too;<br/>test doesn't — no next slice is coming</i>"]
+    G3 -->|FAIL| G4{"budget<br/>spent?"}
+    G4 -->|"no — resume it<br/>with the digest"| G1
+    G4 -->|yes| G5(["<b>blocked</b> — bring the<br/>user the report"])
+    G3 -->|PASS| G6(["gate passed —<br/>caller commits"])
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef skill fill:#ef44441f,stroke:#ef4444,stroke-width:2px
+    class G5 user
+    class G3 skill

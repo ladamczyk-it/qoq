@@ -1,0 +1,52 @@
+---
+title: qoq v7 command routing
+---
+flowchart TD
+  accTitle: qoq v7 command routing
+  accDescr: Entry point flowchart for /qoq v7 showing how commands route through entry checks and skill workflows.
+    Q["/qoq [command]"] --> ENTRY
+
+    ENTRY["<b>scripts/entry.mjs</b><br/>--project &lt;root&gt; --command $0<br/><i>injected into SKILL.md at invocation —<br/>one section per check</i>"]
+    ENTRY --> CMD{"$0 a known<br/>command?"}
+    CMD -->|"no — empty or unknown"| CASK(["<b>ASK THE USER</b><br/>which command? <i>never guess</i><br/>then run the entry.mjs line it printed"])
+
+    subgraph CHECKS["what entry.mjs composes"]
+        direction TB
+        A["<b>1. agents</b> — sync agents/*.md into<br/>the project's .claude/agents/,<br/>delete the ones no longer shipped,<br/>keep the ones you edited"]
+        A --> D["<b>2. discovery record</b> —<br/>hash the scripts block + the watched<br/>deps; current → nothing to do,<br/>stale → print hash + proposed + unresolved"]
+        D --> M["<b>3. model tiers</b> —<br/>warn if ANTHROPIC_DEFAULT_*_MODEL<br/>maps a cheaper tier to a dearer family"]
+        M --> E["<b>4. engines</b> —<br/>resolve future.unstable_skill_agy_* or --agy,<br/>probe agy allowlist + agy --version + agy acp --help<br/><i>silent when every key is off</i>"]
+        E --> S["<b>5. usage stats</b> —<br/>qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md"]
+    end
+
+    CASK -.-> ENTRY
+    CMD -->|"yes"| A
+    S --> AGQ{"agents freshly<br/>installed?"}
+    AGQ -->|"test · execute · document ·<br/>sheriff · review"| AGASK(["<b>ASK THE USER</b><br/>they aren't registered yet —<br/>dispatch general-purpose,<br/>or re-run in a moment?"])
+    AGQ -->|"everything else"| DQ
+    AGASK -.-> DQ
+
+    DQ{"record<br/>stale?"}
+    DQ -->|"no — or command<br/>is compress"| SQ
+    DQ -->|yes| FILL["<b>fill it in here, on this thread</b><br/>stamp the hash verbatim · check the<br/>proposed lines against the project's<br/>CLAUDE.md / AGENTS.md / README.md"]
+    FILL --> AMB{"anything still<br/>ambiguous?"}
+    AMB -->|yes| DASK(["<b>ASK THE USER</b><br/>the file stays unwritten until<br/>it's answered — half a record<br/>is worse than none"])
+    DASK -.-> WRITE["<b>write the answer into the project's<br/>own docs</b> under a &lt;!-- qoq:discovery --&gt;<br/>block, <i>then</i> the record.<br/><i>survives the next npm install</i>"]
+    AMB -->|no| WRITE
+    WRITE --> SQ
+
+    SQ{"consent<br/>recorded?"}
+    SQ -->|"never asked"| SASK(["<b>ASK THE USER</b><br/>send anonymous usage stats?<br/><i>never defaulted</i>"])
+    SASK -.->|"--consent yes/no"| SQ
+    SQ -->|"yes or no"| RUN
+
+    RUN["<b>run the command</b> — fix · refactor · bump ·<br/>plan · replan · execute · test · compress ·<br/>document · mermaid · sheriff · review · feedback"]
+    RUN --> NOTE(["<b>end of run: notice to user</b><br/>what discovery repaired, one line<br/>each — <i>after</i> the real work"])
+
+    classDef script fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+    classDef command fill:#f59e0b1a,stroke:#f59e0b,stroke-width:2px,stroke-dasharray:4 3
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+
+    class CHECKS script
+    class RUN command
+    class CASK,AGASK,DASK,SASK,NOTE user

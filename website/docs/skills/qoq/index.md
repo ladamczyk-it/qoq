@@ -180,42 +180,7 @@ A command invoked from inside another inherits all of it rather than re-checking
 
 A top-level run ends with one more step: if `scripts/learn.mjs --due` says it's time, the skill asks one question — did the command do what you needed? — whose answer goes to the qoq maintainers. See [`feedback`](./feedback.md).
 
-```mermaid
-flowchart TD
-    Q["/qoq [command]"] --> ENTRY
-
-    ENTRY["<b>scripts/entry.mjs</b><br/>--project &lt;root&gt; --command $0<br/><i>injected into SKILL.md at invocation —<br/>one section per check</i>"]
-    ENTRY --> CMD{"$0 a known<br/>command?"}
-    CMD -->|"no — empty or unknown"| CASK(["<b>take obvious match, or ASK</b><br/>one-line match if plain, ask if ambiguous<br/>then run the entry.mjs line it printed"])
-
-    subgraph CHECKS["what entry.mjs composes"]
-        direction TB
-        M["<b>1. model tiers</b> —<br/>warn if ANTHROPIC_DEFAULT_*_MODEL<br/>maps a cheaper tier to a dearer family"]
-        M --> E["<b>2. engines</b> —<br/>resolve future.unstable_skill_agy_* or --agy,<br/>probe agy allowlist + agy --version + agy acp --help<br/><i>silent when every key is off</i>"]
-        E --> U["<b>3. unstable</b> —<br/>list active future.unstable_skill_* keys<br/>so problems report via references/unstable.md<br/><i>silent when every key is off</i>"]
-        U --> DOC["<b>4. doctor hint</b> —<br/>one-line nudge if old files or<br/>.claude/rules/qoq*.md drifted<br/><i>skipped on doctor and init</i>"]
-        DOC --> S["<b>5. usage stats</b> —<br/>qoq.config `stats:`, then<br/>~/.claude/qoq/consent.md"]
-    end
-
-    CASK -.-> ENTRY
-    CMD -->|"yes"| M
-
-    S --> SQ{"consent<br/>recorded?"}
-    SQ -->|"never asked"| SASK(["<b>ASK THE USER</b><br/>send anonymous usage stats?<br/><i>never defaulted</i>"])
-    SASK -.->|"--consent yes/no"| SQ
-    SQ -->|"yes or no"| RUN
-
-    RUN["<b>run the command</b> — init · fix · refactor · bump ·<br/>plan · replan · execute · test · compress ·<br/>document · mermaid · sheriff · review · feedback · doctor"]
-    RUN --> ENDQ(["<b>end of run</b> — feedback check<br/>when learn.mjs --due says it's time"])
-
-    classDef script fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
-    classDef command fill:#f59e0b1a,stroke:#f59e0b,stroke-width:2px,stroke-dasharray:4 3
-    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
-
-    class CHECKS script
-    class RUN command
-    class CASK,SASK,ENDQ user
-```
+![Entry point flowchart for /qoq showing how commands route through entry checks and skill workflows.](/diagrams/qoq-index.svg)
 
 ## How do `.claude/rules/` replace the old discovery record?
 

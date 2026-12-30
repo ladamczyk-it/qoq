@@ -1,0 +1,40 @@
+---
+title: qoq v7 fix workflow
+---
+flowchart TD
+  accTitle: qoq v7 fix workflow
+  accDescr: Workflow for /qoq v7 fix running scripts/check.mjs and resolving issues on scoped files.
+    CHK["run <b>scripts/check.mjs</b> — one Bash call<br/><i>check form (full) or ticket form (--skip-knip)<br/>PreToolUse hook refuses npx qoq --check<br/>and npm run qoq:check by hand</i>"]
+
+    subgraph CHECKER["scripts/check.mjs flow"]
+        direction TB
+        S{"reports newer than scope<br/>and same mode + script?"}
+        S -->|"no — stale or missing"| RUN["clear old reports, run `npm run qoq:check -- --json`<br/><i>(or `qoq staged --json --skip-knip --skip-npm`<br/>for the ticket form)</i>"]
+        S -->|"yes — current"| DIG
+        RUN --> DIG["run `summarize.mjs &lt;report dir&gt;`<br/><i>drill capped groups via `--only` / `--file`</i>"]
+        DIG --> SUM["print the <b>digest</b><br/>exit 0 clean · exit 3 findings ·<br/>anything else NO VERDICT"]
+    end
+
+    CHK --> S
+    SUM -->|"exit 0"| OUT(["<b>done</b><br/>summarise every loop's fixes"])
+    SUM -->|"exit 1 / 2"| NOV(["<b>NO VERDICT</b><br/>stop and report — never PASS"])
+    SUM -->|"exit 3"| FIX["fix the findings"]
+
+    FIX --> VERT["verify <b>against the owning tool only</b><br/>eslint finding → re-run eslint,<br/>not the whole suite"]
+    VERT --> VT["then the <b>scoped</b> check —<br/>`test:one` on the touched files<br/><i>(the ones that have tests)</i> + `build`"]
+    VT -->|fails| VREV["revert that fix,<br/>carry it as unfixable"]
+    VT -->|passes| PROG
+    VREV --> PROG["<b>notify user</b><br/>loop N: fixed X, N left"]
+    PROG --> STUCK{"count went down?"}
+    STUCK -->|no| OUT
+    STUCK -->|yes| BUDGET{"3 loops<br/>since last ask?"}
+    BUDGET -->|no| CHK
+    BUDGET -->|yes| PERM(["<b>ASK THE USER</b><br/>keep going?"])
+    PERM -.->|"yes — counter resets"| CHK
+    PERM -.->|no| OUT
+
+    classDef script fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+
+    class CHECKER script
+    class PERM,PROG,NOV user

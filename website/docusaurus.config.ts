@@ -17,13 +17,9 @@ const config = createConfig({
 const themeConfig = config.themeConfig as ThemeConfig;
 const [docsItem, ...themeNavbarItems] = themeConfig.navbar?.items ?? [];
 
-// The one override qoq's site has and its siblings don't: cv's qoq pages use Mermaid and the
-// Theme has no Mermaid support. Template sync never bumps `@docusaurus/theme-mermaid`, so bump it
-// by hand alongside `@docusaurus/core`.
+// The one override qoq's site has and its siblings don't: custom navbar links.
 export default {
   ...config,
-  markdown: { ...config.markdown, mermaid: true },
-  themes: ['@docusaurus/theme-mermaid', ...(config.themes ?? [])],
   themeConfig: {
     ...themeConfig,
     navbar: {
@@ -42,13 +38,6 @@ export default {
         },
         ...themeNavbarItems,
       ],
-    },
-    mermaid: {
-      options: {
-        // The charts line-break their own labels with <br/>; the default 200px wrapping
-        // width re-wraps them again.
-        flowchart: { wrappingWidth: 420 },
-      },
     },
   },
 };

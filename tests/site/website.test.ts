@@ -42,9 +42,7 @@ describe('website', () => {
     expect(pkg.dependencies?.['@docusaurus/theme-common']).toBe(
       pkg.dependencies?.['@docusaurus/core']
     );
-    expect(pkg.dependencies?.['@docusaurus/theme-mermaid']).toBe(
-      pkg.dependencies?.['@docusaurus/core']
-    );
+    expect(pkg.dependencies?.['@docusaurus/theme-mermaid']).toBeUndefined();
   });
 
   it('the website depends on no @xyflow/react', () => {
