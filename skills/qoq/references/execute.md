@@ -306,6 +306,9 @@ the files it touched — and hands back that list. A `FAIL` or a `REJECTED`
 re-dispatches it, and the commit happens here after both gates pass, so nothing
 reaches history unproven.
 
+**A ticket whose Context names `Closes #<n>`** carries that line in its commit
+body.
+
 **The commit body quotes every `comments_removed` entry** — location, the
 comment verbatim, the reason. A comment that predates the ticket may be the only
 record of a decision ([code-conventions.md](code-conventions.md)); once it leaves

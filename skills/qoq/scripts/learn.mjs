@@ -109,6 +109,7 @@ const TARGETS = [
   'refactor',
   'bump',
   'plan',
+  'triage',
   'replan',
   'execute',
   'test',

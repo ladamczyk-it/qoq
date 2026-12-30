@@ -1126,6 +1126,23 @@ for the harder version of the reason: it reads the identical table backwards,
 and two copies of a field mapping disagree the first time a tracker adds a
 field.
 
+## `triage`
+
+**Why its own command.** A pile of issues needs checking and sorting before there
+are requirements, and `plan.md` is word-capped.
+
+**Why verify before batching.** An issue can be stale or wrong, and on a public
+repository its author is a stranger: only what the code shows reaches a plan.
+
+**Why a batch by effort, not a group or a count.** Five one-line fixes and one
+rewrite aren't comparable, and a group can hold either.
+
+**Why one plan for unrelated groups.** Splitting them would turn one batch into
+five approvals; a milestone each keeps them apart.
+
+**Why nothing is written to GitHub.** The fixing commit closes the issue, and a
+"fixed" or "vague" verdict can be a misread.
+
 ## `replan`
 
 **Why delivered work is frozen.** The hard case is a half-executed plan, and a
