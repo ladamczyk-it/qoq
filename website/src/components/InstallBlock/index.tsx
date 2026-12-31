@@ -6,7 +6,11 @@ import Tabs from '@theme/Tabs';
 
 import styles from './styles.module.css';
 
-const MARKETPLACE_COMMANDS = ['/plugin marketplace add ladamczyk-it/qoq'];
+// Claude Code won't add a dependency's marketplace itself, so ponytail's comes first.
+const MARKETPLACE_COMMANDS = [
+  '/plugin marketplace add DietrichGebert/ponytail',
+  '/plugin marketplace add ladamczyk-it/qoq',
+];
 
 const NPX_SKILLS_COMMANDS: Record<'qoq' | 'qoq-fullstack', readonly string[]> = {
   qoq: [
