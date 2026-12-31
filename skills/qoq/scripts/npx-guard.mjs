@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // PreToolUse guard for every Bash call in a session running this skill (SKILL.md's
-// frontmatter hook). Three rules:
+// frontmatter hook). Four rules:
+//   - no glob read of a plan directory's files: it pulls later milestones into
+//     the run (execute.md, Loading and resuming).
 //   - the gate's check runs through check.mjs, never npx qoq --check or
 //     npm run qoq:check by hand (fix.md, The check). check.mjs spawns the latter
 //     itself, outside the Bash tool, so it never meets this hook.
@@ -165,6 +167,21 @@ const commandLines = (command) => {
   return [...lines, ...nested.flatMap(commandLines)];
 };
 
+// shortcut: catches a reader over a `*` glob, the way it was seen to happen; files
+// named one by one, a loop or `find -exec` pass. Widen if a run finds one.
+const READER = /^(?:cat|head|tail|grep|rg|sed|awk|more|less|nl)\s/;
+const isGlob = (word) => {
+  const last = word.slice(word.lastIndexOf('/') + 1);
+  return last === '*' || (last.includes('*') && last.endsWith('.md'));
+};
+const PLAN_DIR = /\.qoq\/plans(\/|$)/;
+const globsPlan = (lines) => {
+  const inside = lines.some((line) => /^(cd|pushd)\s/.test(line) && PLAN_DIR.test(line));
+  return lines
+    .filter((line) => READER.test(line))
+    .some((line) => line.split(' ').some((w) => isGlob(w) && (inside || PLAN_DIR.test(w))));
+};
+
 let input = '';
 process.stdin
   .on('data', (d) => (input += d))
@@ -172,6 +189,12 @@ process.stdin
     const command = JSON.parse(input || '{}').tool_input?.command ?? '';
     const lines = commandLines(command);
     const runs = (pattern) => lines.some((line) => pattern.test(line));
+    if (globsPlan(lines)) {
+      process.stderr.write(
+        "qoq: nothing in this call ran. Don't glob a plan directory: it loads later milestones. Read index.md alone, get the next ticket from ticket-brief.mjs, and open a milestone file by name.\n"
+      );
+      process.exit(2);
+    }
     if (
       runs(/(^|[\s;&|(`])(?:npx|npm\s+(?:exec|x))\s+(?:-{1,2}[\w-]+\s+)*qoq\s[^;&|]*--check\b/) ||
       runs(/(^|[\s;&|(`])npm\s+run(?:-script)?\s+qoq:check\b/)

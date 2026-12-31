@@ -310,6 +310,7 @@ describe('OxfmtExecutor config and targets', () => {
   it('expands directory sources only to file types oxfmt formats and never touches node_modules', async () => {
     mkdirSync(join(workdir, 'node_modules', 'pkg'), { recursive: true });
     write('a.ts', UNFORMATTED);
+    write('data.jsonld', '{"a":1,   "b":2}\n');
     write('image.png', 'PNG');
     write('notes.txt', 'a   b\n');
     write('package-lock.json', '{"a":1}');
@@ -318,8 +319,8 @@ describe('OxfmtExecutor config and targets', () => {
 
     const outcome = await run({ fix: true, json: 'true' });
 
-    expect(outcome).toMatchObject({ status: 'findings', metric: '1 unformatted' });
-    expect(report()).toStrictEqual({ issues: ['a.ts'] });
+    expect(outcome).toMatchObject({ status: 'findings', metric: '2 unformatted' });
+    expect(report().issues.toSorted()).toStrictEqual(['a.ts', 'data.jsonld']);
     expect(read('node_modules/pkg/index.ts')).toBe(UNFORMATTED);
   });
 

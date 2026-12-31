@@ -70,7 +70,7 @@ Run this once per run, in a fresh scratch directory, before the session starts:
 
 ```bash
 cp -r <repo>/evals/fixtures/repo <scratch> && cd <scratch>
-git init -q -b master && npm install
+git init -q -b master && npm install --legacy-peer-deps
 # apply the eval's `setup`, if it has one
 git add -A && git commit -qm fixture
 ```

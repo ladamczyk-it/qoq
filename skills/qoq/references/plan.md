@@ -354,7 +354,8 @@ from here, because its frontmatter sets `disable-model-invocation: true`.
   the feature would be simpler if existing code were reshaped first (a function
   split, a type widened, a duplicate merged), that reshaping is its own ticket,
   with no behaviour change. Its criteria assert the existing behaviour still
-  holds, and every feature ticket that relies on it `Depends on` it.
+  holds, and every feature ticket that relies on it `Depends on` it. A
+  requirement reusing an existing rule ("the same as `getX`") is always this case.
 - **The same change in two places is one helper.** A ticket that edits two
   sibling functions or duplicate blocks alike extracts one shared export. Its
   **Context** names the helper, the file it lives in, and why: JSCPD runs in
@@ -373,10 +374,8 @@ from here, because its frontmatter sets `disable-model-invocation: true`.
   step or process from the start. Splitting later means rewriting the ticket
   that already shipped them together.
 
-These change how the work is cut, never how a ticket is written: **Files**
-stay exact paths and criteria stay assertions. `to-tickets` leaves file paths
-out because they go stale in a tracker. A qoq ticket is executed straight
-away, and its **Files** is the scope a remediation is checked against.
+These change the cut, not the ticket: **Files**
+stay exact paths and criteria stay assertions. `to-tickets` omits paths, which go stale in a tracker. A qoq ticket runs straight away; its **Files** is the scope a remediation is checked against.
 
 ### `Files` come from a search, not from memory
 
@@ -418,7 +417,7 @@ dropped to fit.
 
 ### Acceptance criteria are assertions
 
-This is the rule everything else in decomposition follows from. `execute` opens
+Everything else in decomposition follows from this. `execute` opens
 every ticket by transcribing its criteria into failing specs, one to one, before
 any implementation — so the criteria field is machine-facing.
 
@@ -444,37 +443,36 @@ agent ends up inventing the assertion it was supposed to be handed.
 wrong implementation fails it. One that stays green with the behaviour missing
 asks for nothing.
 
-| Criterion about                                       | Shape                                                                                                                                                                                                                                                                    |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| a refusal, a "never", a skip                          | each clause and outcome gets its own. Its fixture holds everything the success path reads, so only the guard under test stops it, and an allowed case succeeds on it. A cap on a list request: add two items where one fits                                              |
-| anything proved by absence                            | the same probe also detects the thing when it is there. On a live service, "once only" is counted through an independent listing. A spec proving setup wiring doesn't load the helper itself first                                                                       |
-| a selection rule, branch or parameter                 | each gets its own, with a fixture that separates right from wrong. A sample per pattern matches that pattern and no other                                                                                                                                                |
-| what may pass: an accepted input or a tolerated error | name what identifies the error that counts as a pass; every other error fails. Same accepted inputs through a new mechanism: `Context` states the exact comparison rule, and near misses (a trailing character, a case change, a shared prefix) are rejected by criteria |
+| Criterion about                                       | Shape                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a refusal, a "never", a skip                          | each clause and outcome gets its own. Its fixture holds everything the success path reads, so only the guard under test stops it, and an allowed case succeeds on it. A cap on a list request: add two items where one fits                                                                         |
+| anything proved by absence                            | the same probe also detects the thing when it is there. On a live service, "once only" is counted through an independent listing. A spec proving setup wiring doesn't load the helper itself first                                                                                                  |
+| a selection rule, branch or parameter                 | each gets its own, with a fixture that separates right from wrong. A sample per pattern matches that pattern and no other                                                                                                                                                                           |
+| what may pass: an accepted input or a tolerated error | name what identifies the error that counts as a pass; every other error fails. Same accepted inputs through a new mechanism: `Context` spells out the comparison (never "derive it from the code"), and near misses (a trailing character, a case change, a shared prefix) are rejected by criteria |
 
 **It covers every choice.** A choice written in a Contract or `Context` that no
 criterion asserts is a guess left to the developer, and the specs stay green
 whichever way it goes.
 
-| The choice                                                                                                                                                      | Its criteria                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ordering, a count, an exclusion, add or replace, source value or default, a condition that's false, a side effect that fails, the modes a docs ticket describes | one per branch: a source-or-default value gets the pass-through and the default                                                                                                                                           |
-| a state formula or a classification                                                                                                                             | a formula is walked over empty, below, at threshold and changed input, again after any amendment. A classification states its rule and every starting value's outcome, checked against any catch-all                      |
-| where the behaviour is entered                                                                                                                                  | trace the path the criterion takes before placing a check on it. A new CLI flag has one that parses real argv. The first run after a setup wizard has its own                                                             |
-| a check, then a write that relies on it                                                                                                                         | both share one transaction, said in `Context`, and a criterion sends parallel requests                                                                                                                                    |
-| how a call can fail                                                                                                                                             | one per failure class (unauthenticated, other API error, network failure, unknown), on the read handler and on the write handler                                                                                          |
-| a fixed security setting                                                                                                                                        | one each, on the arguments actually passed, in the ticket that first builds the call                                                                                                                                      |
-| what a rerun of a resumable flow trusts                                                                                                                         | the input changes between the failed run and the retry                                                                                                                                                                    |
-| untrusted input removed or cut                                                                                                                                  | the named marker the reader gets for each removal, the unterminated case included                                                                                                                                         |
-| a login shared by a host and a container                                                                                                                        | it survives a refresh on the other side; otherwise each side gets its own                                                                                                                                                 |
-| what the user ends up with                                                                                                                                      | the built or rendered output (a framework may append to a title, a moved CSS module renames its hashes). An async result names the state before and the final sign; an exactly-once effect, when its count can be trusted |
+| The choice                                                                                                                                                      | Its criteria                                                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ordering, a count, an exclusion, add or replace, source value or default, a condition that's false, a side effect that fails, the modes a docs ticket describes | one per branch: a source-or-default value gets the pass-through and the default                                                                                                                                                                   |
+| a state formula or a classification                                                                                                                             | a formula is walked over empty, below, at threshold and changed input, again after any amendment. A classification states its rule and every starting value's outcome, checked against any catch-all                                              |
+| where the behaviour is entered                                                                                                                                  | trace the path the criterion takes before placing a check on it. A new CLI flag has one that parses real argv. The first run after a setup wizard has its own                                                                                     |
+| a check, then a write that relies on it                                                                                                                         | both share one transaction, said in `Context`, and a criterion sends parallel requests                                                                                                                                                            |
+| how a call can fail                                                                                                                                             | one per failure class (unauthenticated, other API error, network failure, unknown), on the read handler and on the write handler                                                                                                                  |
+| a fixed security setting                                                                                                                                        | one each, on the arguments actually passed, in the ticket that first builds the call                                                                                                                                                              |
+| what a rerun of a resumable flow trusts                                                                                                                         | the input changes before the retry; name each saved field trusted                                                                                                                                                                                 |
+| untrusted input removed or cut                                                                                                                                  | the named marker the reader gets for each removal, the unterminated case included                                                                                                                                                                 |
+| a login shared by a host and a container                                                                                                                        | it survives a refresh on the other side; otherwise each side gets its own                                                                                                                                                                         |
+| what the user ends up with                                                                                                                                      | the built or rendered output (a framework may append to a title, a moved CSS module renames its hashes). An async result names the state before and the final sign; an exactly-once effect, the state before and the sign that its count is final |
 
 A ticket proposed for `Security sweep: ticket` gets its abuse cases into the
 Contract and criteria before dispatch: what attacker-controlled input could
 hide, exhaust or reveal.
 
 A criterion that is unsafe, racy or not obvious to observe says how in
-`Context`: how each side of an ordering is seen (a side nothing mocks or records
-can't be), how a re-render is triggered (new props, not a setter given an equal
+`Context`: how each side of an ordering is seen and what its mock receives (a side nothing mocks or records can't be), how a re-render is triggered (new props, not a setter given an equal
 value), what a mocked collaborator is called with. A refused
 destructive call on a real or shared path: stub the destructive primitive, in a
 separate spec file (listed in `Files`) if the stub needs one. A race: connect
@@ -486,8 +484,7 @@ to the journey it serves, which gives it a parent rather than an author. A
 criterion that serves no scenario is either an invention or evidence the scenario
 list is incomplete — and either way it's a question, not a ticket.
 
-**Verified at plan time.** A statement nobody ran or read is a ticket the
-developer stops on, or is rejected on, because it was wrong as written. Before
+**Verified at plan time.** A statement nobody ran or read gets its ticket stopped or rejected. Before
 approval:
 
 - **A criterion that embeds a shell command**: run it once now (in a scratch

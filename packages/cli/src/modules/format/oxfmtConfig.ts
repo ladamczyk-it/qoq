@@ -9,7 +9,7 @@ import { toPosix } from '../../helpers/paths.ts';
 
 import type { FormatConfig, OxfmtConfig, OxfmtOverrideConfig } from 'oxfmt';
 
-// Verified against oxfmt 0.84.0 CLI and format() API.
+// Verified against oxfmt 0.85.0 CLI and format() API.
 const SUPPORTED_EXTENSIONS = new Set([
   '.js',
   '.jsx',
@@ -22,6 +22,7 @@ const SUPPORTED_EXTENSIONS = new Set([
   '.json',
   '.jsonc',
   '.json5',
+  '.jsonld',
   '.css',
   '.scss',
   '.less',

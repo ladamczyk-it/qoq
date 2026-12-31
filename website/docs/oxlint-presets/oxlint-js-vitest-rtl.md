@@ -2,7 +2,7 @@
 sidebar_position: 6
 sidebar_label: qoq-oxlint-js-vitest-rtl
 title: qoq-oxlint-js-vitest-rtl Oxlint JS + Vitest + RTL
-description: 'How to configure @ladamczyk/qoq-oxlint-js-vitest-rtl in qoq: Oxlint JS, Vitest, and Testing Library preset with 98.0% ESLint parity at oxlint@1.99.0.'
+description: 'How to configure @ladamczyk/qoq-oxlint-js-vitest-rtl in qoq: Oxlint JS, Vitest, and Testing Library preset with 98.0% ESLint parity at oxlint@1.100.0.'
 keywords:
   - qoq-oxlint-js-vitest-rtl
   - qoq Oxlint preset
@@ -17,7 +17,7 @@ Oxlint JavaScript + Vitest + Testing Library preset for QoQ.
 
 ## Parity baseline
 
-- **Analyzed Oxlint version:** [`oxlint@1.99.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.99.0), [docs](https://oxc.rs/docs/guide/usage/linter))
+- **Analyzed Oxlint version:** [`oxlint@1.100.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.100.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint preset:** [`@ladamczyk/qoq-eslint-v9-js-vitest-rtl`](../presets/eslint-v9-js-vitest-rtl.mdx)
 - **ESLint compatibility, everything this preset includes:** **98.0%** (289 / 295 rules: 129 native, 160 `jsPlugins`, 6 omitted)
 - **JS plugin (alpha in oxlint):** `eslint-plugin-testing-library`
@@ -26,7 +26,7 @@ Oxlint JavaScript + Vitest + Testing Library preset for QoQ.
 ## Install and configure
 
 ```bash
-npm i -D @ladamczyk/qoq-oxlint-js-vitest-rtl oxlint@1.99.0
+npm i -D @ladamczyk/qoq-oxlint-js-vitest-rtl oxlint@1.100.0
 ```
 
 ```js

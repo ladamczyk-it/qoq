@@ -51,7 +51,7 @@ npx -y @ladamczyk/qoq-cli --init --dry-run
   "existingConfig": null,
   "questions": [{ "key": "srcPath", "type": "text", "default": "./src", "answer": "./src" }],
   "config": { "srcPath": "./src" },
-  "packages": ["@ladamczyk/qoq-oxfmt", "oxfmt@0.84.0"],
+  "packages": ["@ladamczyk/qoq-oxfmt", "oxfmt@0.85.0"],
   "writes": ["qoq.config.js", "oxfmt.config.ts", "eslint.config.js"]
 }
 ```

@@ -248,6 +248,10 @@ skills' own `scripts/`, unquoted and quoted (the entry line is quoted), where
 one-liner reached for to parse a report, which bump.md now routes to the Read
 tool instead.
 
+**Why the hook refuses a glob over a plan.** Eval 71 read `cat <plan>/*.md`,
+later milestones included, in every run, also after `execute.md` was reworded to
+forbid it (2026-12-30). A rule a run ignores gets a gate, not more prose.
+
 **Why the hook refuses the check run by hand, and doesn't run it itself.** In
 three plugin `execute` runs (2026-11-19, 2026-11-21 ×2) the orchestrator gated
 tickets with `npm run qoq:check | tail`, `npx qoq --check` or a hand-built

@@ -45,7 +45,7 @@ export const DEFAULT_LINT_ENGINE: TLintEngine = 'eslint';
 
 // The wizard's install pin; a spec holds it to the version `@ladamczyk/qoq-oxlint-js`
 // depends on and exports as `OXLINT_ANALYZED_VERSION`.
-export const OXLINT_VERSION = '1.99.0';
+export const OXLINT_VERSION = '1.100.0';
 
 // Read before findLintError has rejected an unknown engine, hence the eslint fallback.
 export const getLintConfigPath = (engine: TLintEngine = DEFAULT_LINT_ENGINE): string =>

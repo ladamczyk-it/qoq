@@ -6,8 +6,8 @@ import type { OxlintConfig } from 'oxlint';
 
 const req = createRequire(import.meta.url);
 
-export const OXLINT_ANALYZED_VERSION = '1.99.0';
-export const OXLINT_RELEASE_URL = 'https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0';
+export const OXLINT_ANALYZED_VERSION = '1.100.0';
+export const OXLINT_RELEASE_URL = 'https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0';
 
 export const rules = {
   'compat/compat': 'error',

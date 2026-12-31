@@ -10,11 +10,15 @@
     "qoq:fix": "qoq --fix"
   },
   "devDependencies": {
-    "@ladamczyk/qoq-cli": "6.3.0",
-    "@ladamczyk/qoq-eslint-v9-ts": "6.3.0",
-    "@ladamczyk/qoq-prettier": "6.3.0",
+    "@ladamczyk/outdated": "^2.1.1",
+    "@ladamczyk/qoq-cli": "8.4.1",
+    "@ladamczyk/qoq-eslint-v9-ts": "8.4.1",
+    "@ladamczyk/qoq-jscpd": "^8.4.1",
+    "@ladamczyk/qoq-knip": "^8.4.1",
+    "@ladamczyk/qoq-prettier": "8.4.1",
     "@types/node": "22.20.5",
     "typescript": "6.0.3",
+    "vite": "^7.3.8",
     "vitest": "5.0.5"
   }
 }

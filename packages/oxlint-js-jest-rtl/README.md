@@ -28,7 +28,7 @@ export default defineConfig({ extends: [configs.base] });
 
 ## Parity Baseline
 
-- **Analyzed Oxlint version:** [`oxlint@1.99.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.99.0), [docs](https://oxc.rs/docs/guide/usage/linter))
+- **Analyzed Oxlint version:** [`oxlint@1.100.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0) ([npm](https://www.npmjs.com/package/oxlint/v/1.100.0), [docs](https://oxc.rs/docs/guide/usage/linter))
 - **Equivalent ESLint package(s):** [`@ladamczyk/qoq-eslint-v9-js-jest-rtl`](../eslint-v9-js-jest-rtl) ([npm](https://www.npmjs.com/package/@ladamczyk/qoq-eslint-v9-js-jest-rtl))
 - **ESLint compatibility, everything this preset includes:** **98.0%** (289 / 295 rules: 129 native, 160 `jsPlugins`, 6 omitted)
 - **Re-analyze drift after bumping oxlint:** `npm run oxlint:parity`

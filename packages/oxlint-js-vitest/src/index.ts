@@ -2,8 +2,8 @@ import { layer as jsLayer, mergeLayers } from '@ladamczyk/qoq-oxlint-js';
 
 import type { OxlintConfig } from 'oxlint';
 
-export const OXLINT_ANALYZED_VERSION = '1.99.0';
-export const OXLINT_RELEASE_URL = 'https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0';
+export const OXLINT_ANALYZED_VERSION = '1.100.0';
+export const OXLINT_RELEASE_URL = 'https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0';
 
 export const rules = {
   'sonarjs/assertions-in-tests': 'off',

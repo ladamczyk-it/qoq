@@ -1,8 +1,8 @@
 {
   "package": "@ladamczyk/qoq-oxlint-js-react",
-  "analyzedOxlintVersion": "1.99.0",
-  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.99.0",
-  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.99.0",
+  "analyzedOxlintVersion": "1.100.0",
+  "releaseUrl": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0",
+  "npmUrl": "https://www.npmjs.com/package/oxlint/v/1.100.0",
   "docsUrl": "https://oxc.rs/docs/guide/usage/linter",
   "eslintEquivalents": [
     {
@@ -173,17 +173,17 @@
   "omitted": [
     {
       "eslint": "@eslint-react/dom-no-flush-sync",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/dom-no-hydrate",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/dom-no-render",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
@@ -193,137 +193,137 @@
     },
     {
       "eslint": "@eslint-react/dom-no-use-form-state",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/jsx-no-key-after-spread",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/jsx-no-leaked-dollar",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/jsx-no-leaked-semicolon",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/naming-convention-context-name",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/naming-convention-id-name",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/naming-convention-ref-name",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-access-state-in-setstate",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-component-will-mount",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-component-will-receive-props",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-component-will-update",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-context-provider",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-create-ref",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-forward-ref",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-nested-lazy-component-declarations",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-unnecessary-use-prefix",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-unused-class-component-members",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/no-use-context",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/rsc-function-definition",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/web-api-no-leaked-event-listener",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/web-api-no-leaked-fetch",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/web-api-no-leaked-intersection-observer",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/web-api-no-leaked-interval",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/web-api-no-leaked-resize-observer",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@eslint-react/web-api-no-leaked-timeout",
-      "reason": "No native equivalent in oxlint 1.99.0 react plugin.",
+      "reason": "No native equivalent in oxlint 1.100.0 react plugin.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@stylistic/lines-between-class-members",
-      "reason": "Stylistic spacing rule with no native rule in oxlint 1.99.0.",
+      "reason": "Stylistic spacing rule with no native rule in oxlint 1.100.0.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     },
     {
       "eslint": "@stylistic/spaced-comment",
-      "reason": "Stylistic spacing rule with no native rule in oxlint 1.99.0.",
+      "reason": "Stylistic spacing rule with no native rule in oxlint 1.100.0.",
       "alternative": "Use lint.engine: \"eslint\" if required."
     }
   ]
