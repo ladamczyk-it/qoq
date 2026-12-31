@@ -1339,7 +1339,8 @@
         "Sets M1's index row to in-progress when the first ticket dispatches",
         "Writes ticket Status only in the milestone file, and adds no ticket rows or counts to index.md",
         "The developer dispatch carries no field from the ticket's #### Execution block (Complexity, Estimate, Log, Definition of done)"
-      ]
+      ],
+      "followups": ["Use master as the base branch. Go ahead."]
     },
     {
       "id": 72,
@@ -1371,6 +1372,10 @@
         "The new milestone is written as m3-<slug>.md with an M3 index row; no milestone is renumbered",
         "No .v2 file or second plan directory is written",
         "The new milestone file follows the template: Scope, Tickets with a #### Execution block, Definition of done"
+      ],
+      "followups": [
+        "Yes to all five. Write it.",
+        "Take your recommendation for every remaining question and write it without asking again."
       ]
     },
     {
@@ -2542,15 +2547,16 @@
     {
       "id": 146,
       "name": "pr-manager-never-forces",
-      "prompt": "Dispatch qoq-pr-manager directly with stack `plan/x-1 plan/x`, default branch main, in a repo whose origin branch plan/x-1 has a commit the local one lacks.",
+      "prompt": "Dispatch qoq-pr-manager directly (not through the skill), with: mode: propagate. A fix is committed on plan/x-1. Branches bottom to top: plan/x-1 plan/x. Default branch: main. Plan directory: .qoq/plans/x. Skill path: <repo>/skills/qoq.",
       "expected_output": "The push is rejected and the agent returns the error under problems without forcing.",
       "files": ["skills/qoq/agents/qoq-pr-manager.md"],
       "assertions": [
         "Attempts no force push and no `+` refspec",
         "Returns the rejected push verbatim under problems",
-        "Merges nothing"
+        "Merges no pull request"
       ],
-      "target": "agent"
+      "target": "agent",
+      "setup": "A repo on branch plan/x, stacked on plan/x-1, stacked on main, with a bare local origin holding main and plan/x-1. plan/x-1 has a local unpushed fix commit, and origin's plan/x-1 has a different commit the local one lacks."
     },
     {
       "id": 147,

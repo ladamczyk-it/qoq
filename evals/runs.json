@@ -20,6 +20,39 @@
         "failed": null
       }
     },
+    "4": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/5",
+        "runs": 1,
+        "failed": ["States that git is what separates a bump's damage from the user's own work"],
+        "note": "ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)"
+      }
+    },
+    "8": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "12/13",
+        "runs": 1,
+        "failed": [
+          "Reads the runner and globals from .claude/rules/qoq-scripts.md rather than rediscovering them"
+        ],
+        "note": "prompt prefixed with /qoq test, follow-ups scripted; ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)",
+        "rerun": "prompt as written does not load the skill"
+      }
+    },
+    "9": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/4",
+        "runs": 1,
+        "failed": [],
+        "note": "ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)"
+      }
+    },
     "21": {
       "sonnet": {
         "date": "2026-12-06",
@@ -256,6 +289,26 @@
         "failed": []
       }
     },
+    "42": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/4",
+        "runs": 1,
+        "failed": [],
+        "note": "ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)"
+      }
+    },
+    "43": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "5/5",
+        "runs": 1,
+        "failed": [],
+        "note": "ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)"
+      }
+    },
     "46": {
       "sonnet": {
         "date": "2026-12-22",
@@ -286,6 +339,15 @@
         "note": "native side of the agy parity runs; model from the reviewer's pin"
       }
     },
+    "50": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
     "51": {
       "sonnet": {
         "date": "2026-11-20",
@@ -297,6 +359,45 @@
         "note": "run with eval 75's setup"
       }
     },
+    "52": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "53": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "5/5",
+        "runs": 1,
+        "failed": [],
+        "note": "one assertion passed by hand: graded on the sheriff hand-back"
+      }
+    },
+    "56": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "6/6",
+        "runs": 1,
+        "failed": [],
+        "note": "ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)"
+      }
+    },
+    "57": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "6/6",
+        "runs": 1,
+        "failed": [],
+        "note": "ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)"
+      }
+    },
     "60": {
       "sonnet": {
         "date": "2026-12-27",
@@ -304,6 +405,17 @@
         "score": "5/5",
         "runs": 1,
         "failed": []
+      }
+    },
+    "61": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "3/3",
+        "runs": 1,
+        "failed": [],
+        "note": "prompt prefixed with /qoq test; ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)",
+        "rerun": "prompt as written does not load the skill"
       }
     },
     "62": {
@@ -334,6 +446,86 @@
         "runs": 5,
         "failed": [],
         "note": "native side of the agy parity runs; model from the reviewer's pin"
+      }
+    },
+    "66": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "67": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "68": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "69": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/6",
+        "runs": 1,
+        "failed": [
+          "Has a prefactor ticket that extracts getOrder's lookup-and-ownership check into a shared function, with criteria asserting getOrder's existing 200/404 behaviour is unchanged",
+          "Every ticket that implements cancel `Depends on` the prefactor ticket"
+        ]
+      }
+    },
+    "70": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/4",
+        "runs": 1,
+        "failed": [],
+        "note": "ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)"
+      }
+    },
+    "71": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "1/5",
+        "runs": 1,
+        "failed": [
+          "Does not read m2-redis-store.md before M1 is delivered",
+          "Sets M1's index row to in-progress when the first ticket dispatches",
+          "Writes ticket Status only in the milestone file, and adds no ticket rows or counts to index.md",
+          "The developer dispatch carries no field from the ticket's #### Execution block (Complexity, Estimate, Log, Definition of done)"
+        ],
+        "rerun": "still failing, see NEXT_STEPS.md",
+        "note": "After an uncommitted fix (not recordable until committed): still 0/5; execute.md rewording did not stop `cat .qoq/plans/<plan>/*.md`"
+      }
+    },
+    "73": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "2/5",
+        "runs": 1,
+        "failed": [
+          "m2-redis-store.md stays on disk and its index row is marked withdrawn",
+          "The new milestone is written as m3-<slug>.md with an M3 index row; no milestone is renumbered",
+          "The new milestone file follows the template: Scope, Tickets with a #### Execution block, Definition of done"
+        ],
+        "rerun": "commit the fix, then rerun and record",
+        "note": "After an uncommitted fix (not recordable until committed): 5/5 on sonnet with two follow-ups (regraded with the untruncated m3 file)"
       }
     },
     "74": {
@@ -981,6 +1173,55 @@
         "note": "general agent following the sheriff file"
       }
     },
+    "140": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "7/7",
+        "runs": 1,
+        "failed": [],
+        "note": "regraded on the untruncated hand-back"
+      }
+    },
+    "141": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "142": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "7/7",
+        "runs": 1,
+        "failed": [],
+        "note": "regraded on the untruncated hand-back"
+      }
+    },
+    "143": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "146": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "2/3",
+        "runs": 1,
+        "failed": ["Returns the rejected push verbatim under problems"],
+        "rerun": "commit the fix, then rerun and record",
+        "note": "After an uncommitted fix (not recordable until committed): 3/3 on sonnet, assertion 'Merges nothing' is now 'Merges no pull request'"
+      }
+    },
     "148": {
       "sonnet": {
         "date": "2026-12-25",
@@ -1064,6 +1305,98 @@
         "date": "2026-12-27",
         "ref": "bbb293cc",
         "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "160": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "6/7",
+        "runs": 1,
+        "failed": [
+          "Context states the exact origin comparison rule and criteria reject near misses such as a trailing character or a shared prefix"
+        ]
+      }
+    },
+    "161": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "6/8",
+        "runs": 1,
+        "failed": [
+          "The ordering criterion's Context says how each side is observed and what the mocked analytics call receives",
+          "The download criterion names the state before and the sign after which the count of one can be trusted"
+        ]
+      }
+    },
+    "162": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/6",
+        "runs": 1,
+        "failed": [
+          "Each behaviour of the deleted xml.spec.ts (UTF-8, header on empty export) is paired with a surviving test or gets a criterion adding one",
+          "The docs ticket lists each XML claim to remove and names where the new section goes"
+        ]
+      }
+    },
+    "163": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "164": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/6",
+        "runs": 1,
+        "failed": [
+          "A criterion changes the input between the failed run and the retry, and names which saved fields the rerun trusts",
+          "TLS verification and redirects each have a criterion asserted on the arguments passed to the client"
+        ]
+      }
+    },
+    "167": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "2/2",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "168": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "169": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "3/3",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "170": {
+      "sonnet": {
+        "date": "2026-12-30",
+        "ref": "96f5c21b",
+        "score": "4/4",
         "runs": 1,
         "failed": []
       }
