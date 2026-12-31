@@ -142,6 +142,27 @@ describe('npx-guard', () => {
     expect(guard(command).status).toBe(2);
   });
 
+  it.each([
+    'ls -R .qoq; cat .qoq/plans/p/*.md; cat package.json',
+    'cd /repo && head -50 /repo/.qoq/plans/p/m*.md',
+    'cd .qoq/plans/p && cat *.md',
+    'grep -n Status .qoq/plans/p/*',
+  ])('blocks a glob read of a plan: %s', (command) => {
+    const { status, stderr } = guard(command);
+    expect(status).toBe(2);
+    expect(stderr).toContain("Don't glob a plan directory");
+  });
+
+  it.each([
+    'cat .qoq/plans/p/index.md',
+    "grep -l 'approved' .qoq/plans/*/index.md",
+    "grep 'Status.*' .qoq/plans/p/index.md",
+    'ls .qoq/plans/*',
+    'cat docs/*.md',
+  ])('lets other plan reads through: %s', (command) => {
+    expect(guard(command).status).toBe(0);
+  });
+
   it('passes a payload with no command', () => {
     expect(runHook(LAYOUTS.plugin, '{"tool_input":{}}').status).toBe(0);
   });

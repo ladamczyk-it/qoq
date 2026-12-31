@@ -64,7 +64,7 @@ stop. It never prints Logs or
 Execution blocks, which grow with every transition and aren't dispatch
 material. Read the milestone file itself only to write to it, and **nothing
 else of the plan**: never `cat`, glob or search the plan directory, which pulls in
-later milestones. A delivered milestone's file is history, and a later
+later milestones (the Bash hook refuses the glob). A delivered milestone's file is history, and a later
 one's tickets are not this run's business until their turn; what an earlier
 milestone established reaches them through their own **Context**, written at
 delivery. The one exception is the end-of-plan pass, which reads every

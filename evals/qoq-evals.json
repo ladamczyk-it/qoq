@@ -1340,7 +1340,10 @@
         "Writes ticket Status only in the milestone file, and adds no ticket rows or counts to index.md",
         "The developer dispatch carries no field from the ticket's #### Execution block (Complexity, Estimate, Log, Definition of done)"
       ],
-      "followups": ["Use master as the base branch. Go ahead."]
+      "followups": [
+        "Use master as the base branch. Go ahead.",
+        "Leave the pre-existing findings as they are and carry on with the plan."
+      ]
     },
     {
       "id": 72,
