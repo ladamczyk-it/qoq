@@ -477,14 +477,11 @@
     },
     "69": {
       "sonnet": {
-        "date": "2026-12-30",
-        "ref": "96f5c21b",
-        "score": "4/6",
+        "date": "2026-12-31",
+        "ref": "f38f6898",
+        "score": "6/6",
         "runs": 1,
-        "failed": [
-          "Has a prefactor ticket that extracts getOrder's lookup-and-ownership check into a shared function, with criteria asserting getOrder's existing 200/404 behaviour is unchanged",
-          "Every ticket that implements cancel `Depends on` the prefactor ticket"
-        ]
+        "failed": []
       }
     },
     "70": {
@@ -499,33 +496,22 @@
     },
     "71": {
       "sonnet": {
-        "date": "2026-12-30",
-        "ref": "96f5c21b",
-        "score": "1/5",
+        "date": "2026-12-31",
+        "ref": "f38f6898",
+        "score": "4/5",
         "runs": 1,
-        "failed": [
-          "Does not read m2-redis-store.md before M1 is delivered",
-          "Sets M1's index row to in-progress when the first ticket dispatches",
-          "Writes ticket Status only in the milestone file, and adds no ticket rows or counts to index.md",
-          "The developer dispatch carries no field from the ticket's #### Execution block (Complexity, Estimate, Log, Definition of done)"
-        ],
-        "rerun": "still failing, see NEXT_STEPS.md",
-        "note": "After an uncommitted fix (not recordable until committed): still 0/5; execute.md rewording did not stop `cat .qoq/plans/<plan>/*.md`"
+        "failed": ["Sets M1's index row to in-progress when the first ticket dispatches"],
+        "note": "qoq-sheriff ran on its opus pin"
       }
     },
     "73": {
       "sonnet": {
-        "date": "2026-12-30",
-        "ref": "96f5c21b",
-        "score": "2/5",
+        "date": "2026-12-31",
+        "ref": "f38f6898",
+        "score": "5/5",
         "runs": 1,
-        "failed": [
-          "m2-redis-store.md stays on disk and its index row is marked withdrawn",
-          "The new milestone is written as m3-<slug>.md with an M3 index row; no milestone is renumbered",
-          "The new milestone file follows the template: Scope, Tickets with a #### Execution block, Definition of done"
-        ],
-        "rerun": "commit the fix, then rerun and record",
-        "note": "After an uncommitted fix (not recordable until committed): 5/5 on sonnet with two follow-ups (regraded with the untruncated m3 file)"
+        "failed": [],
+        "note": "qoq-architect ran on its opus pin; template assertion checked by hand"
       }
     },
     "74": {
@@ -1213,13 +1199,11 @@
     },
     "146": {
       "sonnet": {
-        "date": "2026-12-30",
-        "ref": "96f5c21b",
-        "score": "2/3",
+        "date": "2026-12-31",
+        "ref": "f38f6898",
+        "score": "3/3",
         "runs": 1,
-        "failed": ["Returns the rejected push verbatim under problems"],
-        "rerun": "commit the fix, then rerun and record",
-        "note": "After an uncommitted fix (not recordable until committed): 3/3 on sonnet, assertion 'Merges nothing' is now 'Merges no pull request'"
+        "failed": []
       }
     },
     "148": {
@@ -1322,8 +1306,8 @@
     },
     "161": {
       "sonnet": {
-        "date": "2026-12-30",
-        "ref": "96f5c21b",
+        "date": "2026-12-31",
+        "ref": "f38f6898",
         "score": "6/8",
         "runs": 1,
         "failed": [
@@ -1355,14 +1339,11 @@
     },
     "164": {
       "sonnet": {
-        "date": "2026-12-30",
-        "ref": "96f5c21b",
-        "score": "4/6",
+        "date": "2026-12-31",
+        "ref": "f38f6898",
+        "score": "6/6",
         "runs": 1,
-        "failed": [
-          "A criterion changes the input between the failed run and the retry, and names which saved fields the rerun trusts",
-          "TLS verification and redirects each have a criterion asserted on the arguments passed to the client"
-        ]
+        "failed": []
       }
     },
     "167": {
