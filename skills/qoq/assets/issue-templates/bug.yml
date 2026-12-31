@@ -1,83 +1,87 @@
 name: Bug report
-description: Report a problem you encountered
+description: Report a bug or unexpected behavior
 title: '[Bug]: '
 labels: ['bug']
 body:
   - type: markdown
     attributes:
-      value: Thanks for taking the time to complete this bug report!
-  - type: input
-    id: project
+      value: |
+        Thanks for reporting a bug! Do **not** submit security vulnerabilities here — use the repository's **Security** tab → **Report a vulnerability** (see `SECURITY.md`).
+  - type: checkboxes
+    id: checks
     attributes:
-      label: Project Version
-      description: Which project versions are affected?
-      placeholder: '1.0, 2.2, 3.5.1'
+      label: Before submitting
+      options:
+        - label: I searched existing issues and didn't find a duplicate.
+          required: true
+        - label: I reproduced this on the latest version.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Package or CLI version affected.
+      placeholder: e.g., 1.4.2
     validations:
       required: true
   - type: input
-    id: platform
+    id: runtime
     attributes:
-      label: Platform and OS Version
-      description: Which operating systems are affected?
-      placeholder: 'Windows 10, macOS 12.3.1, Ubuntu 18.04.5'
+      label: Node.js and npm versions
+      description: Output of `node -v && npm -v`.
+      placeholder: e.g., v22.22.2 / 10.9.0
     validations:
       required: true
-  - type: input
-    id: existing-issues
+  - type: dropdown
+    id: os
     attributes:
-      label: Existing Issues
-      description: Are there any similar existing issues?
-      placeholder: '#42'
+      label: Operating system
+      multiple: true
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - WSL
+        - Other
     validations:
-      required: false
+      required: true
   - type: textarea
     id: what-happened
     attributes:
       label: What happened?
       description: Clearly and concisely describe the bug.
-      placeholder: Tell us what happened.
     validations:
       required: true
   - type: textarea
     id: repro-steps
     attributes:
       label: Steps to reproduce
+      description: Include the exact command and minimal config/input needed to trigger the bug.
       value: |
         1. 
         2. 
         3. 
-        ...
     validations:
       required: true
   - type: textarea
     id: expected-behavior
     attributes:
       label: Expected behavior
-      description: What should have happened?
-      placeholder: What did you expect to happen?
+      description: What did you expect to happen instead?
     validations:
       required: true
   - type: textarea
-    id: attachments
+    id: output
     attributes:
-      label: Attachments
-      description: Please include code snippets, stack traces, or compiler errors.
-      placeholder: Paste code snippets, stack traces, and compiler errors here
-    validations:
-      required: false
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: Screenshots or Videos
-      description: Add screenshots, gifs, or videos to help explain your problem.
-      placeholder: Upload screenshots, gifs, and videos here
+      label: Command output or stack trace
+      description: Paste relevant CLI output, error messages, or stack traces.
+      render: text
     validations:
       required: false
   - type: textarea
     id: additional
     attributes:
-      label: Additional Information
-      description: Add any other useful information about the problem here.
-      placeholder: Is there any additional helpful information you can share?
+      label: Additional context
+      description: Anything else helpful (config snippets, links, or screenshots if relevant).
     validations:
       required: false

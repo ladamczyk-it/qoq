@@ -7,12 +7,12 @@
   "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official", "ponytail"],
   "metadata": {
     "description": "QoQ skills",
-    "version": "8.4.1"
+    "version": "8.5.0"
   },
   "plugins": [
     {
       "name": "qoq",
-      "description": "Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `init`, `fix`, `refactor`, `bump`, `plan`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`, `doctor`. Use it whenever the user wants qoq set up or existing lint and format config moved into it, lint or formatting cleaned up, dead code removed, a branch checked before merge, duplication refactored, dependencies bumped or vulnerabilities fixed, a spec broken into tickets, a stalled plan reshaped, an approved plan (file, Jira, Linear, Trello) executed or resumed, tests written for existing code, CLAUDE.md or skill docs made terser, the why behind code written down, a Mermaid diagram drawn, a change checked for security problems, a pull request reviewed, feedback sent to qoq's maintainers, or qoq files and rules repaired or updated after an upgrade. Trigger it even when the user never says \"qoq\".",
+      "description": "Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `init`, `fix`, `refactor`, `bump`, `plan`, `triage`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`, `doctor`. Use it whenever the user wants qoq set up or existing lint and format config moved into it, lint or formatting cleaned up, dead code removed, a branch checked before merge, duplication refactored, dependencies bumped or vulnerabilities fixed, a spec broken into tickets, open GitHub issues sorted into a plan, a stalled plan reshaped, an approved plan (file, Jira, Linear, Trello) executed or resumed, tests added to existing code (any \"write some tests for X\"), CLAUDE.md or skill docs made terser, the why behind code written down, a Mermaid diagram drawn, a change checked for security problems, a pull request reviewed, feedback sent to qoq's maintainers, or qoq files and rules repaired or updated after an upgrade. Trigger it even when the user never says \"qoq\".",
       "dependencies": [
         {
           "name": "mattpocock-skills",

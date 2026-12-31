@@ -1,3 +1,20 @@
+# [8.5.0](https://github.com/ladamczyk-it/qoq/compare/v8.4.1...v8.5.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* bump packages ([96f5c21](https://github.com/ladamczyk-it/qoq/commit/96f5c21baaf4c0620276d4b1a614f782d2dba558))
+* record the eval reruns ([abdc939](https://github.com/ladamczyk-it/qoq/commit/abdc939ec49976e763f712cec2ffb5e4d33d0dca))
+* refuse a glob read of a plan and trigger qoq on test requests ([b23f7e2](https://github.com/ladamczyk-it/qoq/commit/b23f7e2f51499f52376087928aad8d830b143434))
+* repair eval fixture and record the unrun eval results ([92710b3](https://github.com/ladamczyk-it/qoq/commit/92710b386ba55d5360e463aaa33a4c2b327bc311))
+* sharpen the plan rules the eval run ignored ([f38f689](https://github.com/ladamczyk-it/qoq/commit/f38f6898b10456003432364f8b34c1d605d3a5ec))
+
+
+### Features
+
+* add qoq triage, planning from open issues ([7bc02f3](https://github.com/ladamczyk-it/qoq/commit/7bc02f3667664c1afd5f1f62f4816abcd9ada89d))
+* file unfixed qoq findings as GitHub issues ([2d6bfa1](https://github.com/ladamczyk-it/qoq/commit/2d6bfa1dd60085b2266ff0920932432ee3d65c27))
+
 ## [8.4.1](https://github.com/ladamczyk-it/qoq/compare/v8.4.0...v8.4.1) (2026-12-27)
 
 

@@ -1,40 +1,43 @@
 name: Feature request
-description: Suggest an idea for this project
+description: Suggest an improvement or new capability
 title: '[Feature]: '
 labels: ['enhancement']
 body:
   - type: markdown
     attributes:
-      value: Thanks for taking the time to complete this form!
-  - type: textarea
-    id: description
+      value: Thanks for taking the time to suggest an improvement!
+  - type: checkboxes
+    id: checks
     attributes:
-      label: Description
-      description: Clearly and concisely describe what you would like to change, add, or implement.
-      placeholder: Tell us your idea.
-    validations:
-      required: true
+      label: Before submitting
+      options:
+        - label: I searched existing issues and didn't find a duplicate.
+          required: true
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: Is your feature request related to a problem?
-      placeholder: What problem will this solve?
+      description: What problem or limitation does this address?
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
-      label: Proposed Solution
-      description: How should this be solved?
-      placeholder: How do you think this should be implemented?
+      label: Proposed solution
+      description: Describe the behavior, CLI flags, API, or outcome you have in mind.
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives Considered
-      description: Are there other possible approaches?
-      placeholder: Can you think of any other options?
+      label: Alternatives considered
+      description: Other approaches or workarounds you tried or considered.
     validations:
-      required: true
+      required: false
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Any examples, references, or implementation notes.
+    validations:
+      required: false
