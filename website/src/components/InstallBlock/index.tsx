@@ -6,11 +6,7 @@ import Tabs from '@theme/Tabs';
 
 import styles from './styles.module.css';
 
-// Claude Code won't add a dependency's marketplace itself, so ponytail's comes first.
-const MARKETPLACE_COMMANDS = [
-  '/plugin marketplace add DietrichGebert/ponytail',
-  '/plugin marketplace add ladamczyk-it/qoq',
-];
+const MARKETPLACE_COMMANDS = ['/plugin marketplace add ladamczyk-it/qoq'];
 
 const NPX_SKILLS_COMMANDS: Record<'qoq' | 'qoq-fullstack', readonly string[]> = {
   qoq: [
@@ -43,8 +39,7 @@ export const InstallBlock = ({ plugin }: { plugin: 'qoq' | 'qoq-fullstack' }): R
           ) : (
             <code>mattpocock-skills</code>
           )}{' '}
-          (from <code>claude-plugins-official</code>) and <code>ponytail</code> as dependencies by
-          default.
+          and <code>ponytail</code> as dependencies by default.
         </p>
       </TabItem>
       <TabItem label="npx skills" value="npx-skills">

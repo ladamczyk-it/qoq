@@ -83,10 +83,9 @@ flowchart LR
 
 Agent-written code meets the same standard as code you write by hand. Each run also leaves things the next one builds on: plans, specs and a clean lint baseline.
 
-Installing via the Claude Code plugin marketplace is **preferred** because it installs the two plugins `qoq` depends on for you — [`mattpocock-skills`](https://github.com/mattpocock/skills) from Claude Code's official marketplace (`claude-plugins-official`) and [`ponytail`](https://github.com/DietrichGebert/ponytail). Claude Code doesn't add another plugin's marketplace itself, so add `ponytail`'s first, or the install fails with `Dependency "ponytail@ponytail" ... not found`:
+Installing via the Claude Code plugin marketplace is **preferred** because it installs the two plugins `qoq` depends on for you — [`mattpocock-skills`](https://github.com/mattpocock/skills) and [`ponytail`](https://github.com/DietrichGebert/ponytail). Both are third-party plugins that our marketplace lists, each pinned to one of its releases:
 
 ```text
-/plugin marketplace add DietrichGebert/ponytail
 /plugin marketplace add ladamczyk-it/qoq
 /plugin install qoq@qoq-agent-skills
 ```
@@ -129,7 +128,7 @@ reads **only** these two names from `package.json`, and it asks to add any that'
 - Each must be a single `qoq` command. `--json` is appended to the end, so an env prefix (`FOO=1 qoq --check`) or a chain breaks the gate.
 - No other script is read. A `lint` or `foo:check` that runs `qoq` isn't the gate. Turning a tool off for good belongs in `qoq.config`.
 
-**Working across several repos?** `qoq-fullstack` is a separate plugin for one feature that spans an API and a UI, or any set of qoq-based repos in one parent folder. `/qoq-fullstack plan` grills the business side only into a Given/When/Then master plan. Each repo then plans and delivers its own share with `qoq`, in its own background session and in parallel with the others. A repo's work is unblocked only by a delivered milestone, and a master milestone only by its integration check. The chief of staff's session shows a feature board above the prompt, with one line per repo saying what it's working on or waiting for. Installing it via the marketplace also installs `qoq` and its dependencies (`mattpocock-skills` and `ponytail`), once the two marketplaces above are added:
+**Working across several repos?** `qoq-fullstack` is a separate plugin for one feature that spans an API and a UI, or any set of qoq-based repos in one parent folder. `/qoq-fullstack plan` grills the business side only into a Given/When/Then master plan. Each repo then plans and delivers its own share with `qoq`, in its own background session and in parallel with the others. A repo's work is unblocked only by a delivered milestone, and a master milestone only by its integration check. The chief of staff's session shows a feature board above the prompt, with one line per repo saying what it's working on or waiting for. Installing it via the marketplace also installs `qoq` and its dependencies (`mattpocock-skills` and `ponytail`), once the marketplace above is added:
 
 ```text
 /plugin install qoq-fullstack@qoq-agent-skills

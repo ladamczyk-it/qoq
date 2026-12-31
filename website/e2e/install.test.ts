@@ -4,7 +4,6 @@ const COPY = 'button[aria-label="Copy code to clipboard"]';
 const ACTIVE_PANEL = '[data-install] [role=tabpanel]:not([hidden])';
 
 const CLAUDE_CODE_LINES = [
-  '/plugin marketplace add DietrichGebert/ponytail',
   '/plugin marketplace add ladamczyk-it/qoq',
   '/plugin install qoq@qoq-agent-skills',
 ];

@@ -37,8 +37,9 @@ Structurelint, Skillslint and Justify-disable are the separate
 ## Versioning
 
 `.claude-plugin/marketplace.json` is generated, not authored: `metadata.version`
-tracks the lib version and each plugin's `description` is copied from
-`skills/<plugin name>/SKILL.md`'s frontmatter. `scripts/sync-plugin-version.js` writes both
+tracks the lib version and each local plugin's `description` is copied from
+`skills/<plugin name>/SKILL.md`'s frontmatter. The `ponytail` and `mattpocock-skills` entries are
+external, hand-written and pinned by `ref` and `sha`; bump both to ship a new release. `scripts/sync-plugin-version.js` writes both
 from semantic-release's `prepare` step (`npm run sync:plugin-version`), and
 `@semantic-release/git` commits them. **Never edit either by hand** (adding a new plugin entry once is the exception) — the release
 run overwrites them, and a plugin description that disagrees with `SKILL.md` is a

@@ -1,8 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 // Keeps .claude-plugin/marketplace.json in step with its two sources of truth:
-// metadata.version from the lib version, and every plugin's description from
-// its own skill's frontmatter (plugin name = skills/<name>/). Both drifted once already, and a plugin description
+// metadata.version from the lib version, and every local plugin's description
+// from its own skill's frontmatter (plugin name = skills/<name>/). External entries
+// (an object `source`) aren't ours to sync. Both drifted once already, and a plugin description
 // that disagrees with SKILL.md is a second, stale trigger blurb sitting in every
 // session's context.
 // Run by semantic-release (prepare step), never edited by hand — see release.config.js.
@@ -22,7 +23,10 @@ const descriptionOf = (name) => {
 };
 
 const source = readFileSync(manifestUrl, 'utf8');
-const names = JSON.parse(source).plugins.map((plugin) => plugin.name);
+const isLocal = (plugin) => typeof plugin.source === 'string';
+const names = JSON.parse(source)
+  .plugins.filter(isLocal)
+  .map((plugin) => plugin.name);
 
 // Patched as text, not re-serialised, so the file keeps its Prettier formatting.
 // Function replacers, because both values can contain `$`. Each entry's
@@ -37,7 +41,9 @@ const patched = names.reduce(
 );
 
 const parsed = JSON.parse(patched);
-const stale = parsed.plugins.filter((plugin) => plugin.description !== descriptionOf(plugin.name));
+const stale = parsed.plugins
+  .filter(isLocal)
+  .filter((plugin) => plugin.description !== descriptionOf(plugin.name));
 
 if (parsed.metadata.version !== version || stale.length > 0) {
   throw new Error(
