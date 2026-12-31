@@ -1,8 +1,10 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "qoq-agent-skills",
   "owner": {
     "name": "Łukasz Adamczyk",
-    "email": "ladamczyk.it@gmail.com"
+    "email": "ladamczyk.it@gmail.com",
+    "url": "https://adamczyk.ovh"
   },
   "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official", "ponytail"],
   "metadata": {
@@ -13,6 +15,12 @@
     {
       "name": "qoq",
       "description": "Guarded delivery loop and quality gate for JavaScript/TypeScript repos — `init`, `fix`, `refactor`, `bump`, `plan`, `triage`, `replan`, `execute`, `test`, `compress`, `document`, `mermaid`, `sheriff`, `review`, `feedback`, `doctor`. Use it whenever the user wants qoq set up or existing lint and format config moved into it, lint or formatting cleaned up, dead code removed, a branch checked before merge, duplication refactored, dependencies bumped or vulnerabilities fixed, a spec broken into tickets, open GitHub issues sorted into a plan, a stalled plan reshaped, an approved plan (file, Jira, Linear, Trello) executed or resumed, tests added to existing code (any \"write some tests for X\"), CLAUDE.md or skill docs made terser, the why behind code written down, a Mermaid diagram drawn, a change checked for security problems, a pull request reviewed, feedback sent to qoq's maintainers, or qoq files and rules repaired or updated after an upgrade. Trigger it even when the user never says \"qoq\".",
+      "displayName": "QoQ",
+      "author": { "name": "Łukasz Adamczyk", "url": "https://adamczyk.ovh" },
+      "homepage": "https://qoq.adamczyk.ovh",
+      "repository": "https://github.com/ladamczyk-it/qoq",
+      "license": "MIT",
+      "category": "engineering",
       "dependencies": [
         {
           "name": "mattpocock-skills",
@@ -20,6 +28,24 @@
           "version": "^1.3.1"
         },
         { "name": "ponytail", "marketplace": "ponytail", "version": "^5.3.0" }
+      ],
+      "keywords": [
+        "engineering",
+        "skills",
+        "tdd",
+        "code-review",
+        "grilling",
+        "code-quality",
+        "quality-gate",
+        "lint",
+        "formatting",
+        "refactoring",
+        "dead-code",
+        "testing",
+        "security-review",
+        "planning",
+        "javascript",
+        "typescript"
       ],
       "source": "./",
       "strict": false,
@@ -81,6 +107,28 @@
       "name": "qoq-fullstack",
       "description": "Chief of staff for one feature that spans several repos — an API and a UI, two APIs and a front end, any set of qoq-based JavaScript/TypeScript repos in one parent folder. `plan` grills the business side only into a Given/When/Then BRD with master milestones, then has each repo write its own `qoq plan` in its own background session; `execute` runs every repo's plan in parallel, one session per repo, unblocking a repo only when the milestone it depends on is delivered and each master milestone only when its integration check passes; `status` shows where the feature stands. Use it whenever the user wants a cross-repo or full-stack feature planned or delivered, a scrum of scrums, a master plan over several repos, or parallel per-repo plans coordinated — even if they never say \"fullstack\".",
       "dependencies": [{ "name": "qoq" }],
+      "displayName": "QoQ Fullstack",
+      "author": { "name": "Łukasz Adamczyk", "url": "https://adamczyk.ovh" },
+      "homepage": "https://qoq.adamczyk.ovh",
+      "repository": "https://github.com/ladamczyk-it/qoq",
+      "license": "MIT",
+      "category": "engineering",
+      "keywords": [
+        "engineering",
+        "skills",
+        "tdd",
+        "code-review",
+        "grilling",
+        "fullstack",
+        "multi-repo",
+        "orchestration",
+        "planning",
+        "delivery",
+        "brd",
+        "integration",
+        "javascript",
+        "typescript"
+      ],
       "source": "./",
       "strict": false,
       "skills": ["./skills/qoq-fullstack"]
