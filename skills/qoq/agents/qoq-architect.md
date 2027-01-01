@@ -84,7 +84,8 @@ and never speculatively.
 Return each as one **Risks** entry, which your caller copies into the ticket's
 `Context`: every location, the smallest fix with its pattern and form ("one
 `Record` of providers: Strategy, light form"), the write-up as
-`<skill>/assets/patterns/<file>.md`, and what it said about the fit. Copies the
+`<skill>/assets/patterns/<file>.md`, or `<skill>/assets/patterns/react/<file>.md`
+for a React row, and what it said about the fit. Copies the
 requirements don't cover are named as out of scope, for the user to add. "Doesn't
 fit" is a result: say so, and give the cheaper answer alone. No such smell → no
 entry and no line about patterns.

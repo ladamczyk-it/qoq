@@ -619,8 +619,10 @@ In this order:
    and Design advisories are the milestone gate's judgement-tier findings — with no
    refactor beat in the ticket, they are the only place a shape problem in
    delivered code reaches the user, so they're walked through even on a run
-   with every experimental flag off. Each Design entry ends `fixed`, `deferred` or
-   `declined`, with the user's reason when they gave one; never write one for them.
+   with every experimental flag off. Each Design entry ends `fixed`, `deferred`,
+   `declined` or `open advisory`. `declined` is only for a no the user said, with
+   their reason when they gave one: it keeps the finding from later designer runs,
+   so one they left undecided is an `open advisory`.
    What it leaves open is filed
    ([issues.md](issues.md)).
 3. **The sign-off.** The summary from [review.md](review.md), and the user's
