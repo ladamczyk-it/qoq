@@ -340,6 +340,7 @@ describe('agy-validate', () => {
       'TOKEN_LIMIT_EXCEEDED',
       'INVALID_CWD',
       'AGY_ERROR',
+      'BAD_PAYLOAD',
     ]) {
       expect(verdict(err(errCode))).toStrictEqual(['fallback', errCode]);
     }

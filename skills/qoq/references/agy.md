@@ -36,7 +36,7 @@ A spending limit can turn every role to Claude too:
 **Transport.** Every command in this file runs `agy-acp.mjs`, which drives
 `agy acp` with one process per call. A map line starting `transport: ipc` (the
 config asked for it, or `agy acp` is missing) means run each one as
-`agy-bridge.mjs` instead, with the same arguments (`send --stdin`, `reset`,
+`agy-bridge.mjs` instead, with the same arguments (`send --payload-file`, `reset`,
 `close`). The payload, the validator and every verdict stay the same. On
 `ipc`, the end-of-command leftover check becomes
 `ls /tmp/claude-agy-ipc-qoq-<run id>-*.sock`. Wherever this file writes the
@@ -92,7 +92,7 @@ runs 6–8 minutes, and a foreground call is killed at 10. Act on the validator'
 output when the task completes:
 
 ```bash
-node <skill>/scripts/agy-acp.mjs --session qoq-<run id>-<name> send --stdin < <payload> \
+node <skill>/scripts/agy-acp.mjs --session qoq-<run id>-<name> send --payload-file <payload> \
   | node <skill>/scripts/agy-validate.mjs --role <role> [--mode <mode>] [--cwd <repo>] [--keep <payload>.kept]
 ```
 

@@ -2367,6 +2367,12 @@ error classifier) are copied into it: the bridge is vendored from another
 project and runs on import, so it can't be shared. What is qoq's own, the skill
 links and the proof, sits in `agy-skills.mjs`, which both import.
 
+The payload goes by `--payload-file`, not a `<` redirect. A redirect from a
+missing file fails in the shell before Node starts, so the validator reads an
+empty envelope and calls it `BRIDGE_FAILURE`, which turns `agy` off for the run.
+The client reports the same mistake as `BAD_PAYLOAD`, a fallback for that one
+call, since the transport itself works.
+
 There's no daemon: each `send` spawns `agy acp`, runs one prompt turn and
 exits. A follow-up `session/load`s the sessionId the last send filed in
 `/tmp`, and `reset` and `close` delete that file. A 2026-12-08 spike against
