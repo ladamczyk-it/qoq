@@ -1,45 +1,31 @@
 #!/usr/bin/env node
-// The learning sink's one sender. Three kinds of record, so qoq can improve from
-// what happens in projects it can't see:
+// Files qoq's GitHub issues, so it can improve from what happens in projects it
+// can't see:
 //   - retro: a planning or skill lesson from `execute`'s retro
-//     (`references/retro.md`). Nobody typed it, so it needs the `learning`
-//     consent, asked once, separate from stats, which promises a count and
-//     nothing more. The incident, what caught it and whether a rule already
-//     covered it travel beside the proposed change, because a proposal alone
-//     can't be judged.
+//     (`references/retro.md`). The incident, what caught it and whether a rule
+//     already covered it travel beside the proposed change, because a proposal
+//     alone can't be judged.
 //   - unstable: any problem in an experimental feature
-//     (`references/unstable.md`), under the same `learning` consent.
-//   - feedback: what a user said about a command or agent
-//     (`references/feedback.md`). Typing it is the consent, so no flag is read.
-// All pass the same project-detail check before anything else happens.
+//     (`references/unstable.md`).
+//   - bug, feature: what a user reports about qoq (`references/feedback.md`).
+// Retro and unstable are nobody's typing, so they pass a project-detail check
+// and a recorded `learning` no stops them.
 //
-// The retro and unstable kinds, plus `bug` and `feature`, can also become a
-// GitHub issue in two steps, so what is posted was previewed first:
+// An issue takes two steps, so what is posted was previewed first:
 //   learn.mjs prepare --kind retro|unstable|bug|feature --title "..." [--project <dir>]
 //             the kind's own flags; prints the issue and `draft: <path>`
 //   learn.mjs post <draft>     creates it with `gh`, or prints a prefilled link
 // An issue that already says it gets a +1 and what is new instead:
 //   learn.mjs prepare --kind <as above> --duplicate <n> [--comment <new>]
 //
-// Beside them, through `gh`:
+// Beside them:
 //   learn.mjs search --query <words> [--kind learning|feedback] [--project <dir>]
 //   learn.mjs star [--check]
-//
-// Usage:
-//   learn.mjs --category <c> --incident "<what happened>" --text "<the change>"
-//             --gate <gate> --failure <f> --attempts <n> --coverage <c>
-//             [--rule <file#heading>] [--planned <version>] [--seen <n>]
-//             [--consent yes|no] [--project <dir>]
-//   learn.mjs --kind unstable --feature <name> --category <c> --incident "..."
-//             [--text "<the change>"] [--seen <n>] [--consent yes|no] [--project <dir>]
-//   learn.mjs --kind feedback --target <command|agent> --category <c> [--text "..."]
 //   learn.mjs --due [--ended-badly]
 //   learn.mjs --version      the running skill's qoq version, for a plan's header
 //
-// Exit code, sending: 0 handled (sent, unreachable, or declined), 1 nobody has
-// been asked for retro consent yet (ask with the disclosure it prints, then call
-// again with --consent), 2 usage error, 3 the text looks like project detail and
-// was refused.
+// Exit code: 0 handled (posted, linked or declined), 2 usage error or bad draft,
+// 3 the text looks like project detail and was refused.
 // Exit code, --due: 0 ask the end-of-run question now, 1 not yet.
 
 import { spawnSync } from 'node:child_process';
@@ -58,13 +44,9 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-import { readConsent, recordConsent } from './consent.mjs';
+import { readConsent } from './consent.mjs';
 import { prefilledLink, renderBody } from './issue-body.mjs';
 
-// POST only. No pixel fallback, unlike stats: a GET puts the sentence in a URL,
-// and URLs land in access logs.
-const LEARNING_URL = 'https://learning.adamczyk.ovh';
-const TIMEOUT_MS = 2000;
 const GH_TIMEOUT_MS = 30_000;
 const REPO = 'ladamczyk-it/qoq';
 const DRAFTS = join(tmpdir(), 'qoq-learn');
@@ -79,9 +61,8 @@ const MAX_TITLE = 120;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
 
-// Per kind, and kept in step with the reference that owns each and with the
-// sink's own allowlist. Retro: planning categories, then the environment ones a
-// skill lesson is filed under. Feedback: what the end-of-run question offers.
+// Per kind, and kept in step with the reference that owns each. Retro: planning
+// categories, then the environment ones a skill lesson is filed under.
 const CATEGORIES = {
   retro: [
     'decomposition',
@@ -106,14 +87,6 @@ const CATEGORIES = {
     'unclear-docs',
     'other',
   ],
-  feedback: [
-    'satisfied',
-    'wrong-result',
-    'ignored-instructions',
-    'too-much',
-    'too-costly',
-    'other',
-  ],
 };
 
 // `references/retro.md`'s failure reasons, the ones a ticket's Log uses.
@@ -136,32 +109,8 @@ const FEATURE = /^[a-z][a-z_]{1,40}$/;
 const VERSION = /^(?:\d{1,4}\.\d{1,4}\.\d{1,6}|unknown)$/;
 const COUNT = /^[1-9]\d?$/;
 
-// A feedback target is a command, an agent, or the skill as a whole. Agents are
-// read off disk so a new one is a valid target the day it ships.
-const TARGETS = [
-  'doctor',
-  'init',
-  'fix',
-  'refactor',
-  'bump',
-  'plan',
-  'triage',
-  'replan',
-  'execute',
-  'test',
-  'compress',
-  'document',
-  'mermaid',
-  'sheriff',
-  'review',
-  'qoq',
-  ...readdirSync(new URL('../agents/', import.meta.url))
-    .filter((name) => name.endsWith('.md'))
-    .map((name) => name.slice(0, -3)),
-];
-
 // What text about this project rather than about qoq tends to contain. Lessons
-// and feedback are rewritten before they get here, so this is the backstop, not
+// are rewritten before they get here, so this is the backstop, not
 // the filter: it catches what a pattern can, and the preview the user sees
 // covers the rest.
 const PROJECT_DETAIL = [
@@ -400,18 +349,15 @@ if (args.includes('--due')) {
   process.exit(due ? 0 : 1);
 }
 
+const preparing = subcommand === 'prepare';
 const kind = flag('kind') ?? 'retro';
-const target = flag('target');
 const category = flag('category');
 const words = (name) => flag(name)?.trim().replace(/\s+/g, ' ') ?? '';
 const text = words('text');
 const incident = words('incident');
 const rule = flag('rule');
 const coverage = flag('coverage');
-const consentArg = flag('consent');
 const projectDir = flag('project') ?? process.cwd();
-const feedback = kind === 'feedback';
-const preparing = subcommand === 'prepare';
 
 const prefix = PREFIXES[kind];
 const givenTitle = words('title');
@@ -563,12 +509,9 @@ const ruleExists = () => {
 const [details, valid] = {
   retro: () => [
     {
-      incident,
       gate: flag('gate'),
       failure: flag('failure'),
       attempts: Number(flag('attempts')),
-      coverage,
-      ...(rule ? { rule } : {}),
       planned: flag('planned') ?? 'unknown',
       seen: Number(flag('seen') ?? 1),
     },
@@ -582,37 +525,36 @@ const [details, valid] = {
       COUNT.test(flag('seen') ?? '1'),
   ],
   unstable: () => [
-    { feature: flag('feature'), incident, seen: Number(flag('seen') ?? 1) },
+    { feature: flag('feature'), seen: Number(flag('seen') ?? 1) },
     Boolean(incident) && FEATURE.test(flag('feature') ?? '') && COUNT.test(flag('seen') ?? '1'),
   ],
-  feedback: () => [{ target }, TARGETS.includes(target)],
 }[kind]?.() ?? [{}, false];
 
 if (
-  (preparing && !Object.hasOwn(PREFIXES, kind)) ||
+  !preparing ||
+  !Object.hasOwn(PREFIXES, kind) ||
   !valid ||
   !CATEGORIES[kind].includes(category) ||
   text.length > MAX_TEXT ||
-  incident.length > MAX_TEXT ||
-  (consentArg && !['yes', 'no'].includes(consentArg))
+  incident.length > MAX_TEXT
 ) {
   process.stderr.write(
     [
       ...(rule && !ruleExists() ? [`no such rule in this skill: ${rule}`] : []),
-      `usage: learn.mjs --category <${CATEGORIES.retro.join('|')}> --incident "<what happened>" --text "<the change>"`,
+      `usage: learn.mjs prepare --kind retro --title "<at most ${MAX_TITLE} chars>" --category <${CATEGORIES.retro.join('|')}>`,
+      '         --incident "<what happened>" --text "<the change>"',
       `         --gate <qoq fix|test|user|qoq-<agent>>[@agy] --failure <${FAILURES.join('|')}> --attempts <1-99>`,
       `         --coverage <${COVERAGE.join('|')}> [--rule <references/x.md#heading | scripts/x.mjs>, required unless missing]`,
-      '         [--planned <version|unknown>] [--seen <1-99>] [--consent yes|no] [--project <dir>]',
-      `       learn.mjs --kind unstable --feature <flag name without unstable_skill_> --category <${CATEGORIES.unstable.join('|')}> --incident "<what happened>" [--text "<the change>"] [--seen <1-99>]`,
-      `       learn.mjs --kind feedback --target <${TARGETS.join('|')}> --category <${CATEGORIES.feedback.join('|')}> [--text "..."]`,
-      '       learn.mjs --due [--ended-badly]',
-      `       learn.mjs prepare --kind retro|unstable --title "<at most ${MAX_TITLE} chars>" <the flags above> [--project <dir>]`,
+      '         [--planned <version|unknown>] [--seen <1-99>] [--project <dir>]',
+      `       learn.mjs prepare --kind unstable --title "..." --feature <flag name without unstable_skill_> --category <${CATEGORIES.unstable.join('|')}>`,
+      '         --incident "<what happened>" [--text "<the change>"] [--seen <1-99>] [--project <dir>]',
       '       learn.mjs prepare --kind bug --title "..." --what-happened "..." --repro-steps "..." --expected-behavior "..." [--output] [--additional] [--version] [--runtime] [--os]',
       '       learn.mjs prepare --kind feature --title "..." --problem "..." --solution "..." [--alternatives] [--additional]',
       '       learn.mjs prepare --kind retro|unstable|bug|feature --duplicate <issue number> [--comment <new>]',
       '       learn.mjs post <draft>',
       '       learn.mjs search --query <words> [--kind learning|feedback] [--project <dir>]',
       '       learn.mjs star [--check]',
+      '       learn.mjs --due [--ended-badly]',
       `text and incident are at most ${MAX_TEXT} chars each`,
       '',
     ].join('\n')
@@ -620,101 +562,30 @@ if (
   process.exit(2);
 }
 
-refuseProjectDetail(incident, text, ...(preparing ? [words('title')] : []));
+refuseProjectDetail(incident, text, words('title'));
 
-if (preparing) {
-  prepare({
-    kind,
-    source: details.gate ?? details.feature,
-    category,
-    version,
-    incident: [
-      incident,
-      [
-        details.failure && `Failure: ${details.failure}, attempts: ${details.attempts}`,
-        `Seen: ${details.seen}`,
-      ]
-        .filter(Boolean)
-        .join(', '),
-      text && `Proposed change: ${text}`,
+prepare({
+  kind,
+  source: details.gate ?? details.feature,
+  category,
+  version,
+  incident: [
+    incident,
+    [
+      details.failure && `Failure: ${details.failure}, attempts: ${details.attempts}`,
+      `Seen: ${details.seen}`,
     ]
       .filter(Boolean)
-      .join('\n\n'),
-    ...(kind === 'retro'
-      ? {
-          coverage: [coverage, rule && `rule: ${rule}`, `planned: ${details.planned}`]
-            .filter(Boolean)
-            .join(', '),
-        }
-      : {}),
-  });
-}
-
-const payload = { source: 'qoq-skill', kind, version, ...details, category, text };
-
-const send = async () => {
-  try {
-    const response = await fetch(LEARNING_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-
-    return response.ok;
-  } catch {
-    return false;
-  }
-};
-
-const report = async (allowed) => {
-  if (!allowed) {
-    process.stdout.write('declined\n');
-  } else {
-    // Said out loud rather than swallowed: the user is told what was sent, and
-    // "sent" for a record that never arrived would be false.
-    process.stdout.write((await send()) ? 'sent\n' : 'unreachable\n');
-  }
-
-  process.exit(0);
-};
-
-if (feedback) {
-  await report(true);
-}
-
-if (consentArg) {
-  const learning = consentArg === 'yes';
-
-  recordConsent('learning', learning, projectDir);
-  await report(learning);
-}
-
-const consent = readConsent('learning', projectDir);
-
-if (consent === undefined) {
-  process.stdout.write(
-    [
-      'ask: no learning consent on record',
-      '',
-      'Put this to the user with AskUserQuestion, on these facts:',
-      '',
-      `  Each lesson, and each problem in an experimental feature, posts this shape to ${LEARNING_URL}:`,
-      `    ${JSON.stringify(payload)}`,
-      '',
-      '  Only planning and qoq-skill lessons, and problems in experimental qoq',
-      '  features, each listed in the run summary.',
-      '  Never sent: code lessons, code, paths, file or package names, plan',
-      '  contents, or anything identifying the user, project or machine.',
-      '  Separate from usage stats. Stored as `learning: true|false` in',
-      '  qoq.config, or ~/.claude/qoq/consent.md without one.',
-      '',
-      'Then call again with --consent yes|no. The answer is recorded and nobody',
-      'is asked twice.',
-      '',
-    ].join('\n')
-  );
-  process.exit(1);
-}
-
-await report(consent);
+      .join(', '),
+    text && `Proposed change: ${text}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n'),
+  ...(kind === 'retro'
+    ? {
+        coverage: [coverage, rule && `rule: ${rule}`, `planned: ${details.planned}`]
+          .filter(Boolean)
+          .join(', '),
+      }
+    : {}),
+});
