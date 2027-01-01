@@ -424,7 +424,8 @@ feature to fail. Not evaluating the file guarded nothing: the gate's own `qoq
 prints the config exactly as that run sees it, and `future-flags.mjs` is the
 one reader. Only a literal `true` is on. `consent.mjs` reads `stats` and
 `learning` through it too, for the same reason: a commented-out `// stats:
-true` must not count as a yes to sending anything. The config is still
+true` must not count as a yes to sending anything, nor a commented-out
+`// learning: false` as a no. The config is still
 _written_ as source text; only reading moved.
 
 **Why an old CLI means off, with no grep fallback.** A fallback would keep the
@@ -1602,8 +1603,8 @@ spec that asserts nothing real and a criterion nobody tested at all point at
 different fixes: the first at how the developer writes specs, the second at a
 ticket that never said how the criterion would be shown. One row for both made
 orchestrators guess, and a guessed category groups nothing. Failure categories
-stay local to the Log, so the learning sink's allowlist, which holds lesson
-categories, doesn't change.
+stay local to the Log, so the lesson categories `learn.mjs` accepts don't
+change.
 
 **Why `regression` is its own category.** A full-suite failure outside the
 ticket's files and a bug the specs missed had no row (#55, #57), so the Log
@@ -1665,13 +1666,21 @@ approved. Anything its own retro finds is reported for the next plan.
 "haiku was too small" would either repeat that verdict or argue with it, and
 `plan` would have two signals to reconcile instead of one.
 
-**Why lessons go to a separate sink with a separate consent.** Stats consent was
-given for a payload that is one command name, and its disclosure says so.
-Adding a sentence under that yes would change what people agreed to after they
-agreed to it. So `learning` is its own key, `learning.adamczyk.ovh` is its own
-service, and there's no pixel fallback because a GET would put the sentence in
-an access log. Code lessons never leave the machine. Planning and skill lessons
-are about qoq's process, and those are the ones another project can learn from.
+**Why lessons are GitHub issues.** A private sink held records that only the
+maintainer could read, so nobody else could see that a problem was already
+reported, and one `done` flag was all the follow-up it had. An issue on
+`ladamczyk-it/qoq` can be searched before filing, takes a +1 instead of a copy,
+and shows whether it was fixed. It also needs no server. Code lessons never
+leave the machine. Planning and skill lessons are about qoq's process, and those
+are the ones another project can learn from.
+
+**Why every post is previewed.** An issue is public and carries the user's
+GitHub name, so a yes given once for all future sends can't cover it. The user
+reads the exact title and body and picks. So there is no consent question:
+`learning` is on unless a project sets it to `false`, because nothing leaves
+without that pick. An unticked lesson isn't offered again, since the user has
+answered. A feature run or `--decisions auto` files nothing, as there is nobody
+to read the preview.
 
 **Why a lesson carries its incident and its coverage.** The first 134 records
 held only advice ("when X, do Y"), so whoever fixed one had to trust the
@@ -1688,13 +1697,6 @@ project-detail check strips the script's name from the text.
 **Why the plan records the version that wrote it.** A retro runs under the
 version that executed the plan. Without the planning version, a rule that shipped
 between the two reads as `ignored`.
-
-**Why the wider record asks no new consent.** The disclosure's limits are
-unchanged: no code, paths, names, plan contents or identity. The new fields are
-fixed lists, counts, qoq's own versions and headings, and one more sentence
-under the same project-detail check. Anyone asked from now on sees the new shape.
-The sink takes the new fields as optional, so older versions keep working, and has to be
-deployed first, because it refuses a field it doesn't know.
 
 **Why experimental features report every problem.** A retro needs a retry, runs
 only in `execute`, and asks for a cause. A fallback that worked, a malformed

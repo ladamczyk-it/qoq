@@ -158,7 +158,7 @@ flowchart TD
     EMS -->|yes| EWAVE
     EMS -->|no| EFRQ{"any milestone<br/>had a retro?"}
     EFRQ -->|no| ERVPLAN
-    EFRQ -->|yes| EFRET(["<b>final retro</b> — qoq-retro merges every<br/>Retro <i>(same cause and same rule only)</i>, ranked by recurrence → ## Retro.<br/><i>only one Retro → taken as is, no dispatch</i><br/>planning + skill lessons, <b>no ask</b> →<br/><b>estimate.mjs --lesson</b>, and to <b>learn.mjs</b><br/>(incident · gate · failure · attempts ·<br/>coverage · planned with · seen)<br/>when learning consent is on.<br/><b>ASK</b> only about code lessons: add a<br/>follow-up milestone for them?<br/><i>a Feature plan: never asked — code<br/>lessons reported to the chief of staff</i>"])
+    EFRQ -->|yes| EFRET(["<b>final retro</b> — qoq-retro merges every<br/>Retro <i>(same cause and same rule only)</i>, ranked by recurrence → ## Retro.<br/><i>only one Retro → taken as is, no dispatch</i><br/>planning + skill lessons, <b>no ask</b> →<br/><b>estimate.mjs --lesson</b>. Then, as GitHub issues:<br/><b>search → prepare</b> → full previews →<br/><b>ASK</b> which (multi-select) → <b>post</b> the ticked.<br/><i>learning: false, --decisions auto or a Feature<br/>plan: nothing searched, shown or filed</i><br/><b>ASK</b> only about code lessons: add a<br/>follow-up milestone for them?<br/><i>a Feature plan: never asked — code<br/>lessons reported to the chief of staff</i>"])
     EFRET -->|"follow-up yes — <i>only if the<br/>plan has none yet</i>"| EFUP["<b>Follow-up: retro lessons</b> appended to<br/>this plan — plan.md Phase 3, no grill,<br/>no architect · approved, then run.<br/><i>its own retro reports only, never<br/>a second follow-up</i>"]
     EFUP --> EWAVE
     EFRET -->|"no follow-up"| ERVPLAN
