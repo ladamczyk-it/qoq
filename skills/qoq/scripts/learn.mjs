@@ -42,12 +42,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir, release } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { readConsent } from './consent.mjs';
 import { prefilledLink, renderBody } from './issue-body.mjs';
 
-const GH_TIMEOUT_MS = 30_000;
+const SPAWN_TIMEOUT_MS = 30_000;
 // Twenty issue bodies pass spawnSync's 1 MB default.
 const GH_MAX_BUFFER = 32 * 1024 * 1024;
 const REPO = 'ladamczyk-it/qoq';
@@ -174,12 +174,16 @@ if (!subcommand && args.includes('--version')) {
   process.exit(0);
 }
 
+// Never the project: a `gh` or `npm` committed in the checkout must not be found.
+const outsideProject = homedir();
+
 const gh = (argv, input) =>
   spawnSync('gh', argv, {
+    cwd: outsideProject,
     encoding: 'utf8',
     env: { ...process.env, GH_HOST },
     input,
-    timeout: GH_TIMEOUT_MS,
+    timeout: SPAWN_TIMEOUT_MS,
     maxBuffer: GH_MAX_BUFFER,
   });
 
@@ -191,9 +195,11 @@ const draftsOf = (project) => join(resolve(project), '.qoq', 'learn');
 
 // A link would take the drafts, and what `post` accepts, somewhere else.
 const refuseLinkedDrafts = (folder) => {
-  if (lstatSync(folder, { throwIfNoEntry: false })?.isSymbolicLink()) {
-    process.stderr.write(`refused: ${folder} is a link\n`);
-    process.exit(2);
+  for (const path of [dirname(folder), folder]) {
+    if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      process.stderr.write(`refused: ${path} is a link\n`);
+      process.exit(2);
+    }
   }
 };
 
@@ -258,6 +264,27 @@ const fieldsFit = (kind, formParams) =>
       typeof value === 'string' && Object.hasOwn(FIELD_FITS, id) && FIELD_FITS[id](value, kind)
   );
 
+// A draft the checkout brought along was previewed by nobody. Fails closed: only
+// git's own "untracked", "no repository" or no git at all let one through.
+const committed = (draft) => {
+  const { status, stderr, error } = spawnSync(
+    'git',
+    [
+      // The drafts folder's files are the checkout's, so they get no say here.
+      ...['-c', 'core.fsmonitor=false', '-c', 'safe.bareRepository=explicit'],
+      ...['-C', dirname(draft), 'ls-files', '--error-unmatch', '--', basename(draft)],
+    ],
+    {
+      cwd: outsideProject,
+      encoding: 'utf8',
+      env: { ...process.env, LC_ALL: 'C' },
+      timeout: SPAWN_TIMEOUT_MS,
+    }
+  );
+
+  return !(status === 1 || error?.code === 'ENOENT' || /not a git repository/.test(stderr));
+};
+
 // The real path, so a symlink can't pass a file from elsewhere off as a draft.
 const readDraft = (path) => {
   try {
@@ -270,6 +297,12 @@ const readDraft = (path) => {
     }
 
     const draft = JSON.parse(readFileSync(real, 'utf8'));
+
+    // A relative one would name whatever folder `post` happens to run in.
+    if (!isAbsolute(draft.project) || committed(real)) {
+      return undefined;
+    }
+
     const own = draftsOf(draft.project);
 
     refuseLinkedDrafts(own);
@@ -548,7 +581,11 @@ const operatingSystem = () =>
     : ({ linux: 'Linux', darwin: 'macOS', win32: 'Windows' }[process.platform] ?? 'Other');
 
 const runtime = () => {
-  const npm = spawnSync('npm', ['--version'], { encoding: 'utf8', timeout: GH_TIMEOUT_MS });
+  const npm = spawnSync('npm', ['--version'], {
+    cwd: outsideProject,
+    encoding: 'utf8',
+    timeout: SPAWN_TIMEOUT_MS,
+  });
 
   return [`Node.js ${process.version}`, npm.status === 0 && `npm ${npm.stdout.trim()}`]
     .filter(Boolean)

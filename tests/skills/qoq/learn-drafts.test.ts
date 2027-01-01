@@ -7,6 +7,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -189,10 +190,11 @@ describe('learn drafts', () => {
   });
 });
 
+const BUG_FLAGS = Object.entries(FLAGS.bug).flatMap(([name, value]) => [`--${name}`, value]);
+
 describe('learn drafts directory', () => {
   it("keeps drafts in the project's .qoq/learn, named by --project or the cwd", () => {
-    const flags = Object.entries(FLAGS.bug).flatMap(([name, value]) => [`--${name}`, value]);
-    const here = run(['prepare', '--kind', 'bug', ...flags], { cwd: sandbox.home });
+    const here = run(['prepare', '--kind', 'bug', ...BUG_FLAGS], { cwd: sandbox.home });
 
     expect(dirname(draftOf(prepare('bug', {}, { cwd: sandbox.root })))).toBe(draftsDir());
     expect(dirname(draftOf(here))).toBe(draftsDir(sandbox.home));
@@ -210,6 +212,29 @@ describe('learn drafts directory', () => {
     expect(post(preview).status).toBe(2);
     expect(readdirSync(real)).toHaveLength(1);
     expect(calls()).toStrictEqual([]);
+  });
+
+  it('refuses a symlinked .qoq, writing and deleting nothing through it', () => {
+    const preview = prepare('bug');
+    const elsewhere = join(sandbox.root, 'elsewhere', '.qoq');
+    const dayOld = new Date(Date.now() - 25 * 60 * 60 * 1000);
+    utimesSync(draftOf(preview), dayOld, dayOld);
+    mkdirSync(dirname(elsewhere));
+    renameSync(join(sandbox.project, '.qoq'), elsewhere);
+    symlinkSync(elsewhere, join(sandbox.project, '.qoq'));
+
+    expect(prepare('bug').status).toBe(2);
+    expect(post(preview).status).toBe(2);
+    expect(readdirSync(join(elsewhere, 'learn'))).toHaveLength(1);
+    expect(calls()).toStrictEqual([]);
+  });
+
+  it('works in a project reached through a symlink', () => {
+    const linked = join(sandbox.root, 'linked');
+    symlinkSync(sandbox.project, linked);
+    const preview = run(['prepare', '--kind', 'bug', ...BUG_FLAGS, '--project', linked]);
+
+    expect(post(preview).stdout).toMatch(/^created /);
   });
 
   it("refuses a draft moved into another project's folder", () => {
@@ -275,6 +300,94 @@ describe('learn bug report defaults', () => {
     const result = prepare('bug', {}, { env: { PATH: sandbox.bin } });
 
     expect(sectionOf(result.stdout, 'Node.js and npm versions')).toBe(`Node.js ${process.version}`);
+  });
+});
+
+describe('learn tool lookup', () => {
+  // A binary committed in the checkout must not be found from where they run.
+  it('runs gh and npm from the home directory, not the project', () => {
+    const seen = join(sandbox.root, 'npm.cwd');
+    fakeNpm(`require('node:fs').writeFileSync('${seen}', process.cwd());`);
+
+    post(prepare('bug'));
+
+    expect(readFileSync(seen, 'utf8')).toBe(realpathSync(sandbox.home));
+    expect(new Set(calls().map(({ cwd }) => cwd))).toStrictEqual(
+      new Set([realpathSync(sandbox.home)])
+    );
+  });
+});
+
+const realGit = (): void => {
+  const path = spawnSync('which', ['git'], { encoding: 'utf8' }).stdout.trim();
+
+  symlinkSync(path, join(sandbox.bin, 'git'));
+};
+
+const git = (...args: string[]): void => {
+  expect(spawnSync('git', ['-C', sandbox.project, ...args]).status).toBe(0);
+};
+
+const fakeGit = (script: string): void => {
+  writeFileSync(join(sandbox.bin, 'git'), `#!${process.execPath}\n${script}\n`, { mode: 0o755 });
+};
+
+describe('learn committed drafts', () => {
+  it('refuses a draft whose project is not an absolute path', () => {
+    const preview = prepare('bug');
+    edit(draftOf(preview), (draft) => {
+      draft.project = '.';
+    });
+
+    expect(post(preview).status).toBe(2);
+    expect(calls()).toStrictEqual([]);
+  });
+
+  it('refuses a draft git tracks, and posts the untracked one beside it', () => {
+    realGit();
+    git('init', '--quiet');
+    const committed = prepare('bug');
+    const own = prepare('bug');
+    git('add', '--force', draftOf(committed));
+
+    expect(post(committed).status).toBe(2);
+    expect(calls()).toStrictEqual([]);
+    expect(post(own).stdout).toMatch(/^created /);
+  });
+
+  it('posts from a project that is no git repository', () => {
+    realGit();
+
+    expect(post(prepare('bug')).stdout).toMatch(/^created /);
+  });
+
+  it('refuses a draft when git cannot say whether it is tracked', () => {
+    const preview = prepare('bug');
+    fakeGit("process.stderr.write('fatal: detected dubious ownership');\nprocess.exit(128);");
+
+    expect(post(preview).status).toBe(2);
+    expect(calls()).toStrictEqual([]);
+  });
+
+  // The folder holds committed files, which could pose as a repository of their own.
+  it('never takes a repository layout committed in the drafts folder at its word', () => {
+    realGit();
+    git('init', '--quiet');
+    const preview = prepare('bug');
+    git('add', '--force', draftOf(preview));
+    expect(spawnSync('git', ['init', '--quiet', '--bare', draftsDir()]).status).toBe(0);
+
+    expect(post(preview).status).toBe(2);
+    expect(calls()).toStrictEqual([]);
+  });
+
+  it('asks git from the home directory, not the project', () => {
+    const seen = join(sandbox.root, 'git.cwd');
+    const preview = prepare('bug');
+    fakeGit(`require('node:fs').writeFileSync('${seen}', process.cwd());\nprocess.exit(1);`);
+
+    expect(post(preview).status).toBe(0);
+    expect(readFileSync(seen, 'utf8')).toBe(realpathSync(sandbox.home));
   });
 });
 

@@ -25,7 +25,7 @@ const MOCK_QOQ = fileURLToPath(
 const FAKE_GH = `#!${process.execPath}
 const { appendFileSync, readFileSync } = require('node:fs');
 const argv = process.argv.slice(2);
-appendFileSync(process.env.GH_LOG, JSON.stringify({ argv, stdin: readFileSync(0, 'utf8'), host: process.env.GH_HOST }) + '\\n');
+appendFileSync(process.env.GH_LOG, JSON.stringify({ argv, stdin: readFileSync(0, 'utf8'), host: process.env.GH_HOST, cwd: process.cwd() }) + '\\n');
 if (argv[0] === 'auth') process.exit(Number(process.env.GH_AUTH_EXIT ?? 0));
 if (argv[1] === 'comment' && process.env.GH_COMMENT_EXIT) process.exit(1);
 if (process.env.GH_CREATE_EXIT) process.exit(Number(process.env.GH_CREATE_EXIT));
@@ -76,7 +76,7 @@ export const run = (
     },
   });
 
-export type TCall = { argv: string[]; stdin: string; host?: string };
+export type TCall = { argv: string[]; stdin: string; host?: string; cwd?: string };
 
 export const calls = (): TCall[] =>
   existsSync(sandbox.log)
@@ -157,6 +157,7 @@ export const creations = (): TCall[] => calls().filter(({ argv }) => argv[0] ===
 export type TDraft = {
   version: number;
   kind: string;
+  project: string;
   title: string;
   body?: string;
   formParams: Record<string, string>;
