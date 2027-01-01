@@ -1709,6 +1709,11 @@ removed one stops by itself. Only problems are filed, so the issues show what to
 fix and never a failure rate. They go through the same search and preview as a
 retro lesson, because they are public issues under the user's name too.
 
+**Why a query is filtered and drafts stay in the project.** A `search` query
+leaves the machine with no preview, so it passes the same project-detail filter
+as a record. Drafts live in `.qoq/learn/` beside the project's other qoq files:
+a folder in the shared temp directory could be pre-created by another user.
+
 **Why `search` results are marked as data.** The repository is public, so anyone
 can write an issue that a run will read, with an instruction in its body. Each
 reference that runs `search` says to use the text only for matching, as

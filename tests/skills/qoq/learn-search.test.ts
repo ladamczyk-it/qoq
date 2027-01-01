@@ -18,6 +18,7 @@ const argv = process.argv.slice(2);
 require('node:fs').appendFileSync(process.env.GH_LOG, JSON.stringify(argv) + '\\n');
 const code = Number((argv[0] === 'auth' ? process.env.GH_AUTH : process.env.GH_EXIT) ?? 0);
 if (code) process.stderr.write('HTTP 502: bad gateway\\nmore detail\\n');
+else if (process.env.GH_LARGE && argv[0] !== 'auth') process.stdout.write('x'.repeat(Number(process.env.GH_LARGE)));
 else if (argv[0] !== 'auth') process.stdout.write(${JSON.stringify(`${ISSUES}\n`)});
 process.exitCode = code;
 `;
@@ -40,6 +41,7 @@ const learn = (args: string[], env: Record<string, string> = {}, path = sandbox)
     {
       cwd: sandbox,
       encoding: 'utf8',
+      maxBuffer: 8_000_000,
       env: {
         HOME: sandbox,
         PATH: `${path}:${dirname(process.execPath)}`,
@@ -65,7 +67,7 @@ const NO_GH = '/nowhere';
 describe('learn search', () => {
   it('lists open and closed issues of the qoq repo and prints what gh answers', () => {
     const marker = join(sandbox, 'marker');
-    const query = `a "lost" fence $(touch ${marker})`;
+    const query = 'a "lost" fence $(touch marker)';
 
     const result = learn(['search', '--query', query]);
 
@@ -118,11 +120,31 @@ describe('learn search', () => {
     ['gh is missing', {}, NO_GH],
     ['gh is not logged in', { GH_AUTH: '1' }, undefined],
   ])('prints no-gh when %s', (_, env, path) => {
+    // The node directory stays on PATH, so a `gh` beside it would be found.
+    expect(existsSync(join(dirname(process.execPath), 'gh'))).toBe(false);
+    expect(existsSync(NO_GH)).toBe(false);
+
     const result = learn(['search', '--query', 'fence'], env, path);
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe('no-gh\n');
     expect(requests()).toStrictEqual([]);
+  });
+
+  it.each(['learning', 'feedback'])(
+    'refuses a %s query that holds project detail, without calling gh',
+    (kind) => {
+      const result = learn(['search', '--kind', kind, '--query', 'useRateLimit in src/api']);
+
+      expect(result.status).toBe(3);
+      expect(sent()).toStrictEqual([]);
+    }
+  );
+
+  it('prints a result larger than 1 MB whole', () => {
+    const result = learn(['search', '--query', 'fence'], { GH_LARGE: '3000000' });
+
+    expect(result.stdout).toHaveLength(3_000_000);
   });
 
   it('says why a failing list is unavailable', () => {

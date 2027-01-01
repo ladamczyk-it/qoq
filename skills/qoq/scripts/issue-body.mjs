@@ -49,13 +49,11 @@ export const prefilledLink = (repo, kind, title, formParams) => {
     .map(([id]) => [id, formParams[id]])
     .filter(([, value]) => value);
   const link = (limit) => {
+    const cut = (value) => (value.length > limit ? `${value.slice(0, limit)}${CUT}` : value);
     const query = new URLSearchParams([
       ['template', `${formOf(kind)}.yml`],
-      ['title', title],
-      ...fields.map(([id, value]) => [
-        id,
-        value.length > limit ? `${value.slice(0, limit)}${CUT}` : value,
-      ]),
+      ['title', cut(title)],
+      ...fields.map(([id, value]) => [id, cut(value)]),
     ]);
 
     return `https://github.com/${repo}/issues/new?${query}`;

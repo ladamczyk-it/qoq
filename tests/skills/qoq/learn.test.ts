@@ -1,7 +1,7 @@
 // `learn.mjs` posts nothing outside `post`, which no case here calls. What's
 // tested is what `prepare` accepts and refuses, the end-of-run throttle, and
 // that both consents share one fallback file without erasing each other. Drafts
-// go to the temporary HOME.
+// go to the temporary project.
 
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const SCRIPTS = fileURLToPath(new URL('../../../skills/qoq/scripts/', import.meta.url));
 const MOCK_QOQ = fileURLToPath(
@@ -70,6 +70,10 @@ const prepare = (
   run('learn.mjs', root, home, 'prepare', '--kind', kind, '--title', 'A lesson', ...args);
 
 describe('learn', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it.each([
     { name: 'the old form', args: [...LESSON, '--title', 'A lesson'] },
     { name: '--consent yes', args: [...LESSON, '--consent', 'yes'] },
@@ -167,7 +171,12 @@ describe('learn', () => {
   it('prints the version a plan records as its author', () => {
     const result = run('learn.mjs', dir('qoq-learn-'), dir('qoq-home-'), '--version');
 
+    const manifest = JSON.parse(
+      readFileSync(join(SCRIPTS, '../../../.claude-plugin/marketplace.json'), 'utf8')
+    ) as { metadata: { version: string } };
+
     expect(result.stdout).toMatch(/^(\d+\.\d+\.\d+|unknown)\n$/);
+    expect(result.stdout).toBe(`${manifest.metadata.version}\n`);
   });
 
   it('does not treat a stats no as a learning no', () => {
@@ -193,13 +202,46 @@ describe('learn', () => {
   });
 
   it.each([
+    'export default { learning: false };\n',
+    'export default {\n  "learning": false,\n};\n',
+  ])('reads a no from the config source when the CLI cannot resolve it: %j', (source) => {
+    const root = dir('qoq-learn-');
+    writeFileSync(join(root, 'qoq.config.js'), source);
+    vi.stubEnv('MOCK_QOQ', 'fail');
+
+    expect(prepare(root, dir('qoq-home-'), LESSON).stdout).toBe('declined\n');
+  });
+
+  it('declines stats too from the config source, over a yes in the fallback file', () => {
+    const root = dir('qoq-learn-');
+    const home = dir('qoq-home-');
+    mkdirSync(join(home, '.claude', 'qoq'), { recursive: true });
+    writeFileSync(join(home, '.claude', 'qoq', 'consent.md'), '---\nstats: true\n---\n');
+    writeFileSync(join(root, 'qoq.config.js'), 'export default { stats: false };\n');
+    vi.stubEnv('MOCK_QOQ', 'old');
+
+    expect(run('stats.mjs', root, home, 'fix').stdout).toBe('declined\n');
+  });
+
+  it.each(['export default {\n  // learning: false\n};\n', 'export default { learning: true };\n'])(
+    'takes no answer but a live no from an unresolved config: %j',
+    (source) => {
+      const root = dir('qoq-learn-');
+      writeFileSync(join(root, 'qoq.config.js'), source);
+      vi.stubEnv('MOCK_QOQ', 'fail');
+
+      expect(prepare(root, dir('qoq-home-'), LESSON).stdout).toMatch(/^draft: /m);
+    }
+  );
+
+  it.each([
     'the `retry` helper',
     'see src/api for it',
     'rate-limit.ts was missed',
     'useRateLimit was missed',
     'RATE_LIMIT was missed',
     'needs @acme/http',
-  ])('refuses project detail before checking consent: %s', (text) => {
+  ])('refuses project detail when learning is not turned off: %s', (text) => {
     const root = dir('qoq-learn-');
     const home = dir('qoq-home-');
     const result = prepare(root, home, lessonWith({ text }));
@@ -216,6 +258,14 @@ describe('learn', () => {
     expect(usage({ category: 'vibes' })).toBe(2);
     expect(usage({ text: '  ' })).toBe(2);
     expect(usage({ text: 'a'.repeat(501) })).toBe(2);
+  });
+
+  it('counts --due only without a subcommand', () => {
+    const home = dir('qoq-home-');
+    const result = prepare(dir('qoq-learn-'), home, [...LESSON, '--due']);
+
+    expect(result.stdout).toMatch(/^draft: /m);
+    expect(existsSync(join(home, '.claude'))).toBe(false);
   });
 
   it('asks the end-of-run question once a week, and always after a run that ended badly', () => {

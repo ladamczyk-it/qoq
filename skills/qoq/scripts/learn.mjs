@@ -41,15 +41,18 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { homedir, release } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import { readConsent } from './consent.mjs';
 import { prefilledLink, renderBody } from './issue-body.mjs';
 
 const GH_TIMEOUT_MS = 30_000;
+// Twenty issue bodies pass spawnSync's 1 MB default.
+const GH_MAX_BUFFER = 32 * 1024 * 1024;
 const REPO = 'ladamczyk-it/qoq';
-const DRAFTS = join(tmpdir(), 'qoq-learn');
+// `gh` would otherwise follow GH_HOST to another GitHub, where REPO isn't ours.
+const GH_HOST = 'github.com';
 const PREFIXES = {
   retro: '[Learning]: ',
   unstable: '[Learning]: ',
@@ -58,6 +61,7 @@ const PREFIXES = {
 };
 const MAX_TEXT = 500;
 const MAX_TITLE = 120;
+const MAX_COMMENT = 2000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
 
@@ -132,10 +136,10 @@ const refuseProjectDetail = (...texts) => {
   }
 };
 
-const needsConsent = (issueKind) => issueKind === 'retro' || issueKind === 'unstable';
+const isRunReport = (issueKind) => issueKind === 'retro' || issueKind === 'unstable';
 // Only a recorded no stops a record: posting is its own, visible, step.
 const declined = (issueKind, dir) =>
-  needsConsent(issueKind) && readConsent('learning', dir) === false;
+  isRunReport(issueKind) && readConsent('learning', dir) === false;
 const stopDeclined = () => {
   process.stdout.write('declined\n');
   process.exit(0);
@@ -171,31 +175,116 @@ if (!subcommand && args.includes('--version')) {
 }
 
 const gh = (argv, input) =>
-  spawnSync('gh', argv, { encoding: 'utf8', input, timeout: GH_TIMEOUT_MS });
+  spawnSync('gh', argv, {
+    encoding: 'utf8',
+    env: { ...process.env, GH_HOST },
+    input,
+    timeout: GH_TIMEOUT_MS,
+    maxBuffer: GH_MAX_BUFFER,
+  });
 
-const loggedIn = () => gh(['auth', 'status']).status === 0;
+const loggedIn = () => gh(['auth', 'status', '--hostname', GH_HOST]).status === 0;
 
 const issueUrl = (number) => `https://github.com/${REPO}/issues/${number}`;
+
+const draftsOf = (project) => join(resolve(project), '.qoq', 'learn');
+
+// A link would take the drafts, and what `post` accepts, somewhere else.
+const refuseLinkedDrafts = (folder) => {
+  if (lstatSync(folder, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    process.stderr.write(`refused: ${folder} is a link\n`);
+    process.exit(2);
+  }
+};
 
 const refuseDraft = () => {
   process.stderr.write('usage: learn.mjs post <draft>, with a draft `prepare` just wrote\n');
   process.exit(2);
 };
 
+// A rule is named so it can be opened, and so a second lesson about it can be
+// recognised: a markdown file of this skill plus one of its headings, or a
+// script. One that isn't there was made up.
+const ruleExists = (rule) => {
+  const [, file, anchor] =
+    /^((?:SKILL|(?:references|agents|assets|scripts)\/[\w/-]+)\.(?:md|mjs|yaml))(?:#([\w-]+))?$/.exec(
+      rule
+    ) ?? [];
+  const path = file && new URL(`../${file}`, import.meta.url);
+
+  if (!path || !existsSync(path)) {
+    return false;
+  }
+
+  return file.endsWith('.md')
+    ? readFileSync(path, 'utf8')
+        .split('\n')
+        .filter((line) => /^#+ /.test(line))
+        .some(
+          (line) =>
+            line
+              .replace(/^#+ /, '')
+              .toLowerCase()
+              .replace(/[^\w\s-]/g, '')
+              .trim()
+              .replace(/\s/g, '-') === anchor
+        )
+    : !anchor;
+};
+
+const coverageFits = (coverage, rule) =>
+  COVERAGE.includes(coverage) &&
+  (coverage === 'missing' ? !rule : Boolean(rule) && ruleExists(rule));
+
+// What `prepare` can put in each field of a learning issue. A draft is a file
+// anything could have edited, so `post` asks again.
+const FIELD_FITS = {
+  kind: (value, kind) => value === kind,
+  source: (value, kind) => (kind === 'retro' ? GATE : FEATURE).test(value),
+  category: (value, kind) => CATEGORIES[kind].includes(value),
+  version: (value) => value === version || VERSION.test(value),
+  incident: () => true,
+  coverage: (value, kind) => {
+    const [, coverage, rule, planned] =
+      /^([a-z]+)(?:, rule: (\S+))?, planned: (\S+)$/.exec(value) ?? [];
+
+    return kind === 'retro' && coverageFits(coverage, rule) && VERSION.test(planned);
+  },
+};
+
+const fieldsFit = (kind, formParams) =>
+  Object.entries(formParams).every(
+    ([id, value]) =>
+      typeof value === 'string' && Object.hasOwn(FIELD_FITS, id) && FIELD_FITS[id](value, kind)
+  );
+
 // The real path, so a symlink can't pass a file from elsewhere off as a draft.
 const readDraft = (path) => {
   try {
     const real = realpathSync(path);
+    const folder = dirname(real);
+
+    // Before reading: nothing outside a drafts folder is opened.
+    if (basename(folder) !== 'learn' || basename(dirname(folder)) !== '.qoq') {
+      return undefined;
+    }
+
     const draft = JSON.parse(readFileSync(real, 'utf8'));
+    const own = draftsOf(draft.project);
+
+    refuseLinkedDrafts(own);
 
     const complete = {
       create: () =>
-        typeof draft.title === 'string' && typeof draft.body === 'string' && draft.formParams,
+        typeof draft.title === 'string' &&
+        draft.title.length <= PREFIXES[draft.kind].length + MAX_TITLE &&
+        typeof draft.formParams === 'object' &&
+        draft.formParams,
       // The number goes into the API path.
       duplicate: () => Number.isSafeInteger(draft.issueNumber) && draft.issueNumber > 0,
     };
 
-    return dirname(real) === realpathSync(DRAFTS) &&
+    return folder === realpathSync(own) &&
       draft.version === 1 &&
       Object.hasOwn(PREFIXES, draft.kind) &&
       Object.hasOwn(complete, draft.action) &&
@@ -209,7 +298,7 @@ const readDraft = (path) => {
 
 if (subcommand === 'post') {
   const draft = readDraft(args[1]) ?? refuseDraft();
-  const { path, kind, project, title, body, formParams } = draft;
+  const { path, kind, project, title, formParams } = draft;
 
   if (declined(kind, project)) {
     rmSync(path);
@@ -217,7 +306,7 @@ if (subcommand === 'post') {
   }
 
   if (draft.action === 'duplicate') {
-    if (needsConsent(kind)) {
+    if (isRunReport(kind)) {
       refuseProjectDetail(String(draft.comment ?? ''));
     }
 
@@ -251,15 +340,17 @@ if (subcommand === 'post') {
     process.exit(0);
   }
 
-  // Only what a person wrote: a rule or a feature name elsewhere in the body
-  // would read as a path or an identifier.
-  if (needsConsent(kind)) {
-    refuseProjectDetail(
-      title,
-      String(formParams.incident),
-      /### Incident\n\n([\s\S]*?)(?=\n\n### |$)/.exec(body)?.[1] ?? body
-    );
+  // The other fields are fixed vocabulary, and a rule or a feature name among
+  // them would read as a path or an identifier.
+  if (isRunReport(kind)) {
+    if (!fieldsFit(kind, formParams)) {
+      refuseDraft();
+    }
+
+    refuseProjectDetail(title, formParams.incident ?? '');
   }
+
+  const body = renderBody(kind, formParams);
 
   rmSync(path);
 
@@ -293,6 +384,9 @@ if (subcommand === 'search') {
     stopDeclined();
   }
 
+  // Nobody previews a query before it reaches GitHub.
+  refuseProjectDetail(query);
+
   if (!loggedIn()) {
     process.stdout.write('no-gh\n');
     process.exit(0);
@@ -313,26 +407,30 @@ if (subcommand === 'search') {
     'number,title,state,url,labels,body,closedAt',
   ]);
 
-  process.stdout.write(
+  const answer =
     listed.status === 0
       ? listed.stdout
-      : `unavailable: ${listed.stderr?.trim().split('\n')[0] || listed.error?.message || 'gh failed'}\n`
-  );
+      : `unavailable: ${listed.stderr?.trim().split('\n')[0] || listed.error?.message || 'gh failed'}\n`;
+
+  // A pipe is written asynchronously on Linux: exiting at once cuts a long result.
+  await new Promise((done) => {
+    process.stdout.write(answer, done);
+  });
   process.exit(0);
 }
 
 if (subcommand === 'star') {
-  const starred = `user/starred/${REPO}`;
+  const starredPath = `user/starred/${REPO}`;
   const url = `https://github.com/${REPO}`;
   let answer = 'no-gh';
 
   if (!args.includes('--check')) {
     answer =
-      loggedIn() && gh(['api', '-X', 'PUT', starred]).status === 0
+      loggedIn() && gh(['api', '-X', 'PUT', starredPath]).status === 0
         ? `starred ${url}`
         : `link ${url}`;
   } else if (loggedIn()) {
-    answer = gh(['api', starred]).status === 0 ? 'starred' : 'not-starred';
+    answer = gh(['api', starredPath]).status === 0 ? 'starred' : 'not-starred';
   }
 
   process.stdout.write(`${answer}\n`);
@@ -341,7 +439,7 @@ if (subcommand === 'star') {
 
 // One stamp per machine, not per project: the question is about qoq, and a
 // person working across five repos shouldn't hear it five times a week.
-if (args.includes('--due')) {
+if (!subcommand && args.includes('--due')) {
   const stamp = join(homedir(), '.claude', 'qoq', 'feedback-asked');
   const last = existsSync(stamp) ? Date.parse(readFileSync(stamp, 'utf8').trim()) : NaN;
   const due = args.includes('--ended-badly') || Number.isNaN(last) || Date.now() - last >= WEEK_MS;
@@ -369,9 +467,9 @@ const prefix = PREFIXES[kind];
 const givenTitle = words('title');
 const subject = givenTitle.startsWith(prefix) ? givenTitle.slice(prefix?.length) : givenTitle;
 
-const pruneDrafts = () => {
-  for (const name of readdirSync(DRAFTS)) {
-    const path = join(DRAFTS, name);
+const pruneDrafts = (folder) => {
+  for (const name of readdirSync(folder)) {
+    const path = join(folder, name);
 
     if (name.endsWith('.json') && Date.now() - lstatSync(path).mtimeMs > DAY_MS) {
       rmSync(path, { force: true });
@@ -380,11 +478,13 @@ const pruneDrafts = () => {
 };
 
 const writeDraft = (content, preview) => {
-  const draft = join(DRAFTS, `${randomUUID()}.json`);
+  const folder = draftsOf(projectDir);
+  const draft = join(folder, `${randomUUID()}.json`);
 
-  mkdirSync(DRAFTS, { recursive: true, mode: 0o700 });
-  chmodSync(DRAFTS, 0o700);
-  pruneDrafts();
+  refuseLinkedDrafts(folder);
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  chmodSync(folder, 0o700);
+  pruneDrafts(folder);
   writeFileSync(
     draft,
     JSON.stringify({ version: 1, kind, project: resolve(projectDir), ...content }),
@@ -400,14 +500,10 @@ const prepare = (formParams) => {
     process.exit(2);
   }
 
-  if (declined(kind, projectDir)) {
-    stopDeclined();
-  }
-
   const title = `${prefix}${subject}`;
   const body = renderBody(kind, formParams);
 
-  writeDraft({ action: 'create', title, body, formParams }, `Title: ${title}\n\n${body}`);
+  writeDraft({ action: 'create', title, formParams }, `Title: ${title}\n\n${body}`);
 };
 
 const prepareDuplicate = () => {
@@ -426,7 +522,12 @@ const prepareDuplicate = () => {
 
   const comment = flag('comment')?.trim();
 
-  if (needsConsent(kind)) {
+  if (comment?.length > MAX_COMMENT) {
+    process.stderr.write(`usage: --comment is at most ${MAX_COMMENT} chars\n`);
+    process.exit(2);
+  }
+
+  if (isRunReport(kind)) {
     refuseProjectDetail(comment ?? '');
   }
 
@@ -440,36 +541,50 @@ if (preparing && args.includes('--duplicate')) {
   prepareDuplicate();
 }
 
+// WSL reports itself as linux; only the kernel release tells them apart.
+const operatingSystem = () =>
+  process.platform === 'linux' && /microsoft/i.test(release())
+    ? 'WSL'
+    : ({ linux: 'Linux', darwin: 'macOS', win32: 'Windows' }[process.platform] ?? 'Other');
+
+const runtime = () => {
+  const npm = spawnSync('npm', ['--version'], { encoding: 'utf8', timeout: GH_TIMEOUT_MS });
+
+  return [`Node.js ${process.version}`, npm.status === 0 && `npm ${npm.stdout.trim()}`]
+    .filter(Boolean)
+    .join(', ');
+};
+
 // Bug and feature reports are the user's own words about their own run, so
 // neither the project-detail check nor the consent applies to them.
 const REPORTS = {
-  bug: () => ({
-    version: flag('version') ?? version,
-    runtime: flag('runtime') ?? process.version,
-    os:
-      flag('os') ??
-      { linux: 'Linux', darwin: 'macOS', win32: 'Windows' }[process.platform] ??
-      'Other',
-    'what-happened': flag('what-happened'),
-    'repro-steps': flag('repro-steps'),
-    'expected-behavior': flag('expected-behavior'),
-    output: flag('output'),
-    additional: flag('additional'),
-  }),
-  feature: () => ({
-    problem: flag('problem'),
-    solution: flag('solution'),
-    alternatives: flag('alternatives'),
-    additional: flag('additional'),
-  }),
+  bug: {
+    required: ['what-happened', 'repro-steps', 'expected-behavior'],
+    fields: () => ({
+      version: flag('version') ?? version,
+      runtime: flag('runtime') ?? runtime(),
+      os: flag('os') ?? operatingSystem(),
+      'what-happened': flag('what-happened'),
+      'repro-steps': flag('repro-steps'),
+      'expected-behavior': flag('expected-behavior'),
+      output: flag('output'),
+      additional: flag('additional'),
+    }),
+  },
+  feature: {
+    required: ['problem', 'solution'],
+    fields: () => ({
+      problem: flag('problem'),
+      solution: flag('solution'),
+      alternatives: flag('alternatives'),
+      additional: flag('additional'),
+    }),
+  },
 };
 
 if (preparing && Object.hasOwn(REPORTS, kind)) {
-  const report = REPORTS[kind]();
-  const required = {
-    bug: ['what-happened', 'repro-steps', 'expected-behavior'],
-    feature: ['problem', 'solution'],
-  }[kind];
+  const { required, fields } = REPORTS[kind];
+  const report = fields();
 
   if (required.some((id) => !report[id]?.trim())) {
     process.stderr.write(`usage: a ${kind} report needs --${required.join(', --')}\n`);
@@ -478,36 +593,6 @@ if (preparing && Object.hasOwn(REPORTS, kind)) {
 
   prepare(report);
 }
-
-// A rule is named so it can be opened, and so a second lesson about it can be
-// recognised: a markdown file of this skill plus one of its headings, or a
-// script. One that isn't there was made up.
-const ruleExists = () => {
-  const [, file, anchor] =
-    /^((?:SKILL|(?:references|agents|assets|scripts)\/[\w/-]+)\.(?:md|mjs|yaml))(?:#([\w-]+))?$/.exec(
-      rule
-    ) ?? [];
-  const path = file && new URL(`../${file}`, import.meta.url);
-
-  if (!path || !existsSync(path)) {
-    return false;
-  }
-
-  return file.endsWith('.md')
-    ? readFileSync(path, 'utf8')
-        .split('\n')
-        .filter((line) => /^#+ /.test(line))
-        .some(
-          (line) =>
-            line
-              .replace(/^#+ /, '')
-              .toLowerCase()
-              .replace(/[^\w\s-]/g, '')
-              .trim()
-              .replace(/\s/g, '-') === anchor
-        )
-    : !anchor;
-};
 
 // What each kind carries beside its category and text, and whether it's valid.
 const [details, valid] = {
@@ -523,8 +608,7 @@ const [details, valid] = {
       GATE.test(flag('gate') ?? '') &&
       FAILURES.includes(flag('failure')) &&
       COUNT.test(flag('attempts') ?? '') &&
-      COVERAGE.includes(coverage) &&
-      (coverage === 'missing' ? !rule : Boolean(rule) && ruleExists()) &&
+      coverageFits(coverage, rule) &&
       VERSION.test(flag('planned') ?? 'unknown') &&
       COUNT.test(flag('seen') ?? '1'),
   ],
@@ -544,7 +628,7 @@ if (
 ) {
   process.stderr.write(
     [
-      ...(rule && !ruleExists() ? [`no such rule in this skill: ${rule}`] : []),
+      ...(rule && !ruleExists(rule) ? [`no such rule in this skill: ${rule}`] : []),
       `usage: learn.mjs prepare --kind retro --title "<at most ${MAX_TITLE} chars>" --category <${CATEGORIES.retro.join('|')}>`,
       '         --incident "<what happened>" --text "<the change>"',
       `         --gate <qoq fix|test|user|qoq-<agent>>[@agy] --failure <${FAILURES.join('|')}> --attempts <1-99>`,
@@ -564,6 +648,11 @@ if (
     ].join('\n')
   );
   process.exit(2);
+}
+
+// Before the filter: after a no there is nothing to ask a rewrite for.
+if (declined(kind, projectDir)) {
+  stopDeclined();
 }
 
 refuseProjectDetail(incident, text, words('title'));
