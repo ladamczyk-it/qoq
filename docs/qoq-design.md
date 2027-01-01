@@ -1709,6 +1709,11 @@ removed one stops by itself. Only problems are filed, so the issues show what to
 fix and never a failure rate. They go through the same search and preview as a
 retro lesson, because they are public issues under the user's name too.
 
+**Why `search` results are marked as data.** The repository is public, so anyone
+can write an issue that a run will read, with an instruction in its body. Each
+reference that runs `search` says to use the text only for matching, as
+`triage.md` does for the issues it reads.
+
 **Why `plan.md` has a word cap.** It went from 3,429 words to 7,666 in under
 four months, mostly from lessons, while covered lessons kept coming back. A
 spec holds it at that size, so the next batch merges or cuts before it adds.
