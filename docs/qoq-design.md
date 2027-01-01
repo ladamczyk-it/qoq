@@ -2222,6 +2222,14 @@ replacement judgment on an unverified one, so nothing carries over. Unknown
 outcomes are failures for the same reason: a new error code must never read as
 a clean sweep.
 
+**Why a clean result with a denied action isn't used.** Over ACP a refused tool
+call goes back to the model, which can still answer `clean` having never read
+what it asked for. Only an empty answer is raised as `ACTION_DENIED` by the
+client, so the validator checks `deniedActions` on a `clean` sheriff or review
+and a `none` test advisor. Findings and cases are used: they claim no absence.
+The follow-up's envelope carries its own `deniedActions`, so a second answer
+with nothing refused is accepted.
+
 **Why the probe isn't the bridge's `status`.** `status` boots a daemon and never
 touches `agy`, so it answers `ok` with no `agy` installed. The probe runs
 `agy --version` instead, and checks the allowlist: `agy` stands in for agents

@@ -110,6 +110,9 @@ const verdict = (stdout: string, opts: IVerdictOptions = {}): string[] => {
   return match ? match.slice(1) : [];
 };
 
+const reviewYaml = (axis: string): string =>
+  `${sheriffYaml()}\naxis: ${axis}\ncoverage: []\nsecurity_noticed: []`;
+
 const prose = (rawResponse: string): string =>
   JSON.stringify({ ok: true, status: 'done', rawResponse, agyConversationId: 'c2' });
 
@@ -506,5 +509,70 @@ describe('agy-validate architect and explore', () => {
     for (const agent of ['sheriff', 'reviewer']) {
       expect(yamlSlip(lastYamlBlock(readAgent(agent))), `qoq-${agent}`).toBeNull();
     }
+  });
+});
+
+const denied = { deniedActions: [{ action: 'run_command' }] };
+
+describe('agy-validate clean result after a denied action', () => {
+  it('a clean sheriff is not used: one follow-up naming the action', () => {
+    const clean = done(sheriffYaml(), denied);
+    expect(verdict(clean)).toStrictEqual(['followup', 'ACTION_DENIED']);
+    expect(runClassify(clean, { role: 'sheriff' })).toMatch(/reason: .*run_command/);
+  });
+
+  it('a clean sheriff after the follow-up is the fallback', () => {
+    expect(verdict(done(sheriffYaml(), denied), { followup: true })).toStrictEqual([
+      'fallback',
+      'ACTION_DENIED',
+    ]);
+  });
+
+  it.each([
+    ['review-spec', reviewYaml('spec')],
+    ['review-standards', reviewYaml('standards')],
+    ['test-advisor', 'status: none\ncases: []\nnotes: []'],
+  ])('a clean %s is not used', (role, yaml) => {
+    expect(verdict(done(yaml, denied), { role })).toStrictEqual(['followup', 'ACTION_DENIED']);
+  });
+
+  it('findings found despite a denied action are used', () => {
+    expect(verdict(done(sheriffYaml(finding()), denied))).toStrictEqual(['use', 'OK']);
+  });
+
+  it('cases suggested despite a denied action are used', () => {
+    const yaml =
+      'status: suggested\nnotes: []\ncases:\n  - id: C1\n    source: AC-1\n    input: a\n    expect: b\n    risk: c';
+    expect(verdict(done(yaml, denied), { role: 'test-advisor' })).toStrictEqual(['use', 'OK']);
+  });
+
+  it('a clean block with nothing denied is used', () => {
+    expect(verdict(done(sheriffYaml(), { deniedActions: [] }))).toStrictEqual(['use', 'OK']);
+  });
+
+  it('a question after a denied action is still asked', () => {
+    const asks = done(
+      sheriffYaml()
+        .replace('status: clean', 'status: question')
+        .replace('question: null', 'question: Is it public?'),
+      denied
+    );
+    expect(verdict(asks)).toStrictEqual(['ask', 'QUESTION']);
+  });
+
+  it('architect prose and an empty explore pack are not held back', () => {
+    const architect = JSON.stringify({ status: 'done', rawResponse: proposal, ...denied });
+    expect(verdict(architect, { role: 'architect', mode: undefined })).toStrictEqual(['use', 'OK']);
+    const empty = done('located: []\nconventions: none\ntests: none', denied);
+    expect(code(explore(empty))).toStrictEqual(['use', 'OK']);
+  });
+
+  it('every denied action is named', () => {
+    const two = done(sheriffYaml(), {
+      deniedActions: [{ action: 'run_command' }, { action: 'write_file' }],
+    });
+    expect(runClassify(two, { role: 'sheriff' })).toMatch(
+      /reason: denied: run_command, write_file/
+    );
   });
 });

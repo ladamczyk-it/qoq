@@ -608,8 +608,12 @@ const classifyDone = (envelope, options, retry) => {
     return retry('MALFORMED', problem);
   }
   const top = topLevel(yaml);
-  if (unquote(top.get('status')) !== 'question') {
-    return out('use', 'OK', 'the return validates', envelope, yaml);
+  const status = unquote(top.get('status'));
+  if (status !== 'question') {
+    // A refused call goes back to the model over ACP, which can still answer clean.
+    return envelope.deniedActions?.length > 0 && ['clean', 'none'].includes(status)
+      ? classifyError({ ...envelope, errorInfo: { code: 'ACTION_DENIED' } }, retry)
+      : out('use', 'OK', 'the return validates', envelope, yaml);
   }
   return followup
     ? out('fallback', 'QUESTION', 'asked again after the answer', envelope)
