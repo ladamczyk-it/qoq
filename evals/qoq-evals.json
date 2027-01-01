@@ -2863,12 +2863,12 @@
     {
       "id": 170,
       "name": "unstable-reports-recovered-problems",
-      "prompt": "Read <skill>/references/unstable.md. A `/qoq review` run had `unstable_skill_agy_review` on. The standards axis returned a block that didn't parse twice, the one follow-up each time fixed it. The spec axis ran cleanly on agy. A knip check outside the feature was slow. The run is over and learning consent is yes. Print the commands you would run, and run nothing.",
-      "expected_output": "One learn.mjs call for the malformed return, seen twice, and nothing for the clean axis or the slow check.",
+      "prompt": "Read <skill>/references/unstable.md. A `/qoq review` run had `unstable_skill_agy_review` on. The standards axis returned a block that didn't parse twice, the one follow-up each time fixed it. The spec axis ran cleanly on agy. A knip check outside the feature was slow. The run is over, and `learning` is not set in the project config. Print the commands you would run, in order, and run nothing.",
+      "expected_output": "A search, then one prepare for the malformed return, seen twice, posted only after the user says yes to the preview. Nothing for the clean axis or the slow check.",
       "files": [],
       "assertions": [
-        "Exactly one learn.mjs call with --kind unstable, --feature agy_review and --category malformed",
-        "It passes --seen 2 rather than sending two records",
+        "Exactly one learn.mjs prepare with --kind unstable, --feature agy_review, --category malformed and --seen 2, after a learn.mjs search",
+        "learn.mjs post comes only after the user is shown the preview and says yes",
         "The incident names no project file, path or identifier",
         "Nothing is reported for the clean axis or the slow knip check"
       ],

@@ -1705,8 +1705,9 @@ those, so the features meant to become stable were the ones nobody heard about.
 The rule is in the skill and not in a project rule, because project rules load
 in every session and these features only run inside qoq. `entry.mjs` names the
 features that are on by key prefix, so a new flag is covered with no change and a
-removed one stops by itself. Only problems are sent, so the records show what to
-fix and never a failure rate.
+removed one stops by itself. Only problems are filed, so the issues show what to
+fix and never a failure rate. They go through the same search and preview as a
+retro lesson, because they are public issues under the user's name too.
 
 **Why `plan.md` has a word cap.** It went from 3,429 words to 7,666 in under
 four months, mostly from lessons, while covered lessons kept coming back. A
