@@ -18,6 +18,12 @@
 //   learn.mjs prepare --kind retro|unstable|bug|feature --title "..." [--project <dir>]
 //             the kind's own flags; prints the issue and `draft: <path>`
 //   learn.mjs post <draft>     creates it with `gh`, or prints a prefilled link
+// An issue that already says it gets a +1 and what is new instead:
+//   learn.mjs prepare --kind <as above> --duplicate <n> [--comment <new>]
+//
+// Beside them, through `gh`:
+//   learn.mjs search --query <words> [--kind learning|feedback] [--project <dir>]
+//   learn.mjs star [--check]
 //
 // Usage:
 //   learn.mjs --category <c> --incident "<what happened>" --text "<the change>"
@@ -202,7 +208,7 @@ const version = (() => {
   }
 })();
 
-const subcommand = ['prepare', 'post'].includes(args[0]) ? args[0] : undefined;
+const subcommand = ['prepare', 'post', 'search', 'star'].includes(args[0]) ? args[0] : undefined;
 
 // A bug report has its own `--version`.
 if (!subcommand && args.includes('--version')) {
@@ -212,6 +218,10 @@ if (!subcommand && args.includes('--version')) {
 
 const gh = (argv, input) =>
   spawnSync('gh', argv, { encoding: 'utf8', input, timeout: GH_TIMEOUT_MS });
+
+const loggedIn = () => gh(['auth', 'status']).status === 0;
+
+const issueUrl = (number) => `https://github.com/${REPO}/issues/${number}`;
 
 const refuseDraft = () => {
   process.stderr.write('usage: learn.mjs post <draft>, with a draft `prepare` just wrote\n');
@@ -224,13 +234,18 @@ const readDraft = (path) => {
     const real = realpathSync(path);
     const draft = JSON.parse(readFileSync(real, 'utf8'));
 
+    const complete = {
+      create: () =>
+        typeof draft.title === 'string' && typeof draft.body === 'string' && draft.formParams,
+      // The number goes into the API path.
+      duplicate: () => Number.isSafeInteger(draft.issueNumber) && draft.issueNumber > 0,
+    };
+
     return dirname(real) === realpathSync(DRAFTS) &&
       draft.version === 1 &&
-      draft.action === 'create' &&
       Object.hasOwn(PREFIXES, draft.kind) &&
-      typeof draft.title === 'string' &&
-      typeof draft.body === 'string' &&
-      draft.formParams
+      Object.hasOwn(complete, draft.action) &&
+      complete[draft.action]()
       ? { ...draft, path: real }
       : undefined;
   } catch {
@@ -239,11 +254,47 @@ const readDraft = (path) => {
 };
 
 if (subcommand === 'post') {
-  const { path, kind, project, title, body, formParams } = readDraft(args[1]) ?? refuseDraft();
+  const draft = readDraft(args[1]) ?? refuseDraft();
+  const { path, kind, project, title, body, formParams } = draft;
 
   if (declined(kind, project)) {
     rmSync(path);
     process.stdout.write('declined\n');
+    process.exit(0);
+  }
+
+  if (draft.action === 'duplicate') {
+    if (needsConsent(kind)) {
+      refuseProjectDetail(String(draft.comment ?? ''));
+    }
+
+    rmSync(path);
+
+    const url = issueUrl(draft.issueNumber);
+    const react = [
+      'api',
+      '-X',
+      'POST',
+      `repos/${REPO}/issues/${draft.issueNumber}/reactions`,
+      '-f',
+      'content=+1',
+    ];
+    const comment = [
+      'issue',
+      'comment',
+      `${draft.issueNumber}`,
+      '--repo',
+      REPO,
+      '--body-file',
+      '-',
+    ];
+    const posted =
+      loggedIn() &&
+      gh(react).status === 0 &&
+      (!draft.comment || gh(comment, draft.comment).status === 0);
+    const done = draft.comment ? 'commented' : 'reacted';
+
+    process.stdout.write(`${posted ? done : 'link'} ${url}\n`);
     process.exit(0);
   }
 
@@ -259,15 +310,77 @@ if (subcommand === 'post') {
 
   rmSync(path);
 
-  const loggedIn = gh(['auth', 'status']).status === 0;
   const created =
-    loggedIn && gh(['issue', 'create', '--repo', REPO, '--title', title, '--body-file', '-'], body);
+    loggedIn() &&
+    gh(['issue', 'create', '--repo', REPO, '--title', title, '--body-file', '-'], body);
 
   process.stdout.write(
     created?.status === 0
       ? `created ${created.stdout.trim()}\n`
       : `link ${prefilledLink(REPO, kind, title, formParams)}\n`
   );
+  process.exit(0);
+}
+
+if (subcommand === 'search') {
+  const of = flag('kind') ?? 'learning';
+  const query = flag('query');
+
+  if (!['learning', 'feedback'].includes(of) || !query?.trim()) {
+    process.stderr.write(
+      'usage: learn.mjs search --query <words> [--kind learning|feedback] [--project <dir>]\n'
+    );
+    process.exit(2);
+  }
+
+  if (of === 'learning' && readConsent('learning', flag('project') ?? process.cwd()) === false) {
+    process.stdout.write('declined\n');
+    process.exit(0);
+  }
+
+  if (!loggedIn()) {
+    process.stdout.write('no-gh\n');
+    process.exit(0);
+  }
+
+  const listed = gh([
+    'issue',
+    'list',
+    '--repo',
+    REPO,
+    '--state',
+    'all',
+    '--search',
+    query,
+    '--limit',
+    '20',
+    '--json',
+    'number,title,state,url,labels,body,closedAt',
+  ]);
+
+  process.stdout.write(
+    listed.status === 0
+      ? listed.stdout
+      : `unavailable: ${listed.stderr?.trim().split('\n')[0] || listed.error?.message || 'gh failed'}\n`
+  );
+  process.exit(0);
+}
+
+if (subcommand === 'star') {
+  const starred = `user/starred/${REPO}`;
+  const url = `https://github.com/${REPO}`;
+  let answer = 'no-gh';
+
+  if (!args.includes('--check')) {
+    answer =
+      loggedIn() && gh(['api', '-X', 'PUT', starred]).status === 0
+        ? `starred ${url}`
+        : `link ${url}`;
+  } else if (loggedIn()) {
+    answer = gh(['api', starred]).status === 0 ? 'starred' : 'not-starred';
+  }
+
+  process.stdout.write(`${answer}\n`);
   process.exit(0);
 }
 
@@ -314,6 +427,21 @@ const pruneDrafts = () => {
   }
 };
 
+const writeDraft = (content, preview) => {
+  const draft = join(DRAFTS, `${randomUUID()}.json`);
+
+  mkdirSync(DRAFTS, { recursive: true, mode: 0o700 });
+  chmodSync(DRAFTS, 0o700);
+  pruneDrafts();
+  writeFileSync(
+    draft,
+    JSON.stringify({ version: 1, kind, project: resolve(projectDir), ...content }),
+    { mode: 0o600 }
+  );
+  process.stdout.write(`Repo: ${REPO}\n${preview}\n\ndraft: ${draft}\n`);
+  process.exit(0);
+};
+
 const prepare = (formParams) => {
   if (!subject || givenTitle.length > MAX_TITLE) {
     process.stderr.write(`usage: prepare needs --title, at most ${MAX_TITLE} chars\n`);
@@ -327,27 +455,40 @@ const prepare = (formParams) => {
 
   const title = `${prefix}${subject}`;
   const body = renderBody(kind, formParams);
-  const draft = join(DRAFTS, `${randomUUID()}.json`);
 
-  mkdirSync(DRAFTS, { recursive: true, mode: 0o700 });
-  chmodSync(DRAFTS, 0o700);
-  pruneDrafts();
-  writeFileSync(
-    draft,
-    JSON.stringify({
-      version: 1,
-      action: 'create',
-      kind,
-      project: resolve(projectDir),
-      title,
-      body,
-      formParams,
-    }),
-    { mode: 0o600 }
-  );
-  process.stdout.write(`Repo: ${REPO}\nTitle: ${title}\n\n${body}\n\ndraft: ${draft}\n`);
-  process.exit(0);
+  writeDraft({ action: 'create', title, body, formParams }, `Title: ${title}\n\n${body}`);
 };
+
+const prepareDuplicate = () => {
+  const number = flag('duplicate') ?? '';
+
+  if (!Object.hasOwn(PREFIXES, kind) || !/^[1-9]\d*$/.test(number)) {
+    process.stderr.write(
+      'usage: learn.mjs prepare --kind retro|unstable|bug|feature --duplicate <issue number> [--comment <new>]\n'
+    );
+    process.exit(2);
+  }
+
+  if (declined(kind, projectDir)) {
+    process.stdout.write('declined\n');
+    process.exit(0);
+  }
+
+  const comment = flag('comment')?.trim();
+
+  if (needsConsent(kind)) {
+    refuseProjectDetail(comment ?? '');
+  }
+
+  writeDraft(
+    { action: 'duplicate', issueNumber: Number(number), comment },
+    [`Issue: ${issueUrl(number)}\nadd +1 reaction`, comment].filter(Boolean).join('\n\n')
+  );
+};
+
+if (preparing && args.includes('--duplicate')) {
+  prepareDuplicate();
+}
 
 // Bug and feature reports are the user's own words about their own run, so
 // neither the project-detail check nor the consent applies to them.
@@ -468,7 +609,10 @@ if (
       `       learn.mjs prepare --kind retro|unstable --title "<at most ${MAX_TITLE} chars>" <the flags above> [--project <dir>]`,
       '       learn.mjs prepare --kind bug --title "..." --what-happened "..." --repro-steps "..." --expected-behavior "..." [--output] [--additional] [--version] [--runtime] [--os]',
       '       learn.mjs prepare --kind feature --title "..." --problem "..." --solution "..." [--alternatives] [--additional]',
+      '       learn.mjs prepare --kind retro|unstable|bug|feature --duplicate <issue number> [--comment <new>]',
       '       learn.mjs post <draft>',
+      '       learn.mjs search --query <words> [--kind learning|feedback] [--project <dir>]',
+      '       learn.mjs star [--check]',
       `text and incident are at most ${MAX_TEXT} chars each`,
       '',
     ].join('\n')

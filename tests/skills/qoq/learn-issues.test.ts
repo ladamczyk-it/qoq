@@ -32,6 +32,7 @@ const { appendFileSync, readFileSync } = require('node:fs');
 const argv = process.argv.slice(2);
 appendFileSync(process.env.GH_LOG, JSON.stringify({ argv, stdin: readFileSync(0, 'utf8') }) + '\\n');
 if (argv[0] === 'auth') process.exit(Number(process.env.GH_AUTH_EXIT ?? 0));
+if (argv[1] === 'comment' && process.env.GH_COMMENT_EXIT) process.exit(1);
 if (process.env.GH_CREATE_EXIT) process.exit(Number(process.env.GH_CREATE_EXIT));
 process.stdout.write('https://github.com/ladamczyk-it/qoq/issues/7\\n');
 `;
@@ -386,6 +387,7 @@ type TDraft = {
   title: string;
   body: string;
   formParams: Record<string, string>;
+  comment?: string;
 };
 
 const edit = (path: string, change: (draft: TDraft) => void): void => {
@@ -535,5 +537,109 @@ describe('learn prepare usage', () => {
 
     expect(result.status).toBe(2);
     expect(drafts()).toStrictEqual([]);
+  });
+});
+
+const ISSUE_URL = 'https://github.com/ladamczyk-it/qoq/issues/41';
+const REACTION = [
+  'api',
+  '-X',
+  'POST',
+  'repos/ladamczyk-it/qoq/issues/41/reactions',
+  '-f',
+  'content=+1',
+];
+
+const duplicate = (kind: string, flags: string[] = [], number = '41') =>
+  run(['prepare', '--kind', kind, '--project', project, '--duplicate', number, ...flags]);
+
+const requests = (): string[][] =>
+  calls()
+    .filter(({ argv }) => argv[0] !== 'auth')
+    .map(({ argv }) => argv);
+
+describe('learn post of a duplicate', () => {
+  it('only reacts to the issue when there is nothing to add', () => {
+    const preview = duplicate('retro');
+
+    expect(preview.status).toBe(0);
+    expect(preview.stdout).toContain(`Issue: ${ISSUE_URL}\n`);
+    expect(preview.stdout).toContain('add +1 reaction');
+    expect(calls()).toStrictEqual([]);
+
+    const result = post(preview);
+
+    expect(result.stdout).toBe(`reacted ${ISSUE_URL}\n`);
+    expect(requests()).toStrictEqual([REACTION]);
+    expect(drafts()).toStrictEqual([]);
+    expect(post(preview).status).toBe(2);
+    expect(requests()).toStrictEqual([REACTION]);
+  });
+
+  const COMMENT = 'it happened again after a replan';
+  const COMMENTING = ['issue', 'comment', '41', '--repo', 'ladamczyk-it/qoq', '--body-file', '-'];
+
+  it('reacts, then comments with the text on stdin', () => {
+    const preview = duplicate('retro', ['--comment', COMMENT]);
+
+    expect(preview.stdout).toContain(COMMENT);
+    expect(post(preview).stdout).toBe(`commented ${ISSUE_URL}\n`);
+    expect(requests()).toStrictEqual([REACTION, COMMENTING]);
+    expect(calls().at(-1)?.stdin).toBe(COMMENT);
+  });
+
+  it.each<[string, Options, string[][]]>([
+    ['gh is missing', { gh: false }, []],
+    ['gh is not logged in', { env: { GH_AUTH_EXIT: '1' } }, []],
+    ['the reaction fails', { env: { GH_CREATE_EXIT: '1' } }, [REACTION]],
+    ['the comment fails', { env: { GH_COMMENT_EXIT: '1' } }, [REACTION, COMMENTING]],
+  ])('links the issue and creates none when %s', (_, options, made) => {
+    const preview = duplicate('retro', ['--comment', COMMENT]);
+
+    const result = post(preview, options);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(`link ${ISSUE_URL}\n`);
+    expect(requests()).toStrictEqual(made);
+    expect(drafts()).toStrictEqual([]);
+  });
+
+  it.each(['0', 'twelve', '4/../5', ''])('refuses the issue number %j', (number) => {
+    expect(duplicate('retro', [], number).status).toBe(2);
+    expect(drafts()).toStrictEqual([]);
+  });
+
+  it.each(['retro', 'unstable'])('refuses a path in a %s comment', (kind) => {
+    expect(duplicate(kind, ['--comment', 'see src/api']).status).toBe(3);
+    expect(drafts()).toStrictEqual([]);
+  });
+
+  it('refuses a retro draft whose comment was edited to hold a path', () => {
+    const preview = duplicate('retro', ['--comment', COMMENT]);
+    edit(draftOf(preview), (draft) => {
+      draft.comment = 'see src/api';
+    });
+
+    expect(post(preview).status).toBe(3);
+    expect(calls()).toStrictEqual([]);
+  });
+
+  it('posts a path in a bug comment', () => {
+    const preview = duplicate('bug', ['--comment', 'see src/api']);
+
+    expect(post(preview).stdout).toBe(`commented ${ISSUE_URL}\n`);
+    expect(calls().at(-1)?.stdin).toBe('see src/api');
+  });
+
+  it.each(['retro', 'unstable'])('declines a %s duplicate while learning is off', (kind) => {
+    const config = join(project, 'qoq.config.js');
+    const preview = duplicate(kind);
+    writeFileSync(config, 'export default { learning: false };\n');
+
+    expect(post(preview, { cwd: root }).stdout).toBe('declined\n');
+    expect(existsSync(draftOf(preview))).toBe(false);
+    expect(duplicate(kind).stdout).toBe('declined\n');
+    expect(drafts()).toStrictEqual([]);
+    expect(calls()).toStrictEqual([]);
   });
 });
