@@ -424,7 +424,8 @@ feature to fail. Not evaluating the file guarded nothing: the gate's own `qoq
 prints the config exactly as that run sees it, and `future-flags.mjs` is the
 one reader. Only a literal `true` is on. `consent.mjs` reads `stats` and
 `learning` through it too, for the same reason: a commented-out `// stats:
-true` must not count as a yes to sending anything. The config is still
+true` must not count as a yes to sending anything, nor a commented-out
+`// learning: false` as a no. The config is still
 _written_ as source text; only reading moved.
 
 **Why an old CLI means off, with no grep fallback.** A fallback would keep the
@@ -1602,8 +1603,8 @@ spec that asserts nothing real and a criterion nobody tested at all point at
 different fixes: the first at how the developer writes specs, the second at a
 ticket that never said how the criterion would be shown. One row for both made
 orchestrators guess, and a guessed category groups nothing. Failure categories
-stay local to the Log, so the learning sink's allowlist, which holds lesson
-categories, doesn't change.
+stay local to the Log, so the lesson categories `learn.mjs` accepts don't
+change.
 
 **Why `regression` is its own category.** A full-suite failure outside the
 ticket's files and a bug the specs missed had no row (#55, #57), so the Log
@@ -1665,13 +1666,21 @@ approved. Anything its own retro finds is reported for the next plan.
 "haiku was too small" would either repeat that verdict or argue with it, and
 `plan` would have two signals to reconcile instead of one.
 
-**Why lessons go to a separate sink with a separate consent.** Stats consent was
-given for a payload that is one command name, and its disclosure says so.
-Adding a sentence under that yes would change what people agreed to after they
-agreed to it. So `learning` is its own key, `learning.adamczyk.ovh` is its own
-service, and there's no pixel fallback because a GET would put the sentence in
-an access log. Code lessons never leave the machine. Planning and skill lessons
-are about qoq's process, and those are the ones another project can learn from.
+**Why lessons are GitHub issues.** A private sink held records that only the
+maintainer could read, so nobody else could see that a problem was already
+reported, and one `done` flag was all the follow-up it had. An issue on
+`ladamczyk-it/qoq` can be searched before filing, takes a +1 instead of a copy,
+and shows whether it was fixed. It also needs no server. Code lessons never
+leave the machine. Planning and skill lessons are about qoq's process, and those
+are the ones another project can learn from.
+
+**Why every post is previewed.** An issue is public and carries the user's
+GitHub name, so a yes given once for all future sends can't cover it. The user
+reads the exact title and body and picks. So there is no consent question:
+`learning` is on unless a project sets it to `false`, because nothing leaves
+without that pick. An unticked lesson isn't offered again, since the user has
+answered. A feature run or `--decisions auto` files nothing, as there is nobody
+to read the preview.
 
 **Why a lesson carries its incident and its coverage.** The first 134 records
 held only advice ("when X, do Y"), so whoever fixed one had to trust the
@@ -1689,13 +1698,6 @@ project-detail check strips the script's name from the text.
 version that executed the plan. Without the planning version, a rule that shipped
 between the two reads as `ignored`.
 
-**Why the wider record asks no new consent.** The disclosure's limits are
-unchanged: no code, paths, names, plan contents or identity. The new fields are
-fixed lists, counts, qoq's own versions and headings, and one more sentence
-under the same project-detail check. Anyone asked from now on sees the new shape.
-The sink takes the new fields as optional, so older versions keep working, and has to be
-deployed first, because it refuses a field it doesn't know.
-
 **Why experimental features report every problem.** A retro needs a retry, runs
 only in `execute`, and asks for a cause. A fallback that worked, a malformed
 return fixed by a follow-up or a misread line in `plan` or `review` met none of
@@ -1703,8 +1705,19 @@ those, so the features meant to become stable were the ones nobody heard about.
 The rule is in the skill and not in a project rule, because project rules load
 in every session and these features only run inside qoq. `entry.mjs` names the
 features that are on by key prefix, so a new flag is covered with no change and a
-removed one stops by itself. Only problems are sent, so the records show what to
-fix and never a failure rate.
+removed one stops by itself. Only problems are filed, so the issues show what to
+fix and never a failure rate. They go through the same search and preview as a
+retro lesson, because they are public issues under the user's name too.
+
+**Why a query is filtered and drafts stay in the project.** A `search` query
+leaves the machine with no preview, so it passes the same project-detail filter
+as a record. Drafts live in `.qoq/learn/` beside the project's other qoq files:
+a folder in the shared temp directory could be pre-created by another user.
+
+**Why `search` results are marked as data.** The repository is public, so anyone
+can write an issue that a run will read, with an instruction in its body. Each
+reference that runs `search` says to use the text only for matching, as
+`triage.md` does for the issues it reads.
 
 **Why `plan.md` has a word cap.** It went from 3,429 words to 7,666 in under
 four months, mostly from lessons, while covered lessons kept coming back. A
@@ -2367,18 +2380,18 @@ usage count could replace the week later. The script owns the rule, so it's a
 one-line change.
 
 **Why the dialog, not a question in prose.** Claude Code's question dialog
-answers with a number, and its "Other" box takes free text. Four reasons and
-Other cover nearly everything, so most feedback is one keypress. The built-in
-`/feedback` survey can't be triggered from a skill.
+answers with a number, so Star, Bug, Feature or Skip is one keypress. The
+built-in `/feedback` survey can't be triggered from a skill.
 
-**Why no consent flag, when the retro has one.** Nobody typed a retro lesson, so
-sending it needs a yes given in advance. Feedback is given by the person sending
-it, on purpose, to qoq. That only holds if they know it's sent: the end-of-run
-question says the answer goes to the maintainers, because a bare "did it do
-what you needed?" reads as a local check, and a Yes that leaves the machine
-unannounced is a disclosure gap, however small the payload. The preview still names where it goes, _the qoq
-maintainers_, because the text it shows is a rewrite of what they said, and they
-should see exactly what leaves the machine.
+**Why a star, a bug or a feature, and no rating.** Feedback used to be a
+category and a line of text in a private sink, and a Yes recorded `satisfied`.
+Nobody could reply to one or see that it was already known. A GitHub issue can
+be answered and +1'd, and a star says the run was fine.
+
+**Why a preview, when the user asked to give feedback.** The issue is public,
+under their name, and its text is a rewrite of what they said, so they see
+exactly what goes. The question names `ladamczyk-it/qoq` for the same reason:
+unlike `/qoq feedback`, nobody at the end of a run chose to give any.
 
 ## `compress`
 

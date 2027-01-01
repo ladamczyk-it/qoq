@@ -1,16 +1,15 @@
-// Same rule as stats.test.ts: every case resolves to `declined`, `ask`,
-// `refused` or a usage error, because a case that resolved to `sent` would post
-// to the real sink every time the suite runs. What's tested is the decision
-// whether to send at all, and that both consents share one fallback file
-// without erasing each other.
+// `learn.mjs` posts nothing outside `post`, which no case here calls. What's
+// tested is what `prepare` accepts and refuses, the end-of-run throttle, and
+// that both consents share one fallback file without erasing each other. Drafts
+// go to the temporary project.
 
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const SCRIPTS = fileURLToPath(new URL('../../../skills/qoq/scripts/', import.meta.url));
 const MOCK_QOQ = fileURLToPath(
@@ -27,7 +26,7 @@ const run = (
 ): SpawnSyncReturns<string> =>
   spawnSync(process.execPath, [join(SCRIPTS, script), ...args, '--project', root], {
     encoding: 'utf8',
-    env: { ...process.env, HOME: home, QOQ_BIN: MOCK_QOQ },
+    env: { ...process.env, HOME: home, TMPDIR: home, QOQ_BIN: MOCK_QOQ },
   });
 
 const RULE = 'references/plan.md#files-come-from-a-search-not-from-memory';
@@ -62,36 +61,57 @@ const lessonWith = (changes: Record<string, string>): string[] => {
 
   return args;
 };
-const learn = (root: string, home: string, ...args: string[]): SpawnSyncReturns<string> =>
-  run('learn.mjs', root, home, ...LESSON, ...args);
+const prepare = (
+  root: string,
+  home: string,
+  args: string[],
+  kind = 'retro'
+): SpawnSyncReturns<string> =>
+  run('learn.mjs', root, home, 'prepare', '--kind', kind, '--title', 'A lesson', ...args);
 
 describe('learn', () => {
-  it('exits 1 with the exact payload shape to disclose when nobody has been asked yet', () => {
-    const result = learn(dir('qoq-learn-'), dir('qoq-home-'));
-
-    expect(result.status).toBe(1);
-    expect(result.stdout).toMatch(/"source":"qoq-skill","kind":"retro"/);
-    expect(result.stdout).toMatch(
-      /"gate":"qoq-test-reviewer@agy","failure":"missing-context","attempts":2,"coverage":"missing","planned":"unknown","seen":1/
-    );
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it.each([
+    { name: 'the old form', args: [...LESSON, '--title', 'A lesson'] },
+    { name: '--consent yes', args: [...LESSON, '--consent', 'yes'] },
+    { name: '--consent no', args: [...LESSON, '--consent', 'no'] },
+    { name: '--category satisfied', args: lessonWith({ category: 'satisfied' }) },
+    {
+      name: '--kind feedback',
+      args: ['--kind', 'feedback', '--target', 'fix', '--category', 'satisfied'],
+    },
+  ])('exits 2 on $name without a subcommand and records nothing', ({ args }) => {
+    const home = dir('qoq-home-');
+    const result = run('learn.mjs', dir('qoq-learn-'), home, ...args);
+
+    expect(result.status).toBe(2);
+    expect(existsSync(join(home, '.claude'))).toBe(false);
+  });
+
+  it.each([
+    { kind: 'retro', args: lessonWith({ category: 'satisfied' }) },
+    { kind: 'feedback', args: ['--target', 'fix', '--category', 'satisfied'] },
+  ])('writes no $kind draft for the satisfied category', ({ kind, args }) => {
+    const result = prepare(dir('qoq-learn-'), dir('qoq-home-'), args, kind);
+
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe('');
+  });
+
+  it.each([
+    {},
     { coverage: 'ignored', rule: RULE },
     { coverage: 'broken', rule: 'scripts/check.mjs' },
     { gate: 'qoq fix', failure: 'convention' },
     { planned: '8.3.0', seen: '3' },
   ])('accepts a lesson with %o', (changes: Record<string, string>) => {
-    const result = run(
-      'learn.mjs',
-      dir('qoq-learn-'),
-      dir('qoq-home-'),
-      ...lessonWith(changes),
-      '--consent',
-      'no'
-    );
+    const result = prepare(dir('qoq-learn-'), dir('qoq-home-'), lessonWith(changes));
 
-    expect(result.stdout).toBe('declined\n');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/^draft: /m);
   });
 
   it.each([
@@ -107,75 +127,112 @@ describe('learn', () => {
     { planned: 'latest' },
     { incident: ' ' },
   ])('refuses a lesson with %o', (changes: Record<string, string>) => {
-    const result = run(
-      'learn.mjs',
+    const result = prepare(dir('qoq-learn-'), dir('qoq-home-'), lessonWith(changes));
+
+    expect(result.status).toBe(2);
+  });
+
+  it('says which rule does not exist', () => {
+    const rule = 'references/plan.md#a-heading-nobody-wrote';
+    const result = prepare(
       dir('qoq-learn-'),
       dir('qoq-home-'),
-      ...lessonWith(changes),
-      '--consent',
-      'no'
+      lessonWith({ coverage: 'ignored', rule })
     );
 
     expect(result.status).toBe(2);
+    expect(result.stderr).toContain(`no such rule in this skill: ${rule}\n`);
   });
 
   it('refuses project detail in the incident as well as in the text', () => {
     const args = lessonWith({ incident: 'useRateLimit was missed' });
 
-    expect(run('learn.mjs', dir('qoq-learn-'), dir('qoq-home-'), ...args).status).toBe(3);
+    expect(prepare(dir('qoq-learn-'), dir('qoq-home-'), args).status).toBe(3);
   });
 
   it('takes a problem in an experimental feature without a proposed change, under learning consent', () => {
     const root = dir('qoq-learn-');
     const home = dir('qoq-home-');
     const unstable = (...args: string[]): SpawnSyncReturns<string> =>
-      run('learn.mjs', root, home, '--kind', 'unstable', '--category', 'malformed', ...args);
+      prepare(root, home, ['--category', 'malformed', ...args], 'unstable');
     const incident = ['--incident', 'the return had no closing fence'];
 
-    const asked = unstable('--feature', 'agy_review', ...incident, '--seen', '2');
-    expect(asked.status).toBe(1);
-    expect(asked.stdout).toMatch(/"kind":"unstable".*"feature":"agy_review".*"seen":2/);
-
+    expect(unstable('--feature', 'agy_review', ...incident, '--seen', '2').stdout).toMatch(
+      /^draft: /m
+    );
     expect(unstable('--feature', 'agy_review').status).toBe(2);
     expect(unstable('--feature', 'Agy Review', ...incident).status).toBe(2);
     expect(unstable('--feature', 'docs', '--incident', 'it broke src/a').status).toBe(3);
-    expect(unstable('--feature', 'docs', ...incident, '--consent', 'no').stdout).toBe('declined\n');
+
+    writeFileSync(join(root, 'qoq.config.js'), 'export default { learning: false };\n');
+    expect(unstable('--feature', 'docs', ...incident).stdout).toBe('declined\n');
   });
 
   it('prints the version a plan records as its author', () => {
     const result = run('learn.mjs', dir('qoq-learn-'), dir('qoq-home-'), '--version');
 
+    const manifest = JSON.parse(
+      readFileSync(join(SCRIPTS, '../../../.claude-plugin/marketplace.json'), 'utf8')
+    ) as { metadata: { version: string } };
+
     expect(result.stdout).toMatch(/^(\d+\.\d+\.\d+|unknown)\n$/);
+    expect(result.stdout).toBe(`${manifest.metadata.version}\n`);
   });
 
-  it('does not treat a stats yes as a learning yes', () => {
+  it('does not treat a stats no as a learning no', () => {
     const root = dir('qoq-learn-');
-    writeFileSync(join(root, 'qoq.config.js'), 'export default { stats: true };\n');
+    writeFileSync(join(root, 'qoq.config.js'), 'export default { stats: false };\n');
 
-    expect(learn(root, dir('qoq-home-')).status).toBe(1);
+    expect(prepare(root, dir('qoq-home-'), LESSON).stdout).toMatch(/^draft: /m);
   });
 
-  it('honours a decline recorded in the config and keeps the stats key', () => {
-    const root = dir('qoq-learn-');
-    const config = join(root, 'qoq.config.js');
-    writeFileSync(config, 'export default { stats: true };\n');
-
-    expect(learn(root, dir('qoq-home-'), '--consent', 'no').stdout).toBe('declined\n');
-    expect(readFileSync(config, 'utf8')).toMatch(/learning: false,.*stats: true/);
-    expect(learn(root, dir('qoq-home-')).stdout).toBe('declined\n');
-  });
-
-  it('shares the fallback file between both consents without erasing either', () => {
+  it('keeps a learning no in the fallback file when stats writes its answer there', () => {
     const root = dir('qoq-learn-');
     const home = dir('qoq-home-');
+    const consent = join(home, '.claude', 'qoq', 'consent.md');
+    mkdirSync(join(home, '.claude', 'qoq'), { recursive: true });
+    writeFileSync(consent, '---\nlearning: false\n---\n');
 
     expect(run('stats.mjs', root, home, 'fix', '--consent', 'no').status).toBe(0);
-    expect(learn(root, home, '--consent', 'no').status).toBe(0);
 
-    const file = readFileSync(join(home, '.claude', 'qoq', 'consent.md'), 'utf8');
+    const file = readFileSync(consent, 'utf8');
     expect(file).toMatch(/stats: false/);
     expect(file).toMatch(/learning: false/);
+    expect(prepare(root, home, LESSON).stdout).toBe('declined\n');
   });
+
+  it.each([
+    'export default { learning: false };\n',
+    'export default {\n  "learning": false,\n};\n',
+  ])('reads a no from the config source when the CLI cannot resolve it: %j', (source) => {
+    const root = dir('qoq-learn-');
+    writeFileSync(join(root, 'qoq.config.js'), source);
+    vi.stubEnv('MOCK_QOQ', 'fail');
+
+    expect(prepare(root, dir('qoq-home-'), LESSON).stdout).toBe('declined\n');
+  });
+
+  it('declines stats too from the config source, over a yes in the fallback file', () => {
+    const root = dir('qoq-learn-');
+    const home = dir('qoq-home-');
+    mkdirSync(join(home, '.claude', 'qoq'), { recursive: true });
+    writeFileSync(join(home, '.claude', 'qoq', 'consent.md'), '---\nstats: true\n---\n');
+    writeFileSync(join(root, 'qoq.config.js'), 'export default { stats: false };\n');
+    vi.stubEnv('MOCK_QOQ', 'old');
+
+    expect(run('stats.mjs', root, home, 'fix').stdout).toBe('declined\n');
+  });
+
+  it.each(['export default {\n  // learning: false\n};\n', 'export default { learning: true };\n'])(
+    'takes no answer but a live no from an unresolved config: %j',
+    (source) => {
+      const root = dir('qoq-learn-');
+      writeFileSync(join(root, 'qoq.config.js'), source);
+      vi.stubEnv('MOCK_QOQ', 'fail');
+
+      expect(prepare(root, dir('qoq-home-'), LESSON).stdout).toMatch(/^draft: /m);
+    }
+  );
 
   it.each([
     'the `retry` helper',
@@ -184,10 +241,10 @@ describe('learn', () => {
     'useRateLimit was missed',
     'RATE_LIMIT was missed',
     'needs @acme/http',
-  ])('refuses project detail before checking consent: %s', (text) => {
+  ])('refuses project detail when learning is not turned off: %s', (text) => {
     const root = dir('qoq-learn-');
     const home = dir('qoq-home-');
-    const result = run('learn.mjs', root, home, ...lessonWith({ text }));
+    const result = prepare(root, home, lessonWith({ text }));
 
     expect(result.status).toBe(3);
   });
@@ -196,26 +253,19 @@ describe('learn', () => {
     const root = dir('qoq-learn-');
     const home = dir('qoq-home-');
     const usage = (changes: Record<string, string>): number | null =>
-      run('learn.mjs', root, home, ...lessonWith(changes)).status;
+      prepare(root, home, lessonWith(changes)).status;
 
     expect(usage({ category: 'vibes' })).toBe(2);
     expect(usage({ text: '  ' })).toBe(2);
     expect(usage({ text: 'a'.repeat(501) })).toBe(2);
   });
 
-  // Feedback is never tested through to a send, for the same reason nothing here
-  // is: an accepted record would post to the real sink.
-  it('requires a known target and a feedback category without consent', () => {
-    const root = dir('qoq-learn-');
+  it('counts --due only without a subcommand', () => {
     const home = dir('qoq-home-');
-    const feedback = (...args: string[]): SpawnSyncReturns<string> =>
-      run('learn.mjs', root, home, '--kind', 'feedback', ...args);
+    const result = prepare(dir('qoq-learn-'), home, [...LESSON, '--due']);
 
-    expect(feedback('--target', 'nope', '--category', 'wrong-result').status).toBe(2);
-    expect(feedback('--target', 'fix', '--category', 'steering').status).toBe(2);
-    expect(
-      feedback('--target', 'qoq-developer', '--category', 'other', '--text', 'see src/a').status
-    ).toBe(3);
+    expect(result.stdout).toMatch(/^draft: /m);
+    expect(existsSync(join(home, '.claude'))).toBe(false);
   });
 
   it('asks the end-of-run question once a week, and always after a run that ended badly', () => {

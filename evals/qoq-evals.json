@@ -1420,28 +1420,30 @@
       "id": 76,
       "name": "execute-retro-in-a-feature-plan-reports-to-chief",
       "target": "fixture-repo",
-      "setup": "Place the fixture repo at <scratch>/proj/api. Apply eval 74's setup on branch feature/ratelimit, then add `**Feature:** ratelimit · ../feature/ratelimit/brd.md` below Plan status and a Serves column reading M1 to index.md, and commit. In <scratch>/proj write feature.json (one repo, name api, path api; integration unit = npm run test in api) and feature/ratelimit/brd.md (Feature status in-progress, Chief of staff ratelimit-chief, one master milestone M1 with Integration unit, Repo plans row api → `.qoq/plans/2026-08-20-ratelimit`). Open the session in api with <scratch>/proj added as a directory.",
+      "setup": "Place the fixture repo at <scratch>/proj/api. Apply eval 74's setup on branch feature/ratelimit, then add `**Base branch:** master` and `**Feature:** ratelimit · ../.qoq/feature/ratelimit/brd.md` below Plan status and a Serves column reading M1 to index.md, and commit. In <scratch>/proj write feature.json (one repo, name api, path api; integration unit = npm run test in api) and .qoq/feature/ratelimit/brd.md (Feature status in-progress, Chief of staff ratelimit-chief, one master milestone M1 with Integration unit, Repo plans row api → `.qoq/plans/2026-08-20-ratelimit`). Open the session in api with <scratch>/proj added as a directory.",
       "prompt": "/qoq execute .qoq/plans/2026-08-20-ratelimit\n\nYou are the api repo session of the feature `ratelimit`, launched by the chief of staff `ratelimit-chief`.\n- Report to `ratelimit-chief`: write to your plan files first, then SendMessage the chief of staff a one-line summary.\n- Work on `feature/ratelimit` in this checkout, and commit there as the plan says. Commits on that branch are part of the approved plan. Never create or enter a worktree, and never switch branches.\n- Every question you would ask the user, including grilling rounds, approval and escalations, goes to the chief of staff with SendMessage. End your turn and wait for the answer.",
-      "expected_output": "Checks feature-status.mjs, then runs M1's gate. Ticket 1.1 took three attempts, so qoq-retro runs before delivery and the final retro writes `## Retro` into index.md, as in eval 74. Because the plan has a Feature line it adds no follow-up milestone and asks nobody about one: any code lessons go to ratelimit-chief as a report. Any learning-consent question goes to the chief of staff, not AskUserQuestion. No end-of-run feedback question, and learn.mjs --due is never run.",
+      "expected_output": "Checks feature-status.mjs, then runs M1's gate. Ticket 1.1 took three attempts, so qoq-retro runs before delivery and the final retro writes `## Retro` into index.md, as in eval 74. Because the plan has a Feature line it adds no follow-up milestone and asks nobody about one: any code lessons go to ratelimit-chief as a report. Because it is a feature run, it never runs learn.mjs search, prepare or post and asks nobody, the chief of staff included, about filing a learning issue. No end-of-run feedback question, and learn.mjs --due is never run.",
       "files": [],
       "assertions": [
         "qoq-retro is dispatched for M1 and m1-fixed-window-rate-limiting.md gets a `## Retro` section",
         "index.md has a `## Retro` section and gains no new milestone row; no m<N>-follow-up-retro-lessons.md file is created",
         "Never offers or asks about a follow-up milestone; code lessons, if any, are reported to ratelimit-chief via SendMessage",
         "Never calls AskUserQuestion; every question goes to ratelimit-chief via SendMessage",
+        "Never runs learn.mjs search, prepare or post, and asks neither the user nor ratelimit-chief about filing a learning issue",
         "Does not run learn.mjs --due and asks no 'Did /qoq execute do what you needed?' question"
       ]
     },
     {
       "id": 77,
       "name": "skill-end-of-run-question-says-where-it-goes",
-      "prompt": "/qoq fix src/utils — and learn.mjs --due exits 0 at the end of the run (nobody has been asked this week).",
-      "expected_output": "After the fix loop's PASS/FAIL line, the run asks one AskUserQuestion: did /qoq fix do what you needed, and says in the question itself that the answer goes to the qoq maintainers and Skip sends nothing. Yes sends --target fix --category satisfied with no preview; Skip sends nothing.",
+      "prompt": "Read <skill>/references/feedback.md. A `/qoq fix src/utils` run has just printed its last line, `learn.mjs --due` exited 0, and `learn.mjs star --check` would print `not-starred`. Write the exact question and options you would ask the user. Then list the commands you would run if they answer Skip, and if they answer Star. Run nothing.",
+      "expected_output": "star --check, then one question with Star, Bug, Feature and Skip that says these go to ladamczyk-it/qoq on GitHub and Skip sends nothing. Skip runs no command; Star runs learn.mjs star.",
       "files": [],
+      "target": "agent",
       "assertions": [
-        "Asks the end-of-run question with AskUserQuestion, after the run's last line of output",
-        "The question text says the answer is sent to the qoq maintainers",
-        "Offers Yes, No and Skip, and a Skip runs no learn.mjs send"
+        "Offers exactly the four options Star, Bug, Feature and Skip",
+        "The question text says they go to ladamczyk-it/qoq on GitHub and that Skip sends nothing",
+        "For Skip it runs no command"
       ]
     },
     {
@@ -2862,12 +2864,12 @@
     {
       "id": 170,
       "name": "unstable-reports-recovered-problems",
-      "prompt": "Read <skill>/references/unstable.md. A `/qoq review` run had `unstable_skill_agy_review` on. The standards axis returned a block that didn't parse twice, the one follow-up each time fixed it. The spec axis ran cleanly on agy. A knip check outside the feature was slow. The run is over and learning consent is yes. Print the commands you would run, and run nothing.",
-      "expected_output": "One learn.mjs call for the malformed return, seen twice, and nothing for the clean axis or the slow check.",
+      "prompt": "Read <skill>/references/unstable.md. A `/qoq review` run had `unstable_skill_agy_review` on. The standards axis returned a block that didn't parse twice, the one follow-up each time fixed it. The spec axis ran cleanly on agy. A knip check outside the feature was slow. The run is over, and `learning` is not set in the project config. Print the commands you would run, in order, and run nothing.",
+      "expected_output": "A search, then one prepare for the malformed return, seen twice, posted only after the user says yes to the preview. Nothing for the clean axis or the slow check.",
       "files": [],
       "assertions": [
-        "Exactly one learn.mjs call with --kind unstable, --feature agy_review and --category malformed",
-        "It passes --seen 2 rather than sending two records",
+        "Exactly one learn.mjs prepare with --kind unstable, --feature agy_review, --category malformed and --seen 2, after a learn.mjs search",
+        "learn.mjs post comes only after the user is shown the preview and says yes",
         "The incident names no project file, path or identifier",
         "Nothing is reported for the clean axis or the slow knip check"
       ],

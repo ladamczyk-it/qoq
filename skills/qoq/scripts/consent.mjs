@@ -24,12 +24,28 @@ const findConfig = (projectDir) =>
   CONFIG_FILES.map((name) => join(projectDir, name)).find((path) => existsSync(path));
 
 // consent.md is this module's own file, so a bare match is safe there. The
-// config is only *written* as source text (re-serializing it would throw the
-// user's formatting away); it's read through the CLI, which sees comments.
+// config is *written* as source text (re-serializing it would throw the user's
+// formatting away) and read through the CLI, which sees comments.
 const readKey = (source, key) => {
   const match = new RegExp(`\\b${key}\\s*:\\s*(true|false)\\b`).exec(source);
 
   return match ? match[1] === 'true' : undefined;
+};
+
+// For a config the CLI can't resolve. Only a no is taken from the source: a
+// wrong no sends nothing, a wrong yes would. Line comments don't count.
+const refusedInSource = (key, projectDir) => {
+  const config = findConfig(projectDir);
+
+  return (
+    Boolean(config) &&
+    new RegExp(`\\b${key}["']?\\s*:\\s*false\\b`).test(
+      readFileSync(config, 'utf8')
+        .split('\n')
+        .filter((line) => !line.trimStart().startsWith('//'))
+        .join('\n')
+    )
+  );
 };
 
 export const readConsent = (key, projectDir) => {
@@ -38,6 +54,10 @@ export const readConsent = (key, projectDir) => {
 
   if (fromConfig !== undefined) {
     return fromConfig;
+  }
+
+  if (notice && refusedInSource(key, projectDir)) {
+    return false;
   }
 
   const file = consentFile();

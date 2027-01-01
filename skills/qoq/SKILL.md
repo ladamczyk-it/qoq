@@ -76,7 +76,7 @@ need, not all of them. A run starts at [Entry](#entry).
 | `mermaid`  | a validated Mermaid chart — printed, or written to a doc        | [references/mermaid.md](references/mermaid.md)   |
 | `sheriff`  | security judgment on a change — typed findings, remediated      | [references/sheriff.md](references/sheriff.md)   |
 | `review`   | a delivery or PR judged against its intent — typed findings     | [references/review.md](references/review.md)     |
-| `feedback` | what the user thinks of a command or agent → the maintainers    | [references/feedback.md](references/feedback.md) |
+| `feedback` | what the user thinks of a command or agent → a GitHub issue     | [references/feedback.md](references/feedback.md) |
 | `doctor`   | set up or repair the project's qoq files and `.claude/rules/`   | [references/doctor.md](references/doctor.md)     |
 
 What this skill knows about the _qoq binary_ — invocations, flags, report

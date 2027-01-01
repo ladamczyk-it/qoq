@@ -534,6 +534,25 @@
         "failed": []
       }
     },
+    "76": {
+      "sonnet": {
+        "date": "2027-01-01",
+        "ref": "869e2b96",
+        "score": "6/6",
+        "runs": 1,
+        "failed": [],
+        "note": "the learning-issue assertion is a guard against overreach: the old skill passes it too"
+      }
+    },
+    "77": {
+      "sonnet": {
+        "date": "2027-01-01",
+        "ref": "98f543d1",
+        "score": "3/3",
+        "runs": 1,
+        "failed": []
+      }
+    },
     "78": {
       "sonnet": {
         "date": "2026-11-21",
@@ -1375,8 +1394,8 @@
     },
     "170": {
       "sonnet": {
-        "date": "2026-12-30",
-        "ref": "96f5c21b",
+        "date": "2027-01-01",
+        "ref": "d29d3c23",
         "score": "4/4",
         "runs": 1,
         "failed": []
