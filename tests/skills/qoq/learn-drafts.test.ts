@@ -198,6 +198,7 @@ describe('learn drafts directory', () => {
 
     expect(dirname(draftOf(prepare('bug', {}, { cwd: sandbox.root })))).toBe(draftsDir());
     expect(dirname(draftOf(here))).toBe(draftsDir(sandbox.home));
+    expect(readFileSync(join(draftsDir(), '.gitignore'), 'utf8')).toBe('*\n');
     expect(post(here, { cwd: sandbox.root }).stdout).toMatch(/^created /);
   });
 
@@ -210,7 +211,7 @@ describe('learn drafts directory', () => {
 
     expect(prepare('bug').status).toBe(2);
     expect(post(preview).status).toBe(2);
-    expect(readdirSync(real)).toHaveLength(1);
+    expect(readdirSync(real).filter((name) => name.endsWith('.json'))).toHaveLength(1);
     expect(calls()).toStrictEqual([]);
   });
 
@@ -225,7 +226,9 @@ describe('learn drafts directory', () => {
 
     expect(prepare('bug').status).toBe(2);
     expect(post(preview).status).toBe(2);
-    expect(readdirSync(join(elsewhere, 'learn'))).toHaveLength(1);
+    expect(
+      readdirSync(join(elsewhere, 'learn')).filter((name) => name.endsWith('.json'))
+    ).toHaveLength(1);
     expect(calls()).toStrictEqual([]);
   });
 

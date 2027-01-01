@@ -139,7 +139,8 @@ export const prepare = (
   );
 
 export const draftsDir = (of: string = sandbox.project): string => join(of, '.qoq', 'learn');
-export const drafts = (): string[] => (existsSync(draftsDir()) ? readdirSync(draftsDir()) : []);
+export const drafts = (): string[] =>
+  existsSync(draftsDir()) ? readdirSync(draftsDir()).filter((name) => name.endsWith('.json')) : [];
 
 export const draftOf = (result: SpawnSyncReturns<string>): string =>
   /^draft: (.+)$/m.exec(result.stdout)?.[1] ?? `no draft: ${result.stderr}`;

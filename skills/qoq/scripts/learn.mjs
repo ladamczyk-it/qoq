@@ -510,6 +510,18 @@ const pruneDrafts = (folder) => {
   }
 };
 
+// A project without `.qoq` in its `.gitignore` must not commit a draft. `wx`
+// never writes through a link the checkout planted.
+const ignoreDrafts = (folder) => {
+  try {
+    writeFileSync(join(folder, '.gitignore'), '*\n', { flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') {
+      throw error;
+    }
+  }
+};
+
 const writeDraft = (content, preview) => {
   const folder = draftsOf(projectDir);
   const draft = join(folder, `${randomUUID()}.json`);
@@ -517,6 +529,7 @@ const writeDraft = (content, preview) => {
   refuseLinkedDrafts(folder);
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   chmodSync(folder, 0o700);
+  ignoreDrafts(folder);
   pruneDrafts(folder);
   writeFileSync(
     draft,
@@ -581,7 +594,9 @@ const operatingSystem = () =>
     : ({ linux: 'Linux', darwin: 'macOS', win32: 'Windows' }[process.platform] ?? 'Other');
 
 const runtime = () => {
-  const npm = spawnSync('npm', ['--version'], {
+  // One string through the shell: on Windows `npm` is `npm.cmd`.
+  const npm = spawnSync('npm --version', {
+    shell: true,
     cwd: outsideProject,
     encoding: 'utf8',
     timeout: SPAWN_TIMEOUT_MS,
