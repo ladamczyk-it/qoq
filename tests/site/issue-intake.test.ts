@@ -10,11 +10,22 @@ describe('issue labelling workflow', () => {
   const jobs = workflow.split('\njobs:\n')[1].split(/^(?= {2}\S)/m);
 
   it.each([
-    ['[Learning]: ', 'learning'],
     ['[Bug]: ', 'bug'],
     ['[Feature]: ', 'enhancement'],
   ])('labels a "%s" title %s', (prefix, label) => {
     const guard = `\n    if: "startsWith(github.event.issue.title, '${prefix}')"\n`;
+    const matching = jobs.filter((job) => job.includes(guard));
+
+    expect(matching).toHaveLength(1);
+    expect(matching[0].match(/--add-label .*/g)).toStrictEqual([`--add-label ${label}`]);
+  });
+
+  // the marker is what learn.mjs writes: learn-issues.test.ts holds the other end
+  it.each([
+    ['contains', 'enhancement'],
+    ['!contains', 'bug'],
+  ])('labels a learning whose body %s the missing coverage %s', (test, label) => {
+    const guard = `\n    if: "startsWith(github.event.issue.title, '[Learning]: ') && ${test}(github.event.issue.body, 'missing, planned: ')"\n`;
     const matching = jobs.filter((job) => job.includes(guard));
 
     expect(matching).toHaveLength(1);
@@ -33,15 +44,14 @@ describe('issue labelling workflow', () => {
   });
 
   // the title and body are attacker-controlled: in env or run they can reach a shell
-  it('reads the title only in guards and the body never', () => {
-    const titleLines = workflow.split('\n').filter((line) => line.includes('issue.title'));
+  it('reads the title and the body only in guards', () => {
+    const textLines = workflow.split('\n').filter((line) => /issue\.(title|body)/.test(line));
 
-    expect(titleLines.filter((line) => !/^ +if: /.test(line))).toStrictEqual([]);
-    expect(workflow).not.toContain('issue.body');
+    expect(textLines.filter((line) => !/^ +if: /.test(line))).toStrictEqual([]);
   });
 
   it('takes only the issue number from the event, and expands expressions only in env', () => {
-    const references = workflow.match(/github\.event\b(?!\.issue\.title\b)[\w.]*/g);
+    const references = workflow.match(/github\.event\b(?!\.issue\.(?:title|body)\b)[\w.]*/g);
     const expressionLines = workflow.split('\n').filter((line) => line.includes('${{'));
 
     expect(references).toStrictEqual(['github.event.issue.number']);
@@ -66,9 +76,9 @@ describe('learning issue form', () => {
   const pick = (pattern: RegExp): (string | undefined)[] =>
     fields.map((field) => pattern.exec(field)?.[1]);
 
-  it('has the title, label and six fields, all required but coverage', () => {
+  it('has the title, no label and six fields, all required but coverage', () => {
     expect(form).toContain("\ntitle: '[Learning]: '\n");
-    expect(form).toContain("\nlabels: ['learning']\n");
+    expect(form).not.toMatch(/^labels:/m);
     expect(pick(/^ {4}id: (.+)$/m)).toStrictEqual([
       'kind',
       'source',

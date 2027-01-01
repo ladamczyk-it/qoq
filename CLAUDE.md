@@ -105,7 +105,7 @@ the matching diagram and any design note that argues for it. Its evals are
 `evals/qoq-fullstack-evals.json`. A diagram → update the reference file
 its header table names.
 
-A lesson in a `learning` issue says whether a rule already covered it. `missing`
+A lesson in a `[Learning]` issue says whether a rule already covered it. `missing`
 gets a rule. `ignored` gets a script check, a gate change or a rewording of that
 rule, never another paragraph. `plan.md` is capped by `tests/skills/qoq/plan-size.test.ts`:
 cut or merge before adding, and don't raise the cap to fit a batch.

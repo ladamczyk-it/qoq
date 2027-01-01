@@ -1,7 +1,6 @@
 name: Skill learning report
 description: Report what a qoq skill run got wrong or did unreliably
 title: '[Learning]: '
-labels: ['learning']
 body:
   - type: dropdown
     id: kind

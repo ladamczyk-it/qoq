@@ -176,6 +176,20 @@ describe('learn post', () => {
     );
   });
 
+  // label-issues.yml reads this wording to tell an enhancement from a bug
+  it.each([
+    { kind: 'retro' as const, flags: {}, missing: true },
+    {
+      kind: 'retro' as const,
+      flags: { coverage: 'broken', rule: 'scripts/check.mjs' },
+      missing: false,
+    },
+    { kind: 'unstable' as const, flags: {}, missing: false },
+  ])('marks missing coverage in a $kind body: $missing', ({ kind, flags, missing }) => {
+    expect(post(prepare(kind, flags)).status).toBe(0);
+    expect(creations()[0]?.stdin?.includes('missing, planned: ')).toBe(missing);
+  });
+
   it('creates an unstable issue named after its feature', () => {
     const preview = prepare('unstable', { text: 'close the fence', seen: '2' });
 

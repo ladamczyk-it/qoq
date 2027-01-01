@@ -1711,6 +1711,14 @@ without that pick. An unticked lesson isn't offered again, since the user has
 answered. A feature run or `--decisions auto` files nothing, as there is nobody
 to read the preview.
 
+**Why a lesson is labelled `bug` or `enhancement`.** The title already says
+`[Learning]`, so a `learning` label repeated it and left the issue out of every
+filter on the standard labels. The coverage decides, so nobody judges it twice:
+`missing` means qoq has no rule yet, an enhancement. `unclear`, `ignored` and
+`broken`, and every problem in an experimental feature, mean something qoq
+already does went wrong, a bug. `.github/workflows/label-issues.yml` applies it,
+because someone outside the repo can't set a label through `gh`.
+
 **Why a lesson carries its incident and its coverage.** The first 134 records
 held only advice ("when X, do Y"), so whoever fixed one had to trust the
 proposal. Several bundled about five causes under one id (#86, #87), and one `done`

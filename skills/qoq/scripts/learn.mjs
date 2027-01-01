@@ -726,6 +726,7 @@ prepare({
   ]
     .filter(Boolean)
     .join('\n\n'),
+  // `.github/workflows/label-issues.yml` picks the label from this field's wording.
   ...(kind === 'retro'
     ? {
         coverage: [coverage, rule && `rule: ${rule}`, `planned: ${details.planned}`]
