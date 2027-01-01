@@ -83,7 +83,7 @@ The skill is `skills/qoq/` — `SKILL.md` routes and holds only what every comma
 needs, `references/*.md` hold each command's rules, `agents/*.md` are the fifteen
 subagents, `assets/patterns/` is `qoq-designer`'s catalogue — a base index plus
 one per stack (`react/index.md` today), which it reads, and twenty-one write-ups
-only `refactor` opens, one at a time. `assets/rules/`
+opened one at a time, only for a smell already confirmed in the code. `assets/rules/`
 holds the example rules `qoq doctor` copies into a project; this repo's
 `.claude/rules/qoq*.md` are such copies, each ending in the example's hash, so a
 changed example needs `doctor` run here too. Rationale lives in exactly one of those layers: a paragraph in both

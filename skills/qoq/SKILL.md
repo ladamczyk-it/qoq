@@ -154,23 +154,23 @@ A dispatch usually runs in the background, and its return arrives as a
 notification in a later turn. Wait for that notification before the step that
 needs the return, and never act on a guess at what it will say.
 
-| Agent               | Job                                                         |
-| ------------------- | ----------------------------------------------------------- |
-| `qoq-bumper`        | read a changelog, find what lands here — one per package    |
-| `qoq-architect`     | contracts · surface · risks · unknowns — one per plan       |
-| `qoq-test-advisor`  | cases worth testing, as advice — one per ticket, pre-code   |
-| `qoq-developer`     | one ticket, red → green per criterion — one per ticket      |
-| `qoq-test-reviewer` | do the specs test the criteria — one per ticket, pre-commit |
-| `qoq-tester`        | write the specs for one slice — one per slice               |
-| `qoq-refactorer`    | green base, assessments 1–3, every apply — one per refactor |
-| `qoq-designer`      | stack → smells → patterns — `refactor`'s assessment 4       |
-| `qoq-scribe`        | the why, as comments and docs — one per run or milestone    |
-| `qoq-artist`        | a validated Mermaid chart, or a reasoned decline            |
-| `qoq-sheriff`       | logic-level security findings — one per sweep or recheck    |
-| `qoq-reviewer`      | spec · standards axes, in parallel — per milestone or plan  |
-| `qoq-retro`         | lessons from retries — per retried milestone, then the plan |
-| `qoq-pr-manager`    | stacked PRs — per milestone                                 |
-| `qoq-migrator`      | old tool configs → `qoq.config` — `init` only               |
+| Agent               | Job                                                             |
+| ------------------- | --------------------------------------------------------------- |
+| `qoq-bumper`        | read a changelog, find what lands here — one per package        |
+| `qoq-architect`     | contracts · surface · risks · unknowns — one per plan           |
+| `qoq-test-advisor`  | cases worth testing, as advice — one per ticket, pre-code       |
+| `qoq-developer`     | one ticket, red → green per criterion — one per ticket          |
+| `qoq-test-reviewer` | do the specs test the criteria — one per ticket, pre-commit     |
+| `qoq-tester`        | write the specs for one slice — one per slice                   |
+| `qoq-refactorer`    | green base, assessments 1–3, every apply — one per refactor     |
+| `qoq-designer`      | smells, their reach, then a pattern — `refactor`'s assessment 4 |
+| `qoq-scribe`        | the why, as comments and docs — one per run or milestone        |
+| `qoq-artist`        | a validated Mermaid chart, or a reasoned decline                |
+| `qoq-sheriff`       | logic-level security findings — one per sweep or recheck        |
+| `qoq-reviewer`      | spec · standards axes, in parallel — per milestone or plan      |
+| `qoq-retro`         | lessons from retries — per retried milestone, then the plan     |
+| `qoq-pr-manager`    | stacked PRs — per milestone                                     |
+| `qoq-migrator`      | old tool configs → `qoq.config` — `init` only                   |
 
 The plugin registers them, so `subagent_type` is `qoq:<name>`, such as
 `qoq:qoq-developer`. **No such agent type** (a manual install)? Dispatch

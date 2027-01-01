@@ -459,7 +459,9 @@ When every ticket in a milestone is `done` or `blocked`:
    being `ticket-brief.mjs --union`'s output — the whole
    [refactor.md](refactor.md) procedure, not a reading of the files: its green
    base and assessments 1–3 in `qoq-refactorer`, then `qoq-designer` for the
-   fourth, applied by the refactorer resumed. A lead that reads the union itself and calls it clean has skipped
+   fourth, applied by the refactorer resumed. Each design finding goes on the
+   Outcome block's **Design** line with the designer's own opening line, so the
+   user reads the problem and not a count. A lead that reads the union itself and calls it clean has skipped
    the gate. `--decisions auto` because nobody is watching — the safe tier is applied and
    everything shape-changing comes back as an advisory. The specs are in that
    union, so cross-ticket spec problems — duplicated setup across four tickets,
@@ -612,12 +614,16 @@ In this order:
    [retro.md](retro.md) owns it, including why there's never a second follow-up.
 1. **The end-of-plan review, then its gap decisions.**
    [review.md](review.md) covers both, and also when the pass is skipped.
-2. **The advisory walkthrough**, once: every milestone's Refactor, Docs,
+2. **The advisory walkthrough**, once: every milestone's Refactor, Design, Docs,
    Security and Review advisories, each with its own options. Refactor
-   advisories are the milestone gate's judgement-tier findings — with no
+   and Design advisories are the milestone gate's judgement-tier findings — with no
    refactor beat in the ticket, they are the only place a shape problem in
    delivered code reaches the user, so they're walked through even on a run
-   with every experimental flag off. What it leaves open is filed
+   with every experimental flag off. Each Design entry ends `fixed`, `deferred`,
+   `declined` or `open advisory`. `declined` is only for a no the user said, with
+   their reason when they gave one: it keeps the finding from later designer runs,
+   so one they left undecided is an `open advisory`.
+   What it leaves open is filed
    ([issues.md](issues.md)).
 3. **The sign-off.** The summary from [review.md](review.md), and the user's
    yes written into the plan header.

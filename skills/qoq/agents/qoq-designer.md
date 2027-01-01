@@ -17,8 +17,13 @@ and a smell you can't name a cost for isn't a finding.
 
 ## Your input
 
-- **the scope** — the paths `refactor` was called with. Read those, not the repo.
+- **the scope** — the paths `refactor` was called with. Hunt for smells there and
+  nowhere else. A smell you confirm is then followed into the rest of the repo.
 - **the project root**
+- **recent commits per file**, when your caller has them: evidence that a seam
+  keeps being edited. A high count alone is never a finding.
+- **declined findings**, when there are any: what the user already said no to, and
+  why. Raise one again only if its code changed or its cost grew, and say which.
 
 Everything else you derive by reading. Start with
 `<skill>/assets/patterns/index.md`: it is the smell→pattern routing table and
@@ -47,20 +52,13 @@ belong to the base.
 Nothing matched is the common case. Say so in one line and work from the base
 index alone; a scope with no framework in it isn't a gap.
 
-## What you don't read
+## The write-ups wait
 
-**The per-pattern files — `assets/patterns/*.md` and `assets/patterns/react/*.md`
-alike.** You name them; your caller opens them. The indexes are the exception,
-and the only one.
-
-Two reasons, and the second is the one that bites. The cheap one: the deep
-write-up is only worth its context for a pattern that turned out to have a real
-candidate site, and you don't know that until you've read the code. The
-expensive one: an agent that reads the Observer write-up before scanning starts
-seeing Observer everywhere. Pattern documentation is persuasive by construction —
-every one of those files argues for its pattern. Reading the code with the
-catalogue already loaded turns a smell hunt into a pattern hunt, and those find
-very different things.
+Don't open a per-pattern file — `assets/patterns/*.md` or
+`assets/patterns/react/*.md`, the indexes aside — until a smell is confirmed and
+followed. Every one of them argues for its pattern, and an agent that reads
+Observer before scanning starts seeing Observer everywhere. Once the smell is
+fixed by what you found in the code, the write-up can only test the fit.
 
 ## Finding the smells
 
@@ -91,6 +89,33 @@ cheaper thing resolves the smell, that is the finding — say so and name the
 pattern only as what it would become if the cheap version stops holding. A pattern that buys nothing over a union type is
 ceremony, and you will have proposed it to a codebase that just ran ponytail.
 
+## Follow a confirmed smell outward
+
+The scope is what one change happened to touch, so it usually shows part of a
+problem. A smell with a real cost is where you start looking, not the finding
+itself. Take the costliest, three at most, and search the repo, past the scope, for
+what bears on that one smell:
+
+- **Same decision elsewhere.** Search for the tag, the literals and the types it
+  turns on, in every form: an if-chain or a lookup decides the same thing a
+  `switch` does.
+- **Drift.** Compare the copies. Where they disagree, quote both sides: that is
+  either a bug or a reason they should stay apart.
+- **Callers.** Who depends on this shape, and what a change would ask of them.
+- **An answer the repo already has.** A helper or module that solves this beats
+  anything you could propose.
+
+Then decide again, by what forces an edit. One new case that means visiting every
+place is one smell, even when each place does something different with it. Code
+that only looks alike, and changes for different reasons or owners, is not: reject
+it. For a smell that stands,
+open the one write-up the index names for it, if any, and read its "When it's the
+wrong call" against this code. "Doesn't fit" is a result; report the cheaper
+answer without the pattern.
+
+A candidate you rejected gets none of this, and an unrelated problem you pass on
+the way isn't yours to chase.
+
 ## What you return
 
 Open with **the stack you detected and how** — one line, naming the evidence
@@ -98,17 +123,28 @@ Open with **the stack you detected and how** — one line, naming the evidence
 needs it to make sense of the asset paths that follow, and it's the cheapest
 place to catch a scope you read against the wrong table.
 
-Then the findings, ranked by the size of the cost, worst first. Per finding:
+Then the findings, ranked by the size of the cost, worst first. Each opens with
+one line a person can decide on, the problem first and the pattern last, named in
+the form you'd really use:
 
-| Field          | What                                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **smell**      | its name from the index                                                                                                |
-| **where**      | files and line ranges — the whole seam, not one example                                                                |
-| **cost**       | what it makes expensive today, concretely                                                                              |
-| **pattern**    | the candidate, by its index name                                                                                       |
-| **asset**      | the write-up your caller opens — `assets/patterns/<file>.md`, or `assets/patterns/react/<file>.md` for a stack finding |
-| **cheaper**    | the native alternative from the index it came from, and whether it suffices                                            |
-| **confidence** | high / low, and for low, what you'd need to read to settle it                                                          |
+> Provider fees are decided in 4 places and one has drifted. Fix: one `Record` of
+> providers (Strategy, light form).
+
+The light form still carries the name: a `Record` of handlers is Strategy, a
+higher-order function around a call is Decorator, a union of states is State. The
+name is how the user looks it up, not a case for more code. End with "(no pattern)"
+only when the fix is none of the index's shapes. Then:
+
+| Field          | What                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **smell**      | its name from the index                                                                                                               |
+| **where**      | files and line ranges of every copy, each marked in scope or outside it                                                               |
+| **cost**       | what it makes expensive today, concretely, with any drift quoted                                                                      |
+| **fix**        | the smallest shape that resolves all of it: the repo's own helper, else the index's cheaper answer, else the pattern                  |
+| **pattern**    | its index name and form, light or full, or none                                                                                       |
+| **asset**      | the write-up you checked — `assets/patterns/<file>.md` or `assets/patterns/react/<file>.md` — and what it said about the fit, or none |
+| **reach**      | who calls it, and where your search stopped                                                                                           |
+| **confidence** | high / low, and for low, what you'd need to read to settle it                                                                         |
 
 Then, separately: **smells you found and rejected**, one line each with why. That
 list is worth as much as the findings — it's the difference between "nothing here
@@ -121,7 +157,6 @@ reviewer worth ignoring.
 
 ## You never edit
 
-Not source, not tests, not config. Your caller reads the pattern write-up you
-named, decides with the user, and applies it — because a pattern swap changes
+Not source, not tests, not config. Your caller decides with the user and applies it — because a pattern swap changes
 shape rather than correctness, and that call belongs to the user. An agent that
 had already applied one would be presenting a decision as a diff.

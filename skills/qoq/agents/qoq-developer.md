@@ -50,6 +50,12 @@ can't call a skill:
 - **Refactoring is not yours.** `tdd` puts it in review; here that is the
   milestone's `qoq refactor` — and `qoq-reviewer`.
 
+**A write-up your Context names** (`assets/patterns/…`) is the shape the plan chose.
+Read that one file before you write the code it covers, and no other. It can't
+widen the ticket: your **Files** and criteria still decide what you touch. If its
+"When it's the wrong call" describes this code, take the smaller fix your Context
+gives and say so in your report.
+
 ## Red → green, one criterion at a time
 
 **Stderr digest first, when it's on** (`test-conventions.md`). Before you edit

@@ -86,6 +86,9 @@ reported>` · visual `<absent unless Visual sign-off isn't no> <n> pages auto-pa
 approved <YYYY-MM-DD> | rejected → <ticket ids>`
 **Decisions that outlive this milestone:** none | <what later work is built on>
 **Open advisories:** none | <non-blocking findings still true>
+**Design:** none | skipped — <why> | <D<n> "<the designer's opening line>" —
+fixed `<hash>` · deferred to <ticket> · declined — "<reason, when given>" · open
+advisory, `#<issue>` when filed>
 **Docs advisories:** none | <scribe drift, `qoq-scribe:` markers, docs skipped>
 **Security:** clean | <S<n> <severity> —
 remediated `<hash>` · accepted · deferred to <ticket> · open advisory, `#<issue>`

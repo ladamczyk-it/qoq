@@ -569,6 +569,31 @@ each assessment's findings and is resumed with the answer. Assessment 4 stays a
 main-thread dispatch because agents can't dispatch agents. The designer's
 return goes to the refactorer, which reads the one write-up it applies.
 
+**Why a confirmed smell is followed past the scope.** The transcripts of 109
+designer runs (2026-12-06 to 2027-01-01) had about half return nothing, and most
+of the rest named a local fix. The scope is the files one milestone touched, so a
+copy elsewhere was found only by luck: in a 30-file fixture the old designer missed
+a drifted fee table in both runs, and the new one found it in both. Following
+starts after the smell is confirmed, so a clean scope costs what it did.
+
+**Why the designer now opens the write-up.** Until then no designer, refactorer
+or architect run had ever opened one. The hazard was reading it _before_ the scan;
+after the smell is fixed by what the code shows, it can only say whether the
+pattern fits. That is the architect's post-citation read, moved here.
+
+**Why the light form keeps the pattern's name.** The designer chose a `Record` or a
+union nearly every time and wrote "no pattern", and the plan recorded "A4: 2
+advisories". Users approved Strategy and never knew. The name goes last in the
+line, as a label: success is better-shaped code, not more patterns named.
+
+**Why assessment 4 alone can be skipped.** A scope of docs or translations has no
+shape, and those runs could only return `none`. The other three still read prose
+and config for duplication, conventions and things to delete.
+
+**Why there is no MCP server or knowledge base for patterns.** All 109 runs read
+the index, so finding the catalogue was never the problem. Plain files also behave
+the same offline.
+
 **Why assessment 4 is this skill's own agent rather than an external lens.** The
 general-purpose design-pattern reviewers teach the Java-shaped GoF forms, and a
 TypeScript codebase reaching for `AbstractFactory` when a discriminated union
@@ -862,8 +887,12 @@ than merely un-loaded. Once a pattern is named against a `file:line` smell in
 code that already exists, the candidate is fixed and further reading can only
 falsify it, not widen it — so the write-up is safe to open at exactly that point,
 and useful, because it's the thing that can say "this doesn't fit". That's the
-move `qoq-designer`'s caller already makes; here it happens one step earlier,
-under a citation the reading can't revise.
+move `qoq-designer` makes too, under a citation the reading can't revise.
+
+**Why the architect's pattern advice is a Risks entry.** `plan` already copies
+Risks into the ticket's `Context`, so the developer gets the locations, the form
+and the write-up's path without a new field. The developer never read the
+catalogue before, and a shape is cheapest to choose before the code exists.
 
 **Why a criterion has a shape, not only a phrasing.** Seven retro lessons
 (ticket-context, contract and decomposition, qoq 7.2.0–7.4.0) had criteria

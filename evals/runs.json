@@ -194,10 +194,9 @@
     },
     "32": {
       "sonnet": {
-        "date": "2026-10-21",
-        "pr": 11,
-        "ref": "68ec6c62",
-        "score": "pass",
+        "date": "2027-01-01",
+        "ref": "606100d3",
+        "score": "8/8",
         "runs": 2,
         "failed": []
       },
@@ -212,11 +211,10 @@
     },
     "33": {
       "sonnet": {
-        "date": "2026-10-21",
-        "pr": 11,
-        "ref": "68ec6c62",
-        "score": "pass",
-        "runs": 2,
+        "date": "2027-01-01",
+        "ref": "606100d3",
+        "score": "6/6",
+        "runs": 1,
         "failed": []
       },
       "opus": {
@@ -1128,9 +1126,8 @@
     },
     "134": {
       "sonnet": {
-        "date": "2026-12-11",
-        "pr": 68,
-        "ref": "be36e21f",
+        "date": "2027-01-01",
+        "ref": "606100d3",
         "score": "6/6",
         "runs": 1,
         "failed": []
@@ -1209,8 +1206,8 @@
     },
     "143": {
       "sonnet": {
-        "date": "2026-12-30",
-        "ref": "96f5c21b",
+        "date": "2027-01-01",
+        "ref": "606100d3",
         "score": "6/6",
         "runs": 1,
         "failed": []
@@ -1470,6 +1467,35 @@
         "ref": "ec06d452",
         "score": "6/6",
         "runs": 1,
+        "failed": []
+      }
+    },
+    "180": {
+      "sonnet": {
+        "date": "2027-01-01",
+        "ref": "606100d3",
+        "score": "6/7",
+        "runs": 2,
+        "failed": [
+          "The finding opens with one line giving the problem, the fix and Strategy's light form"
+        ]
+      }
+    },
+    "181": {
+      "sonnet": {
+        "date": "2027-01-01",
+        "ref": "606100d3",
+        "score": "5/5",
+        "runs": 1,
+        "failed": []
+      }
+    },
+    "182": {
+      "sonnet": {
+        "date": "2027-01-01",
+        "ref": "606100d3",
+        "score": "7/7",
+        "runs": 2,
         "failed": []
       }
     }

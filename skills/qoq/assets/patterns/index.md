@@ -66,12 +66,9 @@ if you can say why that column fails here.
 | **Visitor**     | a discriminated union plus an exhaustive `switch` — the compiler enforces exhaustiveness, which is Visitor's entire benefit, without the double dispatch. |
 | **Interpreter** | a real parser library, or don't build a language. Hand-rolled interpreters outlive their justification.                                                   |
 
-## What the caller does with a finding
+## When to open a write-up
 
-`qoq-designer` names the pattern and its file; it never opens the file. The
-caller reads that file — intent, the TS-idiomatic shape, a worked before/after,
-the cost, and the cases where the pattern is the wrong call — and takes it to the
-user with the specific code in front of them.
-
-The split exists because pattern write-ups argue for their pattern. An agent that
-reads them before scanning finds the pattern, not the smell.
+Only after a smell is confirmed in the code and followed through the repo, and
+only the one its row names. It holds the idiomatic shape, a worked before/after,
+the cost, and the cases where the pattern is the wrong call. Write-ups argue for
+their pattern, so one read before the scan finds the pattern and not the smell.

@@ -1,7 +1,6 @@
 import type { IPayment } from './types';
 
-const round = (amount: number, currency: string) =>
-  currency === 'JPY' ? Math.round(amount) : Math.round(amount * 100) / 100;
+import { round } from './money';
 
 export const fee = (payment: IPayment): number => {
   switch (payment.provider) {
