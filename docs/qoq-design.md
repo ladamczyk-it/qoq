@@ -1017,7 +1017,9 @@ the planner one call. Missing it costs a ticket's three attempts. A premise the
 planner can't reach is marked **unverified** rather than dropped, and its ticket
 leads with the criterion that tests it, so the first spec settles it. Each
 one is listed at approval, the one beat where the user can vouch for it. The
-architect flags these too, since it reads the contracts that rest on them. Two
+architect flags these too, since it reads the contracts that rest on them. A
+dependency behaviour it was asked about is never left out of its return, since
+silence reads as verified. Two
 domain-specific records, DB isolation and cross-repo version sync, are this rule
 too.
 
