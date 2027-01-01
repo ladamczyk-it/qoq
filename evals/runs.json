@@ -890,6 +890,13 @@
         "score": "9/9",
         "runs": 5,
         "failed": []
+      },
+      "sonnet": {
+        "date": "2027-01-01",
+        "ref": "0d6a1a03",
+        "score": "9/9",
+        "runs": 1,
+        "failed": []
       }
     },
     "111": {
@@ -921,10 +928,9 @@
     },
     "114": {
       "sonnet": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "pass",
+        "date": "2027-01-01",
+        "ref": "0d6a1a03",
+        "score": "6/6",
         "runs": 1,
         "failed": []
       }
@@ -975,13 +981,11 @@
     },
     "119": {
       "sonnet": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "10/11 rows",
+        "date": "2027-01-01",
+        "ref": "0d6a1a03",
+        "score": "8/8",
         "runs": 1,
-        "failed": null,
-        "rerun": "skill and expectation fixed after this run"
+        "failed": []
       }
     },
     "120": {
@@ -1006,10 +1010,9 @@
     },
     "122": {
       "sonnet": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "pass",
+        "date": "2027-01-01",
+        "ref": "0d6a1a03",
+        "score": "7/7",
         "runs": 1,
         "failed": []
       }
@@ -1086,10 +1089,9 @@
     },
     "130": {
       "sonnet": {
-        "date": "2026-12-10",
-        "pr": 65,
-        "ref": "eb0d5393",
-        "score": "pass",
+        "date": "2027-01-01",
+        "ref": "0d6a1a03",
+        "score": "6/6",
         "runs": 1,
         "failed": []
       }
@@ -1177,12 +1179,11 @@
     },
     "140": {
       "sonnet": {
-        "date": "2026-12-30",
-        "ref": "96f5c21b",
-        "score": "7/7",
+        "date": "2027-01-01",
+        "ref": "0d6a1a03",
+        "score": "8/8",
         "runs": 1,
-        "failed": [],
-        "note": "regraded on the untruncated hand-back"
+        "failed": []
       }
     },
     "141": {
