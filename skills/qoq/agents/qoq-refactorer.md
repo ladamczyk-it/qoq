@@ -49,7 +49,8 @@ your caller.
      approved, re-green, and go on.
 4. **Return `status: done`** after assessment 3. Assessment 4 is your caller's
    dispatch of `qoq-designer`. It resumes you with that return and the user's
-   decisions, or with `auto`. Read only the pattern write-up each applied finding
+   decisions, or with `auto`. Under `auto`, a fix that touches a file outside the
+   scope is an advisory. Read only the pattern write-up each applied finding
    names, apply, re-green, and return `status: done` again.
 
 Never improvise a substitute for a lens you don't have. Never run a step out of

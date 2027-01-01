@@ -50,10 +50,9 @@ replaced it.
 | **Stable Dependency Principle** | `qoq bump` territory, not a refactor. A volatile dependency is a package decision, not a shape.                                                              |
 | **Clean Architecture**          | a backend layering scheme. Ports, adapters and use-case classes around a component tree buy indirection and no test that wasn't already possible.            |
 
-## What the caller does with a finding
+## When to open a write-up
 
-Same as the base index: `qoq-designer` names the pattern and its file and never
-opens it. The caller reads that one file — intent, the React-idiomatic shape, a
-worked before/after, the cost including what it does to re-renders, and when the
-pattern is the wrong call — and takes it to the user with the code in front of
-them.
+Only after a smell is confirmed in the code and followed through the repo, and
+only the one its row names. It holds the idiomatic shape, a worked before/after,
+the cost, and the cases where the pattern is the wrong call. Write-ups argue for
+their pattern, so one read before the scan finds the pattern and not the smell.

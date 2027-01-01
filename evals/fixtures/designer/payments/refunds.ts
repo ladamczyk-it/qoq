@@ -1,5 +1,7 @@
 import type { IPayment } from './types';
 
+import { decimalString, minorUnits } from './money';
+
 export const refund = async (payment: IPayment, amount: number): Promise<string> => {
   switch (payment.provider) {
     case 'stripe': {
@@ -7,7 +9,7 @@ export const refund = async (payment: IPayment, amount: number): Promise<string>
         method: 'POST',
         body: new URLSearchParams({
           payment_intent: payment.id,
-          amount: String(Math.round(amount * 100)),
+          amount: String(minorUnits(amount, payment.currency)),
         }),
       });
 
@@ -19,7 +21,10 @@ export const refund = async (payment: IPayment, amount: number): Promise<string>
         {
           method: 'POST',
           body: JSON.stringify({
-            amount: { value: amount.toFixed(2), currency_code: payment.currency },
+            amount: {
+              value: decimalString(amount, payment.currency),
+              currency_code: payment.currency,
+            },
           }),
         }
       );
@@ -37,7 +42,7 @@ export const refund = async (payment: IPayment, amount: number): Promise<string>
         {
           method: 'POST',
           body: JSON.stringify({
-            amount: { value: Math.round(amount * 100), currency: payment.currency },
+            amount: { value: minorUnits(amount, payment.currency), currency: payment.currency },
           }),
         }
       );

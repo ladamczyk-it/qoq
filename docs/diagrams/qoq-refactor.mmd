@@ -17,22 +17,26 @@ flowchart TD
     GBQ -->|no| GBSTOP(["<b>stop</b> — nothing to refactor<br/>against a red base"])
     GBQ -->|yes| SEQ
 
-    SEQ["<b>one at a time, in order</b> — each<br/>waits for the last to return, no<br/>background dispatch<br/>1. JSCPD — honest read<br/>2. this project's own conventions<br/>3. ponytail<br/>4. design — <b>qoq-designer</b><br/><i>--decisions auto runs all four too —<br/>it changes who decides, not what runs.<br/>each reported: findings · none · skipped</i>"]
+    SEQ["<b>one at a time, in order</b> — each<br/>waits for the last to return, no<br/>background dispatch<br/>1. JSCPD — honest read<br/>2. this project's own conventions<br/>3. ponytail<br/>4. design — <b>qoq-designer</b><br/><i>--decisions auto runs all four too —<br/>it changes who decides, not what runs.<br/>only 4 may be skipped: no code in scope.<br/>each reported: findings · none · skipped</i>"]
     SEQ --> ASSESS["assessment <i>N</i> — 1–3 in the refactorer,<br/>4 on this thread"]
     ASSESS -.->|"3 only"| LENS["<b>ponytail-review</b>, preloaded into the<br/>refactorer (`skills:`), else its Skill tool.<br/>declined above = skipped, and named<br/>in the final summary"]
     LENS -.-> AQ
-    ASSESS -.->|"4 only"| DSGN["dispatch <b>qoq-designer</b> (Sonnet)<br/><i>(scope, project root)</i>"]
+    ASSESS -.->|"4 only"| DSGN["dispatch <b>qoq-designer</b> (Sonnet)<br/><i>(scope · project root · commits per file ·<br/>findings already declined in this plan)</i>"]
 
     subgraph DESIGNER["qoq-designer flow"]
         direction TB
         DSTACK["identify the <b>stack</b> from the<br/>scope's own files — .tsx/.jsx or an<br/>import from react — <i>not package.json</i><br/><i>(a server module in a React project<br/>is not a React scope)</i>"]
-        DSTACK --> DIDX["read <b>assets/patterns/index.md</b><br/>the smell→pattern routing table,<br/>plus <b>react/index.md</b> when the stack<br/>matched — additively, never instead<br/><i>(never the per-pattern files —<br/>a catalogue read first is a<br/>pattern hunt, not a smell hunt)</i>"]
+        DSTACK --> DIDX["read <b>assets/patterns/index.md</b><br/>the smell→pattern routing table,<br/>plus <b>react/index.md</b> when the stack<br/>matched — additively, never instead<br/><i>(no per-pattern file yet —<br/>a catalogue read first is a<br/>pattern hunt, not a smell hunt)</i>"]
         DIDX --> DSMELL["hunt smells in the scope:<br/>name the cost each imposes <b>today</b>,<br/>check the cheaper native answer<br/><i>(union, Record of fns, module —<br/>or pass children, for most React rows)</i>"]
-        DSMELL --> DOUT["return: <b>the stack detected</b>, then<br/>per smell: where · cost · candidate<br/>pattern · <b>asset file</b> ·<br/>cheaper alternative · confidence<br/>+ smells found and <b>rejected</b>"]
+        DSMELL --> DREAL{"a real cost?"}
+        DREAL -->|no| DOUT
+        DREAL -->|"yes — 3 costliest"| DREACH["<b>follow it through the repo</b>, past the scope:<br/>the same decision elsewhere, in any form ·<br/>drift, both sides quoted · callers ·<br/>a helper that already solves it<br/><i>(copies with different owners or reasons<br/>to change → rejected)</i>"]
+        DREACH --> DFIT["open the <b>one write-up</b> its row names —<br/>does it fit this code?<br/><i>'doesn't fit' is a result</i>"]
+        DFIT --> DOUT["return: <b>the stack detected</b>, then per smell<br/><b>one line: problem, fix, pattern and its form</b> ·<br/>where, in and outside the scope · cost ·<br/>asset · reach · confidence<br/>+ smells found and <b>rejected</b>"]
     end
 
     DSGN --> DSTACK
-    DOUT --> DREAD["<b>the refactorer, resumed</b> with the designer's<br/>return, opens only the asset files named for<br/>what it applies — the deep stack-idiomatic<br/>write-up, before/after, and when it's wrong"]
+    DOUT --> DREAD["<b>the refactorer, resumed</b> with the designer's<br/>return, opens only the asset files named for<br/>what it applies. <i>a fix reaching outside the<br/>scope is an advisory under auto: the user picks<br/>a wider run, a milestone, an issue, or no</i>"]
     DREAD -.-> AQ
     ASSESS --> AQ{"findings?"}
     AQ -->|none| NEXT

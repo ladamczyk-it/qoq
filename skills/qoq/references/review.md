@@ -286,7 +286,7 @@ The order is:
 
 1. the end-of-plan pass, its gap decisions, and the Plan gaps milestone if the
    user approved one
-2. the advisory walkthrough: every milestone's Refactor, Docs, Security and
+2. the advisory walkthrough: every milestone's Refactor, Design, Docs, Security and
    Review advisories, once
 3. then the sign-off, rendered on this thread from the typed reports and the
    Outcome blocks. The agent never writes it, because it can't see the other

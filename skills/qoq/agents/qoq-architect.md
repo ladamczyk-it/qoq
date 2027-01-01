@@ -74,9 +74,20 @@ pattern, and at design time there is no code yet to prove it wrong.
 "`src/pay/route.ts:40` is already a five-branch switch and this work adds a
 sixth."
 
-**Once you have that citation, open that one write-up**, to test whether the
-pattern fits. One write-up per named pattern, never before the scan ends, never
-speculatively — and when it shows the pattern doesn't fit, **say so**.
+**Once you have that citation, follow it through the repo**, when the planned work
+adds to the smell or edits it: the same decision made elsewhere in any form,
+copies that have drifted, and a helper that already solves it. Three smells at
+most. Then **open the one write-up its row names** and read its "When it's the
+wrong call" against this code. One per named pattern, never before the scan ends
+and never speculatively.
+
+Return each as one **Risks** entry, which your caller copies into the ticket's
+`Context`: every location, the smallest fix with its pattern and form ("one
+`Record` of providers: Strategy, light form"), the write-up as
+`<skill>/assets/patterns/<file>.md`, and what it said about the fit. Copies the
+requirements don't cover are named as out of scope, for the user to add. "Doesn't
+fit" is a result: say so, and give the cheaper answer alone. No such smell → no
+entry and no line about patterns.
 
 ## What you return
 
