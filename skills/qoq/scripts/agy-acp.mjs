@@ -5,6 +5,7 @@
 // so agy-validate.mjs and agy.md's verdict table don't care which one ran.
 //
 //   node agy-acp.mjs --session <name> send --stdin < payload.json
+//   node agy-acp.mjs --session <name> send --payload-file payload.json
 //   node agy-acp.mjs --session <name> reset | close
 //
 // No daemon: each send spawns `agy acp`, runs one JSON-RPC prompt turn over
@@ -507,14 +508,39 @@ const runTurn = (payload) =>
     });
   });
 
-const sendCommand = async () => {
-  const raw = (await readStdin()).trim();
-  if (!raw) {
-    throw new Error('--stdin specified but stdin was empty');
+// The caller's input is at fault, not agy: any other top-level error keeps no errorInfo.
+const badPayload = (message) =>
+  Object.assign(new Error(message), {
+    errorInfo: {
+      code: 'BAD_PAYLOAD',
+      retryable: false,
+      suggestedAction: 'fix_payload',
+      message,
+    },
+  });
+
+const parsePayload = (read) => {
+  let payload;
+  try {
+    payload = JSON.parse(read());
+  } catch (err) {
+    throw badPayload(`Unreadable payload: ${err.message}`);
   }
-  const payload = JSON.parse(raw);
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw badPayload('The payload must be a JSON object');
+  }
+  return payload;
+};
+
+const sendCommand = async () => {
+  const fileAt = args.indexOf('--payload-file');
+  const piped = fileAt >= 0 ? null : (await readStdin()).trim();
+  if (piped === '') {
+    throw badPayload('--stdin specified but stdin was empty');
+  }
+  const payload = parsePayload(() => piped ?? fs.readFileSync(args[fileAt + 1], 'utf8'));
   if (!payload.prompt || !String(payload.prompt).trim()) {
-    throw new Error('A non-empty prompt is required');
+    throw badPayload('A non-empty prompt is required');
   }
   payload.skills = normalizeSkills(payload.skills);
   payload.cwd = path.resolve(payload.cwd || process.cwd());
@@ -583,8 +609,10 @@ try {
     fs.rmSync(STATE, { force: true });
     print(envelope({ status: cmd === 'reset' ? 'reset' : 'closed', agyConversationId: null }));
   } else {
-    throw new Error('Usage: node agy-acp.mjs --session <name> <send --stdin|reset|close>');
+    throw new Error(
+      'Usage: node agy-acp.mjs --session <name> <send --stdin|send --payload-file <path>|reset|close>'
+    );
   }
 } catch (err) {
-  print(envelope({ status: 'error', error: err.message }));
+  print(envelope({ status: 'error', error: err.message, errorInfo: err.errorInfo }));
 }
