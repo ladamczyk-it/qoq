@@ -60,9 +60,9 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-type Options = { gh?: boolean; env?: Record<string, string>; cwd?: string };
+type TRunOptions = { gh?: boolean; env?: Record<string, string>; cwd?: string };
 
-const run = (args: string[], { gh = true, env = {}, cwd = project }: Options = {}) =>
+const run = (args: string[], { gh = true, env = {}, cwd = project }: TRunOptions = {}) =>
   spawnSync(process.execPath, [LEARN, ...args], {
     cwd,
     encoding: 'utf8',
@@ -86,9 +86,9 @@ const calls = (): TCall[] =>
         .map((line) => JSON.parse(line) as TCall)
     : [];
 
-type Flags = Record<string, string>;
+type TFlags = Record<string, string>;
 
-const FLAGS: Record<'retro' | 'unstable' | 'bug' | 'feature', Flags> = {
+const FLAGS: Record<'retro' | 'unstable' | 'bug' | 'feature', TFlags> = {
   retro: {
     title: 'A ticket ran before its migration',
     category: 'ticket-context',
@@ -118,7 +118,7 @@ const FLAGS: Record<'retro' | 'unstable' | 'bug' | 'feature', Flags> = {
   },
 };
 
-const prepare = (kind: keyof typeof FLAGS, changes: Flags = {}, options?: Options) =>
+const prepare = (kind: keyof typeof FLAGS, changes: TFlags = {}, options?: TRunOptions) =>
   run(
     [
       'prepare',
@@ -241,7 +241,7 @@ describe('learn prepare', () => {
   });
 });
 
-const post = (result: SpawnSyncReturns<string>, options?: Options) =>
+const post = (result: SpawnSyncReturns<string>, options?: TRunOptions) =>
   run(['post', draftOf(result)], options);
 
 const creations = () => calls().filter(({ argv }) => argv[0] === 'issue');
@@ -310,7 +310,7 @@ describe('learn post', () => {
 const linkOf = (result: SpawnSyncReturns<string>): URL =>
   new URL(/^link (.+)$/m.exec(result.stdout)?.[1] ?? `about:no-link:${result.stderr}`);
 
-const FAILING_GH: [string, Options][] = [
+const FAILING_GH: [string, TRunOptions][] = [
   ['gh is missing', { gh: false }],
   ['gh is not logged in', { env: { GH_AUTH_EXIT: '1' } }],
   ['gh issue create fails', { env: { GH_CREATE_EXIT: '1' } }],
@@ -588,7 +588,7 @@ describe('learn post of a duplicate', () => {
     expect(calls().at(-1)?.stdin).toBe(COMMENT);
   });
 
-  it.each<[string, Options, string[][]]>([
+  it.each<[string, TRunOptions, string[][]]>([
     ['gh is missing', { gh: false }, []],
     ['gh is not logged in', { env: { GH_AUTH_EXIT: '1' } }, []],
     ['the reaction fails', { env: { GH_CREATE_EXIT: '1' } }, [REACTION]],

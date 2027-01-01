@@ -132,9 +132,14 @@ const refuseProjectDetail = (...texts) => {
   }
 };
 
-const needsConsent = (of) => of === 'retro' || of === 'unstable';
+const needsConsent = (issueKind) => issueKind === 'retro' || issueKind === 'unstable';
 // Only a recorded no stops a record: posting is its own, visible, step.
-const declined = (of, dir) => needsConsent(of) && readConsent('learning', dir) === false;
+const declined = (issueKind, dir) =>
+  needsConsent(issueKind) && readConsent('learning', dir) === false;
+const stopDeclined = () => {
+  process.stdout.write('declined\n');
+  process.exit(0);
+};
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -208,8 +213,7 @@ if (subcommand === 'post') {
 
   if (declined(kind, project)) {
     rmSync(path);
-    process.stdout.write('declined\n');
-    process.exit(0);
+    stopDeclined();
   }
 
   if (draft.action === 'duplicate') {
@@ -272,19 +276,21 @@ if (subcommand === 'post') {
 }
 
 if (subcommand === 'search') {
-  const of = flag('kind') ?? 'learning';
+  const searchKind = flag('kind') ?? 'learning';
   const query = flag('query');
 
-  if (!['learning', 'feedback'].includes(of) || !query?.trim()) {
+  if (!['learning', 'feedback'].includes(searchKind) || !query?.trim()) {
     process.stderr.write(
       'usage: learn.mjs search --query <words> [--kind learning|feedback] [--project <dir>]\n'
     );
     process.exit(2);
   }
 
-  if (of === 'learning' && readConsent('learning', flag('project') ?? process.cwd()) === false) {
-    process.stdout.write('declined\n');
-    process.exit(0);
+  if (
+    searchKind === 'learning' &&
+    readConsent('learning', flag('project') ?? process.cwd()) === false
+  ) {
+    stopDeclined();
   }
 
   if (!loggedIn()) {
@@ -395,8 +401,7 @@ const prepare = (formParams) => {
   }
 
   if (declined(kind, projectDir)) {
-    process.stdout.write('declined\n');
-    process.exit(0);
+    stopDeclined();
   }
 
   const title = `${prefix}${subject}`;
@@ -416,8 +421,7 @@ const prepareDuplicate = () => {
   }
 
   if (declined(kind, projectDir)) {
-    process.stdout.write('declined\n');
-    process.exit(0);
+    stopDeclined();
   }
 
   const comment = flag('comment')?.trim();
