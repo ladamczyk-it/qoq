@@ -1,0 +1,50 @@
+name: Skill learning report
+description: Report what a qoq skill run got wrong or did unreliably
+title: '[Learning]: '
+labels: ['learning']
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - retro
+        - unstable
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Command / gate / feature
+      description: Where it happened.
+      placeholder: e.g., qoq execute, Gate 2
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: Category
+      placeholder: e.g., missing-context
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: qoq version
+      placeholder: e.g., 1.4.2
+    validations:
+      required: true
+  - type: textarea
+    id: incident
+    attributes:
+      label: Incident
+      description: What happened. Leave out project names, paths and code you cannot share.
+    validations:
+      required: true
+  - type: textarea
+    id: coverage
+    attributes:
+      label: Coverage
+      description: Whether a rule already covered it.
+    validations:
+      required: false

@@ -1,0 +1,32 @@
+name: Label issues
+
+# Outside users cannot set labels through gh, so the title prefix picks the label.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  # no checkout, so gh cannot infer the repository
+  GH_REPO: ${{ github.repository }}
+  ISSUE_NUMBER: ${{ github.event.issue.number }}
+
+jobs:
+  learning:
+    if: "startsWith(github.event.issue.title, '[Learning]: ')"
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh issue edit "$ISSUE_NUMBER" --add-label learning
+  bug:
+    if: "startsWith(github.event.issue.title, '[Bug]: ')"
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh issue edit "$ISSUE_NUMBER" --add-label bug
+  feature:
+    if: "startsWith(github.event.issue.title, '[Feature]: ')"
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh issue edit "$ISSUE_NUMBER" --add-label enhancement
