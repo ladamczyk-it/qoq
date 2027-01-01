@@ -544,6 +544,15 @@
         "note": "the learning-issue assertion is a guard against overreach: the old skill passes it too"
       }
     },
+    "77": {
+      "sonnet": {
+        "date": "2027-01-01",
+        "ref": "98f543d1",
+        "score": "3/3",
+        "runs": 1,
+        "failed": []
+      }
+    },
     "78": {
       "sonnet": {
         "date": "2026-11-21",
