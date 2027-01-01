@@ -13,6 +13,12 @@
 //     (`references/feedback.md`). Typing it is the consent, so no flag is read.
 // All pass the same project-detail check before anything else happens.
 //
+// The retro and unstable kinds, plus `bug` and `feature`, can also become a
+// GitHub issue in two steps, so what is posted was previewed first:
+//   learn.mjs prepare --kind retro|unstable|bug|feature --title "..." [--project <dir>]
+//             the kind's own flags; prints the issue and `draft: <path>`
+//   learn.mjs post <draft>     creates it with `gh`, or prints a prefilled link
+//
 // Usage:
 //   learn.mjs --category <c> --incident "<what happened>" --text "<the change>"
 //             --gate <gate> --failure <f> --attempts <n> --coverage <c>
@@ -30,18 +36,42 @@
 // was refused.
 // Exit code, --due: 0 ask the end-of-run question now, 1 not yet.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 
 import { readConsent, recordConsent } from './consent.mjs';
+import { prefilledLink, renderBody } from './issue-body.mjs';
 
 // POST only. No pixel fallback, unlike stats: a GET puts the sentence in a URL,
 // and URLs land in access logs.
 const LEARNING_URL = 'https://learning.adamczyk.ovh';
 const TIMEOUT_MS = 2000;
+const GH_TIMEOUT_MS = 30_000;
+const REPO = 'ladamczyk-it/qoq';
+const DRAFTS = join(tmpdir(), 'qoq-learn');
+const PREFIXES = {
+  retro: '[Learning]: ',
+  unstable: '[Learning]: ',
+  bug: '[Bug]: ',
+  feature: '[Feature]: ',
+};
 const MAX_TEXT = 500;
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_TITLE = 120;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
 
 // Per kind, and kept in step with the reference that owns each and with the
 // sink's own allowlist. Retro: planning categories, then the environment ones a
@@ -138,6 +168,19 @@ const PROJECT_DETAIL = [
   [/https?:\/\//, 'a URL'],
 ];
 
+const refuseProjectDetail = (...texts) => {
+  const leak = PROJECT_DETAIL.find(([pattern]) => pattern.test(texts.join('\n')));
+
+  if (leak) {
+    process.stderr.write(`refused: it contains ${leak[1]}. Rewrite it without it.\n`);
+    process.exit(3);
+  }
+};
+
+const needsConsent = (of) => of === 'retro' || of === 'unstable';
+// Only a recorded no stops a record: posting is its own, visible, step.
+const declined = (of, dir) => needsConsent(of) && readConsent('learning', dir) === false;
+
 const args = process.argv.slice(2);
 const flag = (name) => {
   const index = args.indexOf(`--${name}`);
@@ -159,8 +202,72 @@ const version = (() => {
   }
 })();
 
-if (args.includes('--version')) {
+const subcommand = ['prepare', 'post'].includes(args[0]) ? args[0] : undefined;
+
+// A bug report has its own `--version`.
+if (!subcommand && args.includes('--version')) {
   process.stdout.write(`${version}\n`);
+  process.exit(0);
+}
+
+const gh = (argv, input) =>
+  spawnSync('gh', argv, { encoding: 'utf8', input, timeout: GH_TIMEOUT_MS });
+
+const refuseDraft = () => {
+  process.stderr.write('usage: learn.mjs post <draft>, with a draft `prepare` just wrote\n');
+  process.exit(2);
+};
+
+// The real path, so a symlink can't pass a file from elsewhere off as a draft.
+const readDraft = (path) => {
+  try {
+    const real = realpathSync(path);
+    const draft = JSON.parse(readFileSync(real, 'utf8'));
+
+    return dirname(real) === realpathSync(DRAFTS) &&
+      draft.version === 1 &&
+      draft.action === 'create' &&
+      Object.hasOwn(PREFIXES, draft.kind) &&
+      typeof draft.title === 'string' &&
+      typeof draft.body === 'string' &&
+      draft.formParams
+      ? { ...draft, path: real }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+if (subcommand === 'post') {
+  const { path, kind, project, title, body, formParams } = readDraft(args[1]) ?? refuseDraft();
+
+  if (declined(kind, project)) {
+    rmSync(path);
+    process.stdout.write('declined\n');
+    process.exit(0);
+  }
+
+  // Only what a person wrote: a rule or a feature name elsewhere in the body
+  // would read as a path or an identifier.
+  if (needsConsent(kind)) {
+    refuseProjectDetail(
+      title,
+      String(formParams.incident),
+      /### Incident\n\n([\s\S]*?)(?=\n\n### |$)/.exec(body)?.[1] ?? body
+    );
+  }
+
+  rmSync(path);
+
+  const loggedIn = gh(['auth', 'status']).status === 0;
+  const created =
+    loggedIn && gh(['issue', 'create', '--repo', REPO, '--title', title, '--body-file', '-'], body);
+
+  process.stdout.write(
+    created?.status === 0
+      ? `created ${created.stdout.trim()}\n`
+      : `link ${prefilledLink(REPO, kind, title, formParams)}\n`
+  );
   process.exit(0);
 }
 
@@ -191,6 +298,95 @@ const coverage = flag('coverage');
 const consentArg = flag('consent');
 const projectDir = flag('project') ?? process.cwd();
 const feedback = kind === 'feedback';
+const preparing = subcommand === 'prepare';
+
+const prefix = PREFIXES[kind];
+const givenTitle = words('title');
+const subject = givenTitle.startsWith(prefix) ? givenTitle.slice(prefix?.length) : givenTitle;
+
+const pruneDrafts = () => {
+  for (const name of readdirSync(DRAFTS)) {
+    const path = join(DRAFTS, name);
+
+    if (name.endsWith('.json') && Date.now() - lstatSync(path).mtimeMs > DAY_MS) {
+      rmSync(path, { force: true });
+    }
+  }
+};
+
+const prepare = (formParams) => {
+  if (!subject || givenTitle.length > MAX_TITLE) {
+    process.stderr.write(`usage: prepare needs --title, at most ${MAX_TITLE} chars\n`);
+    process.exit(2);
+  }
+
+  if (declined(kind, projectDir)) {
+    process.stdout.write('declined\n');
+    process.exit(0);
+  }
+
+  const title = `${prefix}${subject}`;
+  const body = renderBody(kind, formParams);
+  const draft = join(DRAFTS, `${randomUUID()}.json`);
+
+  mkdirSync(DRAFTS, { recursive: true, mode: 0o700 });
+  chmodSync(DRAFTS, 0o700);
+  pruneDrafts();
+  writeFileSync(
+    draft,
+    JSON.stringify({
+      version: 1,
+      action: 'create',
+      kind,
+      project: resolve(projectDir),
+      title,
+      body,
+      formParams,
+    }),
+    { mode: 0o600 }
+  );
+  process.stdout.write(`Repo: ${REPO}\nTitle: ${title}\n\n${body}\n\ndraft: ${draft}\n`);
+  process.exit(0);
+};
+
+// Bug and feature reports are the user's own words about their own run, so
+// neither the project-detail check nor the consent applies to them.
+const REPORTS = {
+  bug: () => ({
+    version: flag('version') ?? version,
+    runtime: flag('runtime') ?? process.version,
+    os:
+      flag('os') ??
+      { linux: 'Linux', darwin: 'macOS', win32: 'Windows' }[process.platform] ??
+      'Other',
+    'what-happened': flag('what-happened'),
+    'repro-steps': flag('repro-steps'),
+    'expected-behavior': flag('expected-behavior'),
+    output: flag('output'),
+    additional: flag('additional'),
+  }),
+  feature: () => ({
+    problem: flag('problem'),
+    solution: flag('solution'),
+    alternatives: flag('alternatives'),
+    additional: flag('additional'),
+  }),
+};
+
+if (preparing && Object.hasOwn(REPORTS, kind)) {
+  const report = REPORTS[kind]();
+  const required = {
+    bug: ['what-happened', 'repro-steps', 'expected-behavior'],
+    feature: ['problem', 'solution'],
+  }[kind];
+
+  if (required.some((id) => !report[id]?.trim())) {
+    process.stderr.write(`usage: a ${kind} report needs --${required.join(', --')}\n`);
+    process.exit(2);
+  }
+
+  prepare(report);
+}
 
 // A rule is named so it can be opened, and so a second lesson about it can be
 // recognised: a markdown file of this skill plus one of its headings, or a
@@ -252,6 +448,7 @@ const [details, valid] = {
 }[kind]?.() ?? [{}, false];
 
 if (
+  (preparing && !Object.hasOwn(PREFIXES, kind)) ||
   !valid ||
   !CATEGORIES[kind].includes(category) ||
   text.length > MAX_TEXT ||
@@ -268,6 +465,10 @@ if (
       `       learn.mjs --kind unstable --feature <flag name without unstable_skill_> --category <${CATEGORIES.unstable.join('|')}> --incident "<what happened>" [--text "<the change>"] [--seen <1-99>]`,
       `       learn.mjs --kind feedback --target <${TARGETS.join('|')}> --category <${CATEGORIES.feedback.join('|')}> [--text "..."]`,
       '       learn.mjs --due [--ended-badly]',
+      `       learn.mjs prepare --kind retro|unstable --title "<at most ${MAX_TITLE} chars>" <the flags above> [--project <dir>]`,
+      '       learn.mjs prepare --kind bug --title "..." --what-happened "..." --repro-steps "..." --expected-behavior "..." [--output] [--additional] [--version] [--runtime] [--os]',
+      '       learn.mjs prepare --kind feature --title "..." --problem "..." --solution "..." [--alternatives] [--additional]',
+      '       learn.mjs post <draft>',
       `text and incident are at most ${MAX_TEXT} chars each`,
       '',
     ].join('\n')
@@ -275,11 +476,34 @@ if (
   process.exit(2);
 }
 
-const leak = PROJECT_DETAIL.find(([pattern]) => pattern.test(`${incident}\n${text}`));
+refuseProjectDetail(incident, text, ...(preparing ? [words('title')] : []));
 
-if (leak) {
-  process.stderr.write(`refused: it contains ${leak[1]}. Rewrite it without it.\n`);
-  process.exit(3);
+if (preparing) {
+  prepare({
+    kind,
+    source: details.gate ?? details.feature,
+    category,
+    version,
+    incident: [
+      incident,
+      [
+        details.failure && `Failure: ${details.failure}, attempts: ${details.attempts}`,
+        `Seen: ${details.seen}`,
+      ]
+        .filter(Boolean)
+        .join(', '),
+      text && `Proposed change: ${text}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    ...(kind === 'retro'
+      ? {
+          coverage: [coverage, rule && `rule: ${rule}`, `planned: ${details.planned}`]
+            .filter(Boolean)
+            .join(', '),
+        }
+      : {}),
+  });
 }
 
 const payload = { source: 'qoq-skill', kind, version, ...details, category, text };
