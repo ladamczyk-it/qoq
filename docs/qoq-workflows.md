@@ -474,29 +474,24 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    FIN(["**/qoq feedback** *[target]*"]) --> FT{"target given?"}
-    FT -->|no| FASKT(["**ASK** which — the command run<br/>last in this session first, then qoq"])
-    FT -->|yes| FCAT
-    FASKT --> FCAT
+    FIN(["**/qoq feedback** *[target]*"]) --> FSTAR
     FEND(["a **top-level** run printed its last line<br/>*never an inner command, --decisions auto,<br/>a Feature plan's run, or feedback itself*"]) --> FDUE{"learn.mjs --due<br/>*--ended-badly on a FAIL,<br/>a blocked ticket, a stop*"}
     FDUE -->|"exit 1 — asked this week"| FQUIET(["say nothing"])
-    FDUE -->|"exit 0"| FSAT(["**ASK** did /qoq &lt;command&gt;<br/>do what you needed?<br/>*says the answer goes to the<br/>maintainers, Skip sends nothing*"])
-    FSAT -->|yes| FSEND
-    FSAT -->|skip| FQUIET
-    FSAT -->|"no — target known"| FCAT
-    FCAT(["**ASK** what went wrong — wrong result ·<br/>ignored what I asked · did too much ·<br/>too slow or costly · *Other = their text*"])
-    FCAT --> FTXT{"any text?"}
-    FTXT -->|no| FSEND
-    FTXT -->|yes| FREW["**rewrite** without paths, files,<br/>identifiers, packages, project names —<br/>keep what they meant"]
-    FREW --> FPREV(["**ASK** — This goes to the qoq<br/>maintainers: the exact text ·<br/>Send · Don't send"])
-    FPREV -->|send| FSEND["**learn.mjs --kind feedback**<br/>target · category · text.<br/>*no consent flag: answering is the consent*<br/>exit 3 → rewrite again, not the user's job"]
-    FPREV -->|"don't send"| FQUIET
-    FSEND --> FOUT(["one line: sent · unreachable"])
+    FDUE -->|"exit 0"| FSTAR["learn.mjs **star --check**"]
+    FSTAR --> FASK(["**ASK** Star *(hidden when starred)* ·<br/>Bug · Feature · Skip<br/>*says they go to ladamczyk-it/qoq on<br/>GitHub, Skip sends nothing*"])
+    FASK -->|skip| FQUIET
+    FASK -->|star| FDOSTAR["learn.mjs **star**"]
+    FASK -->|"bug · feature"| FGATHER["gather details · strip project paths and<br/>identifiers, keep qoq's names and error text ·<br/>a named target goes in the title"]
+    FGATHER --> FSEARCH["**search** --kind feedback"]
+    FSEARCH --> FPREP["**prepare** *(or --duplicate)*"]
+    FPREP --> FPREV(["**ASK** — the full preview"])
+    FPREV -->|yes| FPOST["**post** → the issue URL, or a link"]
+    FPREV -->|no| FQUIET
 
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
     classDef note fill:#f59e0b1f,stroke:#f59e0b,stroke-width:2px
 
-    class FASKT,FSAT,FCAT,FPREV user
+    class FASK,FPREV user
     class FEND note
 ```
 

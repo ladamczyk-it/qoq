@@ -42,8 +42,8 @@ Lookup tables for [SKILL.md](../SKILL.md). Each command's reference owns its rul
 | `/qoq review <PR link>`                        | any repo's PR vs its description → proposed comments   |
 | `/qoq sheriff\|review <scope> --agy`           | on Antigravity, Claude the fallback — experimental     |
 | `/qoq plan\|replan <…> --agy`                  | agy explores and designs — exp.                        |
-| `/qoq feedback`                                | asks which command or agent it's about                 |
-| `/qoq feedback qoq-developer`                  | about that agent — any command, agent, or `qoq`        |
+| `/qoq feedback`                                | star the repo, or file a bug or feature                |
+| `/qoq feedback qoq-developer`                  | the same, naming that agent in the issue title         |
 | `/qoq doctor`                                  | the whole project                                      |
 
 ## Who calls whom

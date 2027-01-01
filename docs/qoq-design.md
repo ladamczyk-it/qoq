@@ -2370,18 +2370,18 @@ usage count could replace the week later. The script owns the rule, so it's a
 one-line change.
 
 **Why the dialog, not a question in prose.** Claude Code's question dialog
-answers with a number, and its "Other" box takes free text. Four reasons and
-Other cover nearly everything, so most feedback is one keypress. The built-in
-`/feedback` survey can't be triggered from a skill.
+answers with a number, so Star, Bug, Feature or Skip is one keypress. The
+built-in `/feedback` survey can't be triggered from a skill.
 
-**Why no consent flag, when the retro has one.** Nobody typed a retro lesson, so
-sending it needs a yes given in advance. Feedback is given by the person sending
-it, on purpose, to qoq. That only holds if they know it's sent: the end-of-run
-question says the answer goes to the maintainers, because a bare "did it do
-what you needed?" reads as a local check, and a Yes that leaves the machine
-unannounced is a disclosure gap, however small the payload. The preview still names where it goes, _the qoq
-maintainers_, because the text it shows is a rewrite of what they said, and they
-should see exactly what leaves the machine.
+**Why a star, a bug or a feature, and no rating.** Feedback used to be a
+category and a line of text in a private sink, and a Yes recorded `satisfied`.
+Nobody could reply to one or see that it was already known. A GitHub issue can
+be answered and +1'd, and a star says the run was fine.
+
+**Why a preview, when the user asked to give feedback.** The issue is public,
+under their name, and its text is a rewrite of what they said, so they see
+exactly what goes. The question names `ladamczyk-it/qoq` for the same reason:
+unlike `/qoq feedback`, nobody at the end of a run chose to give any.
 
 ## `compress`
 
