@@ -23,10 +23,10 @@ export interface QoqConfig {
   // Consent for anonymous usage stats. Undefined means "not asked yet" — an
   // interactive run prompts once and writes the answer back here.
   stats?: boolean;
-  // Consent for the qoq skill to send its retro's planning and skill lessons
-  // (never code), and problems in experimental skill features, to the learning
-  // sink. Separate from `stats`, which promises a count and nothing more. The CLI
-  // reads it not at all.
+  // Lets the qoq skill offer to file its retro's lessons, and problems in
+  // experimental skill features, as previewed issues on `ladamczyk-it/qoq`.
+  // Defaults to true; `false` stops any attempt. Separate from `stats`, which
+  // promises a count and nothing more. The CLI reads it not at all.
   learning?: boolean;
   // Changed lines per stacked pull request `qoq execute` opens (default 1000);
   // `false` turns the pull requests off. The CLI reads it not at all.
