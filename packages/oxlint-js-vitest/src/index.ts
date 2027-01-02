@@ -1,4 +1,4 @@
-import { layer as jsLayer, mergeLayers } from '@ladamczyk/qoq-oxlint-js';
+import { TEST_SONARJS_RULES, layer as jsLayer, mergeLayers } from '@ladamczyk/qoq-oxlint-js';
 
 import type { OxlintConfig } from 'oxlint';
 
@@ -6,26 +6,7 @@ export const OXLINT_ANALYZED_VERSION = '1.100.0';
 export const OXLINT_RELEASE_URL = 'https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.100.0';
 
 export const rules = {
-  'sonarjs/assertions-in-tests': 'off',
-  'sonarjs/async-test-assertions': 'error',
-  'sonarjs/chai-determinate-assertion': 'off',
-  'sonarjs/disabled-timeout': 'off',
-  'sonarjs/hooks-before-test-cases': 'error',
-  'sonarjs/inverted-assertion-arguments': 'error',
-  'sonarjs/no-code-after-done': 'error',
-  'sonarjs/no-duplicate-test-title': 'off',
-  'sonarjs/no-empty-test-title': 'off',
-  'sonarjs/no-exclusive-tests': 'off',
-  'sonarjs/no-forced-browser-interaction': 'error',
-  'sonarjs/no-incompatible-assertion-types': 'off',
-  'sonarjs/no-incomplete-assertions': 'error',
-  'sonarjs/no-same-argument-assert': 'off',
-  'sonarjs/no-skipped-tests': 'off',
-  'sonarjs/no-trivial-assertions': 'error',
-  'sonarjs/parameterized-tests': 'error',
-  'sonarjs/prefer-specific-assertions': 'error',
-  'sonarjs/stable-tests': 'error',
-  'sonarjs/test-check-exception': 'error',
+  ...TEST_SONARJS_RULES,
   'vitest/expect-expect': 'error',
   'vitest/max-nested-describe': 'warn',
   'vitest/no-commented-out-tests': 'error',

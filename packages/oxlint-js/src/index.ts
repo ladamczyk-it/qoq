@@ -314,6 +314,73 @@ export const mergeLayers = (...layers: OxlintConfig[]): OxlintConfig => ({
   rules: Object.assign({}, ...layers.map(({ rules: layerRules }) => layerRules)),
 });
 
+export const TEST_SONARJS_RULES = {
+  'sonarjs/assertions-in-tests': 'off',
+  'sonarjs/async-test-assertions': 'error',
+  'sonarjs/chai-determinate-assertion': 'off',
+  'sonarjs/disabled-timeout': 'off',
+  'sonarjs/hooks-before-test-cases': 'error',
+  'sonarjs/inverted-assertion-arguments': 'error',
+  'sonarjs/no-code-after-done': 'error',
+  'sonarjs/no-duplicate-test-title': 'off',
+  'sonarjs/no-empty-test-title': 'off',
+  'sonarjs/no-exclusive-tests': 'off',
+  'sonarjs/no-forced-browser-interaction': 'error',
+  'sonarjs/no-incompatible-assertion-types': 'off',
+  'sonarjs/no-incomplete-assertions': 'error',
+  'sonarjs/no-same-argument-assert': 'off',
+  'sonarjs/no-skipped-tests': 'off',
+  'sonarjs/no-trivial-assertions': 'error',
+  'sonarjs/parameterized-tests': 'error',
+  'sonarjs/prefer-specific-assertions': 'error',
+  'sonarjs/stable-tests': 'error',
+  'sonarjs/test-check-exception': 'error',
+} satisfies NonNullable<OxlintConfig['rules']>;
+
+export const TESTING_LIBRARY_RULES = {
+  'testing-library/await-async-events': 'error',
+  'testing-library/await-async-queries': 'error',
+  'testing-library/await-async-utils': 'error',
+  'testing-library/no-await-sync-events': 'error',
+  'testing-library/no-await-sync-queries': 'error',
+  'testing-library/no-container': 'off',
+  'testing-library/no-debugging-utils': 'warn',
+  'testing-library/no-dom-import': 'error',
+  'testing-library/no-global-regexp-flag-in-query': 'error',
+  'testing-library/no-manual-cleanup': 'error',
+  'testing-library/no-node-access': 'off',
+  'testing-library/no-promise-in-fire-event': 'error',
+  'testing-library/no-render-in-lifecycle': 'error',
+  'testing-library/no-unnecessary-act': 'error',
+  'testing-library/no-wait-for-multiple-assertions': 'error',
+  'testing-library/no-wait-for-side-effects': 'error',
+  'testing-library/no-wait-for-snapshot': 'error',
+  'testing-library/prefer-find-by': 'error',
+  'testing-library/prefer-presence-queries': 'off',
+  'testing-library/prefer-query-by-disappearance': 'error',
+  'testing-library/prefer-screen-queries': 'off',
+  'testing-library/prefer-user-event': 'warn',
+  'testing-library/render-result-naming-convention': 'error',
+} satisfies NonNullable<OxlintConfig['rules']>;
+
+export const createTestingLibraryPreset = (
+  parentLayer: OxlintConfig,
+  pluginPath: string
+): { layer: OxlintConfig; configs: { base: OxlintConfig } } => {
+  const rtlLayer: OxlintConfig = {
+    plugins: [],
+    jsPlugins: [pluginPath],
+    rules: TESTING_LIBRARY_RULES,
+  };
+
+  return {
+    layer: rtlLayer,
+    configs: {
+      base: mergeLayers(layer, parentLayer, rtlLayer),
+    },
+  };
+};
+
 export const configs: { base: OxlintConfig } = {
   base: mergeLayers(layer),
 };
