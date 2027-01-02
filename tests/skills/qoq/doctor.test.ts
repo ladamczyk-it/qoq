@@ -100,6 +100,7 @@ describe('doctor apply', () => {
         'node_modules',
         '.claude/skills',
         '/.claude/agents/',
+        '**/.claude/agents',
         '*.local.json',
         '*.local.md',
         '.qoq/cache/',
@@ -115,6 +116,7 @@ describe('doctor apply', () => {
 
     const preview = run('check', root);
     expect(preview.stdout).toContain('remove /.claude/agents/');
+    expect(preview.stdout).not.toContain('remove **/.claude/agents');
     expect(preview.stdout).toContain('remove .qoq/cache/');
     expect(preview.stdout).toContain('remove .qoq/reports/');
     expect(preview.stdout).toContain('remove .qoq/discovery.json');
@@ -130,6 +132,7 @@ describe('doctor apply', () => {
         '# keep comment',
         'node_modules',
         '.claude/skills',
+        '**/.claude/agents',
         '*.local.json',
         '*.local.md',
         '/plans/',
@@ -307,14 +310,40 @@ describe('doctor agents', () => {
   });
 
   it('removes an already-empty .claude/agents directory when no manifest exists', () => {
-    const root = project();
+    const root = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n.claude/agents/*\n',
+    });
     mkdirSync(join(root, '.claude/agents'), { recursive: true });
 
     expect(run('check', root).stdout).toContain('remove .claude/agents\n');
     expect(existsSync(join(root, '.claude/agents'))).toBe(true);
 
-    expect(run('apply', root).stdout).toContain('removed .claude/agents\n');
+    const applied = run('apply', root);
+    expect(applied.stdout).toContain('removed .claude/agents\n');
+    expect(applied.stdout).toContain('remove .claude/agents/*');
     expect(existsSync(join(root, '.claude/agents'))).toBe(false);
+    expect(read(root, '.gitignore').split('\n')).not.toContain('.claude/agents/*');
+  });
+
+  it('keeps .claude/agents ignore rules when files remain in .claude/agents', () => {
+    const withKept = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n.claude/agents\n',
+      '.claude/agents/qoq-a.md': 'edited',
+      '.claude/agents/.qoq-agents.json': JSON.stringify({
+        'qoq-a.md': sha('as written'),
+      }),
+    });
+
+    run('apply', withKept);
+    expect(read(withKept, '.gitignore').split('\n')).toContain('.claude/agents');
+
+    const withoutManifest = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n.claude/agents\n',
+      '.claude/agents/mine.md': 'mine',
+    });
+
+    run('apply', withoutManifest);
+    expect(read(withoutManifest, '.gitignore').split('\n')).toContain('.claude/agents');
   });
 
   it('check only lists them', () => {

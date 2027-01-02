@@ -24,7 +24,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const IGNORE = ['.claude/skills', '*.local.json', '*.local.md', '.qoq'];
-const OLD_IGNORE = ['.claude/agents', '.qoq/cache', '.qoq/reports', '.qoq/discovery.json'];
+const OLD_IGNORE = ['.qoq/cache', '.qoq/reports', '.qoq/discovery.json'];
 const MARKETPLACE = {
   source: { source: 'github', repo: 'ladamczyk-it/qoq' },
   autoUpdate: true,
@@ -45,13 +45,17 @@ const spelling = (line) =>
     .replace(/(\/\*\*|\/\*|\/)$/, '');
 
 const isRootPlans = (line) => /^\/plans(?:\/(?:\*\*|\*)?)?$/.test(line.trim());
+const isRootAgents = (line) => /^\/?\.claude\/agents(?:\/(?:\*\*|\*)?)?$/.test(line.trim());
 
-const gitignore = (project, plansCleared = false) => {
+const gitignore = (project, { plansCleared = false, agentsCleared = false } = {}) => {
   const path = join(project, '.gitignore');
   const text = existsSync(path) ? readFileSync(path, 'utf8') : '';
   const lines = text ? text.split('\n') : [];
   const stale = new Set(OLD_IGNORE);
-  const isStale = (line) => stale.has(spelling(line)) || (plansCleared && isRootPlans(line));
+  const isStale = (line) =>
+    stale.has(spelling(line)) ||
+    (plansCleared && isRootPlans(line)) ||
+    (agentsCleared && isRootAgents(line));
   const removed = lines.filter(isStale);
   const kept = lines.filter((line) => !isStale(line));
   const present = new Set(kept.map(spelling));
@@ -221,12 +225,19 @@ const removeAgentsDirIfEmpty = (agentsDir, applying, shouldRemove) => {
 const runAgents = (project, applying) => {
   const agentsDir = join(project, AGENTS);
   const copies = agentCopies(project);
-  const isDir = lstatSync(agentsDir, { throwIfNoEntry: false })?.isDirectory() ?? false;
+  const entry = lstatSync(agentsDir, { throwIfNoEntry: false });
+  const isDir = entry?.isDirectory() ?? false;
 
   if (!copies) {
+    if (!entry) {
+      return { lines: ['nothing'], cleared: true };
+    }
+
     const empty = isDir && readdirSync(agentsDir).length === 0;
 
-    return empty ? removeAgentsDirIfEmpty(agentsDir, applying, true) : ['nothing'];
+    return empty
+      ? { lines: removeAgentsDirIfEmpty(agentsDir, applying, true), cleared: true }
+      : { lines: ['nothing'], cleared: false };
   }
 
   const removing = new Set([...copies.remove, basename(COPIES)]);
@@ -241,15 +252,18 @@ const runAgents = (project, applying) => {
 
   const verb = applying ? 'removed' : 'remove';
 
-  return [
-    ...copies.remove.map((name) => `${verb} ${AGENTS}/${name}`),
-    `${verb} ${COPIES}`,
-    ...removeAgentsDirIfEmpty(agentsDir, applying, emptiesDir),
-    ...copies.keep.map(
-      (name) =>
-        `kept (edited here): ${AGENTS}/${name} — it stays registered next to qoq:${name.slice(0, -3)}`
-    ),
-  ];
+  return {
+    lines: [
+      ...copies.remove.map((name) => `${verb} ${AGENTS}/${name}`),
+      `${verb} ${COPIES}`,
+      ...removeAgentsDirIfEmpty(agentsDir, applying, emptiesDir),
+      ...copies.keep.map(
+        (name) =>
+          `kept (edited here): ${AGENTS}/${name} — it stays registered next to qoq:${name.slice(0, -3)}`
+      ),
+    ],
+    cleared: emptiesDir,
+  };
 };
 
 export const needsDoctor = (project) => {
@@ -300,8 +314,8 @@ const runMoves = (project, applying, found = moves(project)) => {
   ];
 };
 
-const runGitignore = (project, applying, plansCleared = false) => {
-  const { path, text, kept, removed, missing } = gitignore(project, plansCleared);
+const runGitignore = (project, applying, options = {}) => {
+  const { path, text, kept, removed, missing } = gitignore(project, options);
 
   if (applying && (removed.length || missing.length)) {
     const base = removed.length ? kept.join('\n') : text;
@@ -352,7 +366,8 @@ const report = (project, applying) => {
     out.push(`## ${title}`, ...(lines.length ? lines : ['nothing to do']), '');
 
   const found = moves(project);
-  section('agents', runAgents(project, applying));
+  const agents = runAgents(project, applying);
+  section('agents', agents.lines);
   section('moves', runMoves(project, applying, found));
 
   // A feature's parent folder is not a repo: only its feature/ folder is qoq's.
@@ -360,7 +375,13 @@ const report = (project, applying) => {
     return out;
   }
 
-  section('gitignore', runGitignore(project, applying, found.plansCleared));
+  section(
+    'gitignore',
+    runGitignore(project, applying, {
+      plansCleared: found.plansCleared,
+      agentsCleared: agents.cleared,
+    })
+  );
   section('settings', runSettings(project, applying));
   section('rules', runRules(project, applying));
 
