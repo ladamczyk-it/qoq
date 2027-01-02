@@ -19,7 +19,7 @@ const PRESETS = ['js', 'js-react', 'js-jest', 'js-jest-rtl', 'js-vitest', 'js-vi
   (stack) => [stack, stack.replace('js', 'ts')]
 );
 const SKILL_PAGES =
-  'index fix refactor bump plan replan execute test compress document mermaid sheriff review feedback'.split(
+  'index fix refactor bump plan replan execute test compress document mermaid sheriff review feedback triage'.split(
     ' '
   );
 const ALLOWED = new Set([
