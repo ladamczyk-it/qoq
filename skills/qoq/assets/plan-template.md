@@ -157,7 +157,7 @@ ticket exists. No "similar to Ticket 1.3" — restate what's needed.
 #### Execution
 
 <!-- The orchestrator's: how this ticket is run and what happened. None of it
-     goes into the developer's dispatch. -->
+     goes into the developer's dispatch, except **Suggested cases**. -->
 
 - **Complexity:** trivial | mechanical | moderate | judgment-heavy
 - **Agent tier:** `haiku` | `sonnet` | <the session's own model ID, for
@@ -178,8 +178,8 @@ ticket exists. No "similar to Ticket 1.3" — restate what's needed.
   sign-off isn't `no` and this ticket changes a page>
 
 **Definition of done:** <!-- the orchestrator's checklist, not the developer's;
-     the dispatch carries Context, Files, Acceptance criteria and the milestone's
-     Contracts only -->
+     the dispatch carries Context, Files, Acceptance criteria, Suggested cases and
+     the milestone's Contracts only -->
 
 - [ ] `qoq fix <files above>` → PASS — Gate 1, run from the orchestrating thread,
       since the developer can't dispatch it

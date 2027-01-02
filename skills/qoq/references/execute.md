@@ -165,7 +165,7 @@ developer: the brief `ticket-brief.mjs` printed from `next:` on, and the path to
 `references/test-conventions.md`. A ticket with no spec skips it.
 
 Save what it returns under **Suggested cases** in the ticket's Execution part,
-one line per case, or `none`. Its `notes` go on the ticket's **Advisories** line
+one line per case, each indented under `**Suggested cases:**`, or `none`. Its `notes` go on the ticket's **Advisories** line
 and to the developer with the cases: a contradiction it confirms is a `plan`
 hand-back before any code is written. A list already there is reused, on a resume and on
 an escalation, unless the ticket's text changed since: then ask for a new one.
@@ -244,7 +244,7 @@ to **Escalation**. A return with no block, or a resume whose return never
 arrives, gets one `SendMessage` asking for the block, no attempt spent, and a
 Log line `hand-back re-requested`: a gate on the tree alone has nothing of the
 agent's own evidence. A `green` block with no `check:`, whose `proof` leaves out
-a criterion, or whose `cases` leaves out a suggested case, is handled the same
+a criterion clause, or whose `cases` leaves out a suggested case, is handled the same
 way. Write each answer beside its case on the ticket. A skip with a reason stands: it's recorded,
 never sent back. Still none, or a `maxTurns` stop, goes to **Escalation**.
 With `blocker_kind: plan` it doesn't escalate, because the blocker is in the

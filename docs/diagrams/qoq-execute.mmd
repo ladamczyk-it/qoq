@@ -112,7 +112,7 @@ flowchart TD
     EBISECT -.-> EDISP
     THAND -->|"on `blocker_kind: plan`"| EPLAN(["<b>ASK THE USER</b> — `blocker` verbatim.<br/><i>a kept Contract → commit as usual</i><br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a <b>fresh</b><br/>dispatch at its own tier, fresh budget<br/><i>no tier may change the ticket</i>"])
     EPLAN -.-> EDISP
-    EDISP -.->|"return has no block, no check, no proof,<br/>an unanswered case, or never arrives"| ENOBLK["<b>one SendMessage</b> asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/><i>never a gate on the tree alone</i>"]
+    EDISP -.->|"return has no block, no check, a criterion<br/>clause without proof,<br/>an unanswered case, or never arrives"| ENOBLK["<b>one SendMessage</b> asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/><i>never a gate on the tree alone</i>"]
     ENOBLK -.->|arrives| TRET
     ENOBLK -.->|"still none"| EESC
     THAND -->|"on `blocker_kind: model`"| EESC{"a tier<br/>above?"}

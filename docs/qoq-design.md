@@ -743,8 +743,9 @@ agreement.
 **Why ticket fields are split into spec and Execution.** No field was dropped —
 each one has a reader. But a person reviewing a plan wants the Files, Context
 and criteria, and met the estimator tags, tier and Log first. The split puts
-the spec on top and the orchestrator's bookkeeping under `#### Execution`, which
-and nothing under that heading ever reaches a developer's dispatch.
+the spec on top and the orchestrator's bookkeeping under `#### Execution`,
+and nothing under that heading reaches a developer's dispatch except Suggested
+cases, which `ticket-brief.mjs --dispatch` prints.
 
 **Why an external interview skill instead of `plan` asking its own questions.**
 `plan` could ask. It would ask badly: one question at a time, in the order the
