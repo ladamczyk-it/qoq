@@ -93,6 +93,105 @@ describe('doctor apply', () => {
     expect(read(root, '.gitignore').split('\n')).not.toContain('.qoq');
   });
 
+  it('removes older ignore rules replaced by qoq', () => {
+    const root = project({
+      '.gitignore': [
+        '# keep comment',
+        'node_modules',
+        '.claude/skills',
+        '/.claude/agents/',
+        '**/.claude/agents',
+        '*.local.json',
+        '*.local.md',
+        '.qoq/cache/',
+        '.qoq/reports/',
+        '.qoq/discovery.json',
+        '/plans/',
+        '**/plans',
+        'plans',
+        '!plans',
+        '',
+      ].join('\n'),
+    });
+
+    const preview = run('check', root);
+    expect(preview.stdout).toContain('remove /.claude/agents/');
+    expect(preview.stdout).not.toContain('remove **/.claude/agents');
+    expect(preview.stdout).toContain('remove .qoq/cache/');
+    expect(preview.stdout).toContain('remove .qoq/reports/');
+    expect(preview.stdout).toContain('remove .qoq/discovery.json');
+    expect(preview.stdout).not.toContain('remove /plans/');
+    expect(preview.stdout).not.toContain('remove **/plans');
+    expect(preview.stdout).not.toContain('remove plans');
+    expect(preview.stdout).toContain('add .qoq');
+
+    run('apply', root);
+
+    expect(read(root, '.gitignore')).toBe(
+      [
+        '# keep comment',
+        'node_modules',
+        '.claude/skills',
+        '**/.claude/agents',
+        '*.local.json',
+        '*.local.md',
+        '/plans/',
+        '**/plans',
+        'plans',
+        '!plans',
+        '.qoq',
+        '',
+      ].join('\n')
+    );
+
+    const again = run('check', root);
+    expect(again.stdout).toContain('## gitignore\nnothing to do');
+  });
+
+  it('keeps /plans/ in .gitignore when plans/ has a non-qoq entry or collision', () => {
+    const withNote = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n/plans/\n',
+      'plans/2026-01-01-x/index.md': 'index',
+      'plans/2026-01-01-x/m1-first.md': 'milestone',
+      'plans/notes.md': 'keep me',
+    });
+
+    run('apply', withNote);
+    expect(read(withNote, '.gitignore').split('\n')).toContain('/plans/');
+
+    const withCollision = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n/plans/\n',
+      'plans/2026-01-01-x/index.md': 'old',
+      'plans/2026-01-01-x/m1-first.md': 'old',
+      '.qoq/plans/2026-01-01-x/index.md': 'new',
+      '.qoq/plans/2026-01-01-x/m1-first.md': 'new',
+    });
+
+    run('apply', withCollision);
+    expect(read(withCollision, '.gitignore').split('\n')).toContain('/plans/');
+  });
+
+  it('removes root-anchored /plans/ once only qoq plans are moved out', () => {
+    const root = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n/plans/\n**/plans\nplans\n',
+      'plans/2026-01-01-x/index.md': 'index',
+      'plans/2026-01-01-x/m1-first.md': 'milestone',
+    });
+
+    const result = run('apply', root);
+
+    expect(result.stdout).toContain('remove /plans/');
+    expect(existsSync(join(root, 'plans'))).toBe(false);
+    expect(read(root, '.gitignore').split('\n').filter(Boolean)).toStrictEqual([
+      '.claude/skills',
+      '*.local.json',
+      '*.local.md',
+      '.qoq',
+      '**/plans',
+      'plans',
+    ]);
+  });
+
   it('merges the plugin into settings.json and keeps other keys', () => {
     const root = project({
       '.claude/settings.json': JSON.stringify({
@@ -188,7 +287,63 @@ describe('doctor agents', () => {
     expect(existsSync(join(root, '.claude/agents/.qoq-agents.json'))).toBe(false);
     expect(read(root, '.claude/agents/qoq-b.md')).toBe('edited');
     expect(read(root, '.claude/agents/mine.md')).toBe('mine');
+    expect(existsSync(join(root, '.claude/agents'))).toBe(true);
     expect(result.stdout).toContain('kept (edited here): .claude/agents/qoq-b.md');
+    expect(result.stdout).not.toContain('removed .claude/agents\n');
+  });
+
+  it('removes .claude/agents once removing unedited copies leaves it empty', () => {
+    const root = project({
+      '.claude/agents/qoq-a.md': 'ours',
+      '.claude/agents/.qoq-agents.json': JSON.stringify({
+        'qoq-a.md': sha('ours'),
+      }),
+    });
+
+    const preview = run('check', root);
+    expect(preview.stdout).toContain('remove .claude/agents\n');
+    expect(existsSync(join(root, '.claude/agents'))).toBe(true);
+
+    const applied = run('apply', root);
+    expect(applied.stdout).toContain('removed .claude/agents\n');
+    expect(existsSync(join(root, '.claude/agents'))).toBe(false);
+  });
+
+  it('removes an already-empty .claude/agents directory when no manifest exists', () => {
+    const root = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n.claude/agents/*\n',
+    });
+    mkdirSync(join(root, '.claude/agents'), { recursive: true });
+
+    expect(run('check', root).stdout).toContain('remove .claude/agents\n');
+    expect(existsSync(join(root, '.claude/agents'))).toBe(true);
+
+    const applied = run('apply', root);
+    expect(applied.stdout).toContain('removed .claude/agents\n');
+    expect(applied.stdout).toContain('remove .claude/agents/*');
+    expect(existsSync(join(root, '.claude/agents'))).toBe(false);
+    expect(read(root, '.gitignore').split('\n')).not.toContain('.claude/agents/*');
+  });
+
+  it('keeps .claude/agents ignore rules when files remain in .claude/agents', () => {
+    const withKept = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n.claude/agents\n',
+      '.claude/agents/qoq-a.md': 'edited',
+      '.claude/agents/.qoq-agents.json': JSON.stringify({
+        'qoq-a.md': sha('as written'),
+      }),
+    });
+
+    run('apply', withKept);
+    expect(read(withKept, '.gitignore').split('\n')).toContain('.claude/agents');
+
+    const withoutManifest = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n.claude/agents\n',
+      '.claude/agents/mine.md': 'mine',
+    });
+
+    run('apply', withoutManifest);
+    expect(read(withoutManifest, '.gitignore').split('\n')).toContain('.claude/agents');
   });
 
   it('check only lists them', () => {

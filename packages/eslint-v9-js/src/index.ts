@@ -106,6 +106,36 @@ export const restoreSonarjsRules = (
       .map((rule) => [`sonarjs/${rule}`, SONARJS_RECOMMENDED_RULES[`sonarjs/${rule}`]!])
   );
 
+// Shared by the JS-only test presets (no TypeScript parser/project): this rule returns
+// `{}` without typed-linting parser services, so it is turned off outside `ts-*` presets.
+export const JS_ONLY_TEST_DISABLED_RULES: EslintConfig['rules'] = {
+  'sonarjs/no-incompatible-assertion-types': 0,
+};
+
+/**
+ * Shared RTL flat-config layer factory for `eslint-v9-js-jest-rtl` and
+ * `eslint-v9-js-vitest-rtl`, keeping `eslint-plugin-testing-library` in those packages.
+ */
+export const createRtlLayer = (
+  name: string,
+  flatReactConfig: { plugins?: Linter.Config['plugins']; rules?: Partial<Linter.RulesRecord> }
+): EslintLayer => ({
+  name,
+  plugins: flatReactConfig.plugins ?? {},
+  rules: {
+    // Upstream types this as `Partial<Linter.RulesRecord>`, widening spread values to
+    // include `undefined`; cast narrows back since the plugin never actually emits one.
+    ...(flatReactConfig.rules as EslintConfig['rules']),
+    // Not part of `flat/react` recommended. Pushes toward accessible queries (role/label/text)
+    // over implementation-detail selectors.
+    'testing-library/prefer-user-event': 1,
+    'testing-library/prefer-screen-queries': 0,
+    'testing-library/prefer-presence-queries': 0,
+    'testing-library/no-container': 0,
+    'testing-library/no-node-access': 0,
+  },
+});
+
 // eslint-config-prettier disables these by default too, but only because they *can*
 // conflict with Prettier under options nobody here uses (see the rules block below) —
 // every package spreading ESLINT_CONFIG_PRETTIER_RULES wants them left as this base

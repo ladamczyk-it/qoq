@@ -1,14 +1,12 @@
 import { readFileSync, writeFileSync } from 'fs';
 
-import { EExitCode, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
+import { EExitCode } from '@ladamczyk/qoq-utils';
 
-import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { toPosix } from '../../helpers/paths.ts';
-import { AbstractApiWithProgressExecutor } from '../abstract/AbstractApiWithProgressExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
+import { AbstractFormatExecutor } from './AbstractFormatExecutor.ts';
 import { logPrefix } from './logPrefix.ts';
-import { metricOf } from './metric.ts';
 import { expandPatterns, narrowStaged } from './targets.ts';
 
 import type { Options } from 'prettier';
@@ -21,18 +19,13 @@ interface IPrettierContext {
   patterns: string[];
 }
 
-export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierContext> {
-  protected getCommandName(): string {
-    return 'format';
-  }
-
+export class PrettierExecutor extends AbstractFormatExecutor<IPrettierContext> {
   protected async prepare(
     _args: string[],
     _options: IExecutorOptions,
     files: string[] = []
   ): Promise<IPrettierContext> {
-    const { srcPath, modules } = this.modulesConfig;
-    const sources = modules?.format?.sources ?? [srcPath];
+    const sources = this.getFormatSources();
 
     if (files.length === 0) {
       return { patterns: sources };
@@ -50,12 +43,12 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     // templates); kept external in rolldown.config.js.
     const prettier = await import('prettier');
 
-    const configPath = resolveCwdRelativePath(this.modulesConfig.configPaths.format);
+    const configPath = this.getFormatConfigPath();
     const targets = await this.resolveTargets(prettier, patterns);
 
     if (targets.length === 0) {
       // Nothing to format, e.g. every caller-supplied file is ignored.
-      throw new TerminateExecutorGracefully('no matching files');
+      this.noMatchingFiles();
     }
 
     return this.format(prettier, targets, configPath, options);
@@ -142,36 +135,22 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
       }
     } catch (error) {
       // An unreadable or unparsable file is a finding, not a crash, so downstream tools still run.
-      this.reportIssue(fix, showProgress, () =>
-        process.stderr.write(`${logPrefix('error')} ${display}: ${String(error)}\n`)
-      );
+      if (!fix) {
+        this.reportFormatLine('error', `${display}: ${String(error)}`, showProgress);
+      }
 
       return 'error';
     }
 
     if (isDifferent) {
-      this.reportIssue(fix, showProgress, () =>
-        process.stderr.write(`${logPrefix('warn')} ${display}\n`)
-      );
+      if (!fix) {
+        this.reportFormatLine('warn', display, showProgress);
+      }
 
       return 'unformatted';
     }
 
     return 'ok';
-  }
-
-  // Only `--check` prints per-file lines; clear the in-place progress line
-  // first so the persistent line doesn't get appended to it mid-overwrite.
-  private reportIssue(fix: boolean, showProgress: boolean, write: () => void): void {
-    if (fix) {
-      return;
-    }
-
-    if (showProgress) {
-      this.clearProgress();
-    }
-
-    write();
   }
 
   private summarize({
@@ -190,7 +169,7 @@ export class PrettierExecutor extends AbstractApiWithProgressExecutor<IPrettierC
     const describe = (count: number): string =>
       fix || count > 1 ? pluralize(count) : 'the above file';
 
-    this.reportMetric(metricOf(unformatted, errors, fix));
+    this.reportFormatMetric(unformatted, errors, fix);
 
     if (errors > 0) {
       process.stdout.write(`Error occurred when checking code style in ${describe(errors)}.\n`);
