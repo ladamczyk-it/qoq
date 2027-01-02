@@ -165,7 +165,7 @@ flowchart TD
     ERVPLAN["<b>end-of-plan review</b> — every milestone<br/>delivered, none blocked · qoq-reviewer,<br/>mode plan, axis spec · gaps → <b>ask</b>: Plan gaps<br/>milestone · replan · accept · drop"]
     ERVPLAN --> EDWALK
     EDWALK -.->|"left open"| EISSUE["<b>file GitHub issues</b> <i>(issues.md)</i> —<br/>proven only · deduped · repo's template ·<br/>public-repo security: SECURITY.md, never an issue"]
-    EDWALK["<b>walk the user through every<br/>milestone's Refactor, Docs, Security<br/>and Review advisories, once</b> —<br/>drift · markers · skipped questions.<br/>marker answers → <b>docs: resolve<br/>scribe markers</b> commit"]
+    EDWALK["<b>walk the user through every<br/>milestone's Refactor, Design, Docs, Security<br/>and Review advisories, once</b> —<br/>drift · markers · skipped questions.<br/>marker answers → <b>docs: resolve<br/>scribe markers</b> commit"]
     EDWALK --> ESIGN(["<b>sign-off</b> — verdict · asked vs<br/>delivered · open items · gate evidence ·<br/>yes → <b>Signed off</b> in the plan header"])
     ESIGN --> EFIN(["<b>done</b> — plan delivered"])
 

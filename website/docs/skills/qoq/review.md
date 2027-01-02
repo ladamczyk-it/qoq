@@ -10,6 +10,7 @@ keywords:
   - Spec and Standards review
   - Claude Code PR review
   - Antigravity agy review
+  - Claude Code skill
 ---
 
 # `review` — does this delivery make sense against the plan?
@@ -73,7 +74,7 @@ It runs after the sheriff and its remediation, and before `document`, so the rev
 | `judgment` + `high`        | **you, now**: the run stops at this gate            |
 | anything `medium` or `low` | a **Review advisory**, walked through at end of run |
 
-Your options are **remediate**, **accept** (recorded on the milestone's Review line as `R<n> accepted — <file>:'<anchor>' — "<your reason>"` — nothing is written into the code), or **defer** (a ticket in the next milestone, or a final "Review follow-ups" milestone).
+Your options are **remediate**, **accept** (recorded on the milestone's Review line as `R<n> accepted — <file>:'<anchor>' — "<your reason>"` — nothing is written into the code), or **defer** (a ticket in the next milestone, or a final "Review follow-ups" milestone, also [filed as a GitHub issue](./execute.md#how-does-execute-file-unfixed-findings-as-github-issues) with `#<issue>` recorded on the Review line and `Closes #<n>` on the deferred ticket's commit).
 
 ### Remediation
 
@@ -85,7 +86,7 @@ The milestone's Outcome block gains a **Review** line, and Gate evidence gets th
 
 Once every milestone is delivered or withdrawn and no ticket is `blocked`, `qoq-reviewer` runs once in `plan` mode, on the Spec axis only — each milestone's standards were already read: not a code review, but one question — does what was delivered add up to what the plan set out to do? It maps each requirement to the milestones that delivered it, and a `gap` goes to you with four options: a new final **"Plan gaps"** milestone, hand to `qoq replan`, accept as out of scope, or drop. After a Plan gaps milestone is delivered the pass runs **once more**, so it cannot loop.
 
-Then, in order: the advisory walkthrough (Refactor, Docs, Security and Review advisories), and the **sign-off** rendered on the main thread — a one-line verdict (_delivered_, _delivered with open items_, or _gaps_), the asked-vs-delivered table, open items, gate evidence per milestone, and the question. A yes is written into the plan header as `**Signed off:** <YYYY-MM-DD> — <note>`; a no records nothing.
+Then, in order: the advisory walkthrough (Refactor, Design, Docs, Security and Review advisories, filing anything left open), and the **sign-off** rendered on the main thread — a one-line verdict (_delivered_, _delivered with open items_, or _gaps_), the asked-vs-delivered table, open items (carrying `#<issue>` numbers when filed), gate evidence per milestone, and the question. A yes is written into the plan header as `**Signed off:** <YYYY-MM-DD> — <note>`; a no records nothing.
 
 ## How does experimental Antigravity (`agy`) delegation work for `review`?
 
@@ -96,5 +97,5 @@ Pass `--agy` on a standalone PR run, or set `future.unstable_skill_agy_review: t
 ```
 
 - **Both axes on `gemini-helium-high`.** `review-spec` and `review-standards` each run in their own phase session over ACP (`scripts/agy-acp.mjs`, one `agy acp` process per call) by default — or through the IPC bridge daemon (`scripts/agy-bridge.mjs`) when `future.unstable_skill_agy_transport: 'ipc'` is set — with a 900 s default turn timeout, reading `agents/qoq-reviewer.md` directly with `skills: []` (matching the native agent: the main thread invokes `code-review` and pastes its smell baseline verbatim into the Standards brief). Rechecks call `reset` on the session so every recheck stays cold.
-- **Per-axis fallback.** Each axis validates independently through `scripts/agy-validate.mjs`. If one axis fails after at most one follow-up, only that axis falls back cold to native Claude Code — a used `agy` axis stands beside a native one.
+- **Per-axis fallback.** Each axis validates independently through `scripts/agy-validate.mjs`. A `clean` return after a denied tool call over ACP is routed through `ACTION_DENIED` (one follow-up, then cold fallback — never trusted as clean), and `BAD_PAYLOAD` falls back for that single call without disabling `agy`. If one axis fails after at most one follow-up, only that axis falls back cold to native Claude Code — a used `agy` axis stands beside a native one.
 - **Attribution.** The report, sign-off, Gate evidence, `Log` lines (`qoq-reviewer@agy`), and advisories name each axis's engine — using `agy:ipc` (`qoq-reviewer@agy:ipc`, `spec (agy:ipc)`) on the IPC bridge opt-out — and every fallback, e.g. `review: spec (agy), standards (Claude Code, agy failed: MALFORMED)`.

@@ -24,6 +24,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const IGNORE = ['.claude/skills', '*.local.json', '*.local.md', '.qoq'];
+const OLD_IGNORE = ['.qoq/cache', '.qoq/reports', '.qoq/discovery.json'];
 const MARKETPLACE = {
   source: { source: 'github', repo: 'ladamczyk-it/qoq' },
   autoUpdate: true,
@@ -43,13 +44,24 @@ const spelling = (line) =>
     .replace(/^(\*\*\/|\/)/, '')
     .replace(/(\/\*\*|\/\*|\/)$/, '');
 
-const gitignore = (project) => {
+const isRootPlans = (line) => /^\/plans(?:\/(?:\*\*|\*)?)?$/.test(line.trim());
+const isRootAgents = (line) => /^\/?\.claude\/agents(?:\/(?:\*\*|\*)?)?$/.test(line.trim());
+
+const gitignore = (project, { plansCleared = false, agentsCleared = false } = {}) => {
   const path = join(project, '.gitignore');
   const text = existsSync(path) ? readFileSync(path, 'utf8') : '';
-  const present = new Set(text.split('\n').map(spelling));
+  const lines = text ? text.split('\n') : [];
+  const stale = new Set(OLD_IGNORE);
+  const isStale = (line) =>
+    stale.has(spelling(line)) ||
+    (plansCleared && isRootPlans(line)) ||
+    (agentsCleared && isRootAgents(line));
+  const removed = lines.filter(isStale);
+  const kept = lines.filter((line) => !isStale(line));
+  const present = new Set(kept.map(spelling));
   const missing = IGNORE.filter((entry) => !present.has(spelling(entry)));
 
-  return { path, text, missing };
+  return { path, text, kept, removed, missing };
 };
 
 const settings = (project) => {
@@ -120,10 +132,14 @@ const moves = (project) => {
   }
 
   const taken = found.filter(([, to]) => existsSync(join(project, to)));
+  const pending = found.filter((move) => !taken.includes(move));
+  const isPlans = ([from]) => from.startsWith('plans/');
+  const plansCleared = pending.some(isPlans) && left.length === 0 && !taken.some(isPlans);
 
   return {
-    pending: found.filter((move) => !taken.includes(move)),
+    pending,
     left,
+    plansCleared,
     notes: taken.map(([from, to]) => `${from} and ${to} both exist: not moved. Ask the user.`),
   };
 };
@@ -194,11 +210,38 @@ const agentCopies = (project) => {
   return { remove, keep };
 };
 
-const runAgents = (project, applying) => {
-  const copies = agentCopies(project);
-  if (!copies) {
-    return ['nothing'];
+const removeAgentsDirIfEmpty = (agentsDir, applying, shouldRemove) => {
+  if (!shouldRemove) {
+    return [];
   }
+
+  if (applying) {
+    rmdirSync(agentsDir);
+  }
+
+  return [`${applying ? 'removed' : 'remove'} ${AGENTS}`];
+};
+
+const runAgents = (project, applying) => {
+  const agentsDir = join(project, AGENTS);
+  const copies = agentCopies(project);
+  const entry = lstatSync(agentsDir, { throwIfNoEntry: false });
+  const isDir = entry?.isDirectory() ?? false;
+
+  if (!copies) {
+    if (!entry) {
+      return { lines: ['nothing'], cleared: true };
+    }
+
+    const empty = isDir && readdirSync(agentsDir).length === 0;
+
+    return empty
+      ? { lines: removeAgentsDirIfEmpty(agentsDir, applying, true), cleared: true }
+      : { lines: ['nothing'], cleared: false };
+  }
+
+  const removing = new Set([...copies.remove, basename(COPIES)]);
+  const emptiesDir = isDir && readdirSync(agentsDir).every((name) => removing.has(name));
 
   if (applying) {
     for (const name of copies.remove) {
@@ -207,15 +250,20 @@ const runAgents = (project, applying) => {
     rmSync(join(project, COPIES));
   }
 
-  return [
-    ...[...copies.remove.map((name) => `${AGENTS}/${name}`), COPIES].map(
-      (path) => `${applying ? 'removed' : 'remove'} ${path}`
-    ),
-    ...copies.keep.map(
-      (name) =>
-        `kept (edited here): ${AGENTS}/${name} — it stays registered next to qoq:${name.slice(0, -3)}`
-    ),
-  ];
+  const verb = applying ? 'removed' : 'remove';
+
+  return {
+    lines: [
+      ...copies.remove.map((name) => `${verb} ${AGENTS}/${name}`),
+      `${verb} ${COPIES}`,
+      ...removeAgentsDirIfEmpty(agentsDir, applying, emptiesDir),
+      ...copies.keep.map(
+        (name) =>
+          `kept (edited here): ${AGENTS}/${name} — it stays registered next to qoq:${name.slice(0, -3)}`
+      ),
+    ],
+    cleared: emptiesDir,
+  };
 };
 
 export const needsDoctor = (project) => {
@@ -252,8 +300,8 @@ const applyMoves = (project, pending) => {
   }
 };
 
-const runMoves = (project, applying) => {
-  const { pending, left, notes } = moves(project);
+const runMoves = (project, applying, found = moves(project)) => {
+  const { pending, left, notes } = found;
 
   if (applying) {
     applyMoves(project, pending);
@@ -266,15 +314,20 @@ const runMoves = (project, applying) => {
   ];
 };
 
-const runGitignore = (project, applying) => {
-  const { path, text, missing } = gitignore(project);
+const runGitignore = (project, applying, options = {}) => {
+  const { path, text, kept, removed, missing } = gitignore(project, options);
 
-  if (applying && missing.length) {
-    const gap = text && !text.endsWith('\n') ? '\n' : '';
-    write(path, `${text}${gap}${missing.join('\n')}\n`);
+  if (applying && (removed.length || missing.length)) {
+    const base = removed.length ? kept.join('\n') : text;
+    const gap = base && !base.endsWith('\n') ? '\n' : '';
+    const added = missing.length ? `${gap}${missing.join('\n')}\n` : '';
+    write(path, `${base}${added}`);
   }
 
-  return missing.map((entry) => `add ${entry}`);
+  return [
+    ...removed.map((entry) => `remove ${entry.trim()}`),
+    ...missing.map((entry) => `add ${entry}`),
+  ];
 };
 
 const runSettings = (project, applying) => {
@@ -312,15 +365,23 @@ const report = (project, applying) => {
   const section = (title, lines) =>
     out.push(`## ${title}`, ...(lines.length ? lines : ['nothing to do']), '');
 
-  section('agents', runAgents(project, applying));
-  section('moves', runMoves(project, applying));
+  const found = moves(project);
+  const agents = runAgents(project, applying);
+  section('agents', agents.lines);
+  section('moves', runMoves(project, applying, found));
 
   // A feature's parent folder is not a repo: only its feature/ folder is qoq's.
   if (existsSync(join(project, 'feature.json'))) {
     return out;
   }
 
-  section('gitignore', runGitignore(project, applying));
+  section(
+    'gitignore',
+    runGitignore(project, applying, {
+      plansCleared: found.plansCleared,
+      agentsCleared: agents.cleared,
+    })
+  );
   section('settings', runSettings(project, applying));
   section('rules', runRules(project, applying));
 

@@ -1,14 +1,11 @@
 import { readFileSync, writeFileSync } from 'fs';
 
-import { EExitCode, resolveCwdRelativePath } from '@ladamczyk/qoq-utils';
+import { EExitCode } from '@ladamczyk/qoq-utils';
 
-import { TerminateExecutorGracefully } from '../../helpers/exceptions/TerminateExecutorGracefully.ts';
 import { toPosix } from '../../helpers/paths.ts';
-import { AbstractApiWithProgressExecutor } from '../abstract/AbstractApiWithProgressExecutor.ts';
 import { IExecutorOptions } from '../types.ts';
 
-import { logPrefix } from './logPrefix.ts';
-import { metricOf } from './metric.ts';
+import { AbstractFormatExecutor } from './AbstractFormatExecutor.ts';
 import {
   createIgnoreFilter,
   isSupportedOxfmtFile,
@@ -25,23 +22,18 @@ interface ITarget {
   options: FormatConfig;
 }
 
-export class OxfmtExecutor extends AbstractApiWithProgressExecutor<string[]> {
-  protected getCommandName(): string {
-    return 'format';
-  }
-
+export class OxfmtExecutor extends AbstractFormatExecutor<string[]> {
   protected async prepare(
     _args: string[],
     _options: IExecutorOptions,
     files: string[] = []
   ): Promise<string[]> {
-    const { srcPath, modules } = this.modulesConfig;
-    const sources = modules.format?.sources ?? [srcPath];
+    const sources = this.getFormatSources();
     const paths =
       files.length === 0 ? await expandPatterns(sources) : await narrowStaged(sources, files);
 
     if (paths.length === 0) {
-      throw new TerminateExecutorGracefully('no matching files');
+      this.noMatchingFiles();
     }
 
     return paths;
@@ -56,7 +48,7 @@ export class OxfmtExecutor extends AbstractApiWithProgressExecutor<string[]> {
     const targets = this.resolveTargets(config, paths);
 
     if (targets.length === 0) {
-      throw new TerminateExecutorGracefully('no matching files');
+      this.noMatchingFiles();
     }
 
     // Resolved from the consumer's on-demand install (via @ladamczyk/qoq-oxfmt);
@@ -96,7 +88,7 @@ export class OxfmtExecutor extends AbstractApiWithProgressExecutor<string[]> {
       this.writeReport({ issues: [...unparsable, ...unformatted] }, options.output);
     }
 
-    this.reportMetric(metricOf(unformatted.length, unparsable.length, fix));
+    this.reportFormatMetric(unformatted.length, unparsable.length, fix);
 
     return unparsable.length > 0 || (!fix && unformatted.length > 0)
       ? EExitCode.ERROR
@@ -140,11 +132,7 @@ export class OxfmtExecutor extends AbstractApiWithProgressExecutor<string[]> {
     if (fix) {
       writeFileSync(display, result.code);
     } else {
-      if (showProgress) {
-        this.clearProgress();
-      }
-
-      process.stderr.write(`${logPrefix('warn')} ${display}\n`);
+      this.reportFormatLine('warn', display, showProgress);
     }
 
     return { status: 'unformatted' };
@@ -152,7 +140,7 @@ export class OxfmtExecutor extends AbstractApiWithProgressExecutor<string[]> {
 
   private async readConfig(): Promise<ILoadedOxfmtConfig> {
     try {
-      return await loadOxfmtConfig(resolveCwdRelativePath(this.modulesConfig.configPaths.format));
+      return await loadOxfmtConfig(this.getFormatConfigPath());
     } catch (error) {
       return this.failWithCrash(error instanceof Error ? error.message : String(error));
     }

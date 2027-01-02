@@ -15,7 +15,7 @@ keywords:
 
 # qoq-fullstack — one feature delivered across multiple repos
 
-A second Claude Code plugin in the `qoq-agent-skills` marketplace, new in v7.1.0. It coordinates **one feature across several repos** — an API and a UI, two APIs and a front end, any set of [qoq](./qoq/index.md)-based JavaScript/TypeScript repos in one parent folder. Installing it via the **Claude Code plugin marketplace is preferred** because it should install `qoq` along with qoq's own dependencies ([`mattpocock-skills`](https://github.com/mattpocock/skills) from `claude-plugins-official` and [`ponytail`](https://github.com/DietrichGebert/ponytail)) automatically by default — so add the same marketplaces `qoq` needs first:
+A second Claude Code plugin in the `qoq-agent-skills` marketplace, new in v7.1.0. It coordinates **one feature across several repos** — an API and a UI, two APIs and a front end, any set of [qoq](./qoq/index.md)-based JavaScript/TypeScript repos in one parent folder. Installing it via the **Claude Code plugin marketplace is preferred** because it installs `qoq` along with qoq's own dependencies ([`mattpocock-skills`](https://github.com/mattpocock/skills) and [`ponytail`](https://github.com/DietrichGebert/ponytail), both listed and version-pinned in `qoq-agent-skills`) automatically once the marketplace is added:
 
 ```text
 /plugin marketplace add ladamczyk-it/qoq

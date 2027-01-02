@@ -2,7 +2,7 @@
 sidebar_position: 2
 sidebar_label: refactor
 title: /qoq refactor passes, qoq-refactorer, and --decisions auto
-description: How /qoq refactor runs four judgement passes on a green base with qoq-refactorer, qoq-designer, ponytail-review, and --decisions auto.
+description: How /qoq refactor runs four judgement passes on a green base with qoq-refactorer, qoq-designer repo-wide smell reach, ponytail-review, and --decisions auto.
 keywords:
   - qoq refactor
   - qoq-refactorer
@@ -70,12 +70,12 @@ unresolved: []
 
 ## The four assessments
 
-| #   | Assessment                         | Reads                                    |
-| --- | ---------------------------------- | ---------------------------------------- |
-| 1   | **JSCPD, honestly**                | the duplication report                   |
-| 2   | **this project's own conventions** | how the surrounding code already does it |
-| 3   | **ponytail**                       | the `ponytail-review` lens               |
-| 4   | **design**                         | `qoq-designer` — smells, then patterns   |
+| #   | Assessment                         | Reads                                     |
+| --- | ---------------------------------- | ----------------------------------------- |
+| 1   | **JSCPD, honestly**                | the duplication report                    |
+| 2   | **this project's own conventions** | how the surrounding code already does it  |
+| 3   | **ponytail**                       | the `ponytail-review` lens                |
+| 4   | **design**                         | `qoq-designer` — smells, then their reach |
 
 **Sequentially, never in parallel.** They overlap by design — duplication is often a missing pattern, and ponytail's answer to a pattern is often "delete it". Run together they write conflicting patches into the same files. The order is cheapest-and-most-mechanical first, so the judgement-heavy passes read a smaller, already-deduplicated tree.
 
@@ -89,15 +89,21 @@ A missing lens is a reported gap, never improvised around with a substitute pass
 
 ## Assessment 4 — `qoq-designer`, and the file it hands back
 
-`qoq-designer` is dispatched over the same scope. It works out which stack the scope is **actually** written in — from the scope's files, not from `package.json`, because a scope of server modules in a React project is not a React scope — reads `assets/patterns/index.md` (the smell→pattern routing table) plus the per-stack table that scope needs, hunts smells in the code, and returns each smell with the pattern that resolves it and **the asset file holding that pattern's write-up**. It never opens that file, and it never edits.
+**No code in the scope → skip it.** A scope containing only docs, translations, or value-only configuration has no shape to judge and reports `skipped — no code in scope` (even under `--decisions auto`). One file with a function in it is code.
 
-Then the resumed `qoq-refactorer` reads the file it named — and only that one — when applying the finding. The main thread never opens the catalogue. The split is the whole design:
+`qoq-designer` is dispatched over the same scope with:
 
-- The write-ups are long and stack-specific, and there are twenty-one of them across the base catalogue and React's. Loading the catalogue to discover that nothing in the scope needs a pattern is exactly the cost this avoids.
-- Pattern documentation argues for its pattern. An agent that reads Observer's write-up before scanning finds Observer. **Smell first, catalogue second** is the order that finds real problems instead of confirming ones you went looking for.
-- The refactoring itself needs the depth — the stack-idiomatic shape, the worked before/after, the "when it's the wrong call" section — and it needs it in the thread that applies the change: `qoq-refactorer`, resumed with `qoq-designer`'s return.
+- the scope, the project root, and the skill path;
+- **recent commits per file** over the last six months (`git log --since="6 months ago" --format= --name-only -- <scope> | sort | uniq -c`) — evidence that a seam keeps being edited once a smell is found, never a reason to hunt one;
+- **declined findings** from any `declined` entries on the plan's **Design** lines (outside a plan, none) — raised again only if the code changed or its cost grew.
 
-Every write-up leads with **the cheaper thing the language or framework already offers**: a function parameter, a discriminated union, a `Record` of handlers, a module — or, for most of the React rows, passing `children` instead of the data a subtree needs. A pattern that buys nothing over a union type is ceremony proposed to a codebase that just finished assessment 3, and you'd be right to decline it.
+It works out which stack the scope is **actually** written in — from the scope's files, not from `package.json`, because a scope of server modules in a React project is not a React scope — reads `assets/patterns/index.md` (the smell→pattern routing table) plus the per-stack table that scope needs (`react/index.md`), and hunts smells inside the scope first. For each confirmed smell with a real cost (up to the three costliest), it **follows the smell through the rest of the repo** — looking for the same decision in another form, drifted copies (both sides quoted), callers, and any helper that already solves it — and **only then** opens the one matching pattern write-up to test fit (`"doesn't fit"` is a valid result). It never edits. Each finding opens with one line: the problem, the fix, and the pattern in the form you'd use (for example, `Strategy, light form`).
+
+**A finding may reach past the scope; an unattended change may not.** When a fix touches a file outside the scope, it is a judgement finding whatever its size (never applied unattended under `--decisions auto`). The whole finding is reported so you choose whether to widen the run, open a follow-up milestone or issue, or decline — fixing only the copies in scope hides the one that drifted.
+
+When a finding is applied, the resumed `qoq-refactorer` reads the write-up it named — and only that one — because the worked before/after belongs in the thread that edits. The main thread never opens the catalogue. **Smell first, catalogue second** stays the rule: pattern documentation argues for its pattern, so reading a write-up before confirming a smell in the code turns a smell hunt into a pattern hunt; opening the one write-up only after the smell is fixed by code evidence can falsify the fit without widening it.
+
+Every write-up leads with **the cheaper thing the language or framework already offers**: a function parameter, a discriminated union, a `Record` of handlers, a module — or, for most of the React rows, passing `children` instead of the data a subtree needs. A pattern that buys nothing over a union type is ceremony proposed to a codebase that just finished assessment 3, and you'd be right to decline it. The pattern's name is a label at the end of the line, not the argument; the cost it removes is.
 
 A general-purpose design-pattern reviewer is never substituted for it: those teach the Java-shaped GoF forms, and a TypeScript codebase reaching for `AbstractFactory` where a discriminated union does the job is worse than no assessment at all.
 
@@ -112,7 +118,7 @@ Everything is reported at the end, per assessment, from `qoq-refactorer`'s `repo
 
 ## `--decisions auto`
 
-**`auto` changes who decides, never what runs.** The green base and all four assessments run exactly as above, in order, with `qoq-designer` dispatched for assessment 4. That most of their findings come back as advisories is no reason to skip one: an assessment never run returns no advisories, and that reads the same as a clean one. Reading the scope yourself in place of an assessment is the improvised substitute pass the rule above forbids, and each of the four is reported separately — its findings, `none`, or `skipped — <why>` — because that is what a caller writes down.
+**`auto` changes who decides, never what runs.** The green base and all four assessments run exactly as above, in order, with `qoq-designer` dispatched for assessment 4 unless the scope has no code. That most of their findings come back as advisories is no reason to skip one: an assessment never run returns no advisories, and that reads the same as a clean one. Reading the scope yourself in place of an assessment is the improvised substitute pass the rule above forbids, and each of the four is reported separately — its findings, `none`, or `skipped — <why>` — because that is what a caller writes down. Under `auto`, any design fix that touches a file outside the scope is returned as an advisory.
 
 Two callers can't stop to answer four questions: [`execute`](./execute.md)'s milestone gate, which runs with nobody watching, and [`bump`](./bump.md), which would otherwise ask per patch on top of its own sign-off. So the interactive behaviour above stays the default, and there's one flag:
 

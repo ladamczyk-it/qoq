@@ -1,3 +1,32 @@
+# [8.6.0](https://github.com/ladamczyk-it/qoq/compare/v8.5.0...v8.6.0) (2027-01-02)
+
+
+### Bug Fixes
+
+* bump packages ([c9525a6](https://github.com/ladamczyk-it/qoq/commit/c9525a6ed4e34261288475d441797bcf40102535))
+* bump packages ([9e32715](https://github.com/ladamczyk-it/qoq/commit/9e327150901447fb93f0ec1267f323e0f161ed78))
+* **m1:** security S7 ([81e525c](https://github.com/ladamczyk-it/qoq/commit/81e525c6355c63921b9a3e474d423bd085bc5a71))
+* **qoq:** don't trust a clean agy result after a denied action ([9e923f4](https://github.com/ladamczyk-it/qoq/commit/9e923f46e0c41ede58580432b644d128a0d7c315)), closes [#156](https://github.com/ladamczyk-it/qoq/issues/156)
+* **qoq:** file retro lessons as previewed GitHub issues ([cadbc9a](https://github.com/ladamczyk-it/qoq/commit/cadbc9a9b8a5000e2b8ca44b9eadfacd287ce1e4))
+* **qoq:** file unstable-feature problems as previewed issues ([d29d3c2](https://github.com/ladamczyk-it/qoq/commit/d29d3c235981d4047c543af830ff121a5954e1dc))
+* **qoq:** harden report drafts and tool lookup ([e324699](https://github.com/ladamczyk-it/qoq/commit/e324699afcab5fdfbec88f07bd982dda1d80da32))
+* **qoq:** ignore report drafts in git and find npm on Windows ([d74fbbe](https://github.com/ladamczyk-it/qoq/commit/d74fbbe5a74135f0356b4af423020083d980a060))
+* **qoq:** keep agy on when only the payload is bad ([ffa3461](https://github.com/ladamczyk-it/qoq/commit/ffa34617dae2986e1f944c998b78fe715fd7809d)), closes [#141](https://github.com/ladamczyk-it/qoq/issues/141)
+* **qoq:** keep drafts in .qoq/learn and close review advisories ([065d29c](https://github.com/ladamczyk-it/qoq/commit/065d29c3c045c24aed7335405d31c6ea8e5aa840))
+* **qoq:** keep undecided design findings open and name React write-ups ([a74f224](https://github.com/ladamczyk-it/qoq/commit/a74f224e1fb9504a44dd1725aceb7c6f29679562))
+* **qoq:** label learning issues as bug or enhancement ([e3b10af](https://github.com/ladamczyk-it/qoq/commit/e3b10af9ebb6425baeaeffc2e9eb25b4a1ca7de2))
+* **qoq:** make the architect account for every dependency behaviour ([1867169](https://github.com/ladamczyk-it/qoq/commit/1867169cfcaa4e2c1438240ddedf9a8bf69362ac)), closes [#144](https://github.com/ladamczyk-it/qoq/issues/144)
+* **qoq:** offer a star, a bug or a feature request as feedback ([98f543d](https://github.com/ladamczyk-it/qoq/commit/98f543d110b13d881c0a6f53b4851ee01dd356a8))
+* **qoq:** remove the learning sink sender ([bb4f3b4](https://github.com/ladamczyk-it/qoq/commit/bb4f3b4ec7141c6915e443c3685e8b3ef453b716))
+* **qoq:** report a bad agy payload as BAD_PAYLOAD ([b2a9825](https://github.com/ladamczyk-it/qoq/commit/b2a982551997ac5574489d450ee86fbc4f48900c)), closes [#141](https://github.com/ladamczyk-it/qoq/issues/141)
+
+
+### Features
+
+* **qoq:** follow a confirmed smell through the repo ([606100d](https://github.com/ladamczyk-it/qoq/commit/606100d3305027a1a06127a38a1ba838a3b2fd23))
+* **qoq:** preview a report, then file it as a GitHub issue ([86ef137](https://github.com/ladamczyk-it/qoq/commit/86ef13739e612137f7f9fb31a16f4fd04d1c1663))
+* **qoq:** search reports, +1 a duplicate and star the repo ([65c7b9b](https://github.com/ladamczyk-it/qoq/commit/65c7b9b9df9eaf3c8137c131bbee38c38855a69c))
+
 # [8.5.0](https://github.com/ladamczyk-it/qoq/compare/v8.4.1...v8.5.0) (2026-12-31)
 
 

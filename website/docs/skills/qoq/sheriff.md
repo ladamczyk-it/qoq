@@ -2,7 +2,7 @@
 sidebar_position: 11
 sidebar_label: sheriff
 title: /qoq sheriff logic-level security sweep and --agy
-description: How /qoq sheriff catches logic-level security flaws with CWE citations across paths, git ranges, PRs, and execute milestones, with --agy.
+description: How /qoq sheriff catches logic-level security flaws with CWE citations across paths, git ranges, PRs, and milestones, with --agy and issue filing.
 keywords:
   - qoq sheriff
   - qoq-sheriff
@@ -56,9 +56,9 @@ A location carrying `qoq-sheriff: accepted — <reason>` was looked at by a pers
 
 Ungated: typing it is the opt-in.
 
-**Paths, globs and ranges** run locally: `qoq-sheriff` is dispatched in `snapshot` or `diff` mode, and the report is printed with a note that **intent was not judged** — with no plan it can say what the code does, not whether anyone meant it. Nothing is written to disk. Remediation is offered, not started; on a yes each finding goes through the routing and loop below, after a branch check (on the default branch, it asks and suggests `sheriff/<topic>`), with `qoq fix` plus the full build and suite as the re-gate.
+**Paths, globs and ranges** run locally: `qoq-sheriff` is dispatched in `snapshot` or `diff` mode, and the report is printed with a note that **intent was not judged** — with no plan it can say what the code does, not whether anyone meant it. Nothing is written to disk. Remediation is offered, not started; on a yes each finding goes through the routing and loop below, after a branch check (on the default branch, it asks and suggests `sheriff/<topic>`), with `qoq fix` plus the full build and suite as the re-gate. Every proven finding that remains neither remediated nor accepted at the end is [filed as a GitHub issue](./execute.md#how-does-execute-file-unfixed-findings-as-github-issues) (never `gh issue create` on a public repository — `SECURITY.md` governs private advisories and email reports).
 
-**A pull request link** follows [`review`'s pull request flow](./review.md#pull-requests) step for step: the PR may belong to any repository and is read from a scratch clone, the output is proposed inline comments for you to pick, posted as one `COMMENT` review under your name — and there is no remediation. The sheriff's review and `qoq review`'s are separate runs that post separate reviews.
+**A pull request link** follows [`review`'s pull request flow](./review.md#pull-requests) step for step: the PR may belong to any repository and is read from a scratch clone, the output is proposed inline comments for you to pick, posted as one `COMMENT` review under your name — and there is no remediation and no GitHub issue filing. The sheriff's review and `qoq review`'s are separate runs that post separate reviews.
 
 ## Pipeline — from `execute`
 
@@ -77,7 +77,7 @@ There is no skip rule: it sweeps every milestone, spec-only ones included.
 | `ambiguous` + `critical` or `high` | **you, now** — the run stops at this gate              |
 | anything `medium` or `low`         | a **Security advisory** — walked through at end of run |
 
-For any finding put to you: **remediate**; **accept** (a `qoq-sheriff: accepted — <your reason>` comment above the first location, committed alone as `chore(m<N>): accept security risk S<n>` — a file with no comment syntax is recorded as defer instead); or **defer** (a ticket in the next milestone, or a new final "Security follow-ups" milestone).
+For any finding put to you: **remediate**; **accept** (a `qoq-sheriff: accepted — <your reason>` comment above the first location, committed alone as `chore(m<N>): accept security risk S<n>` — a file with no comment syntax is recorded as defer instead); or **defer** (a ticket in the next milestone, or a new final "Security follow-ups" milestone, and [filed as a GitHub issue](./execute.md#how-does-execute-file-unfixed-findings-as-github-issues) — on a public repository, no exploit details enter the ticket and `SECURITY.md` handles private reporting).
 
 ### Remediation
 
@@ -96,5 +96,5 @@ Pass `--agy` on a standalone run, or set `future.unstable_skill_agy_sheriff: tru
 ```
 
 - **Same contract, `gemini-4-neon-high` model.** `agy` reads `agents/qoq-sheriff.md` directly and runs over ACP (`scripts/agy-acp.mjs`, one `agy acp` process per call) by default — or through the IPC bridge daemon (`scripts/agy-bridge.mjs`) when `future.unstable_skill_agy_transport: 'ipc'` is set — with a 900 s default turn timeout, piped to `scripts/agy-validate.mjs`. Rechecks run `reset` on the session first so they stay cold.
-- **Strict validation and cold fallback.** The validator checks the YAML schema, repo-relative `path:line` locations, and `intent_judged: false` in `snapshot` and `diff` modes. Only `verdict: use` is accepted; any failure after at most one follow-up closes the session and runs the native `qoq-sheriff` cold with nothing from `agy` carried in.
+- **Strict validation and cold fallback.** The validator checks the YAML schema, repo-relative `path:line` locations, and `intent_judged: false` in `snapshot` and `diff` modes. Only `verdict: use` is accepted: a `clean` return after a denied tool call over ACP is routed through `ACTION_DENIED` (one follow-up, then cold fallback to Claude — never trusted as clean), and a `BAD_PAYLOAD` error falls back for that single call without disabling `agy` for other roles. Any failure after at most one follow-up closes the session and runs the native `qoq-sheriff` cold with nothing from `agy` carried in.
 - **Attribution.** Reports, Gate evidence (`sheriff (agy): 0 high`), `Log` lines (`qoq-sheriff@agy`), and advisories record which engine produced the verdict — using `agy:ipc` (`sheriff (agy:ipc)`, `qoq-sheriff@agy:ipc`) when running over the IPC bridge opt-out — and name any fallback.

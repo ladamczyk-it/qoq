@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-eslint-v9-js-react",
-  "version": "8.5.0",
+  "version": "8.6.0",
   "description": "Eslint flat config template for JS + React",
   "keywords": [
     "eslint JavaScript + React template",
@@ -44,10 +44,10 @@
   "dependencies": {
     "@eslint-react/core": "5.30.10",
     "@eslint-react/eslint-plugin": "5.30.10",
-    "@ladamczyk/qoq-eslint-v9-js": "^8.5.0",
-    "@ladamczyk/qoq-utils": "^8.5.0",
+    "@ladamczyk/qoq-eslint-v9-js": "^8.6.0",
+    "@ladamczyk/qoq-utils": "^8.6.0",
     "@stylistic/eslint-plugin": "6.1.2",
-    "browserslist": "4.30.0",
+    "browserslist": "4.30.1",
     "eslint-plugin-compat": "7.0.2",
     "eslint-plugin-react-refresh": "0.5.8",
     "globals": "17.15.1"

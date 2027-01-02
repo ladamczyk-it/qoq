@@ -52,6 +52,7 @@ flowchart TD
     OPT -->|refactor| RREF["<b>qoq refactor</b><br/>green base, four assessments"]
     OPT -->|bump| RBUMP["<b>qoq bump</b><br/>analyse, choose, apply"]
     OPT -->|plan| RPLAN["<b>qoq plan</b><br/>requirements → approved plan directory"]
+    OPT -->|triage| RTRI["<b>qoq triage</b><br/>open issues → planned batch"]
     OPT -->|execute| REXEC["<b>qoq execute</b><br/>approved plan directory → delivered"]
     OPT -->|test| RTEST["<b>qoq test</b><br/>coverage for code that exists"]
     OPT -->|compress| RCOMP["<b>qoq compress</b>"]
@@ -61,5 +62,5 @@ flowchart TD
     classDef command fill:#f59e0b1a,stroke:#f59e0b,stroke-width:2px,stroke-dasharray:4 3
     classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
 
-    class RFIX,RREF,RBUMP,RPLAN,REXEC,RTEST,RCOMP command
+    class RFIX,RREF,RBUMP,RPLAN,RTRI,REXEC,RTEST,RCOMP command
     class ASK,OASK,SASK,MWARN user

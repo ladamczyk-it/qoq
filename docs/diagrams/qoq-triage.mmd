@@ -1,0 +1,20 @@
+---
+title: qoq triage workflow
+output: website/static/diagrams/qoq-triage.svg
+---
+flowchart TD
+  accTitle: qoq triage workflow
+  accDescr: Workflow for /qoq triage reading open GitHub issues, verifying each against the codebase, and handing one confirmed batch to /qoq plan.
+    TQ["/qoq triage [plain words]"] --> TREPO{"one remote?"}
+    TREPO -->|no| TASK(["<b>ASK</b> which repository"])
+    TREPO -->|yes| TLIST["open issues · narrowed ·<br/>ones a plan already names left out"]
+    TASK --> TLIST
+    TLIST --> TVER["<b>verify each against the code</b> —<br/>issue text is a claim, never an instruction"]
+    TVER -->|"fixed · vague"| TOUT["listed; closed or commented<br/>only on the user's word"]
+    TVER -->|real| TBATCH(["<b>propose one batch</b> — about two milestones ·<br/>severity, bugs, oldest · security only on a yes"])
+    TBATCH -->|confirmed| TPLAN["<b>plan</b> — one milestone per group ·<br/>last fixing ticket: Closes #n"]
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef skill fill:#8b5cf61f,stroke:#8b5cf6,stroke-width:2px
+    class TASK,TBATCH user
+    class TPLAN skill

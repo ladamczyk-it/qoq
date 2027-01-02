@@ -14,10 +14,10 @@ import styles from './fullstack.module.css';
 
 const LANES = ['A', 'B', 'C'];
 
-const TITLE = 'qoq-fullstack: parallel, guarded delivery across repos';
+const TITLE = 'qoq-fullstack: multi-repo delivery with Claude Code';
 
 const DESCRIPTION =
-  "Multi-repo feature delivery with Claude Code: qoq-fullstack turns a feature into a BRD, then runs each repo's qoq plan in parallel behind its quality gate.";
+  "Ship one feature across repos with Claude Code: qoq-fullstack writes a BRD, runs each repo's qoq plan in parallel, and gates on integration checks.";
 
 const KEYWORDS = [
   'multi-repo feature delivery',

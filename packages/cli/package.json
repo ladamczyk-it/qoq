@@ -1,6 +1,6 @@
 {
   "name": "@ladamczyk/qoq-cli",
-  "version": "8.5.0",
+  "version": "8.6.0",
   "description": "CLI that handles formatting, linting and testing Your JS/TS code",
   "keywords": [
     "cli",
@@ -42,12 +42,12 @@
   "dependencies": {
     "@antfu/install-pkg": "2.1.0",
     "@eslint/compat": "2.1.1",
-    "@ladamczyk/qoq-utils": "^8.5.0",
+    "@ladamczyk/qoq-utils": "^8.6.0",
     "@npmcli/package-json": "8.0.1",
     "cac": "7.1.1",
     "cosmiconfig": "10.0.1",
     "fast-glob": "3.3.3",
-    "ignore": "7.0.18",
+    "ignore": "7.0.19",
     "ink": "8.0.0",
     "micromatch": "4.0.8",
     "picocolors": "1.1.1",

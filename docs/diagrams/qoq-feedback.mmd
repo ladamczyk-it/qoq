@@ -1,0 +1,26 @@
+---
+title: qoq feedback workflow
+output: website/static/diagrams/qoq-feedback.svg
+---
+flowchart TD
+  accTitle: qoq feedback workflow
+  accDescr: Workflow for /qoq feedback checking star status, prompting to star the repository or file a bug or feature request, searching duplicates, previewing, and posting to GitHub.
+    FIN(["<b>/qoq feedback</b> <i>[target]</i>"]) --> FSTAR
+    FEND(["a <b>top-level</b> run printed its last line<br/><i>never an inner command, --decisions auto,<br/>a Feature plan's run, or feedback itself</i>"]) --> FDUE{"learn.mjs --due<br/><i>--ended-badly on a FAIL,<br/>a blocked ticket, a stop</i>"}
+    FDUE -->|"exit 1 — asked this week"| FQUIET(["say nothing"])
+    FDUE -->|"exit 0"| FSTAR["learn.mjs <b>star --check</b>"]
+    FSTAR --> FASK(["<b>ASK</b> Star <i>(hidden when starred)</i> ·<br/>Bug · Feature · Skip<br/><i>says they go to ladamczyk-it/qoq on<br/>GitHub, Skip sends nothing</i>"])
+    FASK -->|skip| FQUIET
+    FASK -->|star| FDOSTAR["learn.mjs <b>star</b>"]
+    FASK -->|"bug · feature"| FGATHER["gather details · strip project paths and<br/>identifiers, keep qoq's names and error text ·<br/>a named target goes in the title"]
+    FGATHER --> FSEARCH["<b>search</b> --kind feedback"]
+    FSEARCH --> FPREP["<b>prepare</b> <i>(or --duplicate)</i>"]
+    FPREP --> FPREV(["<b>ASK</b> — the full preview"])
+    FPREV -->|yes| FPOST["<b>post</b> → the issue URL, or a link"]
+    FPREV -->|no| FQUIET
+
+    classDef user fill:#06b6d422,stroke:#0891b2,stroke-width:2px
+    classDef note fill:#f59e0b1f,stroke:#f59e0b,stroke-width:2px
+
+    class FASK,FPREV user
+    class FEND note
