@@ -1522,6 +1522,11 @@ cold, and they would be the developer's case for its own tests. The exception is
 a spec no agent may run, where there was no red run to assume and the stated
 wrong behaviour is the only thing to judge (#110).
 
+**Why the hand-back quotes the scoped run's rows.** A developer returned green
+while its spec failed lint (#154). The run prints no single verdict line, and
+`Total execution time` reads the same on a failure, so the field takes every
+tool's row. A missing one costs a message, like a missing `proof`.
+
 **Why only named defects reject, not a surviving mutant.** Gaps filed as
 advisories were never acted on, including a double that ignored the argument
 under test (#100), so 8.4.0 made every plausible wrong implementation that stays

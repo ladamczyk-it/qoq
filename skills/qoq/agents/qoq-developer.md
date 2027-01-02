@@ -249,6 +249,9 @@ got to. The next tier is briefed from it. Then end on exactly this block:
 status: green # or handoff — nothing else
 files: [src/rate-limit.ts, src/rate-limit.spec.ts]
 specs: [src/rate-limit.spec.ts]
+check: # every tool row ticket_scoped printed, word for word
+  - '✔ Format — done (0.4s)'
+  - '⊘ Knip — skipped: skipped by flag (<0.1s)'
 proof: # one line or more per criterion
   - 'AC-1: `>=` to `>` at src/rate-limit.ts:14, red: returns 429 on the 6th request'
 cases: # one line per suggested case; [] when none came
@@ -266,6 +269,7 @@ blocker_category: null # on a handoff, one category from the list below
 | `status`           | `green` once both commands pass and `ticket_scoped` shows at most format findings; else `handoff`                                                                                                                                                                                                                                                       |
 | `files`            | every file you changed, spec and source both — Gate 1's scope and the commit; on a handoff, what's on disk                                                                                                                                                                                                                                              |
 | `specs`            | the spec files among `files` — Gate 2's scope                                                                                                                                                                                                                                                                                                           |
+| `check`            | the last `ticket_scoped` run's per-tool summary rows, verbatim, failed ones too, never only `Total execution time`. Empty file list: the one line it prints. Didn't run: `['not run: <reason>']`, or `null` on a handoff                                                                                                                                |
 | `proof`            | per criterion, each break and the test that went red, or the `not run:` statement; plus the removed-behaviour tests                                                                                                                                                                                                                                     |
 | `cases`            | per suggested case, its id and the test that covers it, or `skipped — <reason>`                                                                                                                                                                                                                                                                         |
 | `comments_removed` | each pre-existing comment you deleted or rewrote: `file:line`, the text **verbatim**, and the reason — it goes into the commit body, the only place the text survives                                                                                                                                                                                   |

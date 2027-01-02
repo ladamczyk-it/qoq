@@ -84,7 +84,7 @@ flowchart TD
         TBREAK --> T4["<b>prove it runs</b> — the project's<br/>own `test:one` + `build` — digest on:<br/>a stderr entry `stderr-new.mjs` calls<br/>new against `baseline.json` is red — then<br/>`npx qoq staged --skip-knip` over its files,<br/><b>read whole</b> — findings print per tool,<br/>the closing summary doesn't repeat them<br/>exit 0 too: a clone touching its files is a<br/>finding · format-only doesn't block<br/><i>scoped and report-less: the<br/>digest and the gate stay<br/>with the caller</i>"]
         T4 -->|"red, budget left"| T2
         T4 -->|"can't finish — budget spent, wrong<br/>Contract, unassertable criterion"| THAND(["<b>`status: handoff`</b> + `blocker` verbatim<br/>+ `blocker_category`, `files` on disk.<br/><i>missing either → resumed once to<br/>give both, no attempt spent</i>.<br/>never narrow the ticket,<br/>never weaken the gate"])
-        T4 -->|"green"| TRET["<b>`status: green`</b> — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `proof` · `cases` · `advisories`"]
+        T4 -->|"green"| TRET["<b>`status: green`</b> — `files`: every file<br/>changed, spec and source both ·<br/>`specs` · `proof` · `cases` · `advisories` ·<br/>`check:` the scoped run's tool rows, verbatim"]
     end
 
     CONTRA(["<b>a Contract that turns out wrong is a<br/>HAND-BACK, not an edit</b> — widening a<br/>payload to make your own test pass is<br/>the failure this rule exists for"])
@@ -112,7 +112,7 @@ flowchart TD
     EBISECT -.-> EDISP
     THAND -->|"on `blocker_kind: plan`"| EPLAN(["<b>ASK THE USER</b> — `blocker` verbatim.<br/><i>a kept Contract → commit as usual</i><br/>ticket stays in-progress; edit the plan<br/>only with the answer, then a <b>fresh</b><br/>dispatch at its own tier, fresh budget<br/><i>no tier may change the ticket</i>"])
     EPLAN -.-> EDISP
-    EDISP -.->|"return has no block, no proof, an<br/>unanswered case, or never arrives"| ENOBLK["<b>one SendMessage</b> asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/><i>never a gate on the tree alone</i>"]
+    EDISP -.->|"return has no block, no check, no proof,<br/>an unanswered case, or never arrives"| ENOBLK["<b>one SendMessage</b> asking for it —<br/>no attempt spent, Log `hand-back re-requested`.<br/><i>never a gate on the tree alone</i>"]
     ENOBLK -.->|arrives| TRET
     ENOBLK -.->|"still none"| EESC
     THAND -->|"on `blocker_kind: model`"| EESC{"a tier<br/>above?"}

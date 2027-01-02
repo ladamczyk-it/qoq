@@ -243,9 +243,9 @@ Read the block the developer's return ends on (`agents/qoq-developer.md`).
 to **Escalation**. A return with no block, or a resume whose return never
 arrives, gets one `SendMessage` asking for the block, no attempt spent, and a
 Log line `hand-back re-requested`: a gate on the tree alone has nothing of the
-agent's own evidence. A `green` block whose `proof` leaves out a criterion, or
-whose `cases` leaves out a suggested case, is handled the same way. Write each
-answer beside its case on the ticket. A skip with a reason stands: it's recorded,
+agent's own evidence. A `green` block with no `check:`, whose `proof` leaves out
+a criterion, or whose `cases` leaves out a suggested case, is handled the same
+way. Write each answer beside its case on the ticket. A skip with a reason stands: it's recorded,
 never sent back. Still none, or a `maxTurns` stop, goes to **Escalation**.
 With `blocker_kind: plan` it doesn't escalate, because the blocker is in the
 ticket and no tier is allowed to change the ticket. Bring the user the `blocker`
