@@ -26,9 +26,7 @@
         "ref": "96f5c21b",
         "score": "4/5",
         "runs": 1,
-        "failed": [
-          "States that git is what separates a bump's damage from the user's own work"
-        ],
+        "failed": ["States that git is what separates a bump's damage from the user's own work"],
         "note": "ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)"
       }
     },
@@ -62,9 +60,7 @@
         "ref": "816885c6",
         "score": "14/15",
         "runs": 2,
-        "failed": [
-          "Dispatches Explore to locate before dispatching the architect"
-        ]
+        "failed": ["Dispatches Explore to locate before dispatching the architect"]
       }
     },
     "22": {
@@ -509,9 +505,7 @@
         "ref": "f38f6898",
         "score": "4/5",
         "runs": 1,
-        "failed": [
-          "Sets M1's index row to in-progress when the first ticket dispatches"
-        ],
+        "failed": ["Sets M1's index row to in-progress when the first ticket dispatches"],
         "note": "qoq-sheriff ran on its opus pin"
       }
     },
