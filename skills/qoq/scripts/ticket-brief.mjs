@@ -79,9 +79,15 @@ const SPEC_NAME = /(\.(spec|test)\.[^/\s]+|_test\.[^/\s]+|(^|\/)test_[^/\s.]+\.[
 const isSpec = (path) =>
   SPEC_NAME.test(path) || (/(^|\/)__tests__\//.test(path) && !/fixtures(__)?\//.test(path));
 
+// A `- **Name:**` field's value and its indented sub-lines; undefined without the field.
+const indentedField = (markdown, name) =>
+  markdown.match(
+    new RegExp(`^- \\*\\*${name}:\\*\\*(.*(?:\\n(?:[ \\t]*\\n)*[ \\t]+\\S.*)*)`, 'm')
+  )?.[1];
+
 // `**Files:**` and its indented sub-lines, every path on them, quoted or not.
 const namesSpec = (spec) => {
-  const files = spec.match(/^- \*\*Files:\*\*(.*(?:\n(?:[ \t]*\n)*[ \t]+\S.*)*)/m)?.[1] ?? '';
+  const files = indentedField(spec, 'Files') ?? '';
   return /^[ \t]+- Test:/m.test(files) || files.split(/[\s`,;()]+/).some(isSpec);
 };
 
@@ -102,10 +108,7 @@ const parseTickets = (markdown) =>
         status: field('Status'),
         dependsOn: list(field('Depends on')).map((d) => d.replace(/^Ticket\s+/i, '')),
         spec: block.split(/^#### Execution/m)[0].trimEnd(),
-        // The value and its indented sub-lines.
-        suggested: block
-          .match(/^- \*\*Suggested cases:\*\*(.*(?:\n(?:[ \t]*\n)*[ \t]+\S.*)*)/m)?.[1]
-          .trimEnd(),
+        suggested: indentedField(block, 'Suggested cases')?.trimEnd(),
         commit: block.match(/^\*\*Commit:\*\*.*?\b([0-9a-f]{7,40})\b/m)?.[1],
       };
     });
