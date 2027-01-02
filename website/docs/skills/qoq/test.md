@@ -1,8 +1,8 @@
 ---
 sidebar_position: 7
 sidebar_label: test
-title: '/qoq test: Vitest & Jest Coverage for Claude Code'
-description: 'Add Vitest or Jest coverage with Claude Code: /qoq test runs TDD slices via qoq-tester, enforces data-testid specs, and gates on stderr digests.'
+title: /qoq test Vitest/Jest coverage, qoq-tester, and stderr
+description: How /qoq test writes Vitest or Jest coverage with qoq-tester, enforces data-testid UI specs without copy assertions, and gates on Vitest/Jest stderr digests.
 keywords:
   - qoq test
   - qoq-tester
