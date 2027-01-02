@@ -167,3 +167,101 @@ describe('ticket-brief', () => {
     expect(run(mkdtempSync(join(tmpdir(), 'brief-'))).status).toBe(2);
   });
 });
+
+describe('ticket-brief --dispatch', () => {
+  const suggested = (block: string, field: string): string =>
+    block.replace('- **Agent tier:** `haiku`\n', `$&${field}\n`);
+
+  const specTicket = (field?: string, files = ['Test: `tests/a.test.ts`']): string => {
+    const block = ticket('1.1', 'todo').replace(
+      '  - Modify: `src/a.ts`',
+      files.map((f) => `  - ${f}`).join('\n')
+    );
+    return field === undefined ? block : suggested(block, field);
+  };
+
+  const single = (block: string, status = 'todo'): string =>
+    plan([`| M1  | [A](m1-a.md) | ${status} | none | a |`], { 'm1-a.md': milestone([block]) });
+
+  it.each([
+    ['a Test: file and no field', specTicket()],
+    [
+      'the untouched placeholder',
+      specTicket(
+        '- **Suggested cases:** <absent until `qoq execute` asks `qoq-test-advisor`> none |\n  one line each'
+      ),
+    ],
+    ['an empty field', specTicket('- **Suggested cases:**')],
+    ['a spec under Modify:', specTicket(undefined, ['Modify: `src/a.spec.ts:12-40`'])],
+    ['a pytest file', specTicket(undefined, ['Create: `tests/test_api.v2.py`'])],
+  ])('refuses %s, only under --dispatch', (_, block) => {
+    const { stdout, stderr, status } = run(single(block), '--dispatch');
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toMatch(/1\.1.*qoq-test-advisor/);
+    expect(run(single(block)).status).toBe(0);
+  });
+
+  it('prints the brief of a spec ticket answering none, past an unfilled done ticket', () => {
+    const done = specTicket().replaceAll('1.1', '1.0').replace('todo', 'done');
+    const dir = plan(['| M1  | [A](m1-a.md) | todo | none | a |'], {
+      'm1-a.md': milestone([done, specTicket('- **Suggested cases:** none')]),
+    });
+    const { stdout, status } = run(dir, '--dispatch');
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/^### Ticket 1\.1:/);
+  });
+
+  it('ends with both case sub-lines after the Contracts, without the fields around them', () => {
+    const field =
+      '- **Suggested cases:**\n  C1 (AC-1) first\n  C2 (AC-1) second\n- **Visual check:** obvious\n\n**Definition of done:**\n\n- [ ] gate';
+    const { stdout } = run(single(specTicket(field)), '--dispatch');
+    expect(stdout.indexOf('**Contracts:**')).toBeGreaterThan(-1);
+    expect(stdout.split('**Contracts:**')[1]).toMatch(
+      /\*\*Suggested cases:\*\*\n {2}C1 \(AC-1\) first\n {2}C2 \(AC-1\) second\n$/
+    );
+  });
+
+  it('prints a single inline case after the Contracts', () => {
+    const field = '- **Suggested cases:** C1 (AC-1) only';
+    expect(run(single(specTicket(field)), '--dispatch').stdout).toMatch(
+      /\*\*Contracts:\*\*[\s\S]*\*\*Suggested cases:\*\* C1 \(AC-1\) only\n$/
+    );
+  });
+
+  it.each([
+    ['a source file', 'Modify: `src/a.ts`'],
+    ['a fixture', 'Modify: `tests/fixtures/sample.json`'],
+  ])('passes a ticket naming only %s, whatever the field holds', (_, file) => {
+    for (const field of [undefined, '- **Suggested cases:** <absent until asked>']) {
+      const { stdout, status } = run(single(specTicket(field, [file])), '--dispatch');
+      expect(status).toBe(0);
+      expect(stdout).not.toMatch(/Suggested cases/);
+    }
+  });
+
+  it('prints nothing meant for the orchestrator', () => {
+    const { stdout } = run(single(specTicket('- **Suggested cases:** none')), '--dispatch');
+    expect(stdout).not.toMatch(/#### Execution|Agent tier|Log:|^milestone |^ {2}1\.1 todo/m);
+  });
+
+  it.each([
+    ['ticket', 'todo', 'done'],
+    ['milestone', 'delivered 2026-12-01', 'done'],
+  ])('refuses with empty stdout when no %s is runnable', (_, milestoneStatus, ticketStatus) => {
+    const dir = single(ticket('1.1', ticketStatus), milestoneStatus);
+    const { stdout, status } = run(dir, '--dispatch');
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+  });
+
+  it('refuses --union together with --dispatch', () => {
+    const { stdout, status } = run(
+      single(specTicket('- **Suggested cases:** none')),
+      '--union',
+      '--dispatch'
+    );
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+  });
+});
