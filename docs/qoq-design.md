@@ -1513,12 +1513,15 @@ rather than a worktree also leaves nothing registered in the user's repo.
 tool and closes on a summary without them; a developer that read the tail
 missed one and paid a gate round (#47).
 
-**Why the hand-back names a break per criterion.** A developer told to see each
+**Why the hand-back names a break per clause.** A developer told to see each
 requirement fail before it passes still skipped that step, and extra cases after
 green were optional, so nothing asked which wrong code would stay green (#77,
 #103). A required field can be checked without reading a spec, so its absence
-costs a message and no attempt. The reviewer doesn't get the breaks: it reads
-cold, and they would be the developer's case for its own tests. The exception is
+costs a message and no attempt. One break per criterion was too coarse: an
+ignored argument (#138) and an unasserted relation such as "inside" (#152)
+survived it. An absence criterion passes before any code exists, so its red
+needs something that would act (#139). The reviewer doesn't get the breaks: it
+reads cold, and they would be the developer's case for its own tests. The exception is
 a spec no agent may run, where there was no red run to assume and the stated
 wrong behaviour is the only thing to judge (#110).
 

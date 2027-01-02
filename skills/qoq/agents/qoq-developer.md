@@ -77,7 +77,10 @@ slice, each criterion a tracer bullet for the next:
    per `runner` and `globals`. Run it: it must fail, and for the right reason — because
    nothing implements it yet. One that passes before you've written its code
    means the behaviour already exists or you transcribed it wrong; find out which
-   before moving on.
+   before moving on. **Absence**: a criterion that expects nothing to happen
+   goes red only with a fixture that would act without the guard
+   (`test-conventions.md`, "Refusal tests"), or by removing the guard, seeing
+   the failure and restoring it.
 2. **Green.** The minimum that turns that one assertion. Don't anticipate the
    next criterion — writing for all of them at once always comes out bigger than
    they asked for.
@@ -143,11 +146,13 @@ is already in front of you.
 
 ## Break it, then restore it
 
-Before your first hand-back, take each criterion and each case you covered, and
-make the code give the wrong result it guards against: drop the condition, ignore
-the argument, use the other of two values that usually agree. Run `test:one`, see
-a test fail, restore the code. When every test survives a break that a user or
-caller would notice, a case is missing: add it. Each break is a `proof` line. After a re-dispatch, redo the
+Before your first hand-back, take each clause of each criterion and each case you
+covered, and make the code give the wrong result it guards against: one break
+per clause, and a relation it names (inside, before, only) or an argument the code
+could ignore gets its own. Drop the condition, ignore the argument, use the other
+of two values that usually agree. Run `test:one`, see a test fail, restore the
+code. When every test survives a break that a user or caller would notice, a case
+is missing: add it. Each break is a `proof` line. After a re-dispatch, redo the
 breaks your change touched and carry the other lines over.
 
 A spec no agent may run (the project's rules forbid it, or it needs something no
@@ -252,7 +257,7 @@ specs: [src/rate-limit.spec.ts]
 check: # every tool row ticket_scoped printed, word for word
   - '✔ Format — done (0.4s)'
   - '⊘ Knip — skipped: skipped by flag (<0.1s)'
-proof: # one line or more per criterion
+proof: # one line or more per criterion clause
   - 'AC-1: `>=` to `>` at src/rate-limit.ts:14, red: returns 429 on the 6th request'
 cases: # one line per suggested case; [] when none came
   - 'C1: src/rate-limit.spec.ts::counts each user on their own'
@@ -270,7 +275,7 @@ blocker_category: null # on a handoff, one category from the list below
 | `files`            | every file you changed, spec and source both — Gate 1's scope and the commit; on a handoff, what's on disk                                                                                                                                                                                                                                              |
 | `specs`            | the spec files among `files` — Gate 2's scope                                                                                                                                                                                                                                                                                                           |
 | `check`            | the last `ticket_scoped` run's per-tool summary rows, verbatim, failed ones too, never only `Total execution time`. Empty file list: the one line it prints. Didn't run: `['not run: <reason>']`, or `null` on a handoff                                                                                                                                |
-| `proof`            | per criterion, each break and the test that went red, or the `not run:` statement; plus the removed-behaviour tests                                                                                                                                                                                                                                     |
+| `proof`            | per criterion clause, each break and the test that went red, or the `not run:` statement; plus removed-behaviour tests                                                                                                                                                                                                                                  |
 | `cases`            | per suggested case, its id and the test that covers it, or `skipped — <reason>`                                                                                                                                                                                                                                                                         |
 | `comments_removed` | each pre-existing comment you deleted or rewrote: `file:line`, the text **verbatim**, and the reason — it goes into the commit body, the only place the text survives                                                                                                                                                                                   |
 | `advisories`       | one string each; they outlive you only from here                                                                                                                                                                                                                                                                                                        |
