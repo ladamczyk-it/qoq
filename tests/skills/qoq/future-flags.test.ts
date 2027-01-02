@@ -79,17 +79,6 @@ export default { future: {
     );
   });
 
-  it('prints the transport value, defaulting to acp unless ipc', () => {
-    expect(
-      run(project(`export default { future: { unstable_skill_agy_transport: 'ipc' } };`), [
-        'unstable_skill_agy_transport',
-      ])
-    ).toBe('unstable_skill_agy_transport: ipc\n');
-    expect(run(project(), ['unstable_skill_agy_transport'])).toBe(
-      'unstable_skill_agy_transport: acp\n'
-    );
-  });
-
   it('reports every key off with no notice when no config file exists', () => {
     expect(run(project(), ['unstable_skill_docs'])).toBe('unstable_skill_docs: off\n');
   });

@@ -73,8 +73,6 @@ export default {
       {
         template: 'qoq-oxlint-js',
         files: ['skills/**/*.{js,cjs,mjs}', 'packages/**/src/**/*.js'],
-        // Vendored from the ipc project, in its formatting so upstream changes still merge.
-        ignores: ['skills/qoq/scripts/agy-bridge.mjs'],
         rules,
       },
       {

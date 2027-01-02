@@ -10,7 +10,5 @@ export default {
     '.claude',
     '.claude-plugin/types',
     'evals/fixtures/repo/src/lint/slugify.ts',
-    // Vendored from the ipc project, in its formatting so upstream changes still merge.
-    'skills/qoq/scripts/agy-bridge.mjs',
   ],
 };

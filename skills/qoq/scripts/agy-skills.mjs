@@ -1,6 +1,6 @@
 // The skills an agy role asks for: resolved to the version Claude Code has
-// installed, then proven loaded from agy's own transcript. Both transports
-// (agy-acp.mjs, agy-bridge.mjs) import it.
+// installed, then proven loaded from agy's own transcript. Imported by
+// agy-acp.mjs.
 
 import fs from 'node:fs';
 import path from 'node:path';

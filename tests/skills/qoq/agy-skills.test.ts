@@ -256,14 +256,12 @@ describe('proveSkills', () => {
   });
 });
 
-describe.each(['agy-acp', 'agy-bridge'] as const)('%s', (client) => {
-  const script = fileURLToPath(
-    new URL(`../../../skills/qoq/scripts/${client}.mjs`, import.meta.url)
-  );
+describe('agy-acp', () => {
+  const script = fileURLToPath(new URL('../../../skills/qoq/scripts/agy-acp.mjs', import.meta.url));
   const mock = fileURLToPath(new URL('agy-bridge.mock-agy.mjs', import.meta.url));
   const verdict = (fixture: string, followup = false): { envelope: IEnvelope; text: string } => {
     install('1.0.0');
-    const session = `skills-${client}-${fixture}-${process.pid}`;
+    const session = `skills-agy-acp-${fixture}-${process.pid}`;
     const options = {
       env: { ...process.env, AGY_BIN: mock, MOCK_SCENARIO: 'valid', MOCK_TRANSCRIPT: fixture },
     };
@@ -288,7 +286,6 @@ describe.each(['agy-acp', 'agy-bridge'] as const)('%s', (client) => {
       return { envelope: JSON.parse(stdout) as IEnvelope, text };
     } finally {
       execFileSync('node', [script, '--session', session, 'close'], options);
-      fs.rmSync(`/tmp/claude-agy-ipc-${session}.log`, { force: true });
     }
   };
 

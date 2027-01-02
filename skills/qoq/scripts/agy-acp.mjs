@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// The default transport for agy: `agy acp` over stdio. agy-bridge.mjs (the IPC
-// daemon over `agy -p`) stays as the `future.unstable_skill_agy_transport: 'ipc'`
-// opt-out, to compare the two. Same payload on stdin, same envelope on stdout,
-// so agy-validate.mjs and agy.md's verdict table don't care which one ran.
+// The agy client: `agy acp` (Agent Client Protocol, JSON-RPC over stdio).
+// Takes a JSON payload on stdin or --payload-file and prints the JSON envelope
+// on stdout for agy-validate.mjs.
 //
 //   node agy-acp.mjs --session <name> send --stdin < payload.json
 //   node agy-acp.mjs --session <name> send --payload-file payload.json
@@ -13,18 +12,13 @@
 // sessionId the last send filed under /tmp/claude-agy-acp-<session>.json;
 // reset and close delete that file, so the next send starts cold.
 //
-// Read-only the same two ways the bridge is: plan mode, set per session, and
-// agy's own allowlist. Headless `agy -p` runs an allowlisted command unasked;
-// `agy acp` asks the client even for those, so the client answers as -p would:
-// allow once a single unchained command whose head is on the allowlist (the
-// probe already refused any allowlist that could write), reject the rest. A
-// rejection is a denied action, so an empty answer after it is ACTION_DENIED.
-// The client advertises no fs or terminal capability.
-//
-// The helpers between the two `--- copied` lines are agy-bridge.mjs's, copied
-// because the bridge is vendored from the ipc project and runs on import. One
-// sentence differs: the prompt's tool rule, since over ACP a denied action
-// doesn't end the turn.
+// Read-only two ways: plan mode, set per session, and agy's own allowlist.
+// Headless `agy -p` runs an allowlisted command unasked; `agy acp` asks the
+// client even for those, so the client answers as -p would: allow once a single
+// unchained command whose head is on the allowlist (the probe already refused
+// any allowlist that could write), reject the rest. A rejection is a denied
+// action, so an empty answer after it is ACTION_DENIED. The client advertises
+// no fs or terminal capability.
 
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -41,7 +35,7 @@ const DEFAULT_JOB_TIMEOUT_MS = Number(process.env.AGY_TIMEOUT_MS || 900000);
 // agy -p takes `--model gemini-4-neon-high`; ACP splits it into two config options.
 const EFFORTS = ['low', 'medium', 'high', 'xhigh'];
 
-// --- copied from agy-bridge.mjs (normalizeSkills … classifyAgyError)
+// Payload, prompt, output, and error classification helpers.
 
 function normalizeSkills(rawSkills) {
   if (!rawSkills) {
@@ -124,7 +118,7 @@ function extractStructuredOutput(rawResponse) {
   }
 
   const candidates = [trimmed];
-  // The bridge's fence regex backtracks; slicing between the fences reads the same.
+  // Slice between the fences instead of using a backtracking regex.
   if (trimmed.startsWith('```') && trimmed.endsWith('```') && trimmed.length > 6) {
     candidates.push(trimmed.slice(trimmed.indexOf('\n') + 1, -3).trim());
   }
@@ -229,8 +223,6 @@ function classifyAgyError({
     message: message || stderr.trim() || 'Antigravity CLI execution failed',
   };
 }
-
-// --- copied end
 
 // A shell request agy -p would have run unasked: one command, no chaining or
 // redirects, starting with an allowlisted head (`ls` covers `ls -la`, not `lsof`).
@@ -486,7 +478,7 @@ const runTurn = (payload) =>
       } else if (result.stopReason !== 'end_turn') {
         fail('error', classifyAgyError({ message: `agy stopped: ${result.stopReason}` }));
       } else if (!job.response.trim()) {
-        // Same as the bridge: an empty answer after a refusal is a denial, not "no findings".
+        // An empty answer after a refusal is a denial, not "no findings".
         fail(
           'error',
           job.deniedActions.length

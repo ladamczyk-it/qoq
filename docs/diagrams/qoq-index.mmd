@@ -19,7 +19,7 @@ flowchart TD
         direction TB
         MODELS["<b>1. model-tiers.mjs</b> —<br/>reads ANTHROPIC_DEFAULT_*_MODEL from<br/>the settings `env` blocks, local over<br/>project over user<br/><i>prints one WARN per tier mapped to a<br/>dearer family, and nothing otherwise —<br/>no mapping is the normal case</i>"]
         MODELS --> ENG
-        ENG["<b>2. agy-engines.mjs</b> — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy <i>(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)</i><br/>probe once: a read-only agy allowlist and<br/>`agy --version` · `agy acp --help`, else<br/>transport ipc · key 'ipc' → the bridge · <i>silent with every key off</i>"]
+        ENG["<b>2. agy-engines.mjs</b> — the roles this<br/>command runs whose future.unstable_skill_agy_*<br/>key is true in qoq config --json<br/>(future-flags.mjs), or all of them<br/>with --agy <i>(the thread re-runs entry with<br/>--agy --engines-only: no user text in the shell)</i><br/>probe once: a read-only agy allowlist,<br/>`agy --version` · `agy acp --help`<br/><i>silent with every key off</i>"]
         ENG --> UNST
         UNST["<b>future-flags.mjs</b> — every<br/>future.unstable_skill_* key that is on →<br/>an `unstable` section naming the features<br/><i>silent with every key off</i>"]
         UNST --> DOC

@@ -34,15 +34,7 @@ A spending limit can turn every role to Claude too:
 [limits.md](limits.md) says when.
 
 **Transport.** Every command in this file runs `agy-acp.mjs`, which drives
-`agy acp` with one process per call. A map line starting `transport: ipc` (the
-config asked for it, or `agy acp` is missing) means run each one as
-`agy-bridge.mjs` instead, with the same arguments (`send --payload-file`, `reset`,
-`close`). The payload, the validator and every verdict stay the same. On
-`ipc`, the end-of-command leftover check becomes
-`ls /tmp/claude-agy-ipc-qoq-<run id>-*.sock`. Wherever this file writes the
-engine as `agy`, write `agy:ipc`, as in `qoq-sheriff@agy:ipc` and
-`sheriff (agy:ipc)`, so the retro can tell the two transports apart. Print an
-`agy acp unavailable` reason once, as it is.
+`agy acp` with one process per call.
 
 ## Paths are absolute
 
@@ -207,7 +199,7 @@ judgment that is supposed to replace it. Review falls back **per axis**: a used
 **A recheck is cold too.** Within the phase, run
 `node <skill>/scripts/agy-acp.mjs --session qoq-<run id>-<name> reset`, then
 send the full recheck brief on the same session. `reset` drops the
-conversation (on `ipc`, it keeps the daemon). A primed reader shares the blind spots of
+conversation. A primed reader shares the blind spots of
 its own first pass. If the session is gone, the send starts a new one.
 
 ## Naming the engine

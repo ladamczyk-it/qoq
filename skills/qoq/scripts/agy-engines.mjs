@@ -11,14 +11,10 @@
 //     agents agent-guard.mjs fences, and an allowlisted `npm install` or
 //     `git stash` would run unasked. Its matching is by prefix, so `find`
 //     (agent-guard refuses its -delete/-exec itself) can't be allowed here.
-//   - `agy --version` must run. The bridge's own `status` boots a daemon and
-//     never touches agy, so it can't answer this.
+//   - `agy --version` and `agy acp --help` must run.
 // A failed probe turns every role off for the run, with one line saying why.
 //
-// agy runs over agy-acp.mjs (`agy acp`, no daemon) unless
-// `future.unstable_skill_agy_transport: 'ipc'` asks for the IPC bridge, kept to
-// compare the two. ACP also needs `agy acp --help` to run; without it the run
-// drops to the bridge, with a line.
+// agy runs over agy-acp.mjs (`agy acp`, no daemon).
 // Sign-in isn't probed: AUTH_ERROR arrives on the first call, and agy.md
 // downgrades the run there.
 
@@ -65,19 +61,10 @@ const unsafeAllowed = (home) => {
     .filter((head) => !AGY_READ_ONLY.includes(head.trim()));
 };
 
-// Only after the bridge probe passed: a failed acp falls back to ipc, not Claude.
-const probeAcp = (agyBin) => {
-  if (!existsSync(fileURLToPath(new URL('agy-acp.mjs', import.meta.url)))) {
-    return 'ACP_CLIENT_MISSING';
-  }
-  const help = spawnSync(agyBin, ['acp', '--help'], { encoding: 'utf8', timeout: 15000 });
-  return help.error || help.status !== 0 ? `${agyBin} acp --help failed` : null;
-};
-
 const probe = ({ home, agyBin }) => {
-  const bridge = fileURLToPath(new URL('agy-bridge.mjs', import.meta.url));
-  if (!existsSync(bridge)) {
-    return `BRIDGE_MISSING: ${bridge}`;
+  const client = fileURLToPath(new URL('agy-acp.mjs', import.meta.url));
+  if (!existsSync(client)) {
+    return `ACP_CLIENT_MISSING: ${client}`;
   }
   const unsafe = unsafeAllowed(home);
   if (unsafe.length > 0) {
@@ -87,6 +74,10 @@ const probe = ({ home, agyBin }) => {
   if (version.error || version.status !== 0) {
     const why = version.error ? version.error.code : `exited ${version.status}`;
     return `BINARY_NOT_FOUND: ${agyBin} --version ${why}`;
+  }
+  const help = spawnSync(agyBin, ['acp', '--help'], { encoding: 'utf8', timeout: 15000 });
+  if (help.error || help.status !== 0) {
+    return `ACP_UNAVAILABLE: ${agyBin} acp --help failed`;
   }
   return null;
 };
@@ -131,20 +122,9 @@ export const engines = ({
     ];
   }
 
-  const transport = [];
-  if (future.unstable_skill_agy_transport === 'ipc') {
-    transport.push('transport: ipc');
-  } else {
-    const acpFailure = probeAcp(agyBin);
-    if (acpFailure) {
-      transport.push(`transport: ipc — agy acp unavailable (${acpFailure})`);
-    }
-  }
-
   const runId = randomBytes(4).toString('hex');
   return [
     on.map((role) => `${role}: agy`).join(' · '),
-    ...transport,
     `run id: ${runId} — every session is qoq-${runId}-<name>`,
     "ACTION: read references/agy.md before the first agy dispatch. This map is the run's: pass it to every inner command, never re-run this, and replace any engines section printed before it.",
   ];

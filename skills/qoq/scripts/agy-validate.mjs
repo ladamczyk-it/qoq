@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Turns one agy-acp.mjs (or agy-bridge.mjs, same envelope) envelope into the
-// one thing the main thread does next, so references/agy.md's fallback table is
-// applied the same way every run rather than read by eye. Pipe the client into it:
+// Turns one agy-acp.mjs envelope into the one thing the main thread does next,
+// so references/agy.md's fallback table is applied the same way every run
+// rather than read by eye. Pipe the client into it:
 //
 //   node <skill>/scripts/agy-acp.mjs --session <s> send --payload-file <payload> \
 //     | node <skill>/scripts/agy-validate.mjs \
@@ -633,8 +633,8 @@ const classifyPermission = (envelope, followup) =>
 
 const classifyError = (envelope, retry, code = envelope.errorInfo?.code) => {
   if (!code) {
-    // main()'s catch in the bridge: it couldn't reach or start its daemon.
-    return out('downgrade', 'BRIDGE_FAILURE', envelope.error ?? 'the bridge failed', envelope);
+    // Client failure with no structured error code.
+    return out('downgrade', 'BRIDGE_FAILURE', envelope.error ?? 'the agy client failed', envelope);
   }
   if (code === 'ACTION_DENIED') {
     const denied = (envelope.deniedActions ?? []).map((d) => d.action).join(', ');
@@ -658,11 +658,11 @@ const parse = (stdout) => {
   }
 };
 
-/** One envelope (the bridge's whole stdout) → the next step, per agy.md's table. */
+/** One envelope (the client's whole stdout) → the next step, per agy.md's table. */
 export const classify = (stdout, { role, mode, followup = false, cwd, keep }) => {
   const envelope = parse(stdout);
   if (!envelope) {
-    return out('downgrade', 'BRIDGE_FAILURE', 'the bridge printed no JSON envelope');
+    return out('downgrade', 'BRIDGE_FAILURE', 'the agy client printed no JSON envelope');
   }
 
   const retry = (code, reason) =>
@@ -705,7 +705,7 @@ if (
     try {
       stdin = readFileSync(0, 'utf8');
     } catch {
-      // nothing piped: the bridge never ran
+      // nothing piped: the client never ran
     }
     process.stdout.write(
       `${classify(stdin, { role, mode: flag('mode'), followup: args.includes('--followup'), cwd: flag('cwd'), keep: flag('keep') })}\n`

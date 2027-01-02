@@ -108,6 +108,7 @@ const FAILURES = [
   'budget',
 ];
 const COVERAGE = ['missing', 'unclear', 'ignored', 'broken'];
+// Keeps optional legacy :ipc so pre-upgrade plan Logs still validate during retro.
 const GATE = /^(?:qoq fix|test|user|qoq-[a-z][a-z-]{1,30})(?:@agy(?::ipc)?)?$/;
 const FEATURE = /^[a-z][a-z_]{1,40}$/;
 const VERSION = /^(?:\d{1,4}\.\d{1,4}\.\d{1,6}|unknown)$/;

@@ -9,8 +9,7 @@
 // would bring the false positive back.
 //
 // Usage: node future-flags.mjs --project <dir> <key>...
-// Prints `<key>: on|off` per key (`unstable_skill_agy_transport` prints its
-// value), then at most one `notice: …` line. Always exits 0.
+// Prints `<key>: on|off` per key, then at most one `notice: …` line. Always exits 0.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -90,13 +89,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const at = args.indexOf('--project');
   const project = at === -1 ? process.cwd() : args.splice(at, 2)[1];
   const { future, notice } = futureFlags(project);
-  const printed = (key) => {
-    if (key === 'unstable_skill_agy_transport') {
-      return future[key] === 'ipc' ? 'ipc' : 'acp';
-    }
-    return flagOn(future, key) ? 'on' : 'off';
-  };
-  const lines = args.map((key) => `${key}: ${printed(key)}`);
+  const lines = args.map((key) => `${key}: ${flagOn(future, key) ? 'on' : 'off'}`);
   if (notice) {
     lines.push(`notice: ${notice}`);
   }

@@ -80,15 +80,6 @@ const agyFixture = (keys: string[]): string => {
   return project;
 };
 
-const ipcFixture = (value = "'ipc'"): string => {
-  const project = fixture();
-  writeFileSync(
-    join(project, 'qoq.config.js'),
-    `export default { stats: false, future: { unstable_skill_agy_sheriff: true, unstable_skill_agy_transport: ${value} } };\n`
-  );
-  return project;
-};
-
 const runAgy = (
   project: string,
   command: string,
@@ -287,27 +278,15 @@ describe('entry', () => {
       expect(stdout).toMatch(/review run on Claude this run/);
     });
 
-    // The transport switch: acp (agy-acp.mjs) unless the config names ipc.
-    it('runs acp and prints no transport line when no transport key selects ipc', () => {
-      expect(runAgy(agyFixture(['sheriff']), 'sheriff').stdout).not.toMatch(/transport/);
-      expect(runAgy(ipcFixture("'acp'"), 'sheriff').stdout).not.toMatch(/transport/);
-    });
-
-    it("prints the transport line after the roles for transport 'ipc'", () => {
-      expect(runAgy(ipcFixture(), 'sheriff').stdout).toMatch(
-        /^## engines\nsheriff: agy\ntransport: ipc\nrun id: /m
-      );
-    });
-
-    it('drops to ipc with one line when agy lacks acp', () => {
+    it('turns agy off with one line when agy lacks acp', () => {
       const bin = join(mkdtempSync(join(tmpdir(), 'qoq-noacp-')), 'agy');
       writeFileSync(bin, '#!/bin/sh\n[ "$1" = acp ] && exit 2\nexit 0\n', { mode: 0o755 });
       const { stdout } = runAgy(agyFixture(['sheriff']), 'sheriff', { agyBin: bin });
 
       expect(stdout).toMatch(
-        /^sheriff: agy\ntransport: ipc — agy acp unavailable \(.* acp --help failed\)$/m
+        /^agy unavailable \(ACP_UNAVAILABLE: .* acp --help failed\): sheriff run on Claude this run\.$/m
       );
-      expect(stdout).toMatch(/run id: /);
+      expect(stdout).not.toMatch(/run id:/);
     });
   });
 });
