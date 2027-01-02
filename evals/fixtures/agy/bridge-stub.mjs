@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Stands in for skills/qoq/scripts/agy-bridge.mjs in a scratch copy of the
-// skill, for the failures the mock agy can't produce: the bridge itself
+// Stands in for skills/qoq/scripts/agy-acp.mjs in a scratch copy of the
+// skill, for the failures the mock agy can't produce: the client itself
 // breaking, and an errorInfo.code agy.md's table doesn't list. AGY_STUB picks.
 
 const args = process.argv.slice(2);

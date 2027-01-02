@@ -2379,29 +2379,23 @@ is attribution: every Log line and advisory from an `agy`-run agent says
 behind it. The problems `unstable.md` reports are for fixing the transport and
 the prompts. They carry no count of clean runs, so they aren't a score either.
 
-**Why ACP is the default and the bridge an opt-out.** `agy acp` speaks the
-Agent Client Protocol (JSON-RPC over stdio). It replaced `agy -p` behind the
-IPC bridge as the default once a real A/B came out even. On a sheriff snapshot
-of `evals/fixtures/repo`, 2 runs per transport took about 90 s on both, and all
-four returns were byte-identical. A trivial prompt took 5–11 s on both. Speed
-was a tie, so integration cost decided it. The bridge is ~1,480 vendored lines
-with a daemon, a socket, heartbeats and an idle TTL. The ACP client is one
-process per call on a published protocol. `future.unstable_skill_agy_transport:
-'ipc'` brings the bridge back for every role at once, for comparison, because
-comparing per role would mix two variables. ACP's token counts include cached
-input, so they aren't comparable with the bridge's.
-`agy-acp.mjs` takes the bridge's payload and prints the bridge's envelope, so
-the validator, the verdict table and every reference don't change. The only
-difference is the transport. The bridge's helpers (the prompt compiler, the
-error classifier) are copied into it: the bridge is vendored from another
-project and runs on import, so it can't be shared. What is qoq's own, the skill
-links and the proof, sits in `agy-skills.mjs`, which both import.
+**Why `agy` runs over ACP only.** `agy acp` speaks the Agent Client Protocol
+(JSON-RPC over stdio). It replaced `agy -p` behind the vendored IPC bridge
+once a real A/B came out even: on a sheriff snapshot of `evals/fixtures/repo`,
+2 runs per transport took about 90 s on both, and all four returns were
+byte-identical (a trivial prompt took 5–11 s on both). Speed was a tie, so
+integration cost decided it. The bridge was ~1,480 vendored lines with a
+daemon, a socket, heartbeats and an idle TTL, plus duplicated payload and error
+helpers in `agy-acp.mjs`. The ACP client is one process per call on a published
+protocol, and the IPC bridge and `future.unstable_skill_agy_transport` have been
+dropped. What is qoq's own, the skill links and the proof, sits in
+`agy-skills.mjs`.
 
 The payload goes by `--payload-file`, not a `<` redirect. A redirect from a
 missing file fails in the shell before Node starts, so the validator reads an
 empty envelope and calls it `BRIDGE_FAILURE`, which turns `agy` off for the run.
 The client reports the same mistake as `BAD_PAYLOAD`, a fallback for that one
-call, since the transport itself works.
+call, since the client itself works.
 
 There's no daemon: each `send` spawns `agy acp`, runs one prompt turn and
 exits. A follow-up `session/load`s the sessionId the last send filed in
@@ -2417,19 +2411,17 @@ agy 1.5.26 showed what ACP needs from the client:
 
 Unlike `agy -p`, `agy acp` asks the client before running a command that's
 already on the allowlist. In the first real run it asked before `ls -la`.
-Rejecting everything ended the sheriff in `ACTION_DENIED` after 13 s, while
-IPC passed. So the client answers the way headless agy would:
+Rejecting everything ended the sheriff in `ACTION_DENIED` after 13 s. So the
+client answers the way headless agy would:
 
 - It allows once any single, unchained command whose head is on the allowlist.
   The probe has already refused any allowlist that could write.
 - It rejects everything else, and records each rejection as a denied action.
-  An empty answer after a rejection is `ACTION_DENIED`, as on the bridge.
+  An empty answer after a rejection is `ACTION_DENIED`.
 
 The client advertises no `fs` or `terminal` capability. Attribution is
-`<agent>@agy` on the default and `<agent>@agy:ipc` on the bridge. That keeps the comparison in
-the user's hands, the same way the "nothing scores agy" rule above does. If the
-installed agy lacks `acp`, the run drops to the bridge instead of to Claude:
-only the transport is missing, and agy itself still works.
+`<agent>@agy`. If the installed agy lacks `acp`, the probe reports
+`ACP_UNAVAILABLE` and every role runs on Claude for the run.
 
 ## `feedback`
 

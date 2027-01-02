@@ -28,7 +28,6 @@ General settings:
   - `unstable_skill_agy_sheriff`, `unstable_skill_agy_review` – set to `true` to have `qoq-sheriff` and `qoq-reviewer` run on Antigravity (`agy`) instead of Claude, in `/qoq sheriff`, `/qoq review` and every `/qoq execute` milestone, as if run with `--agy`. The agent's own file is `agy`'s instructions; any return that doesn't validate falls back to the Claude agent, so a gate never skips. `agy` is used only when `agy --version` runs and its `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` holds read-only commands only.
   - `unstable_skill_agy_test_advisor` – set to `true` to have `/qoq execute` run `qoq-test-advisor`, which suggests the cases a ticket's tests should cover, on `agy`. There is no flag for it. Any return that doesn't validate falls back to the Claude agent.
   - `unstable_skill_agy_explore`, `unstable_skill_agy_architect` – set to `true` to have `/qoq plan` and `/qoq replan` run Explore on `agy`, and have `agy` propose the design for `qoq-architect` to verify on Claude, as if run with `--agy`. Any return that doesn't validate falls back to the Claude agent.
-  - `unstable_skill_agy_transport` – `'acp'` (default) or `'ipc'`: how the skill drives `agy` for the roles above. `acp` runs `agy acp` (Agent Client Protocol over stdio), one process per call; `ipc` runs `agy -p` behind the bridge daemon, with the same validation and fallback, so the two can be compared. If `agy acp --help` fails, the run uses `ipc` with one line.
 - `configPaths` via:
 
 ```js
