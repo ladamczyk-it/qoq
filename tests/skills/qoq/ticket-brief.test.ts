@@ -194,6 +194,15 @@ describe('ticket-brief --dispatch', () => {
     ['an empty field', specTicket('- **Suggested cases:**')],
     ['a spec under Modify:', specTicket(undefined, ['Modify: `src/a.spec.ts:12-40`'])],
     ['a pytest file', specTicket(undefined, ['Create: `tests/test_api.v2.py`'])],
+    ['a spec second on its line', specTicket(undefined, ['Modify: `src/a.ts`, `src/a.test.ts`'])],
+    [
+      'a spec on a later line, without Test:',
+      specTicket(undefined, ['Modify: `src/a.ts`', 'Modify: `src/a.spec.ts`']),
+    ],
+    ['an unquoted spec', specTicket(undefined, ['Modify: src/a.spec.ts'])],
+    ['a file under __tests__/', specTicket(undefined, ['Modify: `src/__tests__/a.ts`'])],
+    ['a Test: path with no spec name', specTicket(undefined, ['Test: `tests/a.ts`'])],
+    ['a _test. file', specTicket(undefined, ['Create: `pkg/a_test.go`'])],
   ])('refuses %s, only under --dispatch', (_, block) => {
     const { stdout, stderr, status } = run(single(block), '--dispatch');
     expect(status).toBe(2);
@@ -232,11 +241,22 @@ describe('ticket-brief --dispatch', () => {
   it.each([
     ['a source file', 'Modify: `src/a.ts`'],
     ['a fixture', 'Modify: `tests/fixtures/sample.json`'],
+    ['a fixture under __tests__/', 'Modify: `src/__tests__/fixtures/a.json`'],
   ])('passes a ticket naming only %s, whatever the field holds', (_, file) => {
     for (const field of [undefined, '- **Suggested cases:** <absent until asked>']) {
       const { stdout, status } = run(single(specTicket(field, [file])), '--dispatch');
       expect(status).toBe(0);
       expect(stdout).not.toMatch(/Suggested cases/);
+    }
+  });
+
+  it.each([
+    ['Context', '**Context:** context of 1.1.'],
+    ['Acceptance criteria', '- [ ] criterion of 1.1'],
+  ])('ignores a bullet in %s that looks like a spec entry', (_, line) => {
+    for (const bullet of ['- Test: manual', '- Note: `src/a.spec.ts`']) {
+      const block = ticket('1.1', 'todo').replace(line, `$&\n  ${bullet}`);
+      expect(run(single(block), '--dispatch').status).toBe(0);
     }
   });
 

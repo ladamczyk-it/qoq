@@ -75,13 +75,15 @@ if (!file || !existsSync(join(dir, file))) {
 const text = readFileSync(join(dir, file), 'utf8');
 
 // Not agent-guard.mjs's isTestPath: that one counts fixtures.
-const SPEC_PATH = /(\.(spec|test)\.[^/\s]+|_test\.[^/\s]+|(^|\/)test_[^/\s.]+\.[^/\s]+)$/i;
+const SPEC_NAME = /(\.(spec|test)\.[^/\s]+|_test\.[^/\s]+|(^|\/)test_[^/\s.]+\.[^/\s]+)$/i;
+const isSpec = (path) =>
+  SPEC_NAME.test(path) || (/(^|\/)__tests__\//.test(path) && !/fixtures(__)?\//.test(path));
 
-// A `- Label: `path:line`` entry under `**Files:**`. SPEC_PATH matches with or without `:line`.
-const namesSpec = (spec) =>
-  [...spec.matchAll(/^[ \t]+- (\w+):[ \t]*(?:`([^`]+)`|(\S+))/gm)].some(
-    ([, label, quoted, bare]) => label === 'Test' || SPEC_PATH.test(quoted ?? bare)
-  );
+// `**Files:**` and its indented sub-lines, every path on them, quoted or not.
+const namesSpec = (spec) => {
+  const files = spec.match(/^- \*\*Files:\*\*(.*(?:\n(?:[ \t]*\n)*[ \t]+\S.*)*)/m)?.[1] ?? '';
+  return /^[ \t]+- Test:/m.test(files) || files.split(/[\s`,;()]+/).some(isSpec);
+};
 
 // `### Ticket 1.2: Title` up to the next ticket; the spec ends where Execution starts.
 const parseTickets = (markdown) =>
