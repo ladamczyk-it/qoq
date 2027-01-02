@@ -82,7 +82,7 @@ const isSpec = (path) =>
 // A `- **Name:**` field's value and its indented sub-lines; undefined without the field.
 const indentedField = (markdown, name) =>
   markdown.match(
-    new RegExp(`^- \\*\\*${name}:\\*\\*(.*(?:\\n(?:[ \\t]*\\n)*[ \\t]+\\S.*)*)`, 'm')
+    new RegExp(`^- \\*\\*${name}:\\*\\*(.*(?:\\n(?:[ \\t]*\\n)*(?:[ \\t]+\\S|C\\d+ ).*)*)`, 'm')
   )?.[1];
 
 // `**Files:**` and its indented sub-lines, every path on them, quoted or not.

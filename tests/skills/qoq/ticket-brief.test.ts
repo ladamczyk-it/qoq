@@ -231,6 +231,14 @@ describe('ticket-brief --dispatch', () => {
     );
   });
 
+  it('keeps case lines written without indentation', () => {
+    const field =
+      '- **Suggested cases:** C1 (AC-1) first\nC2 (AC-1) second\n- **Visual check:** obvious';
+    expect(run(single(specTicket(field)), '--dispatch').stdout).toMatch(
+      /C1 \(AC-1\) first\nC2 \(AC-1\) second\n$/
+    );
+  });
+
   it('prints a single inline case after the Contracts', () => {
     const field = '- **Suggested cases:** C1 (AC-1) only';
     expect(run(single(specTicket(field)), '--dispatch').stdout).toMatch(

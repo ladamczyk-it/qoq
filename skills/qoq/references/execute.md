@@ -171,7 +171,7 @@ hand-back before any code is written. A list already there is reused, on a resum
 an escalation, unless the ticket's text changed since: then ask for a new one.
 
 It's advice, so it never blocks and costs no attempt. A return that doesn't
-arrive or doesn't parse is a Log line and `**Suggested cases:** none` on the
+arrive or doesn't parse is a Log line and `- **Suggested cases:** none` on the
 ticket, so the developer still goes out.
 
 ## The dispatch
