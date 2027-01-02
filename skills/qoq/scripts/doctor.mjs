@@ -44,13 +44,16 @@ const spelling = (line) =>
     .replace(/^(\*\*\/|\/)/, '')
     .replace(/(\/\*\*|\/\*|\/)$/, '');
 
-const gitignore = (project, left = []) => {
+const isRootPlans = (line) => /^\/plans(?:\/(?:\*\*|\*)?)?$/.test(line.trim());
+
+const gitignore = (project, plansCleared = false) => {
   const path = join(project, '.gitignore');
   const text = existsSync(path) ? readFileSync(path, 'utf8') : '';
   const lines = text ? text.split('\n') : [];
-  const stale = new Set([...OLD_IGNORE, ...(left.length === 0 ? ['plans'] : [])]);
-  const removed = lines.filter((line) => stale.has(spelling(line)));
-  const kept = lines.filter((line) => !stale.has(spelling(line)));
+  const stale = new Set(OLD_IGNORE);
+  const isStale = (line) => stale.has(spelling(line)) || (plansCleared && isRootPlans(line));
+  const removed = lines.filter(isStale);
+  const kept = lines.filter((line) => !isStale(line));
   const present = new Set(kept.map(spelling));
   const missing = IGNORE.filter((entry) => !present.has(spelling(entry)));
 
@@ -125,10 +128,14 @@ const moves = (project) => {
   }
 
   const taken = found.filter(([, to]) => existsSync(join(project, to)));
+  const pending = found.filter((move) => !taken.includes(move));
+  const isPlans = ([from]) => from.startsWith('plans/');
+  const plansCleared = pending.some(isPlans) && left.length === 0 && !taken.some(isPlans);
 
   return {
-    pending: found.filter((move) => !taken.includes(move)),
+    pending,
     left,
+    plansCleared,
     notes: taken.map(([from, to]) => `${from} and ${to} both exist: not moved. Ask the user.`),
   };
 };
@@ -293,8 +300,8 @@ const runMoves = (project, applying, found = moves(project)) => {
   ];
 };
 
-const runGitignore = (project, applying, left = []) => {
-  const { path, text, kept, removed, missing } = gitignore(project, left);
+const runGitignore = (project, applying, plansCleared = false) => {
+  const { path, text, kept, removed, missing } = gitignore(project, plansCleared);
 
   if (applying && (removed.length || missing.length)) {
     const base = removed.length ? kept.join('\n') : text;
@@ -353,7 +360,7 @@ const report = (project, applying) => {
     return out;
   }
 
-  section('gitignore', runGitignore(project, applying, found.left));
+  section('gitignore', runGitignore(project, applying, found.plansCleared));
   section('settings', runSettings(project, applying));
   section('rules', runRules(project, applying));
 

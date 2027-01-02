@@ -105,7 +105,9 @@ describe('doctor apply', () => {
         '.qoq/cache/',
         '.qoq/reports/',
         '.qoq/discovery.json',
-        'plans/',
+        '/plans/',
+        '**/plans',
+        'plans',
         '!plans',
         '',
       ].join('\n'),
@@ -116,7 +118,9 @@ describe('doctor apply', () => {
     expect(preview.stdout).toContain('remove .qoq/cache/');
     expect(preview.stdout).toContain('remove .qoq/reports/');
     expect(preview.stdout).toContain('remove .qoq/discovery.json');
-    expect(preview.stdout).toContain('remove plans/');
+    expect(preview.stdout).not.toContain('remove /plans/');
+    expect(preview.stdout).not.toContain('remove **/plans');
+    expect(preview.stdout).not.toContain('remove plans');
     expect(preview.stdout).toContain('add .qoq');
 
     run('apply', root);
@@ -128,6 +132,9 @@ describe('doctor apply', () => {
         '.claude/skills',
         '*.local.json',
         '*.local.md',
+        '/plans/',
+        '**/plans',
+        'plans',
         '!plans',
         '.qoq',
         '',
@@ -138,29 +145,48 @@ describe('doctor apply', () => {
     expect(again.stdout).toContain('## gitignore\nnothing to do');
   });
 
-  it('keeps plans in .gitignore when plans/ has a non-qoq entry', () => {
-    const root = project({
-      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\nplans\n',
+  it('keeps /plans/ in .gitignore when plans/ has a non-qoq entry or collision', () => {
+    const withNote = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n/plans/\n',
+      'plans/2026-01-01-x/index.md': 'index',
+      'plans/2026-01-01-x/m1-first.md': 'milestone',
       'plans/notes.md': 'keep me',
     });
 
-    run('apply', root);
+    run('apply', withNote);
+    expect(read(withNote, '.gitignore').split('\n')).toContain('/plans/');
 
-    expect(read(root, '.gitignore').split('\n')).toContain('plans');
+    const withCollision = project({
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n/plans/\n',
+      'plans/2026-01-01-x/index.md': 'old',
+      'plans/2026-01-01-x/m1-first.md': 'old',
+      '.qoq/plans/2026-01-01-x/index.md': 'new',
+      '.qoq/plans/2026-01-01-x/m1-first.md': 'new',
+    });
+
+    run('apply', withCollision);
+    expect(read(withCollision, '.gitignore').split('\n')).toContain('/plans/');
   });
 
-  it('removes plans from .gitignore once only qoq plans remain', () => {
+  it('removes root-anchored /plans/ once only qoq plans are moved out', () => {
     const root = project({
-      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\nplans\n',
+      '.gitignore': '.claude/skills\n*.local.json\n*.local.md\n.qoq\n/plans/\n**/plans\nplans\n',
       'plans/2026-01-01-x/index.md': 'index',
       'plans/2026-01-01-x/m1-first.md': 'milestone',
     });
 
     const result = run('apply', root);
 
-    expect(result.stdout).toContain('remove plans');
+    expect(result.stdout).toContain('remove /plans/');
     expect(existsSync(join(root, 'plans'))).toBe(false);
-    expect(read(root, '.gitignore').split('\n')).not.toContain('plans');
+    expect(read(root, '.gitignore').split('\n').filter(Boolean)).toStrictEqual([
+      '.claude/skills',
+      '*.local.json',
+      '*.local.md',
+      '.qoq',
+      '**/plans',
+      'plans',
+    ]);
   });
 
   it('merges the plugin into settings.json and keeps other keys', () => {
