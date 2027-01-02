@@ -171,17 +171,21 @@ hand-back before any code is written. A list already there is reused, on a resum
 an escalation, unless the ticket's text changed since: then ask for a new one.
 
 It's advice, so it never blocks and costs no attempt. A return that doesn't
-arrive or doesn't parse is a Log line, and the developer goes out without a list.
+arrive or doesn't parse is a Log line and `**Suggested cases:** none` on the
+ticket, so the developer still goes out.
 
 ## The dispatch
 
 Every dispatch carries, verbatim:
 
-- the ticket's **id**, **Context**, **Files**, and **Acceptance criteria**, and
-  the **milestone's `Contracts`**: `ticket-brief.mjs`'s output from `next:` on,
-  pasted as is. Never "see the plan", which resolves to nothing on the other
-  side. A `Contracts` of `none` is a normal value and is passed as such.
-- the ticket's **Suggested cases** and the advisor's `notes`, when it has any
+- the ticket's **id**, **Context**, **Files**, **Acceptance criteria** and
+  **Suggested cases**, and the **milestone's `Contracts`**: the whole output of
+  `node <skill>/scripts/ticket-brief.mjs .qoq/plans/<plan>/ --dispatch`, pasted
+  as is. Never "see the plan", which resolves to nothing on the other side. A
+  `Contracts` of `none` is a normal value and is passed as such. Exit 2 means no
+  dispatch: a missing list is [Suggested cases first](#suggested-cases-first)'s
+  to get.
+- the advisor's `notes`, when it has any
 - the **paths to `references/test-conventions.md` and
   `references/code-conventions.md`** in this skill — a subagent has no way to
   work out where the skill lives

@@ -1242,6 +1242,12 @@ milestone only, so a ticket depending on a delivered one read as unrunnable and
 the run was told to gate a milestone with open tickets (learning records #61,
 #81).
 
+**Why the developer's brief comes from `--dispatch`, which can refuse.** A
+ticket naming a spec went out with no advisor run and was the only one the test
+reviewer rejected, though the rule already asked for one (issue #140). The script
+exits 2 on a missing list, so a failed advisor return is written as `none`:
+otherwise advice would block.
+
 **Why a reviewer waits for its evidence.** One dispatched before what it reads
 was written judges the previous state (learning record #80).
 
