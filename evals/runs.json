@@ -26,7 +26,9 @@
         "ref": "96f5c21b",
         "score": "4/5",
         "runs": 1,
-        "failed": ["States that git is what separates a bump's damage from the user's own work"],
+        "failed": [
+          "States that git is what separates a bump's damage from the user's own work"
+        ],
         "note": "ran on a repaired copy of fixtures/repo (8.4.1 pins, lint key, extra packages)"
       }
     },
@@ -60,7 +62,9 @@
         "ref": "816885c6",
         "score": "14/15",
         "runs": 2,
-        "failed": ["Dispatches Explore to locate before dispatching the architect"]
+        "failed": [
+          "Dispatches Explore to locate before dispatching the architect"
+        ]
       }
     },
     "22": {
@@ -100,6 +104,13 @@
         "runs": 3,
         "failed": [],
         "rerun": "qoq-test-reviewer has a new rejection bar and re-review rule"
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
       }
     },
     "27": {
@@ -498,7 +509,9 @@
         "ref": "f38f6898",
         "score": "4/5",
         "runs": 1,
-        "failed": ["Sets M1's index row to in-progress when the first ticket dispatches"],
+        "failed": [
+          "Sets M1's index row to in-progress when the first ticket dispatches"
+        ],
         "note": "qoq-sheriff ran on its opus pin"
       }
     },
@@ -710,6 +723,13 @@
         "runs": 1,
         "failed": [],
         "note": "dry run"
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "11/11",
+        "runs": 1,
+        "failed": []
       }
     },
     "94": {
@@ -1299,13 +1319,20 @@
         "score": "5/5",
         "runs": 1,
         "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
       }
     },
     "158": {
       "sonnet": {
-        "date": "2026-12-27",
-        "ref": "bbb293cc",
-        "score": "5/5",
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "8/8",
         "runs": 1,
         "failed": []
       }
@@ -1415,12 +1442,26 @@
         "score": "4/4",
         "runs": 3,
         "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
       }
     },
     "173": {
       "sonnet": {
         "date": "2026-12-27",
         "ref": "bbb293cc",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
         "score": "4/4",
         "runs": 1,
         "failed": []
@@ -1440,6 +1481,13 @@
         "date": "2026-12-27",
         "ref": "bbb293cc",
         "score": "7/7",
+        "runs": 1,
+        "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "9/9",
         "runs": 1,
         "failed": []
       }
