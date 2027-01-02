@@ -1554,6 +1554,11 @@ and a target that moves each round spends them. The known cost: that bug came up
 in a second round, so a first verdict that misses one now lets it through. The
 advisor is there to catch it earlier.
 
+**Why the first verdict maps every clause.** Later rounds raised gaps the first
+verdict hadn't listed (#137). A mapping per criterion let one assertion stand for
+a criterion that states several things. It covers stated clauses only, so the
+closed list of grounds and the re-review rule stay as they are.
+
 **Why cases are suggested before the code.** All 19 defects were missing cases or
 weak test data, and Gate 2 finds those only after the code is done. A list needs
 no code. A full set of red specs up front would need guesses about it, and would
