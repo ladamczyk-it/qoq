@@ -1017,7 +1017,9 @@ the planner one call. Missing it costs a ticket's three attempts. A premise the
 planner can't reach is marked **unverified** rather than dropped, and its ticket
 leads with the criterion that tests it, so the first spec settles it. Each
 one is listed at approval, the one beat where the user can vouch for it. The
-architect flags these too, since it reads the contracts that rest on them. Two
+architect flags these too, since it reads the contracts that rest on them. A
+dependency behaviour it was asked about is never left out of its return, since
+silence reads as verified. Two
 domain-specific records, DB isolation and cross-repo version sync, are this rule
 too.
 
@@ -2222,6 +2224,14 @@ replacement judgment on an unverified one, so nothing carries over. Unknown
 outcomes are failures for the same reason: a new error code must never read as
 a clean sweep.
 
+**Why a clean result with a denied action isn't used.** Over ACP a refused tool
+call goes back to the model, which can still answer `clean` having never read
+what it asked for. Only an empty answer is raised as `ACTION_DENIED` by the
+client, so the validator checks `deniedActions` on a `clean` sheriff or review
+and a `none` test advisor. Findings and cases are used: they claim no absence.
+The follow-up's envelope carries its own `deniedActions`, so a second answer
+with nothing refused is accepted.
+
 **Why the probe isn't the bridge's `status`.** `status` boots a daemon and never
 touches `agy`, so it answers `ok` with no `agy` installed. The probe runs
 `agy --version` instead, and checks the allowlist: `agy` stands in for agents
@@ -2366,6 +2376,12 @@ difference is the transport. The bridge's helpers (the prompt compiler, the
 error classifier) are copied into it: the bridge is vendored from another
 project and runs on import, so it can't be shared. What is qoq's own, the skill
 links and the proof, sits in `agy-skills.mjs`, which both import.
+
+The payload goes by `--payload-file`, not a `<` redirect. A redirect from a
+missing file fails in the shell before Node starts, so the validator reads an
+empty envelope and calls it `BRIDGE_FAILURE`, which turns `agy` off for the run.
+The client reports the same mistake as `BAD_PAYLOAD`, a fallback for that one
+call, since the transport itself works.
 
 There's no daemon: each `send` spawns `agy acp`, runs one prompt turn and
 exits. A follow-up `session/load`s the sessionId the last send filed in

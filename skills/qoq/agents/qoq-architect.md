@@ -167,7 +167,11 @@ isn't in your context:
   assert. A changed type breaks fixtures too: count them in the surface.
 - **Real values**: a status code, limit or default is read from the handler or
   the installed dependency, and a value another service produces from a sample in
-  the repo. One you can't read is a Risk marked **unverified**.
+  the repo.
+- **Dependency behaviour**: each one the dispatch or requirements ask about is
+  in your return, verified with a repo-relative `path:line` (`node_modules`
+  paths count). One you can't read, like a real value above, is a Risk marked
+  **unverified** that names what you couldn't read.
 - **Closed sets**: where it branches on a union, enum or status, every value of
   the source type has an outcome.
 - **Exports**: each names the milestone that first imports it. Until something

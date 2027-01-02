@@ -1112,6 +1112,31 @@ function parseJsonOrFile(value) {
   }
 }
 
+// The caller's input is at fault, not agy: any other top-level error keeps no errorInfo.
+function badPayload(message) {
+  return Object.assign(new Error(message), {
+    errorInfo: {
+      code: "BAD_PAYLOAD",
+      retryable: false,
+      suggestedAction: "fix_payload",
+      message,
+    },
+  });
+}
+
+function parsePayload(read) {
+  let payload;
+  try {
+    payload = JSON.parse(read());
+  } catch (err) {
+    throw badPayload(`Unreadable payload: ${err.message}`);
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw badPayload("The payload must be a JSON object");
+  }
+  return payload;
+}
+
 async function parsePromptArgs(args) {
   let payload = {};
   const positional = [];
@@ -1120,15 +1145,13 @@ async function parsePromptArgs(args) {
     const arg = args[i];
     if (arg === "--stdin") {
       const raw = (await readStdinText()).trim();
-      if (!raw) throw new Error("--stdin specified but stdin was empty");
-      payload = { ...payload, ...JSON.parse(raw) };
+      if (!raw) throw badPayload("--stdin specified but stdin was empty");
+      payload = { ...payload, ...parsePayload(() => raw) };
     } else if (arg === "--payload") {
-      payload = { ...payload, ...JSON.parse(args[++i] || "{}") };
+      payload = { ...payload, ...parsePayload(() => args[++i] || "{}") };
     } else if (arg === "--payload-file") {
-      payload = {
-        ...payload,
-        ...JSON.parse(fs.readFileSync(args[++i], "utf8")),
-      };
+      const file = args[++i];
+      payload = { ...payload, ...parsePayload(() => fs.readFileSync(file, "utf8")) };
     } else if (arg === "--skills") {
       payload.skills = normalizeSkills(args[++i]);
     } else if (arg === "--desired-output") {
@@ -1166,7 +1189,7 @@ async function parsePromptArgs(args) {
     ...(payload.allowExternalPaths || []),
   ]);
   if (!payload.prompt || !String(payload.prompt).trim()) {
-    throw new Error("A non-empty prompt is required");
+    throw badPayload("A non-empty prompt is required");
   }
   return payload;
 }
@@ -1404,6 +1427,7 @@ main().catch((err) => {
       buildEnvelope(CLI_CTX.remainingArgs[0] || "unknown", {
         status: "error",
         error: err.message,
+        errorInfo: err.errorInfo,
       }),
       null,
       2

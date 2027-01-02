@@ -2,7 +2,7 @@
 // the envelope agy-bridge.test.ts pins for the IPC bridge: agy.md's verdict
 // table routes on it without knowing which transport ran.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -208,4 +208,90 @@ describe('agy-acp', () => {
       expect(r.errorInfo?.code).toBe('ACTION_DENIED');
     }
   );
+});
+
+describe('agy-acp payload errors', () => {
+  const attempt = (args: string[], input = ''): IEnvelope & { exit: number | null } => {
+    const session = `acp-payload-${process.pid}`;
+    sessions.add(session);
+    const r = spawnSync('node', [ACP, '--session', session, ...args], {
+      input,
+      env: buildEnv({ MOCK_SCENARIO: 'valid' }),
+      encoding: 'utf8',
+    });
+    return { ...(JSON.parse(r.stdout) as IEnvelope), exit: r.status };
+  };
+  const badPayload = {
+    exit: 1,
+    ok: false,
+    status: 'error',
+    errorInfo: {
+      code: 'BAD_PAYLOAD',
+      retryable: false,
+      suggestedAction: 'fix_payload',
+      message: expect.stringMatching(/\S/) as unknown,
+    },
+  };
+
+  it.each(['', ' \n\t '])('stdin %j is BAD_PAYLOAD', (input) => {
+    expect(attempt(['send', '--stdin'], input)).toMatchObject(badPayload);
+  });
+
+  it('stdin that is not JSON is BAD_PAYLOAD', () => {
+    expect(attempt(['send', '--stdin'], '{"prompt":')).toMatchObject(badPayload);
+  });
+
+  it.each(['null', '[]'])('stdin %s is BAD_PAYLOAD', (input) => {
+    expect(attempt(['send', '--stdin'], input)).toMatchObject(badPayload);
+  });
+
+  it.each(['{}', '{"prompt":"  "}'])('stdin %s, with no usable prompt, is BAD_PAYLOAD', (input) => {
+    expect(attempt(['send', '--stdin'], input)).toMatchObject(badPayload);
+  });
+
+  it.each(['', 'not json'])(
+    '--payload-file <valid> answers as stdin does, ignoring stdin %j',
+    (input) => {
+      const file = path.join(tmp, 'payload.json');
+      const payload = JSON.stringify({
+        cwd: tmp,
+        prompt: 'You are `qoq-sheriff`. mode: milestone',
+      });
+      fs.writeFileSync(file, payload);
+      const piped = attempt(['send', '--stdin'], payload);
+      attempt(['reset']);
+      const filed = attempt(['send', '--payload-file', file], input);
+      expect(filed).toMatchObject({ exit: 0, status: 'done' });
+      expect(filed).toStrictEqual({
+        ...piped,
+        jobId: expect.any(String) as unknown,
+        agyConversationId: expect.any(String) as unknown,
+      });
+    }
+  );
+
+  it('--payload-file naming no file is BAD_PAYLOAD', () => {
+    expect(attempt(['send', '--payload-file', path.join(tmp, 'absent.json')])).toMatchObject(
+      badPayload
+    );
+  });
+
+  it.each(['', '{"prompt":', 'null', '[]', '{"prompt":" "}'])(
+    '--payload-file holding %j is BAD_PAYLOAD',
+    (content) => {
+      const file = path.join(tmp, 'bad-payload.json');
+      fs.writeFileSync(file, content);
+      expect(attempt(['send', '--payload-file', file])).toMatchObject(badPayload);
+    }
+  );
+
+  it('--payload-file with no path is BAD_PAYLOAD', () => {
+    expect(attempt(['send', '--payload-file'])).toMatchObject(badPayload);
+  });
+
+  it('an unknown subcommand is an error with no errorInfo', () => {
+    const r = attempt(['bogus']);
+    expect(r).toMatchObject({ exit: 1, status: 'error' });
+    expect(r.errorInfo?.code).toBeUndefined();
+  });
 });

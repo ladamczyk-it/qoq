@@ -3,7 +3,7 @@
 // one thing the main thread does next, so references/agy.md's fallback table is
 // applied the same way every run rather than read by eye. Pipe the client into it:
 //
-//   node <skill>/scripts/agy-acp.mjs --session <s> send --stdin < <payload> \
+//   node <skill>/scripts/agy-acp.mjs --session <s> send --payload-file <payload> \
 //     | node <skill>/scripts/agy-validate.mjs \
 //         --role sheriff|review-spec|review-standards|test-advisor|architect|explore [--mode <mode>] [--followup]
 //         [--cwd <repo>]   (explore: where its excerpts are read from)
@@ -31,7 +31,7 @@
 // each anchor and copies the excerpt off disk, so agy never has to quote and
 // what the main thread reads is the file itself. The one follow-up asks only for
 // the items that failed; any still failing are listed as `unverified:`.
-// tests/skills/qoq/agy-validate.spec.ts fails when an agent file's block and these tables
+// tests/skills/qoq/agy-validate.test.ts fails when an agent file's block and these tables
 // drift apart.
 // ponytail: no real YAML parse; vendor a parser if evals show a malformed return passing.
 
@@ -142,6 +142,7 @@ const FAIL_FALLBACK = new Set([
   'TOKEN_LIMIT_EXCEEDED',
   'INVALID_CWD',
   'AGY_ERROR',
+  'BAD_PAYLOAD',
 ]);
 const FAIL_RUN = new Set(['AUTH_ERROR', 'BINARY_NOT_FOUND']);
 
@@ -607,8 +608,12 @@ const classifyDone = (envelope, options, retry) => {
     return retry('MALFORMED', problem);
   }
   const top = topLevel(yaml);
-  if (unquote(top.get('status')) !== 'question') {
-    return out('use', 'OK', 'the return validates', envelope, yaml);
+  const status = unquote(top.get('status'));
+  if (status !== 'question') {
+    // A refused call goes back to the model over ACP, which can still answer clean.
+    return envelope.deniedActions?.length > 0 && ['clean', 'none'].includes(status)
+      ? classifyError({ ...envelope, errorInfo: { code: 'ACTION_DENIED' } }, retry)
+      : out('use', 'OK', 'the return validates', envelope, yaml);
   }
   return followup
     ? out('fallback', 'QUESTION', 'asked again after the answer', envelope)
