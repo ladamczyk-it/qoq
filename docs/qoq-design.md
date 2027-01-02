@@ -743,8 +743,9 @@ agreement.
 **Why ticket fields are split into spec and Execution.** No field was dropped —
 each one has a reader. But a person reviewing a plan wants the Files, Context
 and criteria, and met the estimator tags, tier and Log first. The split puts
-the spec on top and the orchestrator's bookkeeping under `#### Execution`, which
-and nothing under that heading ever reaches a developer's dispatch.
+the spec on top and the orchestrator's bookkeeping under `#### Execution`,
+and nothing under that heading reaches a developer's dispatch except Suggested
+cases, which `ticket-brief.mjs --dispatch` prints.
 
 **Why an external interview skill instead of `plan` asking its own questions.**
 `plan` could ask. It would ask badly: one question at a time, in the order the
@@ -1242,6 +1243,12 @@ milestone only, so a ticket depending on a delivered one read as unrunnable and
 the run was told to gate a milestone with open tickets (learning records #61,
 #81).
 
+**Why the developer's brief comes from `--dispatch`, which can refuse.** A
+ticket naming a spec went out with no advisor run and was the only one the test
+reviewer rejected, though the rule already asked for one (issue #140). The script
+exits 2 on a missing list, so a failed advisor return is written as `none`:
+otherwise advice would block.
+
 **Why a reviewer waits for its evidence.** One dispatched before what it reads
 was written judges the previous state (learning record #80).
 
@@ -1507,14 +1514,22 @@ rather than a worktree also leaves nothing registered in the user's repo.
 tool and closes on a summary without them; a developer that read the tail
 missed one and paid a gate round (#47).
 
-**Why the hand-back names a break per criterion.** A developer told to see each
+**Why the hand-back names a break per clause.** A developer told to see each
 requirement fail before it passes still skipped that step, and extra cases after
 green were optional, so nothing asked which wrong code would stay green (#77,
 #103). A required field can be checked without reading a spec, so its absence
-costs a message and no attempt. The reviewer doesn't get the breaks: it reads
-cold, and they would be the developer's case for its own tests. The exception is
+costs a message and no attempt. One break per criterion was too coarse: an
+ignored argument (#138) and an unasserted relation such as "inside" (#152)
+survived it. An absence criterion passes before any code exists, so its red
+needs something that would act (#139). The reviewer doesn't get the breaks: it
+reads cold, and they would be the developer's case for its own tests. The exception is
 a spec no agent may run, where there was no red run to assume and the stated
 wrong behaviour is the only thing to judge (#110).
+
+**Why the hand-back quotes the scoped run's rows.** A developer returned green
+while its spec failed lint (#154). The run prints no single verdict line, and
+`Total execution time` reads the same on a failure, so the field takes every
+tool's row. A missing one costs a message, like a missing `proof`.
 
 **Why only named defects reject, not a surviving mutant.** Gaps filed as
 advisories were never acted on, including a double that ignored the argument
@@ -1539,6 +1554,11 @@ advisor's job, before the code.
 and a target that moves each round spends them. The known cost: that bug came up
 in a second round, so a first verdict that misses one now lets it through. The
 advisor is there to catch it earlier.
+
+**Why the first verdict maps every clause.** Later rounds raised gaps the first
+verdict hadn't listed (#137). A mapping per criterion let one assertion stand for
+a criterion that states several things. It covers stated clauses only, so the
+closed list of grounds and the re-review rule stay as they are.
 
 **Why cases are suggested before the code.** All 19 defects were missing cases or
 weak test data, and Gate 2 finds those only after the code is done. A list needs

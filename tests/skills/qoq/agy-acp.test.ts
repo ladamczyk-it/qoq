@@ -2,7 +2,7 @@
 // the envelope agy-bridge.test.ts pins for the IPC bridge: agy.md's verdict
 // table routes on it without knowing which transport ran.
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -161,6 +161,39 @@ describe('agy-acp', () => {
     expect(r.errorInfo?.code).toBe('TIMEOUT');
   });
 
+  // A send that may never end: its process group is killed after `waitMs`.
+  const sendHanging = (timeoutMs: number, waitMs: number): Promise<string> =>
+    new Promise((resolve) => {
+      const child = spawn(
+        'node',
+        [ACP, '--session', `acp-timeout${timeoutMs}-${process.pid}`, 'send', '--stdin'],
+        { env: buildEnv({ MOCK_SCENARIO: 'hang', AGY_TIMEOUT_MS: '500' }), detached: true }
+      );
+      let out = '';
+      child.stdout.on('data', (chunk: Buffer) => {
+        out += chunk.toString();
+      });
+      const deadline = setTimeout(() => process.kill(-Number(child.pid), 'SIGKILL'), waitMs);
+      child.on('close', () => {
+        clearTimeout(deadline);
+        resolve(out);
+      });
+      sessions.add(`acp-timeout${timeoutMs}-${process.pid}`);
+      child.stdin.end(JSON.stringify({ cwd: tmp, prompt: 'x', timeoutMs }));
+    });
+
+  it('a negative timeoutMs falls back to AGY_TIMEOUT_MS', async () => {
+    const r = JSON.parse(await sendHanging(-1, 4000)) as { errorInfo?: object };
+    expect(r.errorInfo).toMatchObject({
+      code: 'TIMEOUT',
+      message: expect.stringContaining('500ms') as unknown,
+    });
+  }, 10000);
+
+  it('timeoutMs 0 sets no timeout, whatever AGY_TIMEOUT_MS says', async () => {
+    expect(await sendHanging(0, 2500)).toBe('');
+  }, 10000);
+
   it('a missing agy binary is BINARY_NOT_FOUND', () => {
     const r = send('valid', { prompt: 'x' }, { env: { AGY_BIN: path.join(tmp, 'nope') } });
     expect(r.errorInfo?.code).toBe('BINARY_NOT_FOUND');
@@ -171,6 +204,14 @@ describe('agy-acp', () => {
     expect(r.output?.promptHead).toBe('/qoq /nope');
     expect(r.output?.addDirs).toStrictEqual([fs.realpathSync(realSkill)]);
     expect(r.skillsMissing).toStrictEqual(['nope']);
+  });
+
+  it('prompt: a denied action is rejected, and never said to end the turn', () => {
+    const file = path.join(tmp, 'echo.jsonl');
+    send('echo-payload', { prompt: 'x' }, { env: { MOCK_ECHO_FILE: file } });
+    const { prompt } = JSON.parse(fs.readFileSync(file, 'utf8')) as { prompt: string };
+    expect(prompt).toContain('a denied action is rejected');
+    expect(prompt).not.toContain('ends your turn');
   });
 
   it('question: the follow-up loads the same session, and replayed history stays out', () => {
@@ -208,6 +249,36 @@ describe('agy-acp', () => {
       expect(r.errorInfo?.code).toBe('ACTION_DENIED');
     }
   );
+});
+
+describe('agy-acp session choice', () => {
+  const stateFile = (session: string): string => `/tmp/claude-agy-acp-${session}.json`;
+
+  // The default session's file is a real path: put back what was there.
+  const restorer = (file: string): (() => void) => {
+    if (!fs.existsSync(file)) {
+      return () => fs.rmSync(file, { force: true });
+    }
+    const saved = fs.readFileSync(file);
+    return () => fs.writeFileSync(file, saved);
+  };
+
+  it('close without --session removes the default session only', () => {
+    const other = stateFile(`acp-other-${process.pid}`);
+    const own = stateFile('default');
+    const restore = restorer(own);
+    try {
+      fs.writeFileSync(own, '{"sessionId":"a"}');
+      fs.writeFileSync(other, '{"sessionId":"b"}');
+      const out = execFileSync('node', [ACP, 'close'], { input: '', env: buildEnv() });
+      expect(JSON.parse(out.toString())).toMatchObject({ command: 'close', status: 'closed' });
+      expect(fs.existsSync(own)).toBe(false);
+      expect(fs.existsSync(other)).toBe(true);
+    } finally {
+      fs.rmSync(other, { force: true });
+      restore();
+    }
+  });
 });
 
 describe('agy-acp payload errors', () => {

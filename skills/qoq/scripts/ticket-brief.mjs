@@ -3,7 +3,7 @@
 // re-reads a milestone file whose Logs grow with every transition, and never
 // hand-copies what the dispatch must carry verbatim.
 //
-// Usage:   node ticket-brief.mjs <plan dir> [--union]
+// Usage:   node ticket-brief.mjs <plan dir> [--union | --dispatch]
 //   prints the next milestone, its tickets' status (no Logs), then the next
 //   ticket's spec as written (Status to Acceptance criteria, never Execution)
 //   and the milestone's Contracts.
@@ -11,6 +11,9 @@
 //            scope of the milestone gate's refactor. From git, not the tickets'
 //            Files lists, because a developer's `files` can differ from the plan's.
 //            Run from the project root.
+//   --dispatch  instead, the developer's brief alone: the ticket spec, Contracts
+//            and Suggested cases. Exit 2, printing nothing, when nothing is
+//            runnable or a ticket naming a spec has no Suggested cases.
 //
 // Next milestone: index.md's first row neither delivered nor withdrawn whose
 // local Depends on rows are delivered. A cross-repo `<repo>:M<N>` dependency is
@@ -29,15 +32,16 @@ import { closed, delivered, label, list, table } from './feature-state.mjs';
 
 const args = process.argv.slice(2);
 const union = args.includes('--union');
-const [dir] = args.filter((a) => a !== '--union');
+const dispatch = args.includes('--dispatch');
+const [dir] = args.filter((a) => a !== '--union' && a !== '--dispatch');
 
 const fail = (message) => {
   process.stderr.write(`ticket-brief: ${message}\n`);
   process.exit(2);
 };
 
-if (!dir) {
-  fail('usage: ticket-brief.mjs <plan dir> [--union]');
+if (!dir || (union && dispatch)) {
+  fail('usage: ticket-brief.mjs <plan dir> [--union | --dispatch]');
 }
 const indexPath = join(dir, 'index.md');
 if (!existsSync(indexPath)) {
@@ -54,9 +58,12 @@ const next = rows.find(
 );
 
 if (!next) {
-  process.stdout.write(
-    'no runnable milestone: every row is delivered, withdrawn or waiting on one that is not\n'
-  );
+  const message =
+    'no runnable milestone: every row is delivered, withdrawn or waiting on one that is not';
+  if (dispatch) {
+    fail(message);
+  }
+  process.stdout.write(`${message}\n`);
   process.exit(0);
 }
 
@@ -66,6 +73,23 @@ if (!file || !existsSync(join(dir, file))) {
   fail(`milestone ${next['#']} links no file in ${dir}`);
 }
 const text = readFileSync(join(dir, file), 'utf8');
+
+// Not agent-guard.mjs's isTestPath: that one counts fixtures.
+const SPEC_NAME = /(\.(spec|test)\.[^/\s]+|_test\.[^/\s]+|(^|\/)test_[^/\s.]+\.[^/\s]+)$/i;
+const isSpec = (path) =>
+  SPEC_NAME.test(path) || (/(^|\/)__tests__\//.test(path) && !/fixtures(__)?\//.test(path));
+
+// A `- **Name:**` field's value and its indented sub-lines; undefined without the field.
+const indentedField = (markdown, name) =>
+  markdown.match(
+    new RegExp(`^- \\*\\*${name}:\\*\\*(.*(?:\\n(?:[ \\t]*\\n)*(?:[ \\t]+\\S|C\\d+ ).*)*)`, 'm')
+  )?.[1];
+
+// `**Files:**` and its indented sub-lines, every path on them, quoted or not.
+const namesSpec = (spec) => {
+  const files = indentedField(spec, 'Files') ?? '';
+  return /^[ \t]+- Test:/m.test(files) || files.split(/[\s`,;()]+/).some(isSpec);
+};
 
 // `### Ticket 1.2: Title` up to the next ticket; the spec ends where Execution starts.
 const parseTickets = (markdown) =>
@@ -84,6 +108,7 @@ const parseTickets = (markdown) =>
         status: field('Status'),
         dependsOn: list(field('Depends on')).map((d) => d.replace(/^Ticket\s+/i, '')),
         spec: block.split(/^#### Execution/m)[0].trimEnd(),
+        suggested: indentedField(block, 'Suggested cases')?.trimEnd(),
         commit: block.match(/^\*\*Commit:\*\*.*?\b([0-9a-f]{7,40})\b/m)?.[1],
       };
     });
@@ -132,6 +157,12 @@ const ticket =
   tickets.find((t) => t.status === 'in-progress') ??
   tickets.find((t) => t.status === 'todo' && t.dependsOn.every(met));
 
+if (!ticket && dispatch) {
+  fail(`no runnable ticket in milestone ${next['#']}`);
+}
+
+const filled = Boolean(ticket?.suggested?.trim()) && !ticket.suggested.includes('<absent until');
+
 if (!ticket && tickets.every((t) => ['done', 'blocked'].includes(t.status))) {
   out.push(
     '',
@@ -147,17 +178,20 @@ if (!ticket && tickets.every((t) => ['done', 'blocked'].includes(t.status))) {
       waits.length ? `  ${t.id} waits on ${waits.join(', ')}` : `  ${t.id} has status ${t.status}`
     );
   }
+} else if (dispatch && !filled && namesSpec(ticket.spec)) {
+  fail(`ticket ${ticket.id} names a spec but has no Suggested cases: ask qoq-test-advisor`);
 } else {
   const contracts = text.match(
     /^\*\*Contracts:\*\*([\s\S]*?)(?=^\*\*(Visual sign-off|Scenarios|External):\*\*|^## )/m
   );
-  out.push(
-    '',
-    `next: ticket ${ticket.id}`,
-    '',
-    ticket.spec,
-    '',
-    `**Contracts:**${(contracts?.[1] ?? ' none').trimEnd()}`
-  );
+  const brief = [ticket.spec, '', `**Contracts:**${(contracts?.[1] ?? ' none').trimEnd()}`];
+  if (dispatch) {
+    if (filled) {
+      brief.push('', `**Suggested cases:**${ticket.suggested}`);
+    }
+    process.stdout.write(`${brief.join('\n')}\n`);
+    process.exit(0);
+  }
+  out.push('', `next: ticket ${ticket.id}`, '', ...brief);
 }
 process.stdout.write(`${out.join('\n')}\n`);

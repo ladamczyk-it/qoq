@@ -100,6 +100,13 @@
         "runs": 3,
         "failed": [],
         "rerun": "qoq-test-reviewer has a new rejection bar and re-review rule"
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
       }
     },
     "27": {
@@ -710,6 +717,13 @@
         "runs": 1,
         "failed": [],
         "note": "dry run"
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "11/11",
+        "runs": 1,
+        "failed": []
       }
     },
     "94": {
@@ -1299,13 +1313,20 @@
         "score": "5/5",
         "runs": 1,
         "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "6/6",
+        "runs": 1,
+        "failed": []
       }
     },
     "158": {
       "sonnet": {
-        "date": "2026-12-27",
-        "ref": "bbb293cc",
-        "score": "5/5",
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "8/8",
         "runs": 1,
         "failed": []
       }
@@ -1415,12 +1436,26 @@
         "score": "4/4",
         "runs": 3,
         "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
       }
     },
     "173": {
       "sonnet": {
         "date": "2026-12-27",
         "ref": "bbb293cc",
+        "score": "4/4",
+        "runs": 1,
+        "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
         "score": "4/4",
         "runs": 1,
         "failed": []
@@ -1440,6 +1475,13 @@
         "date": "2026-12-27",
         "ref": "bbb293cc",
         "score": "7/7",
+        "runs": 1,
+        "failed": []
+      },
+      "gemini-helium-high": {
+        "date": "2027-01-02",
+        "ref": "42e43ce3",
+        "score": "9/9",
         "runs": 1,
         "failed": []
       }

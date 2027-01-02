@@ -22,7 +22,9 @@
 // The client advertises no fs or terminal capability.
 //
 // The helpers between the two `--- copied` lines are agy-bridge.mjs's, copied
-// because the bridge is vendored from the ipc project and runs on import.
+// because the bridge is vendored from the ipc project and runs on import. One
+// sentence differs: the prompt's tool rule, since over ACP a denied action
+// doesn't end the turn.
 
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -90,7 +92,7 @@ function buildCompiledPrompt({ prompt, skills, desiredOutput, cwd, addDirs }) {
       : '';
 
   parts.push(
-    `[WORKSPACE & ADVISORY POLICY]\nWorkspace CWD: ${cwd}${approvedExternal}\nRole: Advisory / read-only exploration, code review, web search, and solution proposals. Do NOT edit, write, or delete any files.\nTool rule: This is a headless run: any denied action ends your turn with no answer. Read file contents with read_file. The only shell commands allowed are single, unchained, read-only commands starting with one of: ${allowedCommands().join(', ') || '(none)'}. The command must literally begin with that prefix: no git -C, cd, env vars or other flags in front (you already run in the Workspace CWD). Never chain commands with &&, ||, ;, | or redirects. List a directory (e.g. ls -la <dir>) before reading files rather than guessing paths, and never read inside .git. You may use subagents, but wait for their results before you reply. Never start background tasks or schedules: the run ends as soon as you reply, and anything still running is lost.\nExternal read rule: Stay within the Workspace CWD (and any approved additional paths above). If you need to read any file outside those directories, do NOT guess or read it silently — stop and respond ONLY with valid JSON using this exact schema so Claude Code can ask the user explicitly:\n{\n  "status": "needs_external_read_permission",\n  "requestedPaths": ["/absolute/path/outside/cwd"],\n  "reason": "Why reading this path is needed",\n  "partialFindings": "Optional summary gathered so far"\n}`
+    `[WORKSPACE & ADVISORY POLICY]\nWorkspace CWD: ${cwd}${approvedExternal}\nRole: Advisory / read-only exploration, code review, web search, and solution proposals. Do NOT edit, write, or delete any files.\nTool rule: This is a headless run: a denied action is rejected and nobody can approve it. Read file contents with read_file. The only shell commands allowed are single, unchained, read-only commands starting with one of: ${allowedCommands().join(', ') || '(none)'}. The command must literally begin with that prefix: no git -C, cd, env vars or other flags in front (you already run in the Workspace CWD). Never chain commands with &&, ||, ;, | or redirects. List a directory (e.g. ls -la <dir>) before reading files rather than guessing paths, and never read inside .git. You may use subagents, but wait for their results before you reply. Never start background tasks or schedules: the run ends as soon as you reply, and anything still running is lost.\nExternal read rule: Stay within the Workspace CWD (and any approved additional paths above). If you need to read any file outside those directories, do NOT guess or read it silently — stop and respond ONLY with valid JSON using this exact schema so Claude Code can ask the user explicitly:\n{\n  "status": "needs_external_read_permission",\n  "requestedPaths": ["/absolute/path/outside/cwd"],\n  "reason": "Why reading this path is needed",\n  "partialFindings": "Optional summary gathered so far"\n}`
   );
 
   if (skills.length > 0) {
@@ -246,7 +248,9 @@ const allowlisted = (tool) => {
 const args = process.argv.slice(2);
 const sessionAt = args.indexOf('--session');
 const session = (sessionAt >= 0 ? args[sessionAt + 1] : 'default').replace(/[^a-zA-Z0-9._-]/g, '_');
-const [cmd = 'send'] = args.filter((_, i) => i !== sessionAt && i !== sessionAt + 1);
+const [cmd = 'send'] = args.filter(
+  (_, i) => sessionAt < 0 || (i !== sessionAt && i !== sessionAt + 1)
+);
 const STATE = `/tmp/claude-agy-acp-${session}.json`;
 
 const readState = () => {
@@ -375,9 +379,10 @@ const runTurn = (payload) =>
         send({ id, method, params });
       });
 
-    const timeoutMs = Number.isFinite(payload.timeoutMs)
-      ? payload.timeoutMs
-      : DEFAULT_JOB_TIMEOUT_MS;
+    const timeoutMs =
+      Number.isFinite(payload.timeoutMs) && payload.timeoutMs >= 0
+        ? payload.timeoutMs
+        : DEFAULT_JOB_TIMEOUT_MS;
     const timer =
       timeoutMs > 0
         ? setTimeout(() => {

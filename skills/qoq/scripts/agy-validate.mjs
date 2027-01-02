@@ -612,7 +612,7 @@ const classifyDone = (envelope, options, retry) => {
   if (status !== 'question') {
     // A refused call goes back to the model over ACP, which can still answer clean.
     return envelope.deniedActions?.length > 0 && ['clean', 'none'].includes(status)
-      ? classifyError({ ...envelope, errorInfo: { code: 'ACTION_DENIED' } }, retry)
+      ? classifyError(envelope, retry, 'ACTION_DENIED')
       : out('use', 'OK', 'the return validates', envelope, yaml);
   }
   return followup
@@ -631,8 +631,7 @@ const classifyPermission = (envelope, followup) =>
         (envelope.permissionRequest?.requestedPaths ?? []).join('\n')
       );
 
-const classifyError = (envelope, retry) => {
-  const code = envelope.errorInfo?.code;
+const classifyError = (envelope, retry, code = envelope.errorInfo?.code) => {
   if (!code) {
     // main()'s catch in the bridge: it couldn't reach or start its daemon.
     return out('downgrade', 'BRIDGE_FAILURE', envelope.error ?? 'the bridge failed', envelope);

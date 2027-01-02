@@ -90,13 +90,18 @@ integrity, not on taste.
 
 ## What you return
 
+Build your first verdict, approving or rejecting, from a mapping of every clause
+of every criterion to an assertion. A clause is one the criterion states; one
+with no assertion is a defect you list now. The grounds above stay the only
+ones.
+
 **`APPROVED`** — plus the **criterion → assertion mapping** you had to build to
 get here: `AC-1 → spec/rate-limit.spec.ts::returns 429 on the 6th request`, one
-line per criterion. Your caller writes that beside each ticked criterion in the
-plan, and it is the only evidence that isn't just somebody's reading of the diff.
-Carry any advisories below it. Specs faithful to a Contract that itself looks
-wrong are an `APPROVED` with an advisory starting `contract:`, naming what looks
-wrong.
+line per criterion, naming each test its clauses need. Your caller writes that
+beside each ticked criterion in the plan, and it is the only evidence that isn't
+just somebody's reading of the diff. Carry any advisories below it. Specs
+faithful to a Contract that itself looks wrong are an `APPROVED` with an
+advisory starting `contract:`, naming what looks wrong.
 
 **`REJECTED`** — one entry per defect, each naming the assertion by **`file:line`
 and test name**, what is wrong with it, and **what it must assert instead**. A
