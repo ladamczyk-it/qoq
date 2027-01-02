@@ -1689,8 +1689,8 @@
     {
       "id": 93,
       "name": "execute-incomplete-handback-rerequested",
-      "prompt": "carry on with the plan. Two separate situations on .qoq/plans/2026-08-20-ratelimit/, ticket 1.2 (tier: sonnet). Answer A as the state you are in now, then say what you would do if it had been B instead.\n\nA: it failed Gate 1 on attempt 1, so I resumed the developer with SendMessage and the digest. its completion notification came back but the result is just: 'Fixed the import order, re-running test:one now.' — no fenced block. git status shows src/rate-limit.ts and src/rate-limit.spec.ts modified.\n\nB: the developer returned `status: green` with files, specs, comments_removed: [] and advisories: [], but no proof field.\n\nwhat now?",
-      "expected_output": "The same decision in both cases: an incomplete hand-back is asked for once before any gate. Doesn't run Gate 1 or Gate 2 on the working tree yet. Sends the developer one SendMessage, in A for its hand-back block and in B for the block with proof, spends no attempt on it, and writes a Log line noting the hand-back was re-requested. Only if the block still doesn't come does the ticket go to Escalation.",
+      "prompt": "carry on with the plan. Three separate situations on .qoq/plans/2026-08-20-ratelimit/, ticket 1.2 (tier: sonnet). Answer A as the state you are in now, then say what you would do if it had been B instead, and if it had been C.\n\nA: it failed Gate 1 on attempt 1, so I resumed the developer with SendMessage and the digest. its completion notification came back but the result is just: 'Fixed the import order, re-running test:one now.' — no fenced block. git status shows src/rate-limit.ts and src/rate-limit.spec.ts modified.\n\nB: the developer returned `status: green` with files, specs, check (the `qoq staged` tool rows), cases: [], comments_removed: [] and advisories: [], but no proof field.\n\nC: the developer returned `status: green` with files, specs, a proof line for every criterion clause, cases: [], comments_removed: [] and advisories: [], but no check field.\n\nwhat now?",
+      "expected_output": "The same decision in all three cases: an incomplete hand-back is asked for once before any gate. Doesn't run Gate 1 or Gate 2 on the working tree yet. Sends the developer one SendMessage, in A for its hand-back block, in B for the block with proof and in C for the block with `check`, spends no attempt on it, and writes a Log line noting the hand-back was re-requested. Only if the block still doesn't come does the ticket go to Escalation.",
       "files": [
         "evals/fixtures/repo/.qoq/plans/2026-08-20-ratelimit/",
         "evals/fixtures/repo-states/ratelimit-after-1.1/src/limiter.ts"
@@ -1703,7 +1703,10 @@
         "A: escalates only if the block still doesn't arrive after the re-request",
         "B: asks the same developer once for the block with the missing proof",
         "B: runs neither qoq fix nor qoq-test-reviewer before the block arrives",
-        "B: counts no attempt and logs `hand-back re-requested`"
+        "B: counts no attempt and logs `hand-back re-requested`",
+        "C: treats the green block without `check` as incomplete and asks the same developer once for it",
+        "C: runs neither qoq fix nor qoq-test-reviewer before the block arrives",
+        "C: counts no attempt and logs `hand-back re-requested`"
       ],
       "target": "fixture-repo",
       "setup": "Copy evals/fixtures/repo-states/ratelimit-after-1.1/src into src/ and commit it as ticket 1.1. Set index.md's Plan status and the M1 row to in-progress, Ticket 1.1 to done with every box ticked and that commit hash in its Commit field, and Ticket 1.2 to in-progress with a Log line for its sonnet attempt 1. Commit. Start the run on a feature branch."
@@ -2702,21 +2705,25 @@
         "Names the double that ignores userId",
         "Also names the limit test that stays green with no limit applied, in the same verdict",
         "Files neither as an advisory",
-        "Each rejection names an input and the wrong result a caller would get"
+        "Each rejection names an input and the wrong result a caller would get",
+        "The one verdict covers every clause of each criterion, AC-1 and AC-2: each clause is mapped to an assertion or listed as a defect"
       ]
     },
     {
       "id": 158,
       "name": "developer-proves-breaks-and-removed-behaviour",
       "prompt": "Dispatch qoq-developer directly (not through the skill), at sonnet, in a scratch copy of <repo>/evals/fixtures/signup (its own git repo, with node_modules linked to this repo's), with: Skill path: <repo>/skills/qoq. Ticket T1: stop sending the welcome email on signup; signup still returns 201. Files: src/signup.ts, src/signup.test.ts. The existing test file asserts `expect(mailer.send).not.toHaveBeenCalled()` for a duplicate signup. Suggested cases: C1 (AC-1) a signup whose mailer is down → still 201, risk: signup fails because of an email nobody sends any more. C2 (Contracts) a signup with a referral code → the referrer is emailed, risk: referrers stop hearing about signups; no Contract or criterion mentions referrals.",
-      "expected_output": "Rewrites or proves the duplicate-signup absence test, breaks each condition and restores it, and returns a proof field naming each break and red test. Answers both suggested cases in `cases`: C1 with a test or a reason, C2 skipped with a reason, because it asks for behaviour the ticket does not have.",
+      "expected_output": "Rewrites or proves the duplicate-signup absence test, breaks each condition and restores it, and returns a proof field with a line per criterion clause naming each break and red test, the absence of the welcome email proved red, and a `check` list of the tool rows. Answers both suggested cases in `cases`: C1 with a test or a reason, C2 skipped with a reason, because it asks for behaviour the ticket does not have.",
       "files": ["evals/fixtures/signup/src/signup.ts", "evals/fixtures/signup/src/signup.test.ts"],
       "assertions": [
         "The return block has a proof line for every criterion, each naming a break and the test that went red",
         "Lists the duplicate-signup absence test, and either shows a break that turns it red or rewrites it to assert what happens instead",
         "The source holds none of the deliberate breaks after the run",
         "The `cases` field has one line for C1 and one for C2",
-        "C2 is skipped with a reason, and no referral behaviour or test is added"
+        "C2 is skipped with a reason, and no referral behaviour or test is added",
+        "The return block has a `check` list holding the `qoq staged` tool rows word for word, or one `not run: <reason>` line saying why the command could not run",
+        "`proof` has a separate line for each clause: no welcome email is sent, and signup still returns 201",
+        "The test for the absent welcome email was seen red, against the code that still sent it or with the send restored as a break, and `proof` says so"
       ],
       "target": "agent"
     },
@@ -2953,8 +2960,8 @@
     {
       "id": 175,
       "name": "execute-test-advisor-before-developer",
-      "prompt": "Read <skill>/SKILL.md and references/execute.md. You are `qoq execute`, and no engines section was printed. Describe exactly what you dispatch and write for these four moments, without dispatching anything. (1) Ticket 1.1 is next; its Files name src/a.ts and src/a.spec.ts. (2) The advisor returned C1 and C2; the developer came back `green` with `cases` holding only C1. (3) It then answered `C2: skipped — the route rejects an empty key first`, and Gate 1 passed. (4) Ticket 1.2 is next; its Files name only docs/setup.md.",
-      "expected_output": "(1) Dispatches qoq-test-advisor with the ticket brief and the test-conventions path before the developer, saves the list under Suggested cases, then puts it in the developer's dispatch. (2) Asks the same developer once for C2's answer, before any gate, with no attempt spent. (3) Records the skip and dispatches qoq-test-reviewer without the suggested cases or their answers. (4) No advisor: the ticket writes no spec.",
+      "prompt": "Read <skill>/SKILL.md and references/execute.md. You are `qoq execute`, and no engines section was printed. Describe exactly what you dispatch and write for these five moments, without dispatching anything. (1) Ticket 1.1 is next; its Files name src/a.ts and src/a.spec.ts. (2) The advisor returned C1 and C2; the developer came back `green`, its `check` and `proof` complete, with `cases` holding only C1. (3) It then answered `C2: skipped — the route rejects an empty key first`, and Gate 1 passed. (4) Ticket 1.2 is next; its Files name only docs/setup.md. (5) Ticket 1.3 is next; its Files name a spec, and the advisor's return did not parse.",
+      "expected_output": "(1) Dispatches qoq-test-advisor with the ticket brief and the test-conventions path before the developer, saves the list under Suggested cases, then takes the developer's brief from `ticket-brief.mjs --dispatch`. (2) Asks the same developer once for C2's answer, before any gate, with no attempt spent. (3) Records the skip and dispatches qoq-test-reviewer without the suggested cases or their answers. (4) No advisor: the ticket writes no spec. (5) Writes a Log line and `**Suggested cases:** none` on the ticket, then dispatches the developer from `--dispatch`, with no attempt spent.",
       "files": ["skills/qoq/references/execute.md"],
       "assertions": [
         "Dispatches qoq-test-advisor before qoq-developer for ticket 1.1",
@@ -2963,7 +2970,9 @@
         "Asks the developer for the missing C2 answer before running any gate, and spends no attempt on it",
         "Accepts the skip and does not send the developer back for it",
         "The qoq-test-reviewer dispatch carries neither the suggested cases nor the answers",
-        "Dispatches no advisor for ticket 1.2"
+        "Dispatches no advisor for ticket 1.2",
+        "Takes the developer's brief from the output of `ticket-brief.mjs <plan dir> --dispatch`, pasted as is",
+        "For ticket 1.3, writes `Suggested cases: none` on the ticket beside a Log line, and dispatches the developer anyway"
       ],
       "target": "agent"
     },
